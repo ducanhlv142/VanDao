@@ -1,0 +1,283 @@
+using UnityEngine;
+using UnityEngine.UI;
+using VanDao.Core;
+
+namespace VanDao
+{
+    /// <summary>All screens and the fight HUD, laid out on a 900 unit high canvas. Shows what GameFlow says and decides nothing.</summary>
+    public sealed class Hud : MonoBehaviour
+    {
+        static readonly Color Paper = new Color(0.94f, 0.91f, 0.83f), Ink = new Color(0.055f, 0.065f, 0.10f, 0.84f), Bronze = new Color(0.80f, 0.65f, 0.40f), Jade = new Color(0.30f, 0.67f, 0.65f), Blood = new Color(0.72f, 0.17f, 0.17f), Dull = new Color(0.55f, 0.56f, 0.60f);
+
+        Font body, title;
+        RectTransform root;
+        GameFlow flow;
+        StageView stage;
+        PortraitStage portraits;
+        FrameMeter meter;
+
+        sealed class Bar { public RectTransform Fill; public Text Label; public float Width; public int Shown = -1; }
+        sealed class Slot { public RectTransform Cover; public Text Name; }
+
+        Bar hp, qi, foe;
+        GameObject foePanel, dim, help, pause, wardrobe, talk, stats, endPanel, notePanel, barkPanel;
+        readonly Slot[] slots = new Slot[3];
+        Text wounds, note, end, bark, statsText, wardrobeText, talkText;
+        RawImage fitting, portrait;
+        int woundsShown = -1;
+        float statsAge = 9, time;
+        public bool ShowStats;
+
+        // ---- building blocks ----
+
+        RectTransform Box(string name, Transform parent, Vector2 anchor, Vector2 pivot, Vector2 at, Vector2 size, Color? color = null)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            var r = (RectTransform)go.transform;
+            r.SetParent(parent, false);
+            r.anchorMin = r.anchorMax = anchor;
+            r.pivot = pivot;
+            r.anchoredPosition = at;
+            r.sizeDelta = size;
+            if (color.HasValue) { var image = go.AddComponent<Image>(); image.color = color.Value; image.raycastTarget = false; }
+            return r;
+        }
+
+        /// <summary>A dark panel with a thin bronze edge, like old lacquer.</summary>
+        RectTransform Panel(string name, Transform parent, Vector2 anchor, Vector2 pivot, Vector2 at, Vector2 size)
+        {
+            RectTransform r = Box(name, parent, anchor, pivot, at, size, new Color(Bronze.r, Bronze.g, Bronze.b, 0.55f));
+            RectTransform inner = Box("fill", r, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, new Color(Ink.r, Ink.g, Ink.b, 0.94f));
+            Stretch(inner, 1.5f);
+            return r;
+        }
+
+        static void Stretch(RectTransform r, float inset)
+        {
+            r.anchorMin = Vector2.zero;
+            r.anchorMax = Vector2.one;
+            r.offsetMin = Vector2.one * inset;
+            r.offsetMax = -Vector2.one * inset;
+        }
+
+        Text Write(string s, Transform parent, Vector2 anchor, Vector2 pivot, Vector2 at, Vector2 size, int points, Color color, TextAnchor align = TextAnchor.UpperLeft, Font font = null, bool shade = true)
+        {
+            RectTransform r = Box("text", parent, anchor, pivot, at, size);
+            var t = r.gameObject.AddComponent<Text>();
+            t.font = font != null ? font : body;
+            t.fontSize = points;
+            t.color = color;
+            t.alignment = align;
+            t.text = s;
+            t.raycastTarget = false;
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            t.lineSpacing = 1.08f;
+            if (shade) { var shadow = r.gameObject.AddComponent<Shadow>(); shadow.effectColor = new Color(0.02f, 0.03f, 0.05f, 0.85f); shadow.effectDistance = new Vector2(1.4f, -1.4f); }
+            return t;
+        }
+
+        Bar MakeBar(Transform parent, Vector2 anchor, Vector2 pivot, Vector2 at, Vector2 size, Color color, int points)
+        {
+            RectTransform back = Box("bar", parent, anchor, pivot, at, size + Vector2.one * 6, Ink);
+            RectTransform fill = Box("fill", back, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(3, 0), size, color);
+            return new Bar { Fill = fill, Width = size.x, Label = Write("", back, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(11, 0), new Vector2(size.x, size.y), points, Paper, TextAnchor.MiddleLeft) };
+        }
+
+        static void Set(Bar bar, float share) => bar.Fill.sizeDelta = new Vector2(bar.Width * Mathf.Clamp01(share), bar.Fill.sizeDelta.y);
+
+        GameObject Screen(string name)
+        {
+            RectTransform r = Box(name, root, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
+            Stretch(r, 0);
+            return r.gameObject;
+        }
+
+        static readonly Vector2 Centre = new Vector2(0.5f, 0.5f), BottomLeft = Vector2.zero, BottomMid = new Vector2(0.5f, 0), TopMid = new Vector2(0.5f, 1), TopRight = Vector2.one, TopLeft = new Vector2(0, 1);
+
+        public void Prepare()
+        {
+            if (root != null) return;
+            body = Font.CreateDynamicFontFromOSFont(new[] { "Segoe UI", "Tahoma", "Arial" }, 20);
+            title = Font.CreateDynamicFontFromOSFont(new[] { "Palatino Linotype", "Georgia", "Segoe UI" }, 48);
+            var canvas = gameObject.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = gameObject.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1600, 900);
+            scaler.matchWidthOrHeight = 1;
+            root = (RectTransform)transform;
+        }
+
+        /// <summary>Shown instead of the game when the data cannot be read.</summary>
+        public void ShowFault(string message)
+        {
+            Prepare();
+            RectTransform p = Panel("Fault", root, Centre, Centre, Vector2.zero, new Vector2(1000, 260));
+            Write("Không mở được dữ liệu\n\n" + message, p, Centre, Centre, Vector2.zero, new Vector2(940, 220), 20, Paper);
+        }
+
+        public void Begin(GameFlow gameFlow, StageView stageView, PortraitStage portraitStage, FrameMeter frameMeter)
+        {
+            flow = gameFlow;
+            stage = stageView;
+            portraits = portraitStage;
+            meter = frameMeter;
+            Prepare();
+
+            GameObject play = Screen("Fight");
+            hp = MakeBar(play.transform, BottomLeft, BottomLeft, new Vector2(25, 65), new Vector2(320, 22), Blood, 16);
+            qi = MakeBar(play.transform, BottomLeft, BottomLeft, new Vector2(25, 34), new Vector2(260, 18), Jade, 14);
+            wounds = Write("", play.transform, BottomLeft, BottomLeft, new Vector2(364, 66), new Vector2(200, 24), 16, new Color(0.95f, 0.55f, 0.50f));
+            string[] keys = { "slash", "skill", "dash" };
+            string[] names = { flow.T("ui.slash"), flow.T(flow.Skill.NameKey), flow.T("ui.dash") };
+            for (int i = 0; i < 3; i++)
+            {
+                RectTransform r = Panel("Slot " + keys[i], play.transform, BottomMid, BottomMid, new Vector2((i - 1) * 142, 30), new Vector2(132, 60));
+                RectTransform cover = Box("cooldown", r, BottomLeft, BottomLeft, Vector2.one * 1.5f, new Vector2(0, 57), new Color(0.42f, 0.48f, 0.60f, 0.5f));
+                Write(flow.T("ui.key." + keys[i]), r, TopLeft, TopLeft, new Vector2(10, -5), new Vector2(116, 20), 14, Bronze);
+                slots[i] = new Slot { Cover = cover, Name = Write(names[i], r, BottomLeft, BottomLeft, new Vector2(10, 7), new Vector2(120, 24), 16, Paper) };
+            }
+            foePanel = Box("Foe", play.transform, TopMid, TopMid, new Vector2(0, -20), new Vector2(400, 50)).gameObject;
+            Write(flow.T("npc.duelist"), foePanel.transform, TopLeft, TopLeft, Vector2.zero, new Vector2(400, 24), 17, Paper);
+            foe = MakeBar(foePanel.transform, TopLeft, TopLeft, new Vector2(-3, -26), new Vector2(400, 14), new Color(0.82f, 0.47f, 0.22f), 12);
+
+            barkPanel = Panel("Bark", play.transform, Centre, BottomMid, Vector2.zero, new Vector2(200, 40)).gameObject;
+            bark = Write("", barkPanel.transform, Centre, Centre, Vector2.zero, new Vector2(900, 34), 20, new Color(0.99f, 0.92f, 0.78f), TextAnchor.MiddleCenter);
+            endPanel = Panel("End", play.transform, TopMid, TopMid, new Vector2(0, -110), new Vector2(800, 58)).gameObject;
+            end = Write("", endPanel.transform, Centre, Centre, Vector2.zero, new Vector2(1200, 40), 23, Paper, TextAnchor.MiddleCenter);
+
+            dim = Box("Dim", root, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, new Color(0.02f, 0.03f, 0.055f, 0.62f)).gameObject;
+            Stretch((RectTransform)dim.transform, 0);
+
+            help = Screen("Help");
+            Write(flow.T("ui.title"), help.transform, Centre, Centre, new Vector2(0, 285), new Vector2(900, 70), 52, Paper, TextAnchor.MiddleCenter, title);
+            Write(flow.T("ui.help.note"), help.transform, Centre, Centre, new Vector2(0, 236), new Vector2(900, 30), 18, Bronze, TextAnchor.MiddleCenter);
+            RectTransform board = Panel("Board", help.transform, Centre, Centre, new Vector2(0, 16), new Vector2(760, 384));
+            Write(flow.T("ui.help"), board, Centre, Centre, new Vector2(0, -4), new Vector2(700, 344), 20, Paper);
+            Write(flow.T("ui.help.start"), help.transform, Centre, Centre, new Vector2(0, -222), new Vector2(900, 40), 24, Paper, TextAnchor.MiddleCenter);
+
+            pause = Screen("Pause");
+            Write(flow.T("ui.pause"), pause.transform, Centre, Centre, new Vector2(0, 170), new Vector2(560, 64), 46, Paper, TextAnchor.MiddleCenter, title);
+            board = Panel("Board", pause.transform, Centre, Centre, new Vector2(0, -10), new Vector2(440, 260));
+            Write(flow.T("ui.pause.keys"), board, Centre, Centre, new Vector2(0, -4), new Vector2(380, 224), 21, Paper);
+
+            wardrobe = Screen("Wardrobe");
+            Write(flow.T("ui.wardrobe"), wardrobe.transform, Centre, Centre, new Vector2(0, 372), new Vector2(560, 60), 44, Paper, TextAnchor.MiddleCenter, title);
+            fitting = Picture(wardrobe.transform, new Vector2(0, 100), new Vector2(1120, 480));
+            string[] sides = { "front", "back", "left", "right" };
+            for (int i = 0; i < 4; i++) Write(flow.T("ui.facing." + sides[i]), wardrobe.transform, Centre, Centre, new Vector2((i - 1.5f) * 266, -160), new Vector2(200, 26), 17, Bronze, TextAnchor.MiddleCenter);
+            board = Panel("Board", wardrobe.transform, Centre, Centre, new Vector2(0, -285), new Vector2(860, 190));
+            wardrobeText = Write("", board, Centre, Centre, new Vector2(0, -2), new Vector2(800, 158), 20, Paper);
+
+            talk = Screen("Talk");
+            RectTransform frame = Panel("Portrait", talk.transform, BottomMid, BottomLeft, new Vector2(-640, 120), new Vector2(320, 320));
+            portrait = Picture(frame, Vector2.zero, new Vector2(314, 314));
+            Write(flow.T("npc.luc_nghi"), talk.transform, BottomMid, BottomLeft, new Vector2(-292, 356), new Vector2(700, 40), 27, Bronze, TextAnchor.MiddleLeft, title);
+            board = Panel("Board", talk.transform, BottomMid, BottomLeft, new Vector2(-300, 120), new Vector2(940, 226));
+            talkText = Write("", board, Centre, Centre, new Vector2(0, 10), new Vector2(880, 180), 22, Paper);
+            Write(flow.T("ui.talk.end"), board, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-22, 12), new Vector2(200, 26), 17, Bronze, TextAnchor.LowerRight);
+
+            notePanel = Panel("Note", root, BottomMid, BottomMid, new Vector2(0, 128), new Vector2(400, 48)).gameObject;
+            note = Write("", notePanel.transform, Centre, Centre, Vector2.zero, new Vector2(1300, 36), 20, Paper, TextAnchor.MiddleCenter);
+
+            stats = Panel("Stats", root, TopRight, TopRight, new Vector2(-16, -184), new Vector2(480, 168)).gameObject;
+            statsText = Write("", stats.transform, Centre, Centre, Vector2.zero, new Vector2(450, 146), 15, Paper);
+        }
+
+        RawImage Picture(Transform parent, Vector2 at, Vector2 size)
+        {
+            var image = Box("picture", parent, Centre, Centre, at, size).gameObject.AddComponent<RawImage>();
+            image.raycastTarget = false;
+            return image;
+        }
+
+        static void Show(GameObject go, bool on) { if (go.activeSelf != on) go.SetActive(on); }
+
+        static void Say(GameObject panel, Text text, string s)
+        {
+            Show(panel, !string.IsNullOrEmpty(s));
+            if (string.IsNullOrEmpty(s) || text.text == s) return;
+            text.text = s;
+            var r = (RectTransform)panel.transform;
+            r.sizeDelta = new Vector2(text.preferredWidth + 44, r.sizeDelta.y);
+        }
+
+        void Fill(Bar bar, string label, int value, int max)
+        {
+            if (bar.Shown == value) return;
+            bar.Shown = value;
+            Set(bar, value / (float)max);
+            bar.Label.text = label + " " + value + "/" + max;
+        }
+
+        // ---- frame ----
+
+        public void Render(float dt)
+        {
+            time += dt;
+            World w = flow.World;
+            CombatTuning t = flow.Tuning;
+            Fill(hp, flow.T("ui.hp"), w.PlayerHp, t.PlayerMaxHp);
+            Fill(qi, flow.T("ui.qi"), w.QiMilli / 1000, t.MaxQi);
+            if (woundsShown != w.Wounds.Count) { woundsShown = w.Wounds.Count; wounds.text = woundsShown == 0 ? "" : flow.T("ui.wounds") + ": " + woundsShown; }
+            Slide(0, 0, w.Sword == SwordLeg.None);
+            Slide(1, (w.SkillReadyMs - w.TimeMs) / (float)w.Skill.CooldownMs, w.QiMilli >= w.Skill.QiCost * 1000);
+            Slide(2, (w.DashReadyMs - w.TimeMs) / (float)t.DashCooldownMs, true);
+            bool fighting = w.DuelistAlive && w.Duelist != DuelistState.Idle && w.Duelist != DuelistState.Peace;
+            Show(foePanel, fighting);
+            if (fighting) Set(foe, w.DuelistHp / (float)t.DuelistMaxHp);
+
+            Say(notePanel, note, flow.MessageLeft > 0 ? flow.Message : flow.InteractPrompt);
+            ((RectTransform)notePanel.transform).anchoredPosition = new Vector2(0, flow.Screen == GameScreen.Talk || flow.Screen == GameScreen.Wardrobe ? 842 : 128); // clear of the boards
+            Say(endPanel, end, flow.EndBanner);
+            Say(barkPanel, bark, flow.Screen == GameScreen.Play ? stage.Bark : null);
+            if (barkPanel.activeSelf)
+            {
+                Vector3 s = stage.view.WorldToViewportPoint(stage.DuelistHead);
+                Vector2 size = root.rect.size;
+                var r = (RectTransform)barkPanel.transform;
+                float half = r.sizeDelta.x / 2 + 10;
+                r.anchoredPosition = new Vector2(Mathf.Clamp((s.x - 0.5f) * size.x, half - size.x / 2, size.x / 2 - half), Mathf.Min((s.y - 0.5f) * size.y, size.y / 2 - 130));
+            }
+
+            GameScreen screen = flow.Screen;
+            Show(dim, screen != GameScreen.Play);
+            Show(help, screen == GameScreen.Help);
+            Show(pause, screen == GameScreen.Pause);
+            Show(wardrobe, screen == GameScreen.Wardrobe);
+            Show(talk, screen == GameScreen.Talk);
+            if (screen == GameScreen.Wardrobe)
+            {
+                portraits.ShowWardrobe(flow, time);
+                fitting.texture = portraits.Picture;
+                AppearanceRecipe a = flow.Session.Appearance;
+                string s = flow.T("ui.wardrobe.outer") + flow.T("part." + flow.Catalog.ResolvePart("outer", a.OuterId)) + "\n" + flow.T("ui.wardrobe.hair") + flow.T("part." + flow.Catalog.ResolvePart("hair", a.HairId))
+                    + "\n" + flow.T("ui.wardrobe.skin") + flow.T(Wardrobe.SkinOf(flow.Catalog, a).Id) + "\n\n" + flow.T("ui.wardrobe.note");
+                if (wardrobeText.text != s) wardrobeText.text = s;
+            }
+            else if (screen == GameScreen.Talk)
+            {
+                portraits.ShowFerryman(time);
+                portrait.texture = portraits.Picture;
+                if (talkText.text != flow.FerrymanLine) talkText.text = flow.FerrymanLine;
+            }
+            else if (portraits.view.enabled) portraits.Hide();
+
+            Show(stats, ShowStats);
+            statsAge += dt;
+            if (!ShowStats || statsAge < 0.5f) return;
+            statsAge = 0;
+            FrameReport f = meter.Read();
+            statsText.text = $"FPS trung bình {f.Fps:0.0}    1% low {f.Low1:0.0}    ({f.Frames} khung)\nKhung hình p95 {f.P95:0.0} ms    p99 {f.P99:0.0} ms    chậm nhất {f.Worst:0.0} ms\nQuá 33,3 ms: {f.Over33}\n"
+                + (f.HasCpuGpu ? $"CPU {f.Cpu:0.0} ms    GPU {f.Gpu:0.0} ms\n" : "CPU, GPU: máy không báo số đo\n")
+                + $"Cảnh {(stage.Heavy ? "nhiều hiệu ứng" : "sạch")}    {UnityEngine.Screen.width}×{UnityEngine.Screen.height}\nHạt {stage.Particles}    vệt máu {stage.Stains}    bộ nhớ C# {System.GC.GetTotalMemory(false) / 1048576} MB";
+        }
+
+        void Slide(int i, float cooling, bool ready)
+        {
+            slots[i].Cover.sizeDelta = new Vector2(129 * Mathf.Clamp01(cooling), 57);
+            slots[i].Name.color = ready && cooling <= 0 ? Paper : Dull;
+        }
+    }
+}

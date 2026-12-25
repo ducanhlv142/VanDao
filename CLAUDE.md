@@ -7,6 +7,10 @@ Tu tiên 2D vẽ tay, nhìn chéo từ trên xuống, PvE chơi đơn, offline, 
 - `Assets/_VanDao/Core` là C# thuần, không dùng UnityEngine. `World` là nơi duy nhất đổi máu, linh lực, hồi chiêu và ký ức NPC. Phần hiển thị chỉ đọc.
 - Số chiến đấu nằm trong `Assets/_VanDao/Data/combat.p0.json`. Mọi mốc thời gian là bội số của 10 ms (một tick).
 - Skin chỉ có trường hiển thị, trường lạ bị từ chối khi nạp. NPC chỉ nói theo ký ức của chính họ.
-- Chạy test sau mỗi thay đổi ở lõi: `powershell -ExecutionPolicy Bypass -File Tools/build.ps1 -Test`.
+- `GameFlow` trong lõi giữ màn hình, nhập liệu, chơi lại và lưu. `Assets/_VanDao/Runtime` chỉ hiển thị và chuyển phím thành `GameAction`.
+- Chạy test sau mỗi thay đổi ở lõi: `powershell -ExecutionPolicy Bypass -File Tools/test.ps1`.
+- Kolf tự chơi thử game thật để đỡ tốn token (Kolf dặn ngày 25/12/2026). Claude build xong thì đưa một danh sách ngắn những gì cần thử. Không tự chạy `Tools/unity.ps1 -Check` hay `-Bench`, không tự soi ảnh game, trừ khi Kolf nhờ. Test logic vẫn chạy như trên.
+- Build bằng `Tools/unity.ps1 -Build`. Unity Editor phải đóng vì mỗi dự án chỉ mở được một lần.
+- `Tools/unity.ps1 -Setup` dựng lại cài đặt, sprite và cảnh từ `Assets/_VanDao/Editor/ProjectSetup.cs`, ghi đè cảnh sửa bằng tay. Hình tạm vẽ bằng `Tools/art.ps1`.
 - Không ghi "đạt" cho thứ chưa chạy. Phân biệt test logic, xem ảnh và người thật chơi.
 - Được commit và push lên `origin` sau mỗi mốc chạy được (Kolf đồng ý ngày 25/12/2026).

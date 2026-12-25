@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.png binary
+*.asset -diff
+*.unity -diff
+*.ps1 text eol=crlf

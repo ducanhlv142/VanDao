@@ -1,0 +1,7 @@
+{
+    "name": "VanDao.Editor",
+    "rootNamespace": "VanDao.EditorTools",
+    "references": ["VanDao.Core", "VanDao.Runtime", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Universal.2D.Runtime"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": true
+}

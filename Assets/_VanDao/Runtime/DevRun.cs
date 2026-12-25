@@ -1,0 +1,411 @@
+#if VANDAO_DEV
+using System;
+using System.Collections;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using Unity.Profiling;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using VanDao.Core;
+using PlayerInput = VanDao.Core.PlayerInput;
+
+namespace VanDao
+{
+    /// <summary>
+    /// Automatic runs of the real player build, chosen on the command line. Compiled only with VANDAO_DEV.
+    /// -vdcheck DIR   plays through every screen, takes screenshots, writes check.txt
+    /// -vdresume DIR  a second process that loads what -vdcheck saved
+    /// -vdbench DIR   warm-up, then timed laps of the clean and the heavy scene. -vdtime warm,lap,laps and -vdvsync 0|1 change it.
+    /// </summary>
+    public sealed class DevRun : MonoBehaviour
+    {
+        public GameRoot root;
+        public static float FixedStep { get; private set; }
+
+        static readonly string Mode = Array.Find(new[] { "-vdcheck", "-vdresume", "-vdbench" }, m => Arg(m) != null), Folder = Mode == null ? null : Path.GetFullPath(Arg(Mode));
+        public static bool Wanted => Mode != null;
+        public static string SavePath => Mode == null ? null : Path.Combine(Folder, "check-save", "slot1.json");
+
+        static string Arg(string name)
+        {
+            string[] a = Environment.GetCommandLineArgs();
+            int i = Array.IndexOf(a, name);
+            return i >= 0 && i + 1 < a.Length ? a[i + 1] : null;
+        }
+
+        readonly StringBuilder report = new StringBuilder();
+        int failed;
+        GameFlow Flow => root.Flow;
+        World World => Flow.World;
+
+        void Check(bool ok, string what) { report.AppendLine((ok ? "PASS  " : "FAIL  ") + what); if (!ok) failed++; }
+
+        IEnumerator Start()
+        {
+            Directory.CreateDirectory(Folder);
+            Application.runInBackground = true;
+            Application.logMessageReceived += (message, trace, type) => { if (type != LogType.Log && type != LogType.Warning) Check(false, "Unity: " + message); };
+            IEnumerator run = Mode == "-vdcheck" ? CheckRun() : Mode == "-vdresume" ? ResumeRun() : BenchRun();
+            while (true)
+            {
+                object step;
+                try { if (!run.MoveNext()) break; step = run.Current; }
+                catch (Exception e) { Check(false, e.ToString()); break; }
+                yield return step;
+            }
+            report.AppendLine(failed == 0 ? "\nTất cả đạt" : "\nKhông đạt: " + failed);
+            File.WriteAllText(Path.Combine(Folder, Mode.Substring(3) + ".txt"), report.ToString(), new UTF8Encoding(false));
+            Application.Quit(failed == 0 ? 0 : 1);
+        }
+
+        // ---- helpers ----
+
+        /// <summary>A repeatable fight: depends only on the world clock.</summary>
+        static PlayerInput Fight(World w)
+        {
+            long t = w.TimeMs;
+            float gap = Core.Vec2.Distance(w.PlayerPos, w.DuelistPos);
+            Command c = t % 2800 == 300 ? Command.Skill : t % 1700 == 900 ? Command.Dash : t % 1400 == 700 && gap < 1.6f ? Command.Slash : Command.None;
+            Core.Vec2 to = (w.DuelistPos - w.PlayerPos).NormalizedOr(Core.Vec2.Zero);
+            return new PlayerInput { AimPoint = w.DuelistPos, Press = c, Move = gap > 2.4f ? to : new Core.Vec2(-to.Y, to.X) * 0.8f };
+        }
+
+        static PlayerInput Still(World w) => new PlayerInput { AimPoint = w.PlayerPos + w.PlayerFacing };
+        static Core.Vec2 Toward(World w, Core.Vec2 spot, float near) => Core.Vec2.Distance(w.PlayerPos, spot) > near ? (spot - w.PlayerPos).NormalizedOr(Core.Vec2.Zero) : Core.Vec2.Zero;
+
+        IEnumerator Frames(int n) { for (int i = 0; i < n; i++) yield return null; }
+
+        /// <summary>Holds the picture on the frame where the condition became true.</summary>
+        IEnumerator Until(Func<World, bool> stop, int frames = 3600) { for (int i = 0; i < frames && !stop(World); i++) yield return null; }
+
+        IEnumerator Shot(string name)
+        {
+            yield return new WaitForEndOfFrame();
+            Texture2D t = ScreenCapture.CaptureScreenshotAsTexture();
+            File.WriteAllBytes(Path.Combine(Folder, name + ".png"), t.EncodeToPNG());
+            Destroy(t);
+        }
+
+        void Tap(GameAction a) => Flow.Press(a);
+
+        // ---- check ----
+
+        IEnumerator CheckRun()
+        {
+            if (Directory.Exists(Path.GetDirectoryName(SavePath))) Directory.Delete(Path.GetDirectoryName(SavePath), true);
+            FixedStep = 1 / 60f;
+            QualitySettings.vSyncCount = 0;
+            UnityEngine.Screen.SetResolution(1600, 900, FullScreenMode.Windowed);
+            root.sfx.ToggleMute();
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            var keys = InputSystem.AddDevice<Keyboard>("check keyboard");
+            var mouse = InputSystem.AddDevice<Mouse>("check mouse");
+            void Hold(params Key[] down) => InputSystem.QueueStateEvent(keys, new KeyboardState(down));
+            void Point(Vector2 world, bool left = false, bool right = false)
+            {
+                var s = new MouseState { position = root.stage.view.WorldToScreenPoint(world) };
+                if (left) s = s.WithButton(MouseButton.Left);
+                if (right) s = s.WithButton(MouseButton.Right);
+                InputSystem.QueueStateEvent(mouse, s);
+            }
+
+            yield return Frames(10);
+            Check(UnityEngine.Screen.width == 1600 && UnityEngine.Screen.height == 900, "Cửa sổ 1600×900 (" + UnityEngine.Screen.width + "×" + UnityEngine.Screen.height + ")");
+            yield return Shot("01-huong-dan");
+
+            // Real key and mouse events, through the same bindings a player uses.
+            Hold(Key.Enter);
+            yield return Frames(2);
+            Hold();
+            yield return Frames(2);
+            Check(Flow.Screen == GameScreen.Play, "Phím bất kỳ rời màn hướng dẫn");
+            Core.Vec2 from = World.PlayerPos;
+            Hold(Key.D);
+            yield return Frames(30);
+            Hold();
+            yield return Frames(2);
+            Check(Mathf.Abs(World.PlayerPos.X - from.X - 2) < 0.2f, "Giữ phím D nửa giây đi khoảng 2 đơn vị (" + (World.PlayerPos.X - from.X).ToString("0.00") + ")");
+            Point(World.PlayerPos.ToUnity() + Vector2.left * 2);
+            yield return Frames(2);
+            Check(World.PlayerFacing.X < -0.9f, "Trỏ chuột sang trái thì nhân vật quay trái");
+            Point(World.PlayerPos.ToUnity() + Vector2.left * 2, left: true);
+            yield return Frames(2);
+            Check(World.Action == PlayerAction.SlashWindup, "Chuột trái ra đòn chém");
+            Point(World.PlayerPos.ToUnity() + Vector2.left * 2);
+            yield return Frames(6);
+            yield return Shot("02-chem");
+            yield return Frames(40);
+            Hold(Key.Space);
+            yield return Frames(2);
+            Check(World.Action == PlayerAction.Dash, "Space ra lướt");
+            Hold();
+            yield return Frames(40);
+            Hold(Key.Escape);
+            yield return Frames(2);
+            Hold(Key.D);
+            Core.Vec2 paused = World.PlayerPos;
+            yield return Frames(20);
+            Check(Flow.Screen == GameScreen.Pause && World.PlayerPos.Equals(paused), "Tạm dừng khóa di chuyển");
+            yield return Shot("03-tam-dung");
+            Hold();
+            yield return Frames(2);
+            Tap(GameAction.Back);
+            Flow.Restart(); // out of his sight again, or the wardrobe stays shut
+            Tap(GameAction.Inventory);
+            Tap(GameAction.Slash);
+            Tap(GameAction.Choice1);
+            Tap(GameAction.Choice2);
+            yield return Frames(3);
+            yield return Shot("04-tu-do");
+            AppearanceRecipe look = Flow.Session.Appearance;
+            Check(look.OuterId == "outer.wide_sleeve" && look.HairId == "hair.topknot", "Tủ đồ đổi áo và tóc");
+            Tap(GameAction.Inventory);
+            yield return Frames(3);
+            Check(Flow.Screen == GameScreen.Play && World.Action == PlayerAction.None, "Bấm chém trong tủ đồ không gây chém");
+            InputSystem.RemoveDevice(keys);
+            InputSystem.RemoveDevice(mouse);
+
+            // The same fight in the clean and in the heavy scene, with clothes changing all the way through the second one.
+            string[] logs = new string[2];
+            for (int heavy = 0; heavy < 2; heavy++)
+            {
+                Flow.Restart();
+                Flow.Session.Appearance.ReturningWindSkinId = "skin.returning_wind.ink_tide";
+                root.stage.SetHeavy(heavy == 1);
+                Flow.Autopilot = Fight;
+                var log = new StringBuilder();
+                Action read = () => { foreach (GameEvent e in World.Events) log.AppendLine(e.ToString()); };
+                Flow.AfterTick += read;
+                yield return Until(w => w.Duelist == DuelistState.Telegraph && w.DuelistElapsedMs >= 300);
+                yield return Shot(heavy == 1 ? "06-bao-don-nhieu-hieu-ung" : "05-bao-don-canh-sach");
+                yield return Until(w => w.DuelistLocked);
+                if (heavy == 1) yield return Shot("07-khoa-huong");
+                for (int i = 0; i < 2400 && !Flow.FightEnded; i++) { if (heavy == 1 && i % 7 == 0) Tap(GameAction.SwapOutfit); yield return null; }
+                Flow.AfterTick -= read;
+                logs[heavy] = log.ToString();
+            }
+            Check(logs[0].Length > 200 && logs[0] == logs[1], "Cảnh sạch và cảnh nhiều hiệu ứng, đồ đổi liên tục: nhật ký đòn giống hệt nhau");
+
+            foreach (string skin in new[] { "skin.returning_wind.ink_tide", "skin.returning_wind.snow_crane" })
+            {
+                Flow.Autopilot = Fight;
+                Flow.Restart();
+                Flow.Session.Appearance.ReturningWindSkinId = skin;
+                yield return Until(w => w.Sword == SwordLeg.Back);
+                yield return Frames(9);
+                yield return Shot(skin.EndsWith("ink_tide") ? "08-skin-mac-trieu" : "09-skin-hac-tuyet");
+            }
+
+            // A column between the two: the danger shape must show the safe gap behind it.
+            Flow.Restart();
+            var behind = new Core.Vec2(6.35f, 5.2f);
+            Flow.Autopilot = w => new PlayerInput { AimPoint = w.DuelistPos, Move = w.Duelist == DuelistState.Idle ? new Core.Vec2(1, 0.1f) : Toward(w, behind, 0.12f) };
+            yield return Until(w => w.Duelist == DuelistState.Telegraph && w.DuelistLocked && Mathf.Abs(w.DuelistPos.X - 7) < 2.2f && w.PlayerPos.X < 6.8f, 2400);
+            yield return Shot("10-cot-chan-don");
+
+            // Lose three times standing still: the same events every time, and one duelist.
+            string first = null;
+            bool same = true;
+            for (int round = 0; round < 3; round++)
+            {
+                Flow.Autopilot = w => new PlayerInput { AimPoint = w.DuelistPos, Move = w.Duelist == DuelistState.Idle ? new Core.Vec2(1, 0) : Core.Vec2.Zero };
+                Flow.Restart();
+                var log = new StringBuilder();
+                Action read = () => { foreach (GameEvent e in World.Events) log.AppendLine(e.ToString()); };
+                Flow.AfterTick += read;
+                yield return Until(w => !w.PlayerAlive);
+                Flow.AfterTick -= read;
+                Check(!World.PlayerAlive && World.Wounds.Count == 4, "Lần " + (round + 1) + ": đứng yên thua sau bốn lần trúng");
+                first = first ?? log.ToString();
+                same &= first == log.ToString();
+            }
+            Check(same, "Ba lần chơi lại cho cùng nhật ký");
+            Check(FindObjectsByType<FigureRig>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length == 8, "Chơi lại không nhân đôi nhân vật trong cảnh");
+            yield return Frames(90);
+            yield return Shot("11-thua");
+            Tap(GameAction.Retry);
+            Check(World.PlayerAlive && World.TimeMs == 0 && World.DuelistHp == Flow.Tuning.DuelistMaxHp, "R sau khi thua mở trận mới");
+
+            // The lamp: put it out with the flying sword, then light it again before he does.
+            Flow.Restart();
+            var spot = new Core.Vec2(8.6f, 7.4f);
+            Core.Vec2 lamp = Flow.Tuning.Lamp;
+            Flow.Autopilot = w => new PlayerInput
+            {
+                AimPoint = lamp, Move = Toward(w, spot, 0.15f),
+                Press = w.LampLit && w.Duelist != DuelistState.Peace && Core.Vec2.Distance(w.PlayerPos, lamp) < 5.5f ? Command.Skill : w.CanTendLamp ? Command.Tend : Command.None
+            };
+            yield return Until(w => !w.LampLit, 1200);
+            yield return Frames(8);
+            yield return Shot("12-den-tat");
+            yield return Until(w => w.Action == PlayerAction.TendLamp && w.ActionElapsedMs > 600, 1200);
+            yield return Shot("13-thap-lai-den");
+            yield return Until(w => w.Duelist == DuelistState.Peace, 1200);
+            yield return Frames(30);
+            yield return Shot("14-ha-dao");
+            Check(World.Duelist == DuelistState.Peace && World.TimeMs < 60000, "Thắp lại đèn làm kẻ chặn bến thôi đánh, thử được dưới một phút (" + (World.TimeMs / 1000f).ToString("0.0") + " giây)");
+
+            // Win in front of Luc Nghi after one wound, walk over, talk, save.
+            Flow.Autopilot = w =>
+            {
+                float gap = Core.Vec2.Distance(w.PlayerPos, w.DuelistPos);
+                if (w.Duelist == DuelistState.Idle) return new PlayerInput { AimPoint = w.DuelistPos, Move = new Core.Vec2(1, 0) };
+                if (w.PlayerPos.X > 4.5f && w.Wounds.Count == 0) return new PlayerInput { AimPoint = w.DuelistPos, Move = new Core.Vec2(-1, 0.45f) };
+                bool ready = w.Wounds.Count > 0;
+                return new PlayerInput { AimPoint = w.DuelistPos, Move = gap > 1.3f && ready ? (w.DuelistPos - w.PlayerPos).NormalizedOr(Core.Vec2.Zero) : Core.Vec2.Zero, Press = ready && gap < 1.5f && w.Action == PlayerAction.None ? Command.Slash : Command.None };
+            };
+            Flow.Restart();
+            yield return Until(w => w.Duelist != DuelistState.Idle);
+            Tap(GameAction.Save);
+            yield return null;
+            Check(!File.Exists(SavePath), "F5 giữa trận chờ điểm an toàn");
+            yield return Until(w => !w.DuelistAlive);
+            yield return Until(w => w.IsSafePoint);
+            yield return Frames(3);
+            Check(File.Exists(SavePath), "Tự lưu khi trận kết thúc");
+            yield return Frames(60);
+            yield return Shot("15-thang");
+            var beside = new Core.Vec2(3.2f, 7.4f);
+            Flow.Autopilot = w => new PlayerInput { AimPoint = Flow.Tuning.FerrymanSpot, Move = Toward(w, beside, 0.1f) };
+            yield return Until(w => w.CanTalkToFerryman && Core.Vec2.Distance(w.PlayerPos, beside) < 0.15f, 900);
+            yield return Shot("16-ben-luc-nghi");
+            Tap(GameAction.Interact);
+            yield return Frames(3);
+            Check(Flow.Screen == GameScreen.Talk && FerrymanTalk.LineKey(World.FerrymanMemories) == "talk.luc_nghi.saw_kill", "Lục Nghi nói theo điều đã thấy");
+            yield return Shot("17-luc-nghi");
+            Tap(GameAction.Interact);
+            Flow.Autopilot = Still;
+            Tap(GameAction.Save);
+            File.WriteAllText(Path.Combine(Folder, "expected.json"), SaveCodec.Write(Flow.Session));
+            Check(World.Wounds.Count == 1, "Bản lưu có một vết thương");
+            root.hud.ShowStats = true;
+            yield return Frames(70);
+            yield return Shot("18-so-do");
+            root.hud.ShowStats = false;
+            yield return Sheet();
+
+            foreach (Vector2Int size in new[] { new Vector2Int(1280, 720), new Vector2Int(1900, 940) })
+            {
+                UnityEngine.Screen.SetResolution(size.x, size.y, FullScreenMode.Windowed);
+                yield return Frames(10);
+                Flow.Autopilot = Fight;
+                Flow.Restart();
+                yield return Until(w => w.Duelist == DuelistState.Telegraph && w.DuelistElapsedMs >= 200);
+                yield return Shot("20-" + UnityEngine.Screen.width + "x" + UnityEngine.Screen.height);
+            }
+        }
+
+        /// <summary>Four facings, both outfits and both hair styles while standing, running, slashing, hurt and falling.</summary>
+        IEnumerator Sheet()
+        {
+            const int Cols = 14, Rows = 8;
+            var place = new GameObject("Sheet").transform;
+            place.position = new Vector3(400, 0, 0);
+            for (int row = 0; row < Rows; row++)
+                for (int col = 0; col < Cols; col++)
+                {
+                    var f = (Facing)(row % 4);
+                    var recipe = new AppearanceRecipe { OuterId = row < 4 ? "outer.ferry_short" : "outer.wide_sleeve", HairId = row % 4 < 2 == row < 4 ? "hair.loose_long" : "hair.topknot" };
+                    int act = col / 2, step = col % 2;
+                    float aim = f == Facing.Front ? -Mathf.PI / 2 : f == Facing.Back ? Mathf.PI / 2 : f == Facing.Left ? Mathf.PI : 0;
+                    var p = new Pose { Facing = f, HasBlade = act != 4, Stride = col * 1.57f, Moving = act == 1 || act == 2, Time = col, Fallen = act == 6 ? 0.5f + 0.5f * step : 0, Wounds = act >= 5 ? 3 : 0, Flash = act == 5 && step == 1, Tending = act == 4 };
+                    if (act == 3) { p.Reaching = true; p.BladeAngle = aim + 1 - 2 * step; } else p.BladeAngle = FigureRig.RestAngle(f);
+                    FigureRig rig = FigureRig.Create(root.stage.bank, "sheet", place);
+                    rig.Dress(Wardrobe.Player(Flow.Catalog, recipe));
+                    rig.Show(new Vector2(col * 1.5f, -row * 1.72f), row, p);
+                }
+            var cam = new GameObject("Sheet camera").AddComponent<Camera>();
+            cam.orthographic = true;
+            cam.orthographicSize = 1.72f * Rows / 2;
+            cam.transform.position = new Vector3(400 + (Cols - 1) * 0.75f, -1.72f * (Rows - 1) / 2 + 0.72f, -10);
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.33f, 0.36f, 0.46f);
+            var rt = new RenderTexture(2100, 1376, 24) { antiAliasing = 4 };
+            cam.targetTexture = rt;
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            RenderTexture.active = rt;
+            var t = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
+            t.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+            RenderTexture.active = null;
+            File.WriteAllBytes(Path.Combine(Folder, "19-phuc-trang-bon-huong.png"), t.EncodeToPNG());
+            Destroy(place.gameObject);
+            Destroy(cam.gameObject);
+            Destroy(t);
+            rt.Release();
+        }
+
+        // ---- second process ----
+
+        IEnumerator ResumeRun()
+        {
+            yield return Frames(5);
+            Tap(GameAction.Back);
+            Flow.Autopilot = Still;
+            Tap(GameAction.Load);
+            yield return Frames(3);
+            string saved = File.ReadAllText(Path.Combine(Folder, "expected.json"));
+            // The world clock runs on after a load, so compare a fresh reading of the file as well as the live state.
+            LoadResult again = new SaveStore(SavePath, Flow.Tuning, Flow.Skill).Load();
+            Check(again != null && !again.FromBackup && SaveCodec.Write(again.Session) == saved, "Tiến trình mới đọc lại đúng bản đã lưu");
+            Check(!World.DuelistAlive && World.Wounds.Count == 1 && World.LastFight != null, "Vết thương và kết quả trận còn nguyên");
+            Check(Flow.Session.Appearance.OuterId == again.Session.Appearance.OuterId && Flow.Session.Appearance.HairId == again.Session.Appearance.HairId, "Trang phục còn nguyên (" + Flow.Session.Appearance.OuterId + ", " + Flow.Session.Appearance.HairId + ")");
+            Check(FerrymanTalk.LineKey(World.FerrymanMemories) == "talk.luc_nghi.saw_kill", "Lục Nghi vẫn nhớ điều đã thấy");
+            yield return Frames(20);
+            yield return Shot("21-tien-trinh-moi-nap-lai");
+        }
+
+        // ---- benchmark ----
+
+        IEnumerator BenchRun()
+        {
+            string[] time = (Arg("-vdtime") ?? "30,60,3").Split(',');
+            float warm = float.Parse(time[0], CultureInfo.InvariantCulture), lap = float.Parse(time[1], CultureInfo.InvariantCulture);
+            int laps = int.Parse(time[2]);
+            int vsync = Arg("-vdvsync") == "0" ? 0 : 1;
+            QualitySettings.vSyncCount = vsync;
+            UnityEngine.Screen.SetResolution(1600, 900, FullScreenMode.Windowed);
+            root.sfx.ToggleMute();
+            root.Meter = new FrameMeter(200000);
+            Tap(GameAction.Back);
+            Flow.Autopilot = Fight;
+            yield return Frames(20);
+            report.AppendLine($"{SystemInfo.processorType} | {SystemInfo.graphicsDeviceName} | {SystemInfo.graphicsDeviceType} | RAM {SystemInfo.systemMemorySize} MB | VRAM {SystemInfo.graphicsMemorySize} MB");
+            report.AppendLine($"{SystemInfo.operatingSystem} | nguồn: {SystemInfo.batteryStatus}, pin {SystemInfo.batteryLevel * 100:0}%");
+            report.AppendLine($"{UnityEngine.Screen.width}×{UnityEngine.Screen.height} trong cửa sổ, màn hình {UnityEngine.Screen.currentResolution.refreshRateRatio.value:0} Hz, VSync {vsync}, Unity {Application.unityVersion}, {(Debug.isDebugBuild ? "bản phát triển" : "bản không gắn profiler")}");
+            report.AppendLine($"Làm nóng {warm:0} giây, {laps} lượt × {lap:0} giây mỗi cảnh. 1% low = tốc độ trung bình của 1% khung chậm nhất.\n");
+            ProfilerRecorder used = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "Total Used Memory"), gfx = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "Gfx Used Memory");
+            ProfilerRecorder draws = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count"), garbage = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
+            string Mb(ProfilerRecorder r) => r.Valid && r.LastValue > 0 ? (r.LastValue / 1048576.0).ToString("0") + " MB" : "chưa đo được";
+            string Number(ProfilerRecorder r) => r.Valid ? r.LastValue.ToString() : "chưa đo được";
+            foreach (bool heavy in new[] { false, true })
+            {
+                root.stage.SetHeavy(heavy);
+                Flow.Restart();
+                yield return Loop(warm);
+                for (int i = 1; i <= laps; i++)
+                {
+                    root.Meter.Reset();
+                    int gc = GC.CollectionCount(0);
+                    yield return Loop(lap);
+                    FrameReport f = root.Meter.Read();
+                    report.AppendLine($"{(heavy ? "Nhiều hiệu ứng" : "Cảnh sạch     ")} lượt {i}: TB {f.Fps:0.0} FPS | 1% low {f.Low1:0.0} | p95 {f.P95:0.00} ms | p99 {f.P99:0.00} ms | chậm nhất {f.Worst:0.0} ms | >33,3 ms: {f.Over33}/{f.Frames} | "
+                        + (f.HasCpuGpu ? $"CPU {f.Cpu:0.00} ms, GPU {f.Gpu:0.00} ms" : "CPU/GPU chưa đo được") + $" | GC {GC.CollectionCount(0) - gc} lần, cấp phát mỗi khung {Number(garbage)} B | C# {GC.GetTotalMemory(false) / 1048576} MB, tổng {Mb(used)}, đồ họa {Mb(gfx)} | draw call {Number(draws)} | hạt {root.stage.Particles}, vệt máu {root.stage.Stains}");
+                }
+            }
+            used.Dispose(); gfx.Dispose(); draws.Dispose(); garbage.Dispose();
+        }
+
+        IEnumerator Loop(float seconds)
+        {
+            for (float end = Time.realtimeSinceStartup + seconds; Time.realtimeSinceStartup < end;)
+            {
+                if (Flow.FightEnded && Flow.EndedFor > 1) Flow.Restart();
+                yield return null;
+            }
+        }
+    }
+}
+#endif

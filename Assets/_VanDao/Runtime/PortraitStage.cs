@@ -1,0 +1,72 @@
+using UnityEngine;
+using VanDao.Core;
+
+namespace VanDao
+{
+    /// <summary>
+    /// Close-ups for the wardrobe and for talking. Uses the same rig and recipe as the fight, on a spot the main camera never sees,
+    /// so a portrait can never show somebody else.
+    /// </summary>
+    public sealed class PortraitStage : MonoBehaviour
+    {
+        public SpriteBank bank;
+        public Camera view;
+        readonly FigureRig[] rigs = new FigureRig[4];
+        FigureRig ferryman;
+        RenderTexture picture;
+        public Texture Picture => picture;
+
+        static readonly Facing[] Order = { Facing.Front, Facing.Back, Facing.Left, Facing.Right };
+
+        public void Begin()
+        {
+            for (int i = 0; i < 4; i++) rigs[i] = FigureRig.Create(bank, "Fitting " + Order[i], transform);
+            ferryman = FigureRig.Create(bank, "Luc Nghi portrait", transform);
+            ferryman.Dress(Wardrobe.Ferryman);
+            Hide();
+        }
+
+        void Frame(int width, int height, float halfHeight, Vector2 centre)
+        {
+            if (picture == null || picture.width != width || picture.height != height)
+            {
+                if (picture != null) { view.targetTexture = null; picture.Release(); Destroy(picture); }
+                picture = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32) { name = "portrait", antiAliasing = 4 };
+                view.targetTexture = picture;
+            }
+            view.orthographicSize = halfHeight;
+            view.transform.localPosition = new Vector3(centre.x, centre.y, -10);
+            view.enabled = true;
+        }
+
+        public void ShowWardrobe(GameFlow flow, float time)
+        {
+            Frame(1680, 720, 0.9f, new Vector2(0, 0.72f));
+            Look look = Wardrobe.Player(flow.Catalog, flow.Session.Appearance);
+            for (int i = 0; i < 4; i++)
+            {
+                rigs[i].gameObject.SetActive(true);
+                rigs[i].Dress(look);
+                rigs[i].Show(new Vector2(-1.5f + i, 0), 10 + i, new Pose { Facing = Order[i], Time = time, HasBlade = true, BladeAngle = FigureRig.RestAngle(Order[i]) });
+            }
+            ferryman.gameObject.SetActive(false);
+        }
+
+        public void ShowFerryman(float time)
+        {
+            Frame(640, 640, 0.34f, new Vector2(0.02f, 1.12f));
+            foreach (FigureRig r in rigs) r.gameObject.SetActive(false);
+            ferryman.gameObject.SetActive(true);
+            ferryman.Show(Vector2.zero, 10, new Pose { Facing = Facing.Front, Time = time });
+        }
+
+        public void Hide()
+        {
+            view.enabled = false;
+            foreach (FigureRig r in rigs) r.gameObject.SetActive(false);
+            ferryman.gameObject.SetActive(false);
+        }
+
+        void OnDestroy() { if (picture != null) picture.Release(); }
+    }
+}

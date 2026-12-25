@@ -1,0 +1,507 @@
+using System;
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+using VanDao.Core;
+
+namespace VanDao
+{
+    /// <summary>
+    /// Draws one fight at Ben Tro. Reads the world and its events, never writes to them, and uses its own random numbers.
+    /// The still objects are placed in the scene by the editor setup; people, effects and danger signals are made here.
+    /// </summary>
+    public sealed class StageView : MonoBehaviour
+    {
+        public const int GroundOrder = -1000, RippleOrder = -900, StainOrder = -600, ShadowOrder = -500, DangerFillOrder = -400,
+            ArcOrder = 600, ParticleOrder = 650, SwordOrder = 700, WeatherOrder = 800, DangerEdgeOrder = 1000, ShapeOrder = 1100;
+        public const float HalfHeight = 900f / 84 / 2, MarginX = 6;
+        const int MaxStains = 32, Ripples = 46;
+        const float StainLife = 25, Body = 0.55f;
+        public static readonly Color DuskSky = new Color(0.58f, 0.62f, 0.76f);
+
+        public SpriteBank bank;
+        public Camera view;
+        public SpriteRenderer[] columns;
+        public SpriteRenderer lamp;
+        public Transform lampStrip, boat;
+        public Transform[] lanterns, reeds;
+        public Light2D sky, lampLight, playerLight;
+        public Light2D[] lanternLights;
+        public SpriteRenderer[] halos, mist;
+        public MeshRenderer rain;
+
+        public bool Heavy { get; private set; } = true;
+        public bool ShowShapes;
+        /// <summary>Seconds the picture holds still after a hit lands. The world waits with it, so nobody gains time.</summary>
+        public float Hold { get; private set; }
+        public string Bark { get; private set; }
+        public Vector2 DuelistHead => duelistAt + new Vector2(0, 1.65f);
+        public int Particles => bits.Active;
+        public int Stains { get; private set; }
+
+        struct Stain { public float Age, Size; public SpriteRenderer View; }
+
+        GameFlow flow;
+        CombatTuning tuning;
+        FigureRig player, duelist, ferryman;
+        ParticlePool bits;
+        FanMesh dangerArea, dangerFill, slash, strike;
+        LineRenderer dangerShade, dangerEdge, castRing, tendRing;
+        LineRenderer[] shapes;
+        SpriteRenderer sword;
+        readonly SpriteRenderer[] ripples = new SpriteRenderer[Ripples];
+        readonly Stain[] stains = new Stain[MaxStains];
+        readonly Vector3[] outline = new Vector3[FanMesh.Rays + 1];
+        MaterialPropertyBlock rainBlock;
+        int nextStain;
+        Core.Vec2 prevPlayer, prevDuelist, prevSword;
+        Vector2 playerAt, duelistAt, lastPlayer, lastDuelist, focus, boatAt;
+        float time, stridePlayer, strideDuelist, playerFlash, duelistFlash, slashAge = 9, strikeAge = 9, slashAngle, strikeAngle;
+        float fallenPlayer, fallenDuelist, trail, splash, barkLeft, shake, lampGlow = 1;
+        bool snap = true;
+
+        static Vector2 Turn(float a) => new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+        static float AngleOf(Core.Vec2 v) => Mathf.Atan2(v.Y, v.X);
+        /// <summary>Things that stand up are sorted by where they touch the ground.</summary>
+        public static int Order(float yardHeight, float y) => Mathf.RoundToInt((yardHeight + 2 - y) * 20);
+        int OrderAt(float y) => Order(tuning.Height, y);
+
+        public void Begin(GameFlow gameFlow)
+        {
+            flow = gameFlow;
+            tuning = flow.Tuning;
+            if (columns.Length != tuning.Columns.Count) throw new DataException("Scene has " + columns.Length + " columns but the data has " + tuning.Columns.Count + ". Run the menu Van Dao / Rebuild scene.");
+            boatAt = boat.localPosition;
+            var people = new GameObject("People").transform;
+            people.SetParent(transform, false);
+            player = FigureRig.Create(bank, "Player", people);
+            duelist = FigureRig.Create(bank, "Duelist", people);
+            ferryman = FigureRig.Create(bank, "Luc Nghi", people);
+            duelist.Dress(Wardrobe.Duelist);
+            ferryman.Dress(Wardrobe.Ferryman);
+
+            var fx = new GameObject("Effects").transform;
+            fx.SetParent(transform, false);
+            bits = new ParticlePool(bank, fx);
+            dangerArea = new FanMesh("Danger area", fx, bank.flat, DangerFillOrder);
+            dangerFill = new FanMesh("Danger fill", fx, bank.flat, DangerFillOrder + 1);
+            slash = new FanMesh("Slash", fx, bank.flat, ArcOrder);
+            strike = new FanMesh("Strike", fx, bank.flat, ArcOrder + 1);
+            dangerShade = Lines.Make("Danger shade", fx, bank.flat, DangerEdgeOrder, true);
+            dangerEdge = Lines.Make("Danger edge", fx, bank.flat, DangerEdgeOrder + 1, true);
+            castRing = Lines.Make("Cast ring", fx, bank.flat, ShadowOrder + 1, true);
+            tendRing = Lines.Make("Tend ring", fx, bank.flat, DangerEdgeOrder - 1, false);
+            shapes = new LineRenderer[7 + tuning.Columns.Count];
+            for (int i = 0; i < shapes.Length; i++) shapes[i] = Lines.Make("Shape", fx, bank.flat, ShapeOrder, true);
+            sword = bank.Make("flying_sword", fx, SwordOrder, false);
+            for (int i = 0; i < Ripples; i++) ripples[i] = bank.Make("ripple", fx, RippleOrder, false);
+            for (int i = 0; i < MaxStains; i++) { stains[i].View = bank.Make("blood_" + i % 4, fx, StainOrder); stains[i].View.enabled = false; }
+            rainBlock = new MaterialPropertyBlock();
+
+            flow.BeforeTick += () => { World w = flow.World; prevPlayer = w.PlayerPos; prevDuelist = w.DuelistPos; prevSword = w.SwordPos; };
+            flow.AfterTick += ReadEvents;
+            flow.SessionReplaced += ResetView;
+            ResetView();
+            SetHeavy(true);
+        }
+
+        /// <summary>After a restart or a load. Bodies already on the ground stay down without falling again.</summary>
+        void ResetView()
+        {
+            World w = flow.World;
+            bits.Clear();
+            for (int i = 0; i < MaxStains; i++) { stains[i].View.enabled = false; stains[i].Size = 0; }
+            snap = true;
+            barkLeft = playerFlash = duelistFlash = shake = Hold = 0;
+            slashAge = strikeAge = 9;
+            prevPlayer = w.PlayerPos;
+            prevDuelist = w.DuelistPos;
+            prevSword = w.SwordPos;
+            fallenPlayer = w.PlayerAlive ? 0 : 1;
+            fallenDuelist = w.DuelistAlive ? 0 : 1;
+            if (!w.DuelistAlive) AddStain(w.DuelistPos.ToUnity(), 1.3f);
+        }
+
+        /// <summary>Clean or full effects. Danger signals and rules are the same in both.</summary>
+        public void SetHeavy(bool on)
+        {
+            Heavy = on;
+            rain.enabled = on;
+            foreach (SpriteRenderer m in mist) m.enabled = on;
+            foreach (Light2D l in lanternLights) l.enabled = on;
+            foreach (SpriteRenderer h in halos) h.enabled = on;
+            lampLight.enabled = playerLight.enabled = on;
+            sky.color = on ? DuskSky : new Color(0.86f, 0.90f, 0.98f);
+        }
+
+        public void Freeze(float dt) => Hold = Mathf.Max(0, Hold - dt);
+
+        void Hit(float hold, float kick) { Hold = Mathf.Max(Hold, hold); shake = Mathf.Max(shake, kick); }
+
+        // ---- events ----
+
+        void ReadEvents()
+        {
+            World w = flow.World;
+            foreach (GameEvent e in w.Events)
+            {
+                Vector2 at = e.Position.ToUnity();
+                switch (e.Kind)
+                {
+                    case EventKind.PlayerHit: playerFlash = 0.09f; Bleed(at, 14, (at - w.DuelistPos.ToUnity()).normalized); Hit(0.07f, 0.13f); break;
+                    case EventKind.DuelistHit:
+                        duelistFlash = 0.08f;
+                        Bleed(at, 12, (at - w.PlayerPos.ToUnity()).normalized);
+                        Hit(0.045f, 0.06f);
+                        if (e.Tag != "slash") Impact(at + Vector2.up * Body);
+                        break;
+                    case EventKind.DuelistDied: AddStain(at, 1.3f); Hit(0.12f, 0.10f); break;
+                    case EventKind.PlayerDied: AddStain(at, 1.3f); Hit(0.12f, 0.16f); break;
+                    case EventKind.SlashReleased: slashAge = 0; slashAngle = AngleOf(w.PlayerFacing); break;
+                    case EventKind.DuelistStruck: strikeAge = 0; strikeAngle = AngleOf(w.DuelistFacing); shake = Mathf.Max(shake, 0.03f); break;
+                    case EventKind.DashStarted: bits.Burst(Bit.Mist, 9, at + Vector2.up * 0.15f, 0.7f, 0.45f, 0.16f); break;
+                    case EventKind.PlayerEvaded: bits.Burst(Bit.Mist, 8, at + Vector2.up * Body, 1.4f, 0.4f, 0.13f); break;
+                    case EventKind.PlayerSlashBlocked: Sparks(w.PlayerPos.ToUnity(), slashAngle, tuning.SlashRange); break;
+                    case EventKind.StrikeBlockedByColumn: Sparks(w.DuelistPos.ToUnity(), strikeAngle, tuning.DuelistRange); shake = Mathf.Max(shake, 0.06f); break;
+                    case EventKind.LampOut: bits.Burst(Bit.Spark, 10, at + new Vector2(0.28f, 0.95f), 1.4f, 0.4f, 0.12f); break;
+                    case EventKind.LampLit: bits.Burst(Bit.Spark, 7, at + new Vector2(0.28f, 0.95f), 0.8f, 0.6f, 0.1f); break;
+                }
+                string line = flow.BarkFor(e);
+                if (line != null) { Bark = line; barkLeft = e.Kind == EventKind.DuelistMadePeace ? 6 : 2.6f; }
+            }
+        }
+
+        void Sparks(Vector2 from, float aim, float range)
+        {
+            Vector2 at = from + Turn(aim) * Reach(from, aim, range);
+            bits.Burst(Bit.Spark, 9, at + Vector2.up * Body, 2.2f, 0.3f, 0.09f);
+        }
+
+        void Bleed(Vector2 at, int count, Vector2 away)
+        {
+            if (!Heavy) count /= 2;
+            for (int i = 0; i < count; i++)
+            {
+                Vector2 v = away * bits.Range(0.4f, 3.2f) + new Vector2(bits.Range(-1.2f, 1.2f), bits.Range(-0.3f, 2.2f));
+                bits.Spawn(Bit.Blood, at + Vector2.up * Body, v, bits.Range(0.25f, 0.5f), bits.Range(0.14f, 0.34f));
+            }
+            AddStain(at + away * 0.35f + new Vector2(bits.Range(-0.2f, 0.2f), bits.Range(-0.15f, 0.15f)), bits.Range(0.5f, 0.75f));
+        }
+
+        void AddStain(Vector2 at, float size)
+        {
+            ref Stain s = ref stains[nextStain];
+            nextStain = (nextStain + 1) % MaxStains; // the oldest mark gives up its place
+            s.Age = 0;
+            s.Size = size;
+            s.View.enabled = true;
+            s.View.transform.localPosition = at;
+            s.View.flipX = bits.Range(0, 1) > 0.5f;
+        }
+
+        bool Ink => Wardrobe.SkinOf(flow.Catalog, flow.Session.Appearance).TrailId == "trail.ink_fish";
+
+        void Impact(Vector2 at)
+        {
+            if (Wardrobe.SkinOf(flow.Catalog, flow.Session.Appearance).ImpactId == "impact.ink_ring") bits.Spawn(Bit.Ring, at, Vector2.zero, 0.45f, 1.7f);
+            else bits.Burst(Bit.Feather, 9, at, 1.8f, 0.7f, 0.7f);
+        }
+
+        // ---- frame ----
+
+        /// <summary>dt is zero while the fight is not running, which holds every effect where it is.</summary>
+        public void Render(float dt)
+        {
+            World w = flow.World;
+            time += dt;
+            float alpha = flow.TickFraction;
+            playerAt = Vector2.Lerp(prevPlayer.ToUnity(), w.PlayerPos.ToUnity(), alpha);
+            duelistAt = Vector2.Lerp(prevDuelist.ToUnity(), w.DuelistPos.ToUnity(), alpha);
+            if (snap) { lastPlayer = playerAt; lastDuelist = duelistAt; }
+            stridePlayer += Vector2.Distance(playerAt, lastPlayer) * 4.2f;
+            strideDuelist += Vector2.Distance(duelistAt, lastDuelist) * 4.2f;
+            lastPlayer = playerAt;
+            lastDuelist = duelistAt;
+            slashAge += dt;
+            strikeAge += dt;
+            barkLeft -= dt;
+            if (barkLeft <= 0 || !w.DuelistAlive) Bark = null;
+            playerFlash = Mathf.Max(0, playerFlash - Time.unscaledDeltaTime);
+            duelistFlash = Mathf.Max(0, duelistFlash - Time.unscaledDeltaTime);
+            if (!w.PlayerAlive) fallenPlayer = Mathf.Min(1, fallenPlayer + dt * 3);
+            if (!w.DuelistAlive) fallenDuelist = Mathf.Min(1, fallenDuelist + dt * 3);
+
+            MoveCamera(w, dt);
+            playerLight.transform.localPosition = playerAt + Vector2.up * 0.6f; // keeps the player readable away from the lanterns
+            ShowPeople(w);
+            ShowLamp(w, dt);
+            ShowDanger(w);
+            ShowBlades(w, alpha, dt);
+            ShowStains(dt);
+            ShowPlace(dt);
+            bits.Update(dt);
+            ShowHitShapes(w);
+            snap = false;
+        }
+
+        void MoveCamera(World w, float dt)
+        {
+            float halfH = view.orthographicSize = HalfHeight, halfW = halfH * view.aspect;
+            Vector2 want = playerAt + w.PlayerFacing.ToUnity() * 0.6f + new Vector2(0, 0.6f);
+            want.x = Within(want.x, halfW - MarginX, tuning.Width + MarginX - halfW);
+            want.y = Within(want.y, halfH - 1, tuning.Height + 1.8f - halfH);
+            focus = snap ? want : Vector2.Lerp(focus, want, 1 - Mathf.Exp(-6 * dt));
+            shake = Mathf.Max(0, shake - Time.unscaledDeltaTime * 0.55f);
+            float t = Time.unscaledTime * 38;
+            view.transform.position = new Vector3(focus.x + Mathf.Sin(t) * shake, focus.y + Mathf.Sin(t * 1.31f + 1) * shake, -10);
+        }
+
+        static float Within(float v, float lo, float hi) => lo > hi ? (lo + hi) / 2 : Mathf.Clamp(v, lo, hi);
+
+        void ShowPeople(World w)
+        {
+            player.Dress(Wardrobe.Player(flow.Catalog, flow.Session.Appearance));
+            float aim = AngleOf(w.PlayerFacing);
+            var p = new Pose
+            {
+                Facing = FigureRig.FacingOf(w.PlayerFacing.ToUnity()), Stride = stridePlayer, Moving = w.PlayerMoving && w.PlayerAlive, Time = time, Flash = playerFlash > 0, Wounds = w.Wounds.Count,
+                Fallen = Ease(fallenPlayer), HasBlade = w.Sword == SwordLeg.None && w.PlayerAlive && w.Action != PlayerAction.TendLamp, Tending = w.Action == PlayerAction.TendLamp
+            };
+            Blade(ref p, aim, w.Action == PlayerAction.SlashWindup ? w.ActionElapsedMs / (float)tuning.SlashWindupMs : -1, w.Action == PlayerAction.SlashRecovery ? slashAge / 0.12f : -1);
+            if (w.Action == PlayerAction.CastWindup || w.Action == PlayerAction.CastRecovery) { p.Reaching = true; p.BladeAngle = aim; }
+            if (w.Action == PlayerAction.Dash) p.Lean = Mathf.Sign(w.PlayerPos.X - prevPlayer.X) * 10;
+            player.Show(playerAt, OrderAt(w.PlayerAlive ? playerAt.y : playerAt.y + 0.6f), p);
+
+            aim = AngleOf(w.DuelistFacing);
+            p = new Pose
+            {
+                Facing = FigureRig.FacingOf(w.DuelistFacing.ToUnity()), Stride = strideDuelist, Moving = w.DuelistAlive && Core.Vec2.Distance(prevDuelist, w.DuelistPos) > 1e-4f, Time = time + 1.3f, Flash = duelistFlash > 0,
+                Wounds = (tuning.DuelistMaxHp - w.DuelistHp) / 20, Fallen = Ease(fallenDuelist), Tending = w.Duelist == DuelistState.TendLamp,
+                HasBlade = w.DuelistAlive && w.Duelist != DuelistState.TendLamp && w.Duelist != DuelistState.Peace
+            };
+            Blade(ref p, aim, w.Duelist == DuelistState.Telegraph ? Mathf.Min(1, w.DuelistElapsedMs / 300f) : -1, w.Duelist == DuelistState.Recover && strikeAge < 0.5f ? strikeAge / 0.14f : -1);
+            if (w.Duelist == DuelistState.Idle && time % 5 > 3.4f)
+            {
+                p.Facing = FigureRig.FacingOf(tuning.Lamp.ToUnity() - duelistAt); // the habit Luc Nghi talks about
+                p.BladeAngle = FigureRig.RestAngle(p.Facing);
+            }
+            duelist.Show(duelistAt, OrderAt(w.DuelistAlive ? duelistAt.y : duelistAt.y + 0.6f), p);
+
+            ferryman.Show(tuning.FerrymanSpot.ToUnity(), OrderAt(tuning.FerrymanSpot.Y), new Pose { Facing = Facing.Front, Time = time + 0.6f });
+
+            for (int i = 0; i < columns.Length; i++)
+            {
+                Column c = tuning.Columns[i];
+                columns[i].transform.localPosition = c.Position.ToUnity();
+                columns[i].sortingOrder = OrderAt(c.Position.Y);
+                bool Hides(Vector2 q) => q.y > c.Position.Y && q.y < c.Position.Y + 2.4f && Mathf.Abs(q.x - c.Position.X) < c.Radius + 0.35f;
+                Color tint = columns[i].color;
+                float want = Hides(playerAt) || Hides(duelistAt) ? 0.42f : 1;
+                tint.a = snap ? want : Mathf.MoveTowards(tint.a, want, Time.unscaledDeltaTime * 5);
+                columns[i].color = tint;
+            }
+        }
+
+        static float Ease(float k) => k * k * (3 - 2 * k);
+
+        /// <summary>Blade raised to one side during the windup, swept across the arc after release, low at rest.</summary>
+        static void Blade(ref Pose p, float aim, float windup, float sweep)
+        {
+            if (windup >= 0) { p.Reaching = true; p.BladeAngle = aim + 1.9f * Ease(windup); }
+            else if (sweep >= 0) { p.Reaching = true; p.BladeAngle = aim + 1.0f - 2.0f * Ease(Mathf.Min(1, sweep)); }
+            else p.BladeAngle = FigureRig.RestAngle(p.Facing);
+        }
+
+        void ShowLamp(World w, float dt)
+        {
+            bool byPlayer = w.Action == PlayerAction.TendLamp, byDuelist = w.Duelist == DuelistState.TendLamp;
+            float done = byPlayer ? w.ActionElapsedMs / (float)tuning.PlayerTendMs : byDuelist ? w.DuelistElapsedMs / (float)tuning.DuelistTendMs : 0;
+            float sway = Mathf.Sin(time * 1.6f) * 4;
+            lamp.transform.parent.localPosition = tuning.Lamp.ToUnity();
+            lamp.sprite = bank.Get(w.LampLit ? "lantern_lit" : "lantern_dark");
+            lamp.sharedMaterial = w.LampLit ? bank.unlit : bank.lit;
+            lamp.transform.localRotation = Quaternion.Euler(0, 0, sway);
+            lampStrip.localRotation = Quaternion.Euler(0, 0, -10 + sway * 3);
+            float want = w.LampLit ? 1 : done * (0.35f + 0.25f * Mathf.Sin(time * 30));
+            lampGlow = snap ? want : Mathf.MoveTowards(lampGlow, want, dt * 5);
+            lampLight.intensity = 1.5f * lampGlow * (0.95f + 0.05f * Mathf.Sin(time * 7.3f));
+            Color halo = halos[halos.Length - 1].color;
+            halo.a = 0.34f * lampGlow;
+            halos[halos.Length - 1].color = halo;
+            if (done > 0) Lines.Ellipse(tendRing, tuning.Lamp.ToUnity() + new Vector2(0.28f, 0.95f), 0.42f, 0.42f, 0.06f, new Color(1, 0.84f, 0.52f, 0.95f), Mathf.Clamp(done, 0.03f, 0.999f));
+            else tendRing.enabled = false;
+        }
+
+        // ---- danger and blades ----
+
+        /// <summary>How far a blow from this point gets along one direction before a column stops it.</summary>
+        float Reach(Vector2 from, float angle, float range)
+        {
+            Vector2 d = Turn(angle);
+            foreach (Column c in tuning.Columns)
+            {
+                Vector2 to = c.Position.ToUnity() - from;
+                float along = Vector2.Dot(to, d), off = to.sqrMagnitude - along * along;
+                if (along <= 0 || off >= c.Radius * c.Radius) continue;
+                range = Mathf.Min(range, Mathf.Max(0, along - Mathf.Sqrt(c.Radius * c.Radius - off)));
+            }
+            return range;
+        }
+
+        void ShowDanger(World w)
+        {
+            bool on = w.Duelist == DuelistState.Telegraph;
+            dangerEdge.enabled = dangerShade.enabled = on;
+            if (!on) { dangerArea.Hide(); dangerFill.Hide(); return; }
+            float aim = AngleOf(w.DuelistFacing), half = tuning.DuelistArc * Mathf.Deg2Rad / 2, from = aim - half, to = aim + half;
+            float done = w.DuelistElapsedMs / (float)tuning.TelegraphMs;
+            outline[0] = duelistAt;
+            for (int i = 0; i < FanMesh.Rays; i++)
+            {
+                float a = FanMesh.Angle(from, to, i), r = Reach(duelistAt, a, tuning.DuelistRange);
+                dangerArea.Inner[i] = dangerFill.Inner[i] = 0;
+                dangerArea.Outer[i] = r;
+                dangerFill.Outer[i] = Mathf.Min(r, tuning.DuelistRange * done);
+                dangerArea.Alpha[i] = 0.20f;
+                dangerFill.Alpha[i] = 0.42f;
+                outline[i + 1] = duelistAt + Turn(a) * r;
+            }
+            var warm = new Color(1, 0.56f, 0.22f);
+            dangerArea.Show(duelistAt, from, to, warm, warm);
+            dangerFill.Show(duelistAt, from, to, warm, new Color(1, 0.42f, 0.16f));
+            bool locked = w.DuelistLocked;
+            foreach (LineRenderer line in new[] { dangerShade, dangerEdge }) { line.positionCount = outline.Length; line.SetPositions(outline); }
+            dangerShade.startWidth = dangerShade.endWidth = locked ? 0.12f : 0.08f;
+            dangerShade.startColor = dangerShade.endColor = new Color(0.08f, 0.04f, 0.04f, 0.65f);
+            dangerEdge.startWidth = dangerEdge.endWidth = locked ? 0.065f : 0.038f;
+            dangerEdge.startColor = dangerEdge.endColor = locked ? new Color(1, 0.97f, 0.88f) : new Color(1, 0.70f, 0.30f);
+        }
+
+        void Crescent(FanMesh fan, float age, float life, Vector2 at, float aim, float range, float arc, Color inner, Color outer)
+        {
+            if (age >= life) { fan.Hide(); return; }
+            float k = age / life, head = Mathf.Min(1, k * 2.4f), half = arc * Mathf.Deg2Rad / 2;
+            for (int i = 0; i < FanMesh.Rays; i++)
+            {
+                float q = i / (FanMesh.Rays - 1f), r = Reach(at, FanMesh.Angle(aim + half, aim - half, i), range);
+                float body = q > head ? 0 : Mathf.Sin(Mathf.PI * Mathf.Pow(Mathf.Clamp01(q / Mathf.Max(head, 0.01f)), 1.7f));
+                fan.Outer[i] = r;
+                fan.Inner[i] = Mathf.Min(r, range * (1 - 0.44f * body * (1 - 0.5f * k)));
+                fan.Alpha[i] = q > head ? 0 : (1 - k) * (0.25f + 0.75f * q / Mathf.Max(head, 0.01f));
+            }
+            fan.Show(at + Vector2.up * 0.3f, aim + half, aim - half, inner, outer); // drawn at the height of the blade, the reach is unchanged
+        }
+
+        void ShowBlades(World w, float alpha, float dt)
+        {
+            Crescent(slash, slashAge, 0.2f, playerAt, slashAngle, tuning.SlashRange, tuning.SlashArc, new Color(0.45f, 0.72f, 0.80f), new Color(0.94f, 1, 1));
+            Crescent(strike, strikeAge, 0.22f, duelistAt, strikeAngle, tuning.DuelistRange, tuning.DuelistArc, new Color(0.75f, 0.20f, 0.10f), new Color(1, 0.80f, 0.56f));
+
+            if (w.Action == PlayerAction.CastWindup)
+            {
+                float r = 0.62f - 0.32f * w.ActionElapsedMs / w.Skill.WindupMs;
+                Lines.Ellipse(castRing, playerAt, r, r * 0.42f, 0.035f, new Color(0.62f, 0.92f, 0.86f, 0.85f));
+            }
+            else castRing.enabled = false;
+
+            sword.enabled = w.Sword != SwordLeg.None;
+            if (!sword.enabled) return;
+            Vector2 at = w.SwordPos.ToUnity();
+            if (Core.Vec2.Distance(prevSword, w.SwordPos) < 1) at = Vector2.Lerp(prevSword.ToUnity(), at, alpha);
+            sword.transform.localPosition = at + Vector2.up * Body;
+            sword.transform.localRotation = Quaternion.Euler(0, 0, AngleOf(w.SwordDir) * Mathf.Rad2Deg);
+            for (trail += dt; trail > 0.018f; trail -= 0.018f)
+            {
+                Vector2 back = -w.SwordDir.ToUnity();
+                if (Ink) bits.Spawn(Bit.Fish, at + Vector2.up * Body + back * 0.3f, new Vector2(-back.y, back.x) * bits.Range(-0.5f, 0.5f) + w.SwordDir.ToUnity() * 0.9f, bits.Range(0.35f, 0.65f), bits.Range(0.8f, 1.4f));
+                else bits.Spawn(Bit.Feather, at + Vector2.up * Body + back * 0.3f, new Vector2(bits.Range(-0.5f, 0.5f), bits.Range(-0.7f, 0.1f)), bits.Range(0.4f, 0.7f), bits.Range(0.55f, 0.95f));
+            }
+        }
+
+        // ---- marks and surroundings ----
+
+        void ShowStains(float dt)
+        {
+            Stains = 0;
+            for (int i = 0; i < MaxStains; i++)
+            {
+                ref Stain s = ref stains[i];
+                if (s.Size <= 0) continue;
+                s.Age += dt;
+                if (s.Age >= StainLife) { s.Size = 0; s.View.enabled = false; continue; }
+                Stains++;
+                float dry = Mathf.Clamp01(s.Age / 5), grow = s.Size * Mathf.Min(1, 0.4f + s.Age * 2.5f);
+                s.View.transform.localScale = new Vector3(grow, grow, 1);
+                s.View.color = new Color(1 - 0.38f * dry, 1 - 0.3f * dry, 1 - 0.3f * dry, 0.92f * Mathf.Min(1, (StainLife - s.Age) / 8));
+            }
+        }
+
+        void ShowPlace(float dt)
+        {
+            float width = tuning.Width + 2 * MarginX;
+            for (int i = 0; i < Ripples; i++)
+            {
+                bool on = Heavy || i % 3 == 0;
+                ripples[i].enabled = on;
+                if (!on) continue;
+                float y = tuning.WaterEdgeY + 0.3f + i * 2.17f % (tuning.Height + 4 - tuning.WaterEdgeY - 0.5f), x = -MarginX + (i * 7.31f + time * (0.12f + i % 3 * 0.05f)) % width;
+                float beat = 0.5f + 0.5f * Mathf.Sin(time * 1.4f + i);
+                ripples[i].transform.localPosition = new Vector3(x, y, 0);
+                ripples[i].transform.localScale = new Vector3(0.7f + 0.7f * beat, 1, 1);
+                ripples[i].color = new Color(1, 1, 1, 0.25f + 0.4f * beat);
+            }
+            boat.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(time * 0.9f) * 0.8f);
+            boat.localPosition = boatAt + Vector2.up * (Mathf.Sin(time * 1.2f) * 0.03f);
+            for (int i = 0; i < reeds.Length; i++) reeds[i].localRotation = Quaternion.Euler(0, 0, Mathf.Sin(time * 0.8f + i * 0.9f) * 2.2f - 1);
+            for (int i = 0; i < lanterns.Length; i++) lanterns[i].localRotation = Quaternion.Euler(0, 0, Mathf.Sin(time * 1.3f + i * 2) * 4);
+            for (int i = 0; i < lanternLights.Length; i++) lanternLights[i].intensity = 1.35f * (0.94f + 0.06f * Mathf.Sin(time * 6.1f + i * 3));
+            if (!Heavy) return;
+
+            float halfH = view.orthographicSize, halfW = halfH * view.aspect;
+            for (int i = 0; i < mist.Length; i++)
+            {
+                float span = mist[i].size.x / 2;
+                mist[i].transform.localPosition = new Vector3(tuning.Width / 2 - Mathf.Repeat(time * (0.14f + 0.1f * i), span), mist[i].transform.localPosition.y, 0);
+            }
+            rain.GetPropertyBlock(rainBlock);
+            rainBlock.SetVector("_Box", new Vector4(halfW, halfH, 0, 0));
+            rainBlock.SetVector("_Drift", view.transform.position);
+            rainBlock.SetFloat("_Fall", time);
+            rain.SetPropertyBlock(rainBlock);
+            rain.transform.position = new Vector3(view.transform.position.x, view.transform.position.y, 0);
+            for (splash += dt; splash > 0.04f; splash -= 0.04f)
+                bits.Spawn(Bit.Splash, (Vector2)view.transform.position + new Vector2(bits.Range(-halfW, halfW), bits.Range(-halfH, halfH)), Vector2.zero, 0.3f, bits.Range(0.12f, 0.26f));
+        }
+
+        /// <summary>F2: the shapes the rules really use.</summary>
+        void ShowHitShapes(World w)
+        {
+            if (!ShowShapes) { if (shapes[0].enabled) foreach (LineRenderer s in shapes) s.enabled = false; return; }
+            int n = 0;
+            Color green = new Color(0.4f, 1, 0.4f), cyan = new Color(0.3f, 1, 1);
+            void Circle(Core.Vec2 at, float r, Color c) => Lines.Ellipse(shapes[n++], at.ToUnity(), r, r, 0.025f, c);
+            Circle(w.PlayerPos, tuning.PlayerRadius, w.PlayerInvulnerable ? cyan : green);
+            Circle(w.DuelistPos, tuning.DuelistRadius, green);
+            Circle(tuning.Lamp, tuning.LampHitRadius, green);
+            foreach (Column c in tuning.Columns) Circle(c.Position, c.Radius, green);
+            if (w.Sword != SwordLeg.None) Circle(w.SwordPos, w.Skill.Radius, cyan);
+            LineRenderer sector = shapes[n++], yard = shapes[n++];
+            float aim = AngleOf(w.PlayerFacing), half = tuning.SlashArc * Mathf.Deg2Rad / 2;
+            outline[0] = w.PlayerPos.ToUnity();
+            for (int i = 0; i < FanMesh.Rays; i++) { float a = FanMesh.Angle(aim - half, aim + half, i); outline[i + 1] = w.PlayerPos.ToUnity() + Turn(a) * Reach(w.PlayerPos.ToUnity(), a, tuning.SlashRange); }
+            sector.positionCount = outline.Length;
+            sector.SetPositions(outline);
+            yard.positionCount = 4;
+            yard.SetPositions(new Vector3[] { Vector3.zero, new Vector3(tuning.Width, 0), new Vector3(tuning.Width, tuning.WaterEdgeY), new Vector3(0, tuning.WaterEdgeY) });
+            foreach (LineRenderer line in new[] { sector, yard }) { line.loop = true; line.startWidth = line.endWidth = 0.025f; line.startColor = line.endColor = green; line.enabled = true; }
+            for (; n < shapes.Length; n++) shapes[n].enabled = false;
+        }
+
+        /// <summary>Where the pointer touches the ground. Pointing at the duelist's body counts as pointing at his feet.</summary>
+        public Vector2 AimAt(Vector2 screen)
+        {
+            Vector2 p = view.ScreenToWorldPoint(screen);
+            Vector2 d = p - duelistAt;
+            return flow.World.DuelistAlive && Mathf.Abs(d.x) < 0.45f && d.y > -0.1f && d.y < 1.4f ? duelistAt : p;
+        }
+    }
+}

@@ -1,0 +1,199 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using VanDao.Core;
+
+namespace VanDao
+{
+    /// <summary>Placeholder sounds, synthesised at start so no recording has to be licensed. Follows world events, never drives them.</summary>
+    public sealed class Sfx : MonoBehaviour
+    {
+        const int Rate = 32000;
+        const float Tau = Mathf.PI * 2;
+
+        sealed class Sound { public AudioClip Clip; public float Volume; }
+        readonly Dictionary<string, Sound> sounds = new Dictionary<string, Sound>();
+        readonly AudioSource[] voices = new AudioSource[12];
+        AudioSource rain, river;
+        System.Random noise = new System.Random(3);
+        GameFlow flow;
+        int next;
+        public bool Muted { get; private set; }
+
+        float White() => (float)noise.NextDouble() * 2 - 1;
+
+        /// <summary>State variable filter: band is the ringing middle, low is what lies under it.</summary>
+        struct Filter
+        {
+            public float Low, Band;
+            public void Run(float x, float hz, float damp)
+            {
+                float f = 2 * Mathf.Sin(Mathf.PI * Mathf.Min(hz, Rate / 6f) / Rate);
+                Low += f * Band;
+                Band += f * (x - Low - damp * Band);
+            }
+        }
+
+        void Make(string id, float seconds, float volume, Func<float, float> wave)
+        {
+            var data = new float[(int)(seconds * Rate)];
+            float peak = 1e-4f;
+            for (int i = 0; i < data.Length; i++) { data[i] = wave(i / (float)Rate); peak = Mathf.Max(peak, Mathf.Abs(data[i])); }
+            int fade = Rate / 200;
+            for (int i = 0; i < data.Length; i++) data[i] *= 0.9f / peak * Mathf.Min(1, (data.Length - i) / (float)fade);
+            AudioClip clip = AudioClip.Create(id, data.Length, 1, Rate, false);
+            clip.SetData(data, 0);
+            sounds[id] = new Sound { Clip = clip, Volume = volume };
+        }
+
+        static float Decay(float t, float seconds) => t < 0 ? 0 : Mathf.Exp(-t / seconds);
+        static float Swell(float t, float length) => t < 0 || t > length ? 0 : Mathf.Sin(Mathf.PI * t / length);
+
+        void Whoosh(string id, float length, float from, float to, float volume)
+        {
+            var f = new Filter();
+            Make(id, length, volume, t => { f.Run(White(), Mathf.Lerp(from, to, t / length), 0.5f); return f.Band * Mathf.Pow(Swell(t, length), 1.5f); });
+        }
+
+        void Knock(string id, float hz, float body, float volume)
+        {
+            var f = new Filter();
+            Make(id, 0.3f, volume, t => { f.Run(White(), hz * 6, 0.8f); return Mathf.Sin(Tau * hz * t) * Decay(t, body) + 0.6f * Mathf.Sin(Tau * hz * 1.62f * t) * Decay(t, body * 0.6f) + f.Band * Decay(t, 0.012f); });
+        }
+
+        void Ring(string id, float hz, float length, float volume)
+        {
+            Make(id, length, volume, t => Mathf.Sin(Tau * hz * t) * Decay(t, length * 0.3f) + 0.6f * Mathf.Sin(Tau * hz * 1.52f * t) * Decay(t, length * 0.22f) + 0.35f * Mathf.Sin(Tau * hz * 2.77f * t) * Decay(t, length * 0.12f));
+        }
+
+        /// <summary>Plucked strings, one after another.</summary>
+        void Pluck(string id, float gap, float volume, params float[] notes)
+        {
+            var strings = new List<float[]>();
+            foreach (float hz in notes) { var s = new float[(int)(Rate / hz)]; for (int i = 0; i < s.Length; i++) s[i] = White(); strings.Add(s); }
+            Make(id, gap * notes.Length + 1.3f, volume, t =>
+            {
+                float sum = 0;
+                for (int n = 0; n < notes.Length; n++)
+                {
+                    int i = (int)((t - n * gap) * Rate);
+                    if (i < 0) continue;
+                    float[] s = strings[n];
+                    int a = i % s.Length, b = (i + 1) % s.Length;
+                    sum += s[a];
+                    s[a] = (s[a] + s[b]) * 0.4985f;
+                }
+                return sum;
+            });
+        }
+
+        AudioSource Loop(string id, float seconds, float volume, Func<float> wave)
+        {
+            int n = (int)(seconds * Rate), blend = Rate / 2;
+            var raw = new float[n + blend];
+            for (int i = 0; i < raw.Length; i++) raw[i] = wave();
+            var data = new float[n];
+            for (int i = 0; i < n; i++) data[i] = i < blend ? raw[i] * i / blend + raw[n + i] * (1 - i / (float)blend) : raw[i];
+            AudioClip clip = AudioClip.Create(id, n, 1, Rate, false);
+            clip.SetData(data, 0);
+            var source = gameObject.AddComponent<AudioSource>();
+            source.clip = clip;
+            source.loop = true;
+            source.volume = volume;
+            source.Play();
+            return source;
+        }
+
+        public void Begin(GameFlow gameFlow, StageView stage)
+        {
+            flow = gameFlow;
+            for (int i = 0; i < voices.Length; i++) voices[i] = gameObject.AddComponent<AudioSource>();
+
+            Whoosh("slash", 0.17f, 900, 2600, 0.50f);
+            Whoosh("strike", 0.26f, 300, 1100, 0.85f);
+            Whoosh("dash", 0.20f, 1400, 500, 0.40f);
+            Whoosh("evade", 0.36f, 2200, 4200, 0.45f);
+            Whoosh("cast", 0.20f, 500, 2200, 0.35f);
+            Knock("block", 190, 0.06f, 0.75f);
+            Knock("refuse", 120, 0.03f, 0.35f);
+            Knock("alert", 74, 0.12f, 0.80f);
+            Ring("throw", 1180, 0.6f, 0.38f);
+            Ring("turn", 1570, 0.5f, 0.28f);
+            Ring("catch", 940, 0.32f, 0.40f);
+            Ring("locked", 1960, 0.22f, 0.55f);
+            Ring("lit", 740, 1.1f, 0.40f);
+            Pluck("peace", 0.24f, 0.60f, 293.7f, 349.2f, 440, 587.3f);
+            Pluck("won", 0.17f, 0.55f, 220, 293.7f, 440);
+            Pluck("lost", 0.34f, 0.60f, 196, 174.6f, 130.8f);
+            Pluck("ui", 0, 0.22f, 587.3f);
+            var scrape = new Filter();
+            Make("danger", 0.42f, 0.55f, t => { scrape.Run(White(), 500 + 3200 * t, 0.12f); return scrape.Band * (0.3f + t * 1.6f) * Mathf.Min(1, t * 30) + 0.25f * Mathf.Sin(Tau * (95 + 60 * t) * t); });
+            foreach (bool deep in new[] { false, true })
+            {
+                var f = new Filter();
+                float hz = deep ? 62 : 96;
+                Make(deep ? "hurt" : "cut", deep ? 0.34f : 0.22f, deep ? 0.95f : 0.75f, t =>
+                {
+                    f.Run(White(), deep ? 700 : 1500, 0.9f);
+                    return Mathf.Sin(Tau * hz * t * (1 + 0.5f * Decay(t, 0.03f))) * Decay(t, deep ? 0.10f : 0.06f) + 1.4f * f.Band * Decay(t, deep ? 0.04f : 0.03f);
+                });
+            }
+            var puff = new Filter();
+            Make("out", 0.5f, 0.55f, t => { puff.Run(White(), 1500 * Decay(t, 0.12f) + 120, 0.7f); return puff.Band * Mathf.Min(1, t * 60) * Decay(t, 0.12f); });
+            Make("ink", 0.36f, 0.30f, t => { float q = t % 0.09f; return Mathf.Sin(Tau * (260 + 90 * Mathf.Floor(t / 0.09f)) * q * (1 + 5 * q)) * Swell(q, 0.09f) * Decay(t, 0.25f); });
+            var wing = new Filter();
+            Make("crane", 0.36f, 0.30f, t => { wing.Run(White(), 1100, 0.6f); return wing.Band * Mathf.Max(0, Mathf.Sin(Tau * 11 * t)) * Decay(t, 0.2f); });
+
+            var drops = new Filter();
+            rain = Loop("rain", 5, 0.13f, () => { drops.Run(White(), 3800, 1.3f); return 0.5f * drops.Band + (noise.NextDouble() < 0.0016 ? 0.7f * White() : 0); });
+            var flowing = new Filter();
+            river = Loop("river", 6, 0.22f, () => { flowing.Run(White(), 210, 0.9f); return 0.8f * flowing.Low; });
+
+            flow.AfterTick += Listen;
+            this.stage = stage;
+        }
+
+        StageView stage;
+
+        public void Play(string id)
+        {
+            if (!sounds.TryGetValue(id, out Sound s)) return;
+            AudioSource v = voices[next];
+            next = (next + 1) % voices.Length;
+            v.pitch = id == "locked" || id == "danger" ? 1 : UnityEngine.Random.Range(0.95f, 1.05f); // danger signals always sound the same
+            v.PlayOneShot(s.Clip, s.Volume);
+        }
+
+        public void ToggleMute() { Muted = !Muted; AudioListener.volume = Muted ? 0 : 1; }
+
+        void Update() { if (stage != null) { rain.volume = stage.Heavy ? 0.13f : 0; river.volume = 0.22f; } }
+
+        void Listen()
+        {
+            foreach (GameEvent e in flow.World.Events)
+                switch (e.Kind)
+                {
+                    case EventKind.SlashReleased: Play("slash"); break;
+                    case EventKind.PlayerSlashBlocked: case EventKind.StrikeBlockedByColumn: Play("block"); break;
+                    case EventKind.DuelistHit: Play("cut"); if (e.Tag != "slash") Play(Wardrobe.SkinOf(flow.Catalog, flow.Session.Appearance).AccentAudioId == "audio.ink_splash" ? "ink" : "crane"); break;
+                    case EventKind.PlayerHit: Play("hurt"); break;
+                    case EventKind.DashStarted: Play("dash"); break;
+                    case EventKind.PlayerEvaded: Play("evade"); break;
+                    case EventKind.DuelistAlerted: Play("alert"); break;
+                    case EventKind.TelegraphStarted: Play("danger"); break;
+                    case EventKind.TelegraphLocked: Play("locked"); break;
+                    case EventKind.DuelistStruck: Play("strike"); break;
+                    case EventKind.CastStarted: Play("cast"); break;
+                    case EventKind.SwordThrown: Play("throw"); break;
+                    case EventKind.SwordTurned: Play("turn"); break;
+                    case EventKind.SwordCaught: Play("catch"); break;
+                    case EventKind.CommandRefused: Play("refuse"); break;
+                    case EventKind.LampOut: Play("out"); break;
+                    case EventKind.LampLit: Play("lit"); break;
+                    case EventKind.DuelistMadePeace: Play("peace"); break;
+                    case EventKind.DuelistDied: Play("won"); break;
+                    case EventKind.PlayerDied: Play("lost"); break;
+                }
+        }
+    }
+}

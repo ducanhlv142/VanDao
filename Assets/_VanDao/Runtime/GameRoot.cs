@@ -1,0 +1,108 @@
+using System;
+using System.IO;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using VanDao.Core;
+
+namespace VanDao
+{
+    /// <summary>The one entry point: loads data, turns keys into requests, advances the rules, then lets the views draw.</summary>
+    public sealed class GameRoot : MonoBehaviour
+    {
+        public TextAsset combat, abilities, cosmetics, text;
+        public StageView stage;
+        public PortraitStage portraits;
+        public Hud hud;
+        public Sfx sfx;
+
+        public GameFlow Flow { get; private set; }
+        public FrameMeter Meter { get; set; } = new FrameMeter(3600);
+
+        static readonly (Key, GameAction)[] Keys =
+        {
+            (Key.Space, GameAction.Dash), (Key.E, GameAction.Interact), (Key.I, GameAction.Inventory), (Key.Tab, GameAction.SwapOutfit), (Key.R, GameAction.Retry), (Key.F5, GameAction.Save), (Key.F9, GameAction.Load),
+            (Key.F1, GameAction.Help), (Key.Escape, GameAction.Back), (Key.Q, GameAction.Quit), (Key.Digit1, GameAction.Choice1), (Key.Digit2, GameAction.Choice2), (Key.Digit3, GameAction.Choice3), (Key.Enter, GameAction.Interact)
+        };
+
+        void Awake()
+        {
+            Application.targetFrameRate = -1;
+            QualitySettings.vSyncCount = 1;
+            Time.maximumDeltaTime = 1;
+            string save = Path.Combine(Application.persistentDataPath, "slot1.json");
+#if VANDAO_DEV
+            save = DevRun.SavePath ?? save; // checks never touch the player's own save
+#endif
+            try { Open(save); }
+            catch (Exception e) when (e is DataException || e is IOException)
+            {
+                Debug.LogError(e);
+                hud.ShowFault(e.Message);
+                enabled = false;
+            }
+        }
+
+        public void Open(string savePath)
+        {
+            Flow = new GameFlow(new GameData { Combat = combat.text, Abilities = abilities.text, Cosmetics = cosmetics.text, Text = text.text }, savePath);
+            stage.Begin(Flow);
+            portraits.Begin();
+            hud.Begin(Flow, stage, portraits, Meter);
+            sfx.Begin(Flow, stage);
+#if VANDAO_DEV
+            if (DevRun.Wanted) gameObject.AddComponent<DevRun>().root = this;
+#endif
+        }
+
+        void OnApplicationFocus(bool focused)
+        {
+#if VANDAO_DEV
+            if (DevRun.Wanted) return;
+#endif
+            if (!focused && Flow != null) Flow.FocusLost();
+        }
+
+        void Update()
+        {
+            float dt = Time.unscaledDeltaTime;
+#if VANDAO_DEV
+            if (DevRun.FixedStep > 0) dt = DevRun.FixedStep;
+#endif
+            Meter.Add(Time.unscaledDeltaTime * 1000.0);
+            ReadInput();
+            float run = Mathf.Max(0, dt - stage.Hold); // a hit holds the whole fight still, the world included
+            stage.Freeze(dt);
+            Flow.Update(run);
+            stage.Render(Flow.Screen == GameScreen.Play ? Mathf.Min(run, 0.1f) : 0);
+            hud.Render(dt);
+            if (Flow.QuitRequested) Application.Quit();
+        }
+
+        void ReadInput()
+        {
+            Keyboard k = Keyboard.current;
+            Mouse m = Mouse.current;
+            if (k != null)
+            {
+                bool alt = k.leftAltKey.isPressed || k.rightAltKey.isPressed;
+                if (k.f2Key.wasPressedThisFrame) stage.ShowShapes = !stage.ShowShapes;
+                if (k.f3Key.wasPressedThisFrame) hud.ShowStats = !hud.ShowStats;
+                if (k.f4Key.wasPressedThisFrame && !alt) { stage.SetHeavy(!stage.Heavy); Meter.Reset(); }
+                if (k.mKey.wasPressedThisFrame) sfx.ToggleMute();
+                bool any = false;
+                GameScreen before = Flow.Screen;
+                foreach ((Key key, GameAction action) in Keys)
+                    if (k[key].wasPressedThisFrame && !(alt && key == Key.Enter)) { Flow.Press(action); any = true; }
+                if (!any && before == GameScreen.Help && k.anyKey.wasPressedThisFrame && !k.f2Key.wasPressedThisFrame && !k.f3Key.wasPressedThisFrame && !k.f4Key.wasPressedThisFrame && !k.mKey.wasPressedThisFrame && !alt) Flow.Press(GameAction.Back);
+                float Axis(bool plus, bool minus) => (plus ? 1 : 0) - (minus ? 1 : 0);
+                Flow.Move = new Core.Vec2(Axis(k.dKey.isPressed, k.aKey.isPressed), Axis(k.wKey.isPressed, k.sKey.isPressed));
+            }
+            if (m != null)
+            {
+                Flow.AimPoint = stage.AimAt(m.position.ReadValue()).ToCore();
+                if (m.leftButton.wasPressedThisFrame) Flow.Press(GameAction.Slash);
+                if (m.rightButton.wasPressedThisFrame) Flow.Press(GameAction.Skill);
+            }
+        }
+    }
+}
