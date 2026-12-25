@@ -210,7 +210,7 @@ namespace VanDao.Core
         {
             storyMode = true;
             GameScreen before = Screen;
-            GameSession s = NewSession(Session.Appearance);
+            GameSession s = NewSession(Session.Appearance, Bar);
             s.World.Embark();
             Replace(s);
             if (before == GameScreen.Help) Screen = before;

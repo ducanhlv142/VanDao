@@ -25,6 +25,7 @@ static partial class ArtGen
 
     static int Main(string[] args)
     {
+        if (args.Length > 1 && args[0] == "hud") { HudSheet(args[1]); return 0; }
         if (args.Length > 2 && args[0] == "sheet") // a picture of one character for people to judge; leaves the game's sprites alone
         {
             args_sheet = args[1];
@@ -32,6 +33,16 @@ static partial class ArtGen
             People();
             if (Wardrobe.FromPaintings) Paint(args[2]);
             Sheet(args_sheet);
+            return 0;
+        }
+        if (args.Length > 1 && args[0] == "bar") // only the globes and icons, into the game's sprites: seconds instead of the whole repaint
+        {
+            root = args[1];
+            pieces = null;
+            string list = Path.Combine(root, "sprites.json");
+            foreach (string line in File.ReadAllLines(list)) if (line.Contains("\"name\"")) manifest[line.Split('"')[3]] = line.TrimEnd(',');
+            HudArt();
+            Manifest();
             return 0;
         }
         root = args[0]; // then the folder with the paintings
@@ -43,9 +54,12 @@ static partial class ArtGen
         pieces = null;
         World();
         Fx();
-        File.WriteAllText(Path.Combine(root, "sprites.json"), "{\n  \"sprites\": [\n" + string.Join(",\n", manifest.Values) + "\n  ]\n}\n", new UTF8Encoding(false));
+        HudArt();
+        Manifest();
         return 0;
     }
+
+    static void Manifest() => File.WriteAllText(Path.Combine(root, "sprites.json"), "{\n  \"sprites\": [\n" + string.Join(",\n", manifest.Values) + "\n  ]\n}\n", new UTF8Encoding(false));
 
     static Color C(int r, int g, int b) => Color.FromArgb(r, g, b);
     static Color Mix(Color a, Color b, float t) => Color.FromArgb((int)(a.A + (b.A - a.A) * t), (int)(a.R + (b.R - a.R) * t), (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t));

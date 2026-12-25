@@ -10,6 +10,7 @@ namespace VanDao.Core
     {
         public World World;
         public AppearanceRecipe Appearance = new AppearanceRecipe();
+        public SkillBar Bar = new SkillBar();
         /// <summary>Who is called what, and who knows it. Null in saves from before the landing had people.</summary>
         public NameBook Names;
     }
@@ -21,7 +22,7 @@ namespace VanDao.Core
 
     public static class SaveCodec
     {
-        public const int Schema = 7; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation
+        public const int Schema = 8; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar
         public const string Content = "p0";
         const long MaxTime = 1L << 50;
 
@@ -61,6 +62,7 @@ namespace VanDao.Core
                 ["paths"] = PathsOf(w),
                 ["origin"] = w.Origin?.Id,
                 ["cultivation"] = CultivationOf(w),
+                ["bar"] = s.Bar.Write(),
                 ["lastFight"] = w.LastFight == null ? null : new Dictionary<string, object>
                 {
                     ["outcome"] = w.LastFight.Outcome, ["timeMs"] = w.LastFight.TimeMs, ["hitsTaken"] = w.LastFight.HitsTaken
@@ -350,6 +352,7 @@ namespace VanDao.Core
                 if (w.Way != null && raw.TryGetValue("cultivation", out object grown) && grown != null) ReadCultivation(root.Object("cultivation"), w);
                 else root.Ignore("cultivation");
             }
+            SkillBar bar = schema >= 8 ? SkillBar.Read(root.Object("bar")) : new SkillBar(); // an older save gets every known skill in its usual place
             if (w.PlayerHp > w.MaxHp || w.QiMilli > w.MaxQi * 1000) throw new DataException("save.player: more health or qi than this realm holds");
             if (w.Place == Place.Temple && !w.KnowsTemple || w.Place == Place.Reeds && !w.HasStrip && !w.KnowsVein) throw new DataException("save.search.place: nobody would have rowed there");
 
@@ -364,7 +367,7 @@ namespace VanDao.Core
             a.Done();
             if (fight == null) root.Ignore("lastFight");
             root.Done();
-            return new GameSession { World = w, Appearance = look, Names = names };
+            return new GameSession { World = w, Appearance = look, Bar = bar, Names = names };
         }
     }
 

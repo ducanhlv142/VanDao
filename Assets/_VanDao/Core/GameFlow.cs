@@ -4,10 +4,10 @@ using System.IO;
 
 namespace VanDao.Core
 {
-    public enum GameScreen { Help, Play, Pause, Wardrobe, Talk, Naming }
+    public enum GameScreen { Help, Play, Pause, Wardrobe, Talk, Naming, Skills }
 
     /// <summary>Things a player can ask for, whatever key they are bound to.</summary>
-    public enum GameAction { Slash, Skill, Dash, Interact, Inventory, SwapOutfit, Retry, Save, Load, Help, Back, Quit, Choice1, Choice2, Choice3, Choice4, Choice5, Choice6, Circuit, Core }
+    public enum GameAction { SlotLeft, SlotRight, SlotSwift, Interact, Inventory, SwapOutfit, Retry, Save, Load, Help, Back, Quit, Choice1, Choice2, Choice3, Choice4, Choice5, Choice6, Choice7, Choice8, Choice9, Choice10, Circuit, Core, Skills }
 
     /// <summary>Text of the data files, however the host loads them.</summary>
     public sealed class GameData
@@ -71,12 +71,14 @@ namespace VanDao.Core
             words = NameCatalog.Parse(data.Names);
             people = FolkCatalog.Parse(data.Folk, Tuning, words);
             store = new SaveStore(savePath, Tuning, Skill, people, words);
-            Session = NewSession(new AppearanceRecipe());
+            Session = NewSession(new AppearanceRecipe(), new SkillBar());
+            Bar.Meet(World);
+            ReadSettings(savePath);
         }
 
-        GameSession NewSession(AppearanceRecipe look)
+        GameSession NewSession(AppearanceRecipe look, SkillBar bar)
         {
-            var s = new GameSession { World = new World(Tuning, Skill), Appearance = look, Names = NewNames() };
+            var s = new GameSession { World = new World(Tuning, Skill), Appearance = look, Bar = bar, Names = NewNames() };
             s.World.Settle(people);
             s.World.Seed = worldSeed;
             return s;
@@ -99,7 +101,7 @@ namespace VanDao.Core
         /// <summary>A retry is the same landing with the same people and clothes, before anything happened.</summary>
         public void Restart()
         {
-            GameSession s = NewSession(Session.Appearance);
+            GameSession s = NewSession(Session.Appearance, Bar);
             CarryOver(World, s.World);
             Replace(s);
         }
@@ -107,7 +109,9 @@ namespace VanDao.Core
         void Replace(GameSession next)
         {
             Session = next;
+            Bar.Meet(World);
             press = Command.None;
+            drawSlot = -1;
             carryMs = 0;
             saveWaiting = false;
             EndedFor = 0;
@@ -121,6 +125,7 @@ namespace VanDao.Core
             if (World.OnRiver) { Say("ui.save.river"); return; }
             if (!World.IsSafePoint) { saveWaiting = true; Say("ui.save.waiting", 60); return; }
             saveWaiting = false;
+            Bar.Meet(World); // something may have been learned on this very tick
             try { store.Save(Session); Say("ui.save.done"); }
             catch (NewerSaveException) { Say("ui.save.newer", 6); }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { Say("ui.save.failed", 8, " " + e.Message); }
@@ -140,13 +145,14 @@ namespace VanDao.Core
             catch (Exception e) when (e is DataException || e is IOException || e is UnauthorizedAccessException) { Say("ui.load.failed", 8, " " + e.Message); }
         }
 
-        void Open(GameScreen s) { Screen = s; press = Command.None; }
+        void Open(GameScreen s) { Screen = s; press = Command.None; drawSlot = -1; Dragged = null; draggedFrom = -1; }
 
         public void FocusLost()
         {
             press = Command.None;
             Move = Vec2.Zero;
             Draw = false;
+            HeldSlots = 0;
             if (Screen == GameScreen.Play && Autopilot == null) Open(GameScreen.Pause);
         }
 
@@ -162,11 +168,12 @@ namespace VanDao.Core
                     Open(GameScreen.Play);
                     break;
                 case GameScreen.Play:
+                    if (a >= GameAction.Choice1 && a <= GameAction.Choice10) { UseSlot(a - GameAction.Choice1); break; }
                     switch (a)
                     {
-                        case GameAction.Slash: press = Command.Slash; break;
-                        case GameAction.Skill: press = Command.Skill; break;
-                        case GameAction.Dash: press = Command.Dash; break;
+                        case GameAction.SlotLeft: UseSlot(SkillBar.Left); break;
+                        case GameAction.SlotRight: UseSlot(SkillBar.Right); break;
+                        case GameAction.SlotSwift: UseSlot(SkillBar.Swift); break;
                         case GameAction.Circuit: press = Command.Circuit; break;
                         case GameAction.Core: press = Command.Core; break;
                         case GameAction.Interact:
@@ -188,6 +195,7 @@ namespace VanDao.Core
                             look.HairId = Catalog.NextPart("hair", look.HairId);
                             break;
                         case GameAction.Retry: if (FightEnded && !Settled) Restart(); break;
+                        case GameAction.Skills: if (World.PlayerAlive) OpenSkills(); break;
                         case GameAction.Back: Open(GameScreen.Pause); break;
                         case GameAction.Help: Open(GameScreen.Help); break;
                     }
@@ -197,6 +205,7 @@ namespace VanDao.Core
                     else if (a == GameAction.Retry) { if (storyMode) BeginStory(); else Restart(); }
                     else if (a == GameAction.Help) Open(GameScreen.Help);
                     else if (a == GameAction.Quit) QuitRequested = true;
+                    else if (a == GameAction.Choice1) ToggleKeys();
                     break;
                 case GameScreen.Wardrobe:
                     if (a == GameAction.Choice1) look.OuterId = Catalog.NextPart("outer", look.OuterId);
@@ -211,6 +220,9 @@ namespace VanDao.Core
                 case GameScreen.Naming:
                     PressNaming(a);
                     break;
+                case GameScreen.Skills:
+                    PressSkills(a);
+                    break;
             }
         }
 
@@ -218,13 +230,14 @@ namespace VanDao.Core
         {
             seconds = Math.Max(0, Math.Min(seconds, 0.1)); // after a long stall the fight continues instead of jumping ahead
             MessageLeft -= (float)seconds;
+            Bar.Meet(World);
             if (Screen != GameScreen.Play) return;
             carryMs += seconds * 1000;
             while (carryMs >= VanDao.Core.World.TickMs && Screen == GameScreen.Play)
             {
                 carryMs -= VanDao.Core.World.TickMs;
                 BeforeTick?.Invoke();
-                PlayerInput input = Autopilot != null ? Autopilot(World) : new PlayerInput { Move = Move, AimPoint = AimPoint, Press = press, Draw = Draw };
+                PlayerInput input = Autopilot != null ? Autopilot(World) : new PlayerInput { Move = Move, AimPoint = AimPoint, Press = press, Draw = Draw || DrawingFromSlot };
                 press = Command.None;
                 World.Tick(input);
                 foreach (GameEvent e in World.Events)

@@ -132,6 +132,17 @@ namespace VanDao
             World.StartWatch();
             for (int i = 0; i < 1200 && World.Watching; i++) yield return null;
             Check(!World.Watching && World.Day == day + 1, "a night at the temple");
+            // The bar: every realm's skill has found a slot, and the board opens and rearranges.
+            Check(Flow.SkillAt(1)?.Id == SkillBook.Circuit && Flow.SkillAt(2)?.Id == SkillBook.Core, "new skills are on the bar");
+            Flow.Press(GameAction.Skills);
+            yield return null;
+            Flow.Press(GameAction.Choice9);
+            yield return null;
+            Check(Flow.Bar[8] == SkillBook.Slash, "the board of skills");
+            Check(root.hud.LowestTalk > 70 && root.hud.LowestTalk < 160 && root.hud.TallestTalk < 420, $"talk boxes from {root.hud.LowestTalk:0} to {root.hud.TallestTalk:0} high out of 900");
+            Check(root.hud.BarProblem() == null, "the bar fits: " + root.hud.BarProblem());
+            Flow.Press(GameAction.Skills);
+            yield return null;
             Flow.Press(GameAction.Save);
             Flow.Press(GameAction.Load);
             for (int i = 0; i < 20; i++) yield return null;
@@ -254,7 +265,7 @@ namespace VanDao
             Tap(GameAction.Back);
             Flow.Restart(); // out of his sight again, or the wardrobe stays shut
             Tap(GameAction.Inventory);
-            Tap(GameAction.Slash);
+            Tap(GameAction.SlotLeft);
             Tap(GameAction.Choice1);
             Tap(GameAction.Choice2);
             yield return Frames(3);

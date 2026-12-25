@@ -161,6 +161,7 @@ static partial class CoreTests
         map.Remove("paths");
         map.Remove("origin");
         map.Remove("cultivation");
+        map.Remove("bar");
         File.WriteAllText(store.MainPath, Json.Write(map));
         g = new GameFlow(Data(), store.MainPath, "w3");
         g.Press(GameAction.Load);

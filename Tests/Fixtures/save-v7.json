@@ -1,0 +1,554 @@
+{
+  "schema": 7,
+  "content": "p0",
+  "timeMs": 145100,
+  "player": {
+    "id": "char.player",
+    "position": {
+      "x": 2.9,
+      "y": 6.9
+    },
+    "facing": {
+      "x": 0,
+      "y": -1
+    },
+    "hp": 160,
+    "qiMilli": 160000,
+    "qiRegenFromMs": 29050,
+    "dashReadyMs": 0,
+    "skillReadyMs": 30650,
+    "wounds": []
+  },
+  "duelist": {
+    "id": "npc.ben_tro.duelist",
+    "position": {
+      "x": 10.0502319,
+      "y": 7.665726
+    },
+    "facing": {
+      "x": -0.831586063,
+      "y": 0.5553959
+    },
+    "hp": 80,
+    "dead": false,
+    "peace": true,
+    "betrayed": false,
+    "warned": false
+  },
+  "lampLit": true,
+  "ferryman": {
+    "id": "npc.ben_tro.luc_nghi",
+    "memories": [
+      {
+        "id": "memory.1",
+        "kind": "saw_peace",
+        "subjectId": "char.player",
+        "objectId": "npc.ben_tro.duelist",
+        "source": "saw",
+        "timeMs": 30350,
+        "position": {
+          "x": 9.4,
+          "y": 8.1
+        }
+      },
+      {
+        "id": "memory.npc.ben_tro.luc_nghi.2",
+        "kind": "saw_flight",
+        "subjectId": "char.player",
+        "objectId": "char.player",
+        "source": "saw",
+        "timeMs": 103100,
+        "position": {
+          "x": 2.9,
+          "y": 6.9
+        }
+      }
+    ]
+  },
+  "villagers": [
+    {
+      "id": "npc.ben_tro.fisher",
+      "position": {
+        "x": 4.4,
+        "y": 8
+      },
+      "memories": [
+        {
+          "id": "memory.npc.ben_tro.fisher.1",
+          "kind": "saw_peace",
+          "subjectId": "char.player",
+          "objectId": "npc.ben_tro.duelist",
+          "source": "saw",
+          "timeMs": 32080,
+          "position": {
+            "x": 9.4,
+            "y": 8.1
+          }
+        },
+        {
+          "id": "memory.npc.ben_tro.fisher.2",
+          "kind": "saw_flight",
+          "subjectId": "char.player",
+          "objectId": "char.player",
+          "source": "saw",
+          "timeMs": 103100,
+          "position": {
+            "x": 2.9,
+            "y": 6.9
+          }
+        }
+      ]
+    },
+    {
+      "id": "npc.ben_tro.herbalist",
+      "position": {
+        "x": 16.4,
+        "y": 7.3
+      },
+      "memories": [
+        {
+          "id": "memory.npc.ben_tro.herbalist.1",
+          "kind": "saw_peace",
+          "subjectId": "char.player",
+          "objectId": "npc.ben_tro.duelist",
+          "source": "saw",
+          "timeMs": 30840,
+          "position": {
+            "x": 9.4,
+            "y": 8.1
+          }
+        },
+        {
+          "id": "memory.npc.ben_tro.herbalist.2",
+          "kind": "saw_flight",
+          "subjectId": "char.player",
+          "objectId": "char.player",
+          "source": "saw",
+          "timeMs": 103100,
+          "position": {
+            "x": 2.9,
+            "y": 6.9
+          }
+        }
+      ]
+    },
+    {
+      "id": "npc.ben_tro.porter",
+      "position": {
+        "x": 1.4,
+        "y": 4.7
+      },
+      "memories": [
+        {
+          "id": "memory.npc.ben_tro.porter.1",
+          "kind": "saw_flight",
+          "subjectId": "char.player",
+          "objectId": "char.player",
+          "source": "saw",
+          "timeMs": 103100,
+          "position": {
+            "x": 2.9,
+            "y": 6.9
+          }
+        }
+      ]
+    },
+    {
+      "id": "npc.ben_tro.diep_tao",
+      "position": {
+        "x": 10.5,
+        "y": 1.1
+      },
+      "memories": [
+        {
+          "id": "memory.npc.ben_tro.diep_tao.1",
+          "kind": "saw_peace",
+          "subjectId": "char.player",
+          "objectId": "npc.ben_tro.duelist",
+          "source": "saw",
+          "timeMs": 30880,
+          "position": {
+            "x": 9.4,
+            "y": 8.1
+          }
+        },
+        {
+          "id": "memory.npc.ben_tro.diep_tao.2",
+          "kind": "saw_flight",
+          "subjectId": "char.player",
+          "objectId": "char.player",
+          "source": "saw",
+          "timeMs": 103100,
+          "position": {
+            "x": 2.9,
+            "y": 6.9
+          }
+        }
+      ]
+    }
+  ],
+  "names": {
+    "generator": 1,
+    "wordList": 1,
+    "worldSeed": "ben-tro",
+    "people": [
+      {
+        "id": "npc.ben_tro.diep_tao",
+        "groupId": "ben_tro",
+        "familyId": "family.ben_tro.diep_tao",
+        "generation": 0,
+        "surname": "Diệp",
+        "given": "Tảo",
+        "origin": "authored",
+        "names": [
+          {
+            "kind": "Birth",
+            "text": "Diệp Tảo",
+            "fromDay": 0,
+            "reason": "birth"
+          }
+        ]
+      },
+      {
+        "id": "npc.ben_tro.duelist",
+        "groupId": "ben_tro",
+        "familyId": "family.ben_tro.duelist",
+        "generation": 0,
+        "surname": "Tô",
+        "given": "Tri An",
+        "origin": "generated",
+        "names": [
+          {
+            "kind": "Birth",
+            "text": "Tô Tri An",
+            "fromDay": 0,
+            "reason": "birth"
+          }
+        ]
+      },
+      {
+        "id": "npc.ben_tro.duelist.sibling",
+        "groupId": "ben_tro",
+        "familyId": "family.ben_tro.duelist",
+        "generation": 0,
+        "surname": "Tô",
+        "given": "Tri Hạ",
+        "origin": "generated",
+        "names": [
+          {
+            "kind": "Birth",
+            "text": "Tô Tri Hạ",
+            "fromDay": 0,
+            "reason": "birth"
+          }
+        ]
+      },
+      {
+        "id": "npc.ben_tro.fisher",
+        "groupId": "ben_tro",
+        "familyId": "",
+        "generation": 0,
+        "surname": "Bùi",
+        "given": "Thư",
+        "origin": "generated",
+        "names": [
+          {
+            "kind": "Birth",
+            "text": "Bùi Thư",
+            "fromDay": 0,
+            "reason": "birth"
+          }
+        ]
+      },
+      {
+        "id": "npc.ben_tro.herbalist",
+        "groupId": "ben_tro",
+        "familyId": "",
+        "generation": 0,
+        "surname": "Thạch",
+        "given": "Triều Dương",
+        "origin": "generated",
+        "names": [
+          {
+            "kind": "Birth",
+            "text": "Thạch Triều Dương",
+            "fromDay": 0,
+            "reason": "birth"
+          }
+        ]
+      },
+      {
+        "id": "npc.ben_tro.luc_nghi",
+        "groupId": "ben_tro",
+        "familyId": "family.ben_tro.luc_nghi",
+        "generation": 0,
+        "surname": "Lục",
+        "given": "Nghi",
+        "origin": "authored",
+        "names": [
+          {
+            "kind": "Birth",
+            "text": "Lục Nghi",
+            "fromDay": 0,
+            "reason": "birth"
+          }
+        ]
+      },
+      {
+        "id": "npc.ben_tro.porter",
+        "groupId": "ben_tro",
+        "familyId": "",
+        "generation": 0,
+        "surname": "Trình",
+        "given": "Ngọc",
+        "origin": "generated",
+        "names": [
+          {
+            "kind": "Birth",
+            "text": "Trình Ngọc",
+            "fromDay": 0,
+            "reason": "birth"
+          }
+        ]
+      },
+      {
+        "id": "npc.lender.father",
+        "groupId": "ben_tro",
+        "familyId": "family.lender.father",
+        "generation": 0,
+        "surname": "Hà",
+        "given": "Vãn",
+        "origin": "authored",
+        "names": [
+          {
+            "kind": "Birth",
+            "text": "Hà Vãn",
+            "fromDay": 0,
+            "reason": "birth"
+          }
+        ]
+      },
+      {
+        "id": "npc.lender.master",
+        "groupId": "ben_tro",
+        "familyId": "family.lender.master",
+        "generation": 0,
+        "surname": "Cố",
+        "given": "Tịch",
+        "origin": "authored",
+        "names": [
+          {
+            "kind": "Birth",
+            "text": "Cố Tịch",
+            "fromDay": 0,
+            "reason": "birth"
+          }
+        ]
+      },
+      {
+        "id": "npc.lender.mother",
+        "groupId": "ben_tro",
+        "familyId": "family.lender.mother",
+        "generation": 0,
+        "surname": "Bạch",
+        "given": "Lộ",
+        "origin": "authored",
+        "names": [
+          {
+            "kind": "Birth",
+            "text": "Bạch Lộ",
+            "fromDay": 0,
+            "reason": "birth"
+          }
+        ]
+      },
+      {
+        "id": "npc.tho_dang.abbot",
+        "groupId": "ben_tro",
+        "familyId": "",
+        "generation": 0,
+        "surname": "Thẩm",
+        "given": "Thanh Hòa",
+        "origin": "generated",
+        "names": [
+          {
+            "kind": "Birth",
+            "text": "Thẩm Thanh Hòa",
+            "fromDay": 0,
+            "reason": "birth"
+          }
+        ]
+      },
+      {
+        "id": "npc.tho_dang.novice",
+        "groupId": "ben_tro",
+        "familyId": "",
+        "generation": 0,
+        "surname": "Lục",
+        "given": "Thần Hi",
+        "origin": "generated",
+        "names": [
+          {
+            "kind": "Birth",
+            "text": "Lục Thần Hi",
+            "fromDay": 0,
+            "reason": "birth"
+          }
+        ]
+      },
+      {
+        "id": "npc.tho_dang.wanderer",
+        "groupId": "ben_tro",
+        "familyId": "",
+        "generation": 0,
+        "surname": "Ôn",
+        "given": "Tử Khiêm",
+        "origin": "generated",
+        "names": [
+          {
+            "kind": "Birth",
+            "text": "Ôn Tử Khiêm",
+            "fromDay": 0,
+            "reason": "birth"
+          }
+        ]
+      }
+    ],
+    "lineages": [
+      {
+        "id": "family.ben_tro.diep_tao",
+        "regionId": "region.ben_tro",
+        "surname": "Diệp",
+        "style": "Generation",
+        "words": []
+      },
+      {
+        "id": "family.ben_tro.duelist",
+        "regionId": "region.ben_tro",
+        "surname": "Tô",
+        "style": "Generation",
+        "words": [
+          {
+            "generation": 0,
+            "text": "Tri"
+          }
+        ]
+      },
+      {
+        "id": "family.ben_tro.luc_nghi",
+        "regionId": "region.ben_tro",
+        "surname": "Lục",
+        "style": "Pair",
+        "words": []
+      },
+      {
+        "id": "family.lender.father",
+        "regionId": "region.ben_tro",
+        "surname": "Hà",
+        "style": "Pair",
+        "words": []
+      },
+      {
+        "id": "family.lender.master",
+        "regionId": "region.van_tan",
+        "surname": "Cố",
+        "style": "Pair",
+        "words": []
+      },
+      {
+        "id": "family.lender.mother",
+        "regionId": "region.van_tan",
+        "surname": "Bạch",
+        "style": "Generation",
+        "words": []
+      }
+    ],
+    "known": [
+      {
+        "observerId": "char.player",
+        "subjectId": "npc.ben_tro.luc_nghi",
+        "kind": "Birth",
+        "text": "Lục Nghi",
+        "source": "asked for the way to her boat",
+        "day": 0
+      }
+    ]
+  },
+  "search": {
+    "place": "Temple",
+    "strip": false,
+    "clues": [],
+    "duelist": {
+      "memories": []
+    },
+    "sister": {
+      "state": "Hiding",
+      "spot": 0,
+      "flights": 0,
+      "position": {
+        "x": 15.5,
+        "y": 2
+      },
+      "memories": []
+    }
+  },
+  "paths": {
+    "day": 1,
+    "coins": 4,
+    "years": 258,
+    "progress": 0,
+    "pages": 3,
+    "merit": 0,
+    "watches": 0,
+    "disciple": false,
+    "trialPassed": false,
+    "rulesRead": true,
+    "giftTaken": false,
+    "knowsTemple": true,
+    "knowsVein": true,
+    "knowsFounding": false,
+    "hasHerLamp": false,
+    "herLampGiven": false,
+    "studentId": null,
+    "heard": [
+      "red_saw",
+      "shard"
+    ],
+    "people": [
+      {
+        "id": "npc.tho_dang.abbot",
+        "memories": []
+      },
+      {
+        "id": "npc.tho_dang.novice",
+        "memories": []
+      },
+      {
+        "id": "npc.tho_dang.wanderer",
+        "memories": []
+      }
+    ],
+    "sect": null
+  },
+  "origin": "boat_child",
+  "cultivation": {
+    "realm": "Core",
+    "grades": [
+      "Perfect",
+      "Perfect"
+    ],
+    "circuit": "Shell",
+    "pill": false,
+    "failed": 0
+  },
+  "lastFight": {
+    "outcome": "made_peace",
+    "timeMs": 30350,
+    "hitsTaken": 0
+  },
+  "appearance": {
+    "outerId": "outer.ferry_short",
+    "hairId": "hair.loose_long",
+    "returningWindSkinId": "skin.returning_wind.ink_tide"
+  }
+}

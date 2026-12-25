@@ -119,6 +119,10 @@ static partial class CoreTests
             ("Cảnh giới: đan dược, hộ pháp, vá đạo cơ", RealmsHelp),
             ("Cảnh giới: đạp kiếm qua sông, người bến nhìn thấy", RealmsFlight),
             ("Cảnh giới: đi hết hai lần đột phá, lưu và nạp", RealmsPlayed),
+            ("Thanh chiêu: chiêu mới học tự vào ô, bấm ô nào ra chiêu ô đó", BarLearnsAndFires),
+            ("Thanh chiêu: xếp lại bằng phím và chuột, một chiêu không nằm hai ô", BarRearranged),
+            ("Thanh chiêu: giữ phím nạp khí, phím còn giữ từ bảng khác thì không tính", BarHeldKey),
+            ("Thanh chiêu: lưu và nạp, bản lưu cũ vẫn mở, tên nút nhớ riêng", BarSaved),
             ("Tên thế lực: 10 seed, mỗi seed 30 nhà, không trùng, không lặp chữ", FactionNames),
             ("Tên: cùng seed cùng tên, đổi thứ tự tạo không đổi tên", NamesStable),
             ("Tên: 10 seed, mỗi seed 200 người, không trùng, không phạm danh sách tránh", NamesTenSeeds),
@@ -806,6 +810,7 @@ static partial class CoreTests
         map.Remove("paths");
         map.Remove("origin");
         map.Remove("cultivation");
+        map.Remove("bar");
         ((Dictionary<string, object>)map["duelist"]).Remove("warned");
         string old = Json.Write(map);
         Check(!old.Contains("warned") && old.Contains("\"schema\": 1"), "not an old save");
@@ -846,7 +851,7 @@ static partial class CoreTests
         GameFlow f = Flow();
         Frames(f, 30);
         Equal(0L, f.World.TimeMs, "time ran on the help screen");
-        f.Press(GameAction.Slash);
+        f.Press(GameAction.SlotLeft);
         Equal(GameScreen.Play, f.Screen, "any key starts");
         Frames(f, 5);
         Equal(PlayerAction.None, f.World.Action, "the key that closed the help also slashed");
@@ -860,8 +865,8 @@ static partial class CoreTests
             f.Press(open);
             Equal(screen, f.Screen, "opened");
             long time = f.World.TimeMs;
-            f.Press(GameAction.Slash);
-            f.Press(GameAction.Dash);
+            f.Press(GameAction.SlotLeft);
+            f.Press(GameAction.SlotSwift);
             Frames(f, 30);
             Equal(time, f.World.TimeMs, "time ran behind " + screen);
             f.Press(open);

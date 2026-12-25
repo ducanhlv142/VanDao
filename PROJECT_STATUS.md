@@ -15,9 +15,10 @@ Mốc hiện tại: P0 xong trên Unity 6.3 LTS (6000.3.31f1), đang ở bước
 | P1 Thọ Đăng Quán, ba con đường, đêm canh đèn, đặt tên môn phái, tên thế lực | Đạt | Đã build. Lượt khởi động không hình (`-vdstart`) đạt 8/8: mở ba vùng, một đêm canh, lưu và nạp. Hình trong game và bảng đặt tên chưa ai nhìn, gõ tên bằng bộ gõ tiếng Việt chưa thử | Chờ Kolf |
 | P1 đoạn mở đầu: đò đêm, ba thân phận, người chờ ở bến | Đạt | Đã build. Lượt `-vdstart` đạt cả đoạn trên đò và các vùng cũ. Hình trong game chưa ai nhìn, chỉ xem riêng tấm nền thuyền | Chờ Kolf |
 | P1 tu luyện: Luyện Khí, Trúc Cơ, Kim Đan, hai lần lôi kiếp, đạp kiếm qua sông | Đạt | Đã build. Lượt `-vdstart` đi qua cả hai lần đột phá, so kiếm, bay, lưu và nạp. Hình và tiếng chưa ai xem trong game | Chờ Kolf |
+| P1 giao diện chiến đấu: hai quả cầu, 13 ô chiêu xếp lại được, khung nói chuyện vừa chữ | Đạt | Đã build. Lượt `-vdstart` mở bảng chiêu, xếp chiêu, lưu và nạp, khung nói chuyện cao 130 đến 236 trên 900. Hình chỉ xem trên bảng ghép (`Tools\art.ps1 -Hud`), chưa ai nhìn trong game. Kéo thả bằng chuột và tự chỉnh cỡ cửa sổ chưa ai thử | Chờ Kolf |
 | P0.4 cảnh sạch và cảnh nhiều hiệu ứng ở 900p | | Cùng nhật ký đòn, có ảnh cả hai | Chờ Kolf |
 
-- Test logic: 94/94. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi.
+- Test logic: 98/98. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi.
 - Hình nhân vật mới đã xem trên bảng ghép (`Tools\art.ps1 -Sheet`), chưa xem trong cảnh game.
 - Kolf đã chơi tay bản Unity ngày 25/12/2026 và nói "ok r". Chưa có nhận xét riêng cho tủ đồ, chân dung Lục Nghi, lưu và nạp.
 - Khung hình trên máy của Kolf, đọc từ màn F3 khi chơi thật, 1600×900, cảnh nhiều hiệu ứng: trung bình 143,9 FPS, 1% low 132,8, p95 7,0 ms, p99 7,0 ms, chậm nhất 13,9 ms trên 3600 khung. Đây là một lần chụp, **chưa đo theo cách của đặc tả** (làm nóng 30 giây, ba lượt 60 giây). Lệnh đo có sẵn: `Tools\unity.ps1 -Bench`.
@@ -75,8 +76,11 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 - **Lôi kiếp là chính lần đột phá**, điều khiển trực tiếp, không gieo xúc xắc. Vòng cam còn chạy theo người, vòng trắng là đã khóa. Sét để lại khí, đứng yên mà hút thì phẩm chất cao hơn. Cọc gỗ dẫn sét thay một lần. Lần hai có thêm cái bóng. Gục thì mất 30% tu vi, một năm thọ, năm ngày, không chết. Chưa đủ khí mà từ 60% thì cưỡng ép được, mỗi phần mười còn thiếu là thêm một đạo sét.
 - **Chuẩn bị**: đan của Diệp Tảo, người hộ pháp (học trò, quán, hoặc tán tu), người gửi đèn. Có người đỡ thì không được hoàn mỹ. Có tì vết thì ngồi chín ngày để vá.
 - Đan phẩm mới có hạ, trung, thượng. Giả đan, cực phẩm và tuyệt đỉnh chưa làm. Trận pháp, thời điểm và rút lui giữa chừng cũng chưa.
-- Bản lưu lên schema 7, bản cũ được coi là Luyện Khí. Không lưu được giữa lôi kiếp.
-- HUD chỉ thêm ô tạm. Kolf muốn làm lại: ô tròn máu và linh lực có phần trăm, ô vuông có hình kỹ năng thay được, tắt được tên nút.
+- Bản lưu trước schema 7 được coi là Luyện Khí. Không lưu được giữa lôi kiếp.
+- **Thanh chiêu** (`Core/SkillBar.cs`, hiển thị ở `Runtime/HudBar.cs`): 10 ô số, hai nút chuột, phím lướt. Mỗi chiêu chỉ nằm một ô, chiêu mới học tự vào ô trống một lần, bỏ ra rồi thì không tự quay lại. F, X, C luôn dùng được dù chiêu nằm đâu. Thêm chiêu mới: một dòng trong `SkillBook.All`, chữ `ui.skill.<mã>`, một hình trong `Tools/ArtGen/HudArt.cs`, rồi `art.ps1 -Bar` và `unity.ps1 -Setup`.
+- Cách xếp chiêu nằm trong bản lưu (schema 8, bản cũ nhận cách xếp mặc định, `save-v7.json` do bản d5aee6a ghi ra thật). Tắt tên nút là cài đặt của máy, nằm ở `settings.json` cạnh bản lưu.
+- Kolf chê khung to mất thẩm mỹ (25/12/2026): khung nào cũng cao vừa chữ, nói chuyện nằm sát đáy, cảnh phía sau chỉ tối nhẹ.
+- Cửa sổ lớn hơn màn hình thì tự thu lại lúc mở, F11 là toàn màn hình.
 - **Môn phái tự lập** giữ mã và tên khi đổi người đứng đầu. Quỹ chỉ là tổng của sổ. Không trả nổi thì học trò bỏ đi và nhớ.
 
 ### Mồi đã gieo và chỗ trả
@@ -108,6 +112,6 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 ## Việc kế
 
 1. Vẽ lại cảnh nền cho hợp với nhân vật mới.
-2. Làm lại HUD theo góp ý của Kolf ngày 25/12/2026, rồi các kỹ năng còn lại trong bộ 12.
+2. Trang bị và túi đồ (tách khỏi thời trang, không nâng cấp), tạo nhân vật, rồi các kỹ năng còn lại trong bộ 12.
 3. Trả tiếp các mồi còn mở. Kolf muốn cốt truyện đa dạng, có cài cắm.
 4. Sửa tiếp theo nhận xét của Kolf.
