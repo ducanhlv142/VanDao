@@ -19,9 +19,10 @@ Mốc hiện tại: P0 xong trên Unity 6.3 LTS (6000.3.31f1), đang ở bước
 | P1 tạo nhân vật: tên, giới tính, gương mặt, màu da, tóc, vóc dáng, y phục | Đạt | Đã build. Lượt `-vdstart` đạt hết: gõ "Nguyễn Vạn Đạo" qua bàn phím giả lập theo cách Unikey gửi, đổi mọi dòng, tên dài nhất vừa khung, vào đò. Hình các lựa chọn chỉ xem trên bảng ghép (`Tools\art.ps1 -Self`), bảng trong game chưa ai nhìn, Unikey thật và chuột chưa thử | Chờ Kolf |
 | P1 trang bị và túi đồ: 27 món mặc được, 8 ô, rương, xác, trộm, mua, được cho; thời trang ở trang riêng | Đạt | Đã build. Lượt `-vdstart` mở một rương, mở túi, mặc lần lượt mọi món, bảng vừa cửa sổ hẹp nhất. Hình món đồ chỉ xem trên bảng ghép (`Tools\art.ps1 -Hud`), bảng và rương trong game chưa ai nhìn, chuột chưa thử | Chờ Kolf |
 | P1 mười một chiêu mới, học trong thế giới: kiếm 3, phù 4, thể 4 | Đạt | Đã build. Lượt `-vdstart` không hình đạt: dùng đủ mười một chiêu trong trận so kiếm, bảng chiêu ba cột vừa cửa sổ hẹp nhất, lưu và nạp. Hình chiêu chỉ xem trên bảng ghép (`Tools\art.ps1 -Hud`), hiệu ứng, tiếng và độ mạnh yếu chưa ai thử trong game | Chờ Kolf |
+| P1 rừng, sườn núi, động phủ, bí cảnh; bốn kiểu địch; mỗi đời mới một thế giới riêng | Đạt | Đã build. Lượt `-vdstart` không hình đạt 92/92: đi bộ qua cả bốn nơi, đánh thắng, mở mọi bảng. Hình, tiếng và độ khó chưa ai xem, kể cả bảng ghép | Chờ Kolf |
 | P0.4 cảnh sạch và cảnh nhiều hiệu ứng ở 900p | | Cùng nhật ký đòn, có ảnh cả hai | Chờ Kolf |
 
-- Test logic: 120/120. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi.
+- Test logic: 131/131. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi.
 - Hình nhân vật mới đã xem trên bảng ghép (`Tools\art.ps1 -Sheet`), chưa xem trong cảnh game.
 - Kolf đã chơi tay bản Unity ngày 25/12/2026 và nói "ok r". Chưa có nhận xét riêng cho tủ đồ, chân dung Lục Nghi, lưu và nạp.
 - Khung hình trên máy của Kolf, đọc từ màn F3 khi chơi thật, 1600×900, cảnh nhiều hiệu ứng: trung bình 143,9 FPS, 1% low 132,8, p95 7,0 ms, p99 7,0 ms, chậm nhất 13,9 ms trên 3600 khung. Đây là một lần chụp, **chưa đo theo cách của đặc tả** (làm nóng 30 giây, ba lượt 60 giây). Lệnh đo có sẵn: `Tools\unity.ps1 -Bench`.
@@ -99,24 +100,30 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 - Chiêu đã học nằm trong bản lưu (schema 11). Bản cũ mở ra không có chiêu mới. `save-v10.json` do bản 36ae30e ghi ra thật.
 - Đang chơi mà cần build thì dùng `Tools/unity.ps1 -Build -Aside`, ra `Build/Next`, không đụng bản đang mở.
 
+- **Đường lên núi** (`Core/Wilds.cs`, số ở `folk.p1.json` mục `wilds`, hiển thị ở `Runtime/WildView.cs`, hình ở `Tools/ArtGen/WildArt.cs`). Đi bộ từ mép phải của bến. Bản đồ, thú, đồ nhặt, chuyện nhỏ trong rừng, chủ động phủ, kiểu thử của bí cảnh đều sinh từ seed; bản đồ nào có chỗ không đi tới được thì vẽ lại. Đồ nhặt có mười gói cho bảy chỗ, nên thế giới nào cũng thiếu vài món.
+- **Hồi Mạch.** Cả rừng một cây, có hạn ngày. Người bệnh của Diệp Tảo bên kia sông là em trai Lục Nghi. Cứu bằng rễ thì khỏe, bằng thang của người đốt than thì mất trí nhớ, để muộn thì chết. Rễ cũng dùng được cho lần đột phá của mình. Không hái thì người hái thuốc hoặc gã đeo găng lấy.
+- **Động phủ** ba lối vào: găng trái, lỗ thông khói, sức Trúc Cơ. Cho gã đeo găng ở cùng thì hắn thành người hộ pháp, đuổi thì hắn đi hẳn.
+- **Bí cảnh** năm ngày mở hai. Thua không chết, có người hộ pháp thì mất ít hơn. Thắng thì chọn một trong ba thứ và thấy một cảnh trả mồi cũ.
+- Đời mới trong game thật có seed mới (`GameFlow.NextSeed`), chơi lại và nạp thì giữ thế giới cũ. Bản lưu schema 12, `save-v11.json` do bản 0a84490 ghi ra thật.
+
 ### Mồi đã gieo và chỗ trả
 
 | Gieo | Trả | Còn mở |
 |---|---|---|
 | Câu bị gạch rồi viết lại y hệt, có trong cả hai bản chép | Tán tu là người viết, quán chủ là người gạch, hai người từng lập Trường Minh Quán. Nói cho quán chủ thì trang cuối được mở và có chén trà ngoài cổng | Hai người chưa gặp mặt |
 | "Ngươi là người thứ hai đến chuộc cho người khác" | Người đầu là Lục Nghi, chuộc cho em trai, mới trả nửa, thuyền đang bị cầm | Tìm người em, trả nốt nửa kia |
-| Đèn không thẻ tên tự cháy đúng đêm người chơi tới bến | Người gửi đèn theo từng thân phận, sợi chỉ là bấc, điền tên thì có hậu quả. Người thứ hai trên đò chính là người gửi | Vì sao dầu không cạn, quán chủ cũng không biết |
+| Đèn không thẻ tên tự cháy đúng đêm người chơi tới bến | Người gửi đèn theo từng thân phận, sợi chỉ là bấc, điền tên thì có hậu quả. Người thứ hai trên đò chính là người gửi | Bí cảnh kiểu gương: có người ngồi sau kệ rót dầu mỗi đêm. Là ai thì còn mở |
 | Hai vạch nước, khoảng ván khô, Lục Nghi lỡ miệng trên đò | Lục Nghi kể lại, thuyền nặng hay nhẹ sau khi điền tên | |
 | Che đèn hay để sáng khi thuyền đỏ qua | Che: người giữ bấc kể người chèo thấy ai đó đứng che. Để sáng: có giấy mời, quán chủ pha sẵn hai chén | |
-| Gã đeo găng tìm nửa quyển kiếm phổ, phu khuân vác có chỉ mặt hay không | | Gã tới thật. Cờ lưu: `kin_yes`, `kin_no` |
+| Gã đeo găng tìm nửa quyển kiếm phổ, phu khuân vác có chỉ mặt hay không | | Gã đã có mặt ở sườn núi. Chưa đọc cờ `kin_yes`, `kin_no` |
 | Thuốc giữ hình người, có hoặc không có thang mới | | Điều gì xảy ra khi hết thuốc |
 | Áo đệ tử khâu hai lần chỉ, tán tu bảo lật cổ tay áo ra xem | Gợi ý: gáy kiếm phổ cũng khâu hai lần, trong đó là bấc đèn | Vậy bấc trong cổ tay áo đệ tử là của đèn ai |
 | Mạch hoang ấm giữa bãi bùn, "đừng mở nắp ở đây, sấm xuống sân thì tắt nhiều đèn" | Quán chủ vỡ đan ở đó vì tán tu bỏ chỗ hộ pháp đi vớt một đứa nhỏ. Mảnh kiếm lộ ra sau lần đột phá đầu | Đứa nhỏ ấy là ai. Lục Nghi kể mẹ mình nhớ đêm sấm ba mươi mốt năm trước |
 | Cái bóng ở lần hai mang mặt ai | Kẻ chặn bến nếu đã giết, người gửi đèn nếu đã viết tên mình, còn lại là chính mình | |
-| Nhẫn khắc hai vạch nước trong xác thuyền ở Bãi Lau, cỡ tay thiếu niên | Lục Nghi nhận ra vạch cô khắc cho em trai | Em trai đã ở Bãi Lau, đi đâu rồi. Thuyền ai |
-| Găng tay trái trong hốc lau, thêu ba nét của một chữ chưa xong | Phu khuân vác nhận ra: gã tìm kiếm phổ chỉ đeo chiếc bên phải | Gã đòi lại găng, chữ kia là gì |
+| Nhẫn khắc hai vạch nước trong xác thuyền ở Bãi Lau, cỡ tay thiếu niên | Lục Nghi nhận ra vạch cô khắc cho em trai | Em trai là người bệnh của Diệp Tảo. Thuyền ai thì còn mở |
+| Găng tay trái trong hốc lau, thêu ba nét của một chữ chưa xong | Phu khuân vác nhận ra: gã tìm kiếm phổ chỉ đeo chiếc bên phải | Trả ở động phủ: chữ là họ của gã, thầy gã thêu |
 | Mấy tờ kiếm phổ rời ở Bãi Lau, gáy khâu hai lần chỉ, chữ bên lề của người viết tay trái | Nối với chiếc găng trái và nửa quyển kiếm phổ | Người viết tay trái là ai, vì sao xé rời |
-| Phiến gỗ sét vẽ, có người lấy than tô thêm nét | Tán tu và quán chủ đều nhớ đêm sấm | Ai tô, tô để làm gì |
+| Phiến gỗ sét vẽ, có người lấy than tô thêm nét | Tán tu và quán chủ đều nhớ đêm sấm | Người đốt than tô hồi chín tuổi, chủ động phủ cầm tay |
 | Phù kinh chép ngược, trang cuối có một dòng viết xuôi | Quán chủ nói từng muốn đọc ngược cả một đêm | Ai viết dòng ấy, quán chủ đã thử chưa |
 | Lục Nghi biết gọi nước lên ván "để vạch cũ không ai đọc được" | Hai vạch nước trên đò | Cô che vạch khỏi mắt ai |
 | Bấc đèn khô trong vỏ đao kẻ chặn bến, lưỡi mẻ bên trái | Người em nhận ra đao thì lời nói dối vỡ | Bấc ấy của đèn nào |
@@ -137,6 +144,7 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 
 ## Việc kế
 
+0. Boss Huyết Đăng và bế quan 1/10/100 năm chưa làm. Kolf thử độ khó của bốn kiểu địch.
 1. Vẽ lại cảnh nền cho hợp với nhân vật mới.
 2. Chỉnh số của mười một chiêu mới sau khi Kolf thử. Chưa ai đánh thử bằng tay.
 3. Trả tiếp các mồi còn mở. Kolf muốn cốt truyện đa dạng, có cài cắm.

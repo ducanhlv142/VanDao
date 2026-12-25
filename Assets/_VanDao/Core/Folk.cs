@@ -32,6 +32,7 @@ namespace VanDao.Core
         public PathsDef Paths;
         public OpeningDef Opening;
         public CultivationDef Way;
+        public WildsDef Wilds;
         /// <summary>Things to find, or null in a world without any. Read after the people, because things belong to them.</summary>
         public ItemCatalog Goods;
         public ArtCatalog Arts;
@@ -97,6 +98,7 @@ namespace VanDao.Core
             cat.Paths = PathsDef.Parse(root.Object("paths"), tuning, Person);
             cat.Way = CultivationDef.Parse(root.Object("cultivation"), tuning);
             cat.Opening = OpeningDef.Parse(root.Object("opening"), tuning, id => cat.Villagers.Exists(v => v.Id == id), id => cat.authored.Exists(a => a.who.PersonId == id));
+            cat.Wilds = WildsDef.Parse(root.Object("wilds"), tuning, Person);
             root.Done();
             return cat;
         }
@@ -124,6 +126,7 @@ namespace VanDao.Core
             }
             Name(Villagers);
             Name(Paths.People); // after the landing, so nobody there is called something else because of them
+            Name(Wilds.People);
         }
     }
 

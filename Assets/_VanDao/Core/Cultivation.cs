@@ -8,7 +8,15 @@ namespace VanDao.Core
     /// <summary>How the first circuit of qi runs once there is a foundation to run it on.</summary>
     public enum Circuit { Edge, Shell }
     public enum Grade { None, Flawed, Sound, Perfect }
-    public enum ShadePhase { None, Chase, Telegraph, Recover }
+    public enum ShadePhase { None, Chase, Telegraph, Recover, Rush, Idle }
+
+    /// <summary>Something that stands against the player, other than the man at the landing. Move says how it fights: cut, charge, burst or slam.</summary>
+    public sealed class FoeDef
+    {
+        public string Id = "shade", Move = "cut";
+        public int Hp, Damage, TelegraphMs, RecoverMs;
+        public float Speed, Range, Arc, Sight, Rush;
+    }
 
     public sealed class RealmDef { public int HpBonus, QiBonus, YearsGiven, PracticePercent; }
 
@@ -23,10 +31,10 @@ namespace VanDao.Core
         public readonly RealmDef[] Realms = new RealmDef[3];
         public readonly TrialDef[] Trials = new TrialDef[2];
         public readonly Dictionary<Place, List<Vec2>> Currents = new Dictionary<Place, List<Vec2>>();
-        public float CurrentRadius, SparkReach, BoltRadius, DrawnByWood, WaveRange, WaveSpeed, WaveRadius, ShellSpeed, ShellReach, BurstRadius, ShadeSpeed, ShadeRange, ShadeArc;
+        public float CurrentRadius, SparkReach, BoltRadius, DrawnByWood, WaveRange, WaveSpeed, WaveRadius, ShellSpeed, ShellReach, BurstRadius;
         public int DrawPerSecond, DrawInCurrent, FlowInCurrent, WaveQi, WaveDamage, ShellPercent, MaxCharge, ChargeGuard, ChargeFadeMs, BurstDamage;
         public int MarkMs, LockMs, SparkMs, SparkTakeMs, SparkQi, ForcePercent, RescueHp, PillPercent, PillCoins, FailPercent, FailDays, FailYears, MendDays, GradeQi;
-        public int ShadeHp, ShadeDamage, ShadeTelegraphMs, ShadeRecoverMs;
+        public readonly FoeDef Shade = new FoeDef();
 
         public static CultivationDef Parse(JsonObject o, CombatTuning tuning)
         {
@@ -80,8 +88,8 @@ namespace VanDao.Core
             if (d.LockMs > d.MarkMs) throw new DataException(q.Where + ".lockMs: longer than the warning");
             q.Done();
             q = o.Object("shade");
-            d.ShadeHp = q.Int("hp", 1, 100000); d.ShadeDamage = q.Int("damage", 0, 100000); d.ShadeSpeed = q.Float("speed", 0.1f, 15); d.ShadeRange = q.Float("range", 0.1f, 20); d.ShadeArc = q.Float("arcDegrees", 1, 360);
-            d.ShadeTelegraphMs = Ticks(q, "telegraphMs"); d.ShadeRecoverMs = Ticks(q, "recoverMs");
+            d.Shade.Hp = q.Int("hp", 1, 100000); d.Shade.Damage = q.Int("damage", 0, 100000); d.Shade.Speed = q.Float("speed", 0.1f, 15); d.Shade.Range = q.Float("range", 0.1f, 20); d.Shade.Arc = q.Float("arcDegrees", 1, 360);
+            d.Shade.TelegraphMs = Ticks(q, "telegraphMs"); d.Shade.RecoverMs = Ticks(q, "recoverMs");
             q.Done();
             o.Done();
             return d;
@@ -118,7 +126,10 @@ namespace VanDao.Core
         // ---- first realm: qi comes from outside ----
 
         public bool Drawing { get; private set; }
-        public bool InCurrent => Way != null && Way.Currents.TryGetValue(Place, out List<Vec2> spots) && spots.Exists(s => Vec2.Distance(s, PlayerPos) <= Way.CurrentRadius);
+        /// <summary>Where the ground gives more than the air does.</summary>
+        public List<Vec2> CurrentsHere => Way == null ? NoSpots : Place == Place.Cave ? Map(Place.Cave).Seats : Way.Currents.TryGetValue(Place, out List<Vec2> spots) ? spots : NoSpots;
+        static readonly List<Vec2> NoSpots = new List<Vec2>();
+        public bool InCurrent => CurrentsHere.Exists(s => Vec2.Distance(s, PlayerPos) <= Way.CurrentRadius);
 
         void TickBreath(bool wanted)
         {
@@ -229,7 +240,7 @@ namespace VanDao.Core
         public bool Storming { get; private set; }
         /// <summary>Only the player and their own shadow, no storm. Nothing is won or lost.</summary>
         public bool Sparring { get; private set; }
-        public bool InTrial => Storming || Sparring;
+        public bool InTrial => Storming || Sparring || Hunted;
         public readonly List<Bolt> Bolts = new List<Bolt>();
         public readonly List<Spark> Sparks = new List<Spark>();
         public readonly HashSet<int> BurntWood = new HashSet<int>();
@@ -240,16 +251,16 @@ namespace VanDao.Core
         int boltsAll, hpBefore, qiBefore;
         long nextBoltMs, trialEndMs;
 
-        TrialDef Trial => Way.Trials[(int)Realm];
+        TrialDef Trial => rifting ? Wilds.Storm : Way.Trials[(int)Realm];
         /// <summary>Who stands guard: a student first, then the house one belongs to, then a friend who owes somebody a night's watch.</summary>
-        public string GuardId => Paths == null ? null : StudentId ?? (Disciple ? Paths.NoviceId : Heard.Contains("shard_writer") ? Paths.WandererId : null);
+        public string GuardId => Paths == null ? null : StudentId ?? (Disciple ? Paths.NoviceId : Heard.Contains("shard_writer") ? Paths.WandererId : Heard.Contains("seeker_in") ? Wilds.SeekerId : null);
 
         bool QuietAtVein => AtVein && Free && Way != null && Sister != SisterState.Fleeing && Sister != SisterState.Coming && Sister != SisterState.Following;
         public bool CanBreakThrough => QuietAtVein && ReadyToAscend;
         /// <summary>Before the qi is full. Every tenth that is missing comes back as one more bolt.</summary>
         public bool CanForce => QuietAtVein && !ReadyToAscend && Realm < Realm.Core && Pages >= FullPages && Progress >= FullProgress / 100 * Way.ForcePercent;
         public int BoltsToCome => Trial.Bolts + (FullProgress - Progress + FullProgress / 10 - 1) / (FullProgress / 10);
-        public bool CanSpar => QuietAtVein && HasCircuit;
+        public bool CanSpar => QuietAtVein && HasCircuit || AtSeat;
         public bool CanMend => QuietAtVein && Array.IndexOf(Grades, Grade.Flawed) >= 0;
         public bool CanBuyPill => Free && Way != null && !HasPill && Realm < Realm.Core && Progress >= FullProgress / 2 && Coins >= Way.PillCoins;
         public void BuyPill() { if (CanBuyPill) { Coins -= Way.PillCoins; HasPill = true; } }
@@ -284,12 +295,14 @@ namespace VanDao.Core
             SparksTaken = TrialHits = Charge = 0;
             lenderSpent = guardSpent = shadeBeaten = wardSpent = false;
             Shade = ShadePhase.None;
+            beast = null;
+            Hunted = false;
             buffered = Command.None;
         }
 
         void TickTrial()
         {
-            if (!InTrial) return;
+            if (!InTrial && Shade != ShadePhase.Idle) return;
             TickShade();
             if (!Storming) return;
             if (BoltsLeft > 0 && TimeMs >= nextBoltMs)
@@ -355,6 +368,7 @@ namespace VanDao.Core
         void TrialDown()
         {
             if (Sparring) { EndSpar("lost"); return; }
+            if (Hunted) { WildDown(); return; }
             if (GuardId != null && !guardSpent)
             {
                 guardSpent = true;
@@ -362,6 +376,7 @@ namespace VanDao.Core
                 Emit(EventKind.GuardStepped, PlayerPos, 0, GuardId);
                 return;
             }
+            if (rifting) { WildDown(); return; }
             EndTrial();
             FailedTrials++;
             PassDays(Way.FailDays);
@@ -373,7 +388,8 @@ namespace VanDao.Core
 
         void EndTrial()
         {
-            Storming = Sparring = false;
+            Storming = Sparring = Hunted = rifting = false;
+            beast = null;
             Shade = ShadePhase.None;
             Bolts.Clear(); Sparks.Clear();
             BoltsLeft = 0;
@@ -387,6 +403,7 @@ namespace VanDao.Core
 
         void Ascend()
         {
+            if (rifting) { EndTrial(); RiftWon(); return; }
             TrialDef t = Trial;
             Grade g = t.ShadeAtBolt > 0
                 ? !shadeBeaten ? Grade.Flawed : TrialHits <= t.PerfectHits && SparksTaken >= t.PerfectSparks ? Grade.Perfect : Grade.Sound
@@ -423,26 +440,42 @@ namespace VanDao.Core
         /// <summary>Whose shape it wears: the man the player killed, the one whose name they did not write, or their own.</summary>
         public string ShadeOf => !DuelistAlive ? "duelist" : Heard.Contains("named_self") ? "lender" : "self";
 
-        void SetShade(ShadePhase p) { Shade = p; ShadePhaseMs = TimeMs; }
+        /// <summary>What stands in the shade's place right now, and all its numbers.</summary>
+        public FoeDef Foe => beast ?? Way.Shade;
+
+        void SetShade(ShadePhase p)
+        {
+            Shade = p;
+            ShadePhaseMs = TimeMs;
+            if (beast != null) Hunted = p != ShadePhase.None && p != ShadePhase.Idle;
+        }
 
         void CallShade()
         {
-            ShadeHp = Way.ShadeHp;
+            ShadeHp = Foe.Hp;
             Vec2 away = PlayerPos.X > Tuning.Width / 2 ? new Vec2(-4, 0.6f) : new Vec2(4, 0.6f);
             ShadePos = Resolve(PlayerPos + away, Tuning.DuelistRadius);
             SetShade(ShadePhase.Chase);
             Emit(EventKind.ShadeCame, ShadePos, 0, ShadeOf);
         }
 
-        void DamageShade(int amount, bool charges = true)
+        internal void DamageShade(int amount, bool charges = true)
         {
+            if (Foe.Move == "slam" && Shade != ShadePhase.Recover) amount = Math.Max(1, amount / 2); // stone gives way only after it has swung
             ShadeHp = Math.Max(0, ShadeHp - amount);
             Emit(EventKind.ShadeHit, ShadePos, amount);
             if (charges) GainCharge(1);
-            if (ShadeHp > 0) return;
+            if (ShadeHp > 0)
+            {
+                if (Shade == ShadePhase.Idle) WakeBeast();
+                else if (Foe.Move == "burst") Blink();
+                return;
+            }
             shadeBeaten = true;
+            FoeDef fallen = beast;
             SetShade(ShadePhase.None);
-            Emit(EventKind.ShadeGone, ShadePos);
+            Emit(EventKind.ShadeGone, ShadePos, 0, fallen == null ? "" : fallen.Id);
+            if (fallen != null) { BeastDown(fallen); return; }
             bool his = ShadeOf == "duelist";
             if (Sparring) EndSpar("won");
             // Whoever killed the man can still learn from the way his shape stood.
@@ -457,45 +490,72 @@ namespace VanDao.Core
             Emit(EventKind.TrialEnded, PlayerPos, 0, "spar_" + how);
         }
 
+        /// <summary>Where a burst will fall. It is chosen when the arm goes up and does not move any more.</summary>
+        public Vec2 ShadeAim { get; private set; }
+        float rushed;
+        bool rushHit;
+
         void TickShade()
         {
             if (!ShadeHere) return;
+            FoeDef foe = Foe;
             Vec2 to = PlayerPos - ShadePos;
             switch (Shade)
             {
+                case ShadePhase.Idle:
+                    if (to.Length <= foe.Sight && LineClear(ShadePos, PlayerPos)) WakeBeast();
+                    break;
                 case ShadePhase.Chase:
-                    if (to.Length <= Way.ShadeRange * 0.8f && LineClear(ShadePos, PlayerPos))
+                    bool ready = foe.Move == "charge" ? to.Length <= foe.Range * 0.85f && ShadeElapsedMs >= 400
+                        : foe.Move == "burst" ? to.Length <= 6 && (to.Length >= 3 || ShadeElapsedMs >= 1200)
+                        : to.Length <= foe.Range * 0.8f;
+                    if (ready && LineClear(ShadePos, PlayerPos))
                     {
                         ShadeFacing = to.NormalizedOr(ShadeFacing);
+                        ShadeAim = PlayerPos;
                         SetShade(ShadePhase.Telegraph);
                         Emit(EventKind.ShadeRaised, ShadePos);
                         break;
                     }
                     Vec2 facing = ShadeFacing;
-                    ShadePos = FoeStep(ShadePos, PlayerPos, Way.ShadeSpeed * Dt, Tuning.DuelistRadius, ref facing);
+                    Vec2 goal = foe.Move == "burst" && to.Length < 3 ? ShadePos - to : PlayerPos; // it would rather not be touched
+                    ShadePos = FoeStep(ShadePos, goal, foe.Speed * Dt, Tuning.DuelistRadius, ref facing);
                     ShadeFacing = facing;
                     break;
                 case ShadePhase.Telegraph:
-                    if (ShadeElapsedMs < Way.ShadeTelegraphMs) break;
-                    Emit(EventKind.ShadeStruck, ShadePos);
+                    if (ShadeElapsedMs < foe.TelegraphMs) break;
+                    if (foe.Move == "charge") { rushed = 0; rushHit = false; SetShade(ShadePhase.Rush); Emit(EventKind.ShadeStruck, ShadePos); break; }
+                    bool burst = foe.Move == "burst";
+                    Emit(EventKind.ShadeStruck, burst ? ShadeAim : ShadePos);
                     SetShade(ShadePhase.Recover);
-                    if (Geometry.InArc(ShadePos, ShadeFacing, Way.ShadeRange, Way.ShadeArc, PlayerPos) && LineClear(ShadePos, PlayerPos))
-                    {
-                        if (PlayerInvulnerable) Evaded();
-                        else DamagePlayer(Way.ShadeDamage, "shade");
-                    }
-                    CutIce(ShadePos, ShadeFacing, Way.ShadeRange, Way.ShadeArc, false);
+                    if (burst ? Vec2.Distance(ShadeAim, PlayerPos) <= foe.Range : Geometry.InArc(ShadePos, ShadeFacing, foe.Range, foe.Arc, PlayerPos) && LineClear(ShadePos, PlayerPos)) ShadeHits(foe);
+                    if (!burst) CutIce(ShadePos, ShadeFacing, foe.Range, foe.Arc, false);
+                    break;
+                case ShadePhase.Rush:
+                    float step = foe.Rush * Dt;
+                    Vec2 next = Resolve(ShadePos + ShadeFacing * step, Tuning.DuelistRadius);
+                    bool crashed = Vec2.Distance(next, ShadePos) < step * 0.5f;
+                    ShadePos = next;
+                    rushed += step;
+                    if (!rushHit && Vec2.Distance(ShadePos, PlayerPos) <= RushReach) { rushHit = true; ShadeHits(foe); if (Shade != ShadePhase.Rush) break; }
+                    if (crashed) { SetShade(ShadePhase.Recover); foeHeldUntilMs = TimeMs + foe.RecoverMs * 2; Emit(EventKind.FoeHeld, ShadePos, foe.RecoverMs * 2, "crash"); }
+                    else if (rushed >= foe.Range) SetShade(ShadePhase.Recover);
                     break;
                 case ShadePhase.Recover:
-                    if (ShadeElapsedMs >= Way.ShadeRecoverMs && !FoeHeld) SetShade(ShadePhase.Chase);
+                    if (ShadeElapsedMs >= foe.RecoverMs && !FoeHeld) SetShade(ShadePhase.Chase);
                     break;
             }
         }
 
+        /// <summary>Half the width of the lane something charges along, the player's own body included.</summary>
+        public float RushReach => Tuning.DuelistRadius + Tuning.PlayerRadius + 0.2f;
+
+        void ShadeHits(FoeDef foe) { if (PlayerInvulnerable) Evaded(); else DamagePlayer(foe.Damage, "shade"); }
+
         // ---- standing on a sword ----
 
         /// <summary>From the water's edge, along the same ways the boat goes. Nobody else fits on a sword.</summary>
-        public bool AtEdge => Way != null && !OnRiver && PlayerPos.Y >= Tuning.WaterEdgeY - 1.1f;
+        public bool AtEdge => Way != null && !OnRiver && !InWilds && PlayerPos.Y >= Tuning.WaterEdgeY - 1.1f;
         public bool CanFlyTo(Place to) => HasCircuit && AtEdge && Sister != SisterState.Following && CanTravelTo(to);
         public bool CanFly => CanFlyTo(Place.Landing) || CanFlyTo(Place.Reeds) || CanFlyTo(Place.Temple);
 
@@ -578,9 +638,9 @@ namespace VanDao.Core
         {
             switch (e.Kind)
             {
-                case EventKind.StormCame: Say(World.Realm == Realm.Qi ? "ui.storm.came_first" : "ui.storm.came_second", 7); break;
+                case EventKind.StormCame: Say(World.InRift ? "ui.rift.storm" : World.Realm == Realm.Qi ? "ui.storm.came_first" : "ui.storm.came_second", 7); break;
                 case EventKind.ShadeCame: Message = Speak(T("ui.shade." + e.Tag), null); MessageLeft = 6; break;
-                case EventKind.ShadeGone: Say("ui.shade.gone", 4); break;
+                case EventKind.ShadeGone: Say(e.Tag == "" ? "ui.shade.gone" : "ui.foe." + e.Tag + ".gone", 4); break;
                 case EventKind.GuardStepped: Message = LabelOf(e.Tag) + " " + T("ui.storm.guard"); MessageLeft = 5; break;
                 case EventKind.LenderShielded: Say("ui.storm.lender", 5); break;
                 case EventKind.CircuitTurned: Say("ui.circuit." + e.Tag, 1.6f); break;
@@ -591,6 +651,8 @@ namespace VanDao.Core
         void ToldAfterTrial(string how)
         {
             World w = World;
+            if (how == "rift_won") { OpenGift(); return; }
+            if (how.StartsWith("wild_")) { Say("ui." + how.Replace('_', '.'), 8); return; }
             if (how == "failed" || how.StartsWith("spar_")) { Say("ui.storm." + how, 7); return; }
             string realm = w.Realm.ToString().ToLowerInvariant();
             Board("realm." + realm, T("ui.ascend." + realm) + "\n\n" + T("ui.grade." + realm + "." + how) + (w.Realm == Realm.Foundation ? "\n\n" + T("ui.ascend.shard") : ""), new List<TalkOption>());
@@ -602,7 +664,8 @@ namespace VanDao.Core
             get
             {
                 World w = World;
-                if (!w.Storming) return w.Sparring ? T("ui.trial.spar") : null;
+                if (!w.Storming) return w.Sparring ? T("ui.trial.spar") : w.Hunted ? T("ui.foe." + w.Foe.Id + ".hint") : null;
+                if (w.InRift) return Fill(T("ui.trial.rift"), w.BoltsLeft + w.Bolts.Count);
                 return Fill(T(w.Realm == Realm.Qi ? "ui.trial.first" : "ui.trial.second"), w.BoltsLeft + w.Bolts.Count, w.SparksTaken);
             }
         }

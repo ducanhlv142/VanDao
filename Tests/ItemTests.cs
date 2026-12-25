@@ -435,7 +435,7 @@ static partial class CoreTests
         w = old.World;
         Check(old.PlayerName == "Lý An" && w.Realm == Realm.Foundation && w.PlayerHp == w.MaxHp && w.Disciple && !w.DuelistAlive, "the old save lost something it had");
         Equal("feet.straw robe.disciple robe.road weapon.plain", BagOf(w), "what an old save starts with");
-        Check(w.Spots.All(s => s.Items.Count == s.Def.Items.Count), "chests were opened already");
+        Check(w.Spots.All(s => s.Def.Nook >= 0 || s.Items.Count == s.Def.Items.Count), "chests were opened already");
         old.Press(GameAction.Save);
         old.Press(GameAction.Load);
         Equal("feet.straw robe.disciple robe.road weapon.plain", BagOf(old.World), "twice the gear after a second load");

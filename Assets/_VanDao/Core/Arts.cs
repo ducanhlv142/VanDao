@@ -373,7 +373,7 @@ namespace VanDao.Core
         {
             if (QiMilli < a.Qi * 1000) { LoseArt(); return; }
             Pay(a); Cool(a);
-            bool onBeat = ShadeHere ? Shade == ShadePhase.Telegraph && ShadeElapsedMs >= Way.ShadeTelegraphMs - Tuning.LockMs : AtLanding && Duelist == DuelistState.Telegraph && DuelistLocked;
+            bool onBeat = ShadeHere ? Shade == ShadePhase.Telegraph && ShadeElapsedMs >= Foe.TelegraphMs - Tuning.LockMs : AtLanding && Duelist == DuelistState.Telegraph && DuelistLocked;
             int more = a.Damage - Tuning.SlashDamage + (onBeat ? a.Gain : (int)(a.Gain * Math.Min(GatherMs, ActionElapsedMs) / GatherMs));
             Rest(a.RecoveryMs);
             Emit(EventKind.ArtReleased, PlayerPos, onBeat ? 1 : 0, a.Id);

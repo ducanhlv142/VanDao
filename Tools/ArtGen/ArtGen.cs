@@ -31,6 +31,7 @@ static partial class ArtGen
             args_sheet = args[1];
             Gear();
             People();
+            WildPeople();
             if (Wardrobe.FromPaintings) Paint(args[2]);
             if (args.Length > 3) SelfSheet(args_sheet); else Sheet(args_sheet);
             return 0;
@@ -43,6 +44,8 @@ static partial class ArtGen
             foreach (string line in File.ReadAllLines(list)) if (line.Contains("\"name\"")) manifest[line.Split('"')[3]] = line.TrimEnd(',');
             HudArt();
             ItemArt();
+            WildItems();
+            WildArt();
             Manifest();
             return 0;
         }
@@ -50,13 +53,16 @@ static partial class ArtGen
         Directory.CreateDirectory(root);
         Gear();
         People();
+        WildPeople();
         if (Wardrobe.FromPaintings) Paint(args[1]);
         foreach (var one in pieces) Write(one.Key, one.Value);
         pieces = null;
         World();
+        WildArt();
         Fx();
         HudArt();
         ItemArt();
+        WildItems();
         Manifest();
         return 0;
     }

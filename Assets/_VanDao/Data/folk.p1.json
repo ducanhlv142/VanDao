@@ -103,5 +103,30 @@
       "foundCoins": 20, "depositCoins": 10, "periodDays": 10, "upkeep": 12, "rawIncome": 6, "taughtIncome": 16, "retreatPeriods": 3,
       "startTrust": 60, "paidTrust": 10, "taughtTrust": 20, "unpaidTrust": 35, "warnTrust": 40
     }
+  },
+  "wilds": {
+    "landingGate": {"x": 17.4, "y": 4.4}, "seekerInside": {"x": 13.6, "y": 5.8},
+    "places": {
+      "Forest": {"columns": 11, "radiusMin": 0.42, "radiusMax": 0.7, "nooks": 3, "points": ["lair", "root", "event"], "gates": [{"to": "Landing", "x": 0.7, "y": 4.2}, {"to": "Slope"}]},
+      "Slope": {"columns": 7, "radiusMin": 0.5, "radiusMax": 0.95, "nooks": 3, "points": ["lair"], "gates": [{"to": "Forest", "x": 9.0, "y": 0.7}, {"to": "Cave"}, {"to": "Rift"}]},
+      "Cave": {"columns": 2, "radiusMin": 0.42, "radiusMax": 0.6, "nooks": 1, "points": ["seat", "wall"], "gates": [{"to": "Slope", "x": 9.0, "y": 0.7}]},
+      "Rift": {"columns": 5, "radiusMin": 0.42, "radiusMax": 0.6, "nooks": 0, "points": ["heart"], "gates": [{"to": "Slope", "x": 0.8, "y": 4.2}]}
+    },
+    "people": [
+      {"id": "npc.van_tan.collier", "trade": "collier", "regionId": "region.van_tan", "gender": "m", "work": {"x": 5.2, "y": 6.8}, "shelter": {"x": 5.2, "y": 6.8}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []},
+      {"id": "npc.van_tan.seeker", "trade": "seeker", "regionId": "region.cuu_do", "gender": "m", "work": {"x": 5.0, "y": 3.4}, "shelter": {"x": 5.0, "y": 3.4}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []}
+    ],
+    "foes": [
+      {"id": "boar", "move": "charge", "hp": 95, "damage": 24, "speed": 2.2, "range": 6.5, "arcDegrees": 20, "sight": 4, "rush": 10, "telegraphMs": 750, "recoverMs": 900},
+      {"id": "wisp", "move": "burst", "hp": 60, "damage": 18, "speed": 1.9, "range": 1.3, "arcDegrees": 360, "sight": 4, "rush": 0, "telegraphMs": 850, "recoverMs": 900},
+      {"id": "stone", "move": "slam", "hp": 120, "damage": 30, "speed": 1.7, "range": 2.4, "arcDegrees": 360, "sight": 6, "rush": 0, "telegraphMs": 950, "recoverMs": 1500},
+      {"id": "mirror", "move": "cut", "hp": 100, "damage": 20, "speed": 2.8, "range": 1.9, "arcDegrees": 110, "sight": 6, "rush": 0, "telegraphMs": 520, "recoverMs": 750}
+    ],
+    "storm": {"bolts": 8, "firstGapMs": 2300, "lastGapMs": 1400, "damage": 24},
+    "numbers": {
+      "beastDays": 15, "rootDaysMin": 8, "rootDaysMore": 6, "patientDays": 18, "wakeDays": 4, "rootCoins": 14, "labourDays": 4, "kilnCoins": 4,
+      "seatDensity": 7, "seatDays": 3, "rootProgress": 30, "subPowder": 2, "subDays": 3, "downDays": 3, "downCoins": 3,
+      "riftPeriod": 5, "riftOpenDays": 2, "riftDownDays": 6, "riftYears": 8, "riftProgress": 25
+    }
   }
 }

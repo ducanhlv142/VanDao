@@ -228,7 +228,7 @@ namespace VanDao
                     case EventKind.ShadeStruck: Play("strike"); break;
                     case EventKind.ShadeHit: Play("cut"); break;
                     case EventKind.ShadeGone: Play("out"); break;
-                    case EventKind.TrialEnded: Play(e.Tag == "failed" || e.Tag == "spar_lost" ? "lost" : e.Tag == "spar_won" ? "won" : "ascend"); break;
+                    case EventKind.TrialEnded: Play(e.Tag == "failed" || e.Tag == "spar_lost" || e.Tag.StartsWith("wild_") ? "lost" : e.Tag == "spar_won" ? "won" : "ascend"); break;
                     case EventKind.ArtStarted: Play(e.Tag == ArtCatalog.Ids[0] ? "catch" : e.Tag.StartsWith("body") ? "refuse" : "cast"); break;
                     case EventKind.ArtReleased: Play(SoundOf(flow.World.Arts.Find(e.Tag).Command)); break;
                     case EventKind.ArtLearned: Play("ascend"); break;

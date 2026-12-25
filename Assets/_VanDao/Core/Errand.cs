@@ -37,6 +37,7 @@ namespace VanDao.Core
             string key = TalkLines.Key("luc_nghi", World.FerrymanMemories);
             if (World.Place == Place.Temple) return "talk.luc_nghi.temple";
             if (!World.AtLanding) return World.Sister == SisterState.Following ? "talk.luc_nghi.reeds_together" : "talk.luc_nghi.reeds";
+            if (BrotherLine is string told) return told;
             return (key == "talk.luc_nghi.saw_peace" || key == "talk.luc_nghi.saw_flight") && VanDao.Core.World.Remembers(World.FerrymanMemories, "saw_return") ? "talk.luc_nghi.saw_return" : key;
         }
 
@@ -69,6 +70,7 @@ namespace VanDao.Core
             ItemOptions(id, list);
             // Whoever was robbed does no favours. Carrying is not a favour, and it is how the debt gets paid.
             if (World.Shuns(id) && TradeOf(id) != "porter") return list;
+            WildOptions(id, list);
             WayOptions(id, list);
             PathOptions(id, list);
             LessonOptions(id, list);

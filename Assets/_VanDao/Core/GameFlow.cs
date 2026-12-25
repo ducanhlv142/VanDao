@@ -32,7 +32,10 @@ namespace VanDao.Core
         readonly SaveStore store;
         readonly NameCatalog words;
         readonly FolkCatalog people;
-        readonly string worldSeed;
+        string worldSeed;
+        /// <summary>Set by the host to give every new life a world of its own. Without it every world is the one the constructor names, which is what tests want.</summary>
+        public Func<string> NextSeed;
+        void FreshWorld() { if (NextSeed != null) worldSeed = NextSeed(); }
 
         public GameSession Session { get; private set; }
         public World World => Session.World;
@@ -142,6 +145,7 @@ namespace VanDao.Core
                 LoadResult r = store.Load();
                 if (r == null) { Say("ui.load.none"); return; }
                 if (r.Session.Names == null) { r.Session.Names = NewNames(); r.Session.World.Seed = worldSeed; } // saved before anyone here had a name
+                worldSeed = r.Session.World.Seed; // a retry stays in the world that was loaded
                 Replace(r.Session);
                 if (r.FromBackup) Say("ui.load.backup", 8); else Say("ui.load.done");
             }
@@ -190,6 +194,7 @@ namespace VanDao.Core
                             else if (World.TalkPartner is string who) TalkTo(who);
                             else if (World.CanTakeStrip) TakeStrip();
                             else if (World.SpotInReach is SpotState spot) OpenSpot(spot);
+                            else if (World.WildThing is string thing) TouchWild(thing);
                             else if (VeinHasChoices) OpenVein();
                             else if (World.CanSitAtVein) SitAtVein();
                             else if (World.CanFly) OpenFlight();
@@ -298,7 +303,7 @@ namespace VanDao.Core
             else if (id == VanDao.Core.World.SisterId) line = T(SisterLine());
             else
             {
-                line = PathLine(id) ?? KinLine(id) ?? T(TalkLines.Key(v.Def.Trade, v.Memories));
+                line = PathLine(id) ?? WildLine(id) ?? KinLine(id) ?? T(TalkLines.Key(v.Def.Trade, v.Memories));
                 bool keepsName = v.Memories.Exists(m => v.Def.KeepsNameAfter.Contains(m.Kind));
                 if (!Session.Names.Knows(VanDao.Core.World.PlayerId, id)) line = T("talk." + v.Def.Trade + (keepsName ? ".no_name" : ".name")) + " " + line;
             }
@@ -353,7 +358,7 @@ namespace VanDao.Core
             : World.LampInNeed is int lamp && lamp >= 0 ? World.Action != PlayerAction.None ? null : T(World.TempleLamps[lamp].Lit ? "ui.prompt.steady" : "ui.prompt.relight")
             : SpotBefore is SpotState near ? SpotPrompt(near)
             : World.TalkPartner is string who ? T("ui.prompt.talk") + LabelOf(who)
-            : World.CanTakeStrip ? T("ui.prompt.strip") : World.SpotInReach is SpotState spot ? SpotPrompt(spot) : VeinHasChoices ? T("ui.prompt.vein_board") : World.CanSitAtVein ? T("ui.prompt.vein") : World.CanFly ? T("ui.prompt.fly") : World.CanRaiseLamp ? T("ui.prompt.raise") : null;
+            : World.CanTakeStrip ? T("ui.prompt.strip") : World.SpotInReach is SpotState spot ? SpotPrompt(spot) : World.WildThing is string thing ? WildPrompt(thing) : VeinHasChoices ? T("ui.prompt.vein_board") : World.CanSitAtVein ? T("ui.prompt.vein") : World.CanFly ? T("ui.prompt.fly") : World.CanRaiseLamp ? T("ui.prompt.raise") : null;
 
         public string EndBanner =>
             Screen != GameScreen.Play || EndedFor < 0.8f || Settled ? null

@@ -9,7 +9,7 @@ namespace VanDao.Core
     {
         // ---- the bag ----
 
-        public const int BagColumns = 8;
+        public const int BagColumns = 9;
         /// <summary>The thing the board describes. Follows the mouse or the arrow keys.</summary>
         public Item PickedItem { get; private set; }
 

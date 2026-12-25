@@ -22,7 +22,7 @@ namespace VanDao.Core
 
     public static class SaveCodec
     {
-        public const int Schema = 11; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts
+        public const int Schema = 12; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds
         public const string Content = "p0";
         const long MaxTime = 1L << 50;
 
@@ -64,6 +64,7 @@ namespace VanDao.Core
                 ["cultivation"] = CultivationOf(w),
                 ["items"] = ItemsOf(w),
                 ["arts"] = ArtsOf(w),
+                ["wilds"] = WildsOf(w),
                 ["bar"] = s.Bar.Write(),
                 ["lastFight"] = w.LastFight == null ? null : new Dictionary<string, object>
                 {
@@ -107,6 +108,38 @@ namespace VanDao.Core
                 w.RestoreArt(a.Command, o.Long("readyMs", 0, MaxTime));
                 o.Done();
             }
+        }
+
+        static Dictionary<string, object> WildsOf(World w)
+        {
+            if (w.Wilds == null) return null;
+            var folk = new List<object>();
+            foreach (Villager v in w.WildFolk) folk.Add(new Dictionary<string, object> { ["id"] = v.Def.Id, ["memories"] = Memories(v.Memories) });
+            var slain = new Dictionary<string, object>();
+            foreach (var kv in w.Slain) slain[kv.Key.ToString()] = kv.Value;
+            return new Dictionary<string, object> { ["root"] = w.Root.ToString(), ["rootDay"] = w.RootDay, ["patient"] = w.Patient.ToString(), ["patientDay"] = w.PatientDay, ["slain"] = slain, ["people"] = folk };
+        }
+
+        static void ReadWilds(JsonObject o, World w, HashSet<string> ids)
+        {
+            const int Many = 1000000000;
+            w.Root = Word<RootState>(o, "root");
+            w.RootDay = o.Int("rootDay", -1, Many);
+            w.Patient = Word<PatientState>(o, "patient");
+            w.PatientDay = o.Int("patientDay", -1, Many);
+            if (w.RootDay < 0 != w.PatientDay < 0 || w.RootDay < 0 && (w.Root != RootState.Growing || w.Patient != PatientState.Waiting)) throw new DataException(o.Where + ".rootDay: nobody has heard of the root yet");
+            JsonObject slain = o.Object("slain");
+            foreach (string key in slain.Keys) w.Slain[Enum.TryParse(key, out Place p) && p > Place.Crossing ? p : throw new DataException(slain.Where + ": no such place " + key)] = slain.Int(key, 0, w.Day);
+            slain.Done();
+            int n = 0;
+            foreach (object item in o.List("people"))
+            {
+                var p = new JsonObject(item, o.Where + ".people[" + n++ + "]");
+                string id = p.String("id");
+                ReadMemories(p, ids, w.TimeMs, (w.WildFolk.Find(v => v.Def.Id == id) ?? new Villager(new VillagerDef { Id = id })).Memories);
+                p.Done();
+            }
+            o.Done();
         }
 
         static T Word<T>(JsonObject o, string key) where T : struct
@@ -448,11 +481,16 @@ namespace VanDao.Core
                 if (w.Arts != null && raw.TryGetValue("arts", out object learned) && learned != null) ReadArts(root.List("arts"), w);
                 else root.Ignore("arts");
             }
+            if (schema >= 12)
+            {
+                if (w.Wilds != null && raw.TryGetValue("wilds", out object woods) && woods != null) ReadWilds(root.Object("wilds"), w, ids);
+                else root.Ignore("wilds");
+            }
             w.PlayerHp = hp; // only now is it known how much this body can hold
             w.QiMilli = qi;
             SkillBar bar = schema >= 8 ? SkillBar.Read(root.Object("bar")) : new SkillBar(); // an older save gets every known skill in its usual place
             if (w.PlayerHp > w.MaxHp || w.QiMilli > w.MaxQi * 1000) throw new DataException("save.player: more health or qi than this realm holds");
-            if (w.Place == Place.Temple && !w.KnowsTemple || w.Place == Place.Reeds && !w.HasStrip && !w.KnowsVein) throw new DataException("save.search.place: nobody would have rowed there");
+            if (w.Place == Place.Temple && !w.KnowsTemple || w.Place == Place.Reeds && !w.HasStrip && !w.KnowsVein || w.InWilds && (w.Wilds == null || w.Sister == SisterState.Following) || w.Place == Place.Cave && !w.CaveOpen) throw new DataException("save.search.place: nobody would have rowed there");
 
             if (raw.TryGetValue("lastFight", out object fight) && fight != null)
             {
@@ -460,6 +498,7 @@ namespace VanDao.Core
                 w.LastFight = new FightResult { Outcome = o.String("outcome"), TimeMs = o.Long("timeMs", 0, w.TimeMs), HitsTaken = o.Int("hitsTaken", 0, int.MaxValue) };
                 o.Done();
             }
+            w.MeetBeast(); // what lives here is where it always is
             JsonObject a = root.Object("appearance");
             var look = new AppearanceRecipe { OuterId = a.String("outerId"), HairId = a.String("hairId"), ReturningWindSkinId = a.String("returningWindSkinId") };
             if (schema >= 9) { look.SexId = a.String("sexId"); look.FaceId = a.String("faceId"); look.SkinId = a.String("skinId"); look.BuildId = a.String("buildId"); } // an older save keeps the one body there was

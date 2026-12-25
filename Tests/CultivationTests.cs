@@ -41,7 +41,7 @@ static partial class CoreTests
         if (w.ShadeHere)
         {
             float gap = Vec2.Distance(w.ShadePos, w.PlayerPos);
-            if (w.Shade == ShadePhase.Telegraph && gap < w.Way.ShadeRange + 0.3f) { input.Move = (w.PlayerPos - w.ShadePos).NormalizedOr(new Vec2(1, 0)); if (w.ShadeElapsedMs > w.Way.ShadeTelegraphMs - 80) input.Press = Command.Dash; return input; }
+            if (w.Shade == ShadePhase.Telegraph && gap < w.Foe.Range + 0.3f) { input.Move = (w.PlayerPos - w.ShadePos).NormalizedOr(new Vec2(1, 0)); if (w.ShadeElapsedMs > w.Foe.TelegraphMs - 80) input.Press = Command.Dash; return input; }
             if (gap < w.Tuning.SlashRange) { input.Press = w.Action == PlayerAction.None ? Command.Slash : Command.None; return input; }
             if (w.Shade == ShadePhase.Recover) { input.Move = (w.ShadePos - w.PlayerPos).NormalizedOr(Vec2.Zero); return input; }
         }

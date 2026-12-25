@@ -110,7 +110,8 @@ namespace VanDao.Core
         /// <summary>Null in a bare fight.</summary>
         public PathsDef Paths { get; private set; }
         /// <summary>Which world this is. Chance is asked by seed, day and matter, so loading again does not change an answer.</summary>
-        public string Seed { get; internal set; } = "";
+        public string Seed { get => seed; internal set { seed = value; DealWilds(); } }
+        string seed = "";
         public readonly List<Villager> TempleFolk = new List<Villager>();
 
         public int Day { get; internal set; }
@@ -146,7 +147,7 @@ namespace VanDao.Core
             foreach (VillagerDef v in def.People) TempleFolk.Add(new Villager(v));
         }
 
-        public bool IsHere(Villager v) => Place == Place.Reeds || OnRiver ? false : TempleFolk.Contains(v) ? (v.Def.Id == StudentId) == AtLanding : AtLanding;
+        public bool IsHere(Villager v) => Place == Place.Reeds || OnRiver ? false : WildFolk.Contains(v) ? IsInWilds(v) : InWilds ? false : TempleFolk.Contains(v) ? (v.Def.Id == StudentId) == AtLanding : AtLanding;
 
         /// <summary>After a load or a change of heart: a student from the temple lives at the landing.</summary>
         internal void PlaceStudent() { foreach (Villager v in TempleFolk) v.Position = v.Def.Id == StudentId ? Paths.StudentSpot : v.Def.Work; }
@@ -165,11 +166,12 @@ namespace VanDao.Core
 
         StableRandom Chance(string matter) => new StableRandom(Seed, matter, Day.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
-        void PassDays(int days)
+        internal void PassDays(int days)
         {
             Years = Math.Max(1, Years - ((Day + days) / 360 - Day / 360));
             Day += days;
             DaysOfGoods(Day - days, Day);
+            DaysOfWilds();
             PlayerHp = Math.Min(MaxHp, PlayerHp + days * Paths.RestHp);
             QiMilli = MaxQi * 1000;
         }
@@ -195,6 +197,7 @@ namespace VanDao.Core
         {
             if (!Free) return 0;
             int wage = Paths.HaulMin + Chance("haul").Next(Paths.HaulMax - Paths.HaulMin + 1);
+            if (Heard.Contains("brother_well")) wage += 2; // two people carry more than two loads
             PassDays(1);
             Coins += wage;
             Hauls++;

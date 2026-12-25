@@ -16,7 +16,7 @@ namespace VanDao.Core
         }
 
         /// <summary>Someone with a life under way does not lose it to one key.</summary>
-        bool Settled => World.PlayerAlive && (OnErrand || World.KnowsTemple || World.CarriesFinds);
+        bool Settled => World.PlayerAlive && (OnErrand || World.KnowsTemple || World.CarriesFinds || World.RootDay >= 0);
 
         public string StandingLine
         {

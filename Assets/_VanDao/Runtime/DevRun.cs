@@ -214,6 +214,48 @@ namespace VanDao
             Flow.Press(GameAction.Load);
             for (int i = 0; i < 20; i++) yield return null;
             Check(World.Place == Place.Temple && World.Day == day + 1 && World.Realm == Realm.Core, "saved and loaded there");
+            // Up the mountain: every place is laid out, every board opens, and what lives there is met once.
+            World.TravelTo(Place.Landing);
+            for (int i = 0; i < 5; i++) yield return null;
+            World.RehearseWilds();
+            foreach (Place to in new[] { Place.Forest, Place.Slope, Place.Cave, Place.Slope, Place.Rift })
+            {
+                World.RehearseGate(to);
+                yield return null;
+                Check(World.WildThing == "gate." + to, "a gate to " + to);
+                Flow.Press(GameAction.Interact);
+                for (int i = 0; i < 10; i++) yield return null;
+                Check(World.Place == to, "on foot to " + to);
+                foreach (string thing in new System.Collections.Generic.List<string>(World.Map(to).Points.Keys))
+                {
+                    World.RehearseStand(World.Map(to).Points[thing]);
+                    for (int i = 0; i < 6; i++) yield return null;
+                    if (thing == "lair" && World.Slain.ContainsKey(to)) continue;
+                    if (thing == "lair")
+                    {
+                        Check(World.Hunted, "something lives in " + to);
+                        Flow.Autopilot = Dodge;
+                        for (int i = 0; i < 6000 && World.InTrial; i++) { World.RehearseHealth(); yield return null; }
+                        Check(World.Place == to && !World.InTrial, "beaten in " + to);
+                        Flow.Autopilot = Still;
+                        for (int i = 0; i < 30; i++) yield return null;
+                        continue;
+                    }
+                    Check(World.WildThing == thing, thing + " is in reach in " + to);
+                    Flow.Press(GameAction.Interact);
+                    yield return null;
+                    Check(Flow.Screen == GameScreen.Talk, "the board of " + thing);
+                    if (thing == "heart") break;
+                    Flow.Press(GameAction.Back);
+                    yield return null;
+                }
+            }
+            Flow.Press(GameAction.Choice1);
+            Check(World.InTrial, "the rift answers");
+            Flow.Autopilot = Dodge;
+            for (int i = 0; i < 6000 && World.InTrial; i++) { World.RehearseHealth(); yield return null; }
+            for (int i = 0; i < 5; i++) yield return null;
+            Check(World.RiftGiftWaits && Flow.Screen == GameScreen.Talk, "the rift gives");
         }
 
         // ---- helpers ----
@@ -239,10 +281,10 @@ namespace VanDao
                 Core.Vec2 middle = new Core.Vec2(10, 3) - near.Position;
                 input.Move = (middle.Length > 1.6f ? middle : w.PlayerPos - near.Position).NormalizedOr(new Core.Vec2(1, 0));
             }
-            else if (w.Shade == ShadePhase.Telegraph && gap < w.Way.ShadeRange + 0.3f)
+            else if (w.Shade == ShadePhase.Telegraph && gap < w.Foe.Range + 0.3f)
             {
                 input.Move = (w.PlayerPos - w.ShadePos).NormalizedOr(new Core.Vec2(1, 0));
-                if (w.ShadeElapsedMs > w.Way.ShadeTelegraphMs - 80) input.Press = Command.Dash;
+                if (w.ShadeElapsedMs > w.Foe.TelegraphMs - 80) input.Press = Command.Dash;
             }
             else if (w.ShadeHere && gap < w.Tuning.SlashRange) input.Press = w.Action == PlayerAction.None ? Command.Slash : Command.None;
             else if (w.Shade == ShadePhase.Recover) input.Move = (w.ShadePos - w.PlayerPos).NormalizedOr(Core.Vec2.Zero);

@@ -169,7 +169,8 @@ namespace VanDao.Core
                 string who = null;
                 float best = Tuning.TalkRange;
                 void Try(string id, Vec2 at) { float d = Vec2.Distance(PlayerPos, at); if (d <= best) { best = d; who = id; } }
-                Try(FerrymanId, FerrymanAt);
+                if (!InWilds) Try(FerrymanId, FerrymanAt);
+                foreach (Villager v in WildFolk) if (IsHere(v)) Try(v.Def.Id, v.Position);
                 if (SisterTalks) Try(SisterId, SisterBody.Position);
                 foreach (Villager v in TempleFolk) if (IsHere(v)) Try(v.Def.Id, v.Position);
                 if (!AtLanding) return who;
@@ -211,6 +212,7 @@ namespace VanDao.Core
             }
             TickSister();
             TickTempleFolk();
+            TickWildFolk();
             TickWatch();
             TickRiver();
             TickTrial();

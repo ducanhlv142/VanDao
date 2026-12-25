@@ -8,8 +8,8 @@ namespace VanDao
     // One narrow panel at the right with two pages: what is worn and carried, and how it looks. The scene stays in sight beside it.
     public sealed partial class Hud
     {
-        const float BagWidth = 500, BagLow = 196, Cell = 52, CellStep = 58, WornTop = 58, WornStep = 62, BagTop = 336;
-        const int BagRows = 4;
+        const float BagWidth = 500, BagLow = 196, Cell = 52, SmallCell = 46, CellStep = 51, WornTop = 58, WornStep = 62, BagTop = 336;
+        const int BagRows = 5;
 
         sealed class ItemCell { public RectTransform Box; public Image Icon, Empty, Glow; public Text Count; public Item Shown; }
 
@@ -22,14 +22,14 @@ namespace VanDao
         readonly Dictionary<GearSlot, ItemCell> wornCells = new Dictionary<GearSlot, ItemCell>();
         readonly ItemCell[] bagCells = new ItemCell[BagRows * GameFlow.BagColumns];
 
-        ItemCell MakeCell(Transform parent, Vector2 at, string empty)
+        ItemCell MakeCell(Transform parent, Vector2 at, string empty, float size = Cell)
         {
-            RectTransform r = Box("Cell", parent, TopLeft, TopLeft, at, Vector2.one * Cell);
+            RectTransform r = Box("Cell", parent, TopLeft, TopLeft, at, Vector2.one * size);
             var c = new ItemCell { Box = r };
-            Art("slot_plate", r, Vector2.zero, Cell);
-            if (empty != null) { c.Empty = Art(empty, r, Vector2.zero, Cell * 0.52f); c.Empty.color = new Color(1, 1, 1, 0.13f); }
-            c.Icon = Art("item_weapon_plain", r, Vector2.zero, Cell - 8);
-            c.Glow = Art("slot_glow", r, Vector2.zero, Cell);
+            Art("slot_plate", r, Vector2.zero, size);
+            if (empty != null) { c.Empty = Art(empty, r, Vector2.zero, size * 0.52f); c.Empty.color = new Color(1, 1, 1, 0.13f); }
+            c.Icon = Art("item_weapon_plain", r, Vector2.zero, size - 8);
+            c.Glow = Art("slot_glow", r, Vector2.zero, size);
             c.Glow.color = Bright;
             c.Count = Write("", r, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-6, 3), new Vector2(40, 18), 14, Paper, TextAnchor.LowerRight);
             return c;
@@ -51,7 +51,7 @@ namespace VanDao
             for (int i = 0; i < LeftSlots.Length; i++) AddWorn(page, LeftSlots[i], new Vector2(136, -WornTop - i * WornStep));
             for (int i = 0; i < RightSlots.Length; i++) AddWorn(page, RightSlots[i], new Vector2(BagWidth - 24 - Cell, -WornTop - i * WornStep));
             AddWorn(page, GearSlot.Weapon, new Vector2(FigureX - Cell / 2, -WornTop - 3 * WornStep - 6));
-            for (int i = 0; i < bagCells.Length; i++) bagCells[i] = MakeCell(page, new Vector2(21 + i % GameFlow.BagColumns * CellStep, -BagTop - i / GameFlow.BagColumns * CellStep), null);
+            for (int i = 0; i < bagCells.Length; i++) bagCells[i] = MakeCell(page, new Vector2(21 + i % GameFlow.BagColumns * CellStep, -BagTop - i / GameFlow.BagColumns * CellStep), null, SmallCell);
             bagEmpty = Write(flow.T("ui.bag.empty"), page, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -WornTop - 4 * WornStep - 6), new Vector2(400, 22), 14, Dull, TextAnchor.MiddleCenter);
             bagKeys = Write("", bagPanel, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 12), new Vector2(BagWidth - 40, 44), 15, Bronze, TextAnchor.LowerCenter);
             looksText = Write("", bagPanel, TopLeft, TopLeft, new Vector2(34, -340), new Vector2(BagWidth - 68, 100), 18, Paper);

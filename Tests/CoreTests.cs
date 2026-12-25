@@ -144,6 +144,17 @@ static partial class CoreTests
             ("Chiêu mới: học từ người, từ sách, hết ô thì chờ ở bảng", ArtsLearned),
             ("Chiêu mới: lưu và nạp, bản lưu thật của phiên bản trước vẫn mở", ArtsSaved),
             ("Chiêu mới: 240 trận bấm bừa mọi chiêu không vỡ quy tắc", ArtsAtRandom),
+            ("Vùng hoang: 400 thế giới, chỗ nào cũng đi tới được, cùng seed cùng bản đồ", WildMaps),
+            ("Vùng hoang: đồ nhặt chia theo seed, không món nào ở hai chỗ", WildFinds),
+            ("Vùng hoang: đi bộ từ bến lên núi và về, bị đuổi thì chạy được", WildWalk),
+            ("Vùng hoang: bốn kiểu địch đều thắng được, đứng yên thì gục mà không chết", WildFoes),
+            ("Vùng hoang: chuyện giữa mùa đi hết mọi ngả", WildRoot),
+            ("Vùng hoang: động phủ ba lối vào, việc làm được bên trong", WildCave),
+            ("Vùng hoang: bí cảnh ba kiểu thử, một món mang ra", WildRift),
+            ("Vùng hoang: cùng seed, chọn khác thì thế giới khác lâu dài", WildConsequence),
+            ("Vùng hoang: mọi câu đều có chữ, không câu nào dở dang", WildWords),
+            ("Vùng hoang: đời mới là thế giới mới, thử lại thì giữ thế giới cũ", WildNewLife),
+            ("Vùng hoang: lưu và nạp ở mọi nơi, bản lưu thật của phiên bản trước vẫn mở", WildSaved),
             ("Thanh chiêu: lưu và nạp, bản lưu cũ vẫn mở, tên nút nhớ riêng", BarSaved),
             ("Tên thế lực: 10 seed, mỗi seed 30 nhà, không trùng, không lặp chữ", FactionNames),
             ("Tên: cùng seed cùng tên, đổi thứ tự tạo không đổi tên", NamesStable),
@@ -823,6 +834,7 @@ static partial class CoreTests
     /// <summary>Saves before the ninth kind only knew hair and clothes.</summary>
     static void Bodiless(Dictionary<string, object> map)
     {
+        map.Remove("wilds");
         Check(map.Remove("items") && map.Remove("arts"), "no things to take out");
         var a = (Dictionary<string, object>)map["appearance"];
         foreach (string k in new[] { "sexId", "faceId", "skinId", "buildId" }) Check(a.Remove(k), "no " + k + " to take out");
@@ -840,7 +852,7 @@ static partial class CoreTests
         map.Remove("paths");
         map.Remove("origin");
         map.Remove("cultivation");
-        map.Remove("bar");
+        map.Remove("bar"); map.Remove("wilds");
         ((Dictionary<string, object>)map["duelist"]).Remove("warned");
         string old = Json.Write(map);
         Check(!old.Contains("warned") && old.Contains("\"schema\": 1"), "not an old save");

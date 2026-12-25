@@ -16,7 +16,7 @@
     {"id": "robe.eel", "slot": "Robe", "price": 16, "effects": {"MaxHp": 20, "DashCm": -20}, "knownBy": []},
     {"id": "robe.moss", "slot": "Robe", "price": 0, "effects": {"SoftStep": 40, "Unseen": 15}, "knownBy": []},
     {"id": "hands.wrap", "slot": "Hands", "price": 0, "effects": {"SlowHeal": 50}, "knownBy": []},
-    {"id": "hands.glove", "slot": "Hands", "price": 0, "effects": {"RiposteDamage": 14}, "knownBy": ["porter"]},
+    {"id": "hands.glove", "slot": "Hands", "price": 0, "effects": {"RiposteDamage": 14}, "knownBy": ["porter", "seeker"]},
     {"id": "hands.porter", "slot": "Hands", "price": 0, "effects": {"Poise": 1}, "knownBy": []},
     {"id": "belt.rope", "slot": "Belt", "price": 0, "effects": {"DashCooldownMs": -250}, "knownBy": []},
     {"id": "belt.keys", "slot": "Belt", "price": 18, "effects": {"QiGuard": 6}, "knownBy": []},
@@ -28,6 +28,16 @@
     {"id": "charm.scale", "slot": "Charm", "price": 0, "effects": {"WaterQi": 6}, "knownBy": ["healer"]},
     {"id": "charm.coin", "slot": "Charm", "price": 0, "effects": {"LastStand": 1}, "knownBy": []},
     {"id": "charm.cup", "slot": "Charm", "price": 0, "effects": {"DrawQi": 10}, "knownBy": []},
+    {"id": "weapon.sickle", "slot": "Weapon", "price": 0, "effects": {"SlashArc": 40, "SlashQi": 3, "SlashDamage": -6}, "knownBy": ["herbalist"]},
+    {"id": "head.leaf", "slot": "Head", "price": 0, "effects": {"Unseen": 40, "MaxHp": -8}, "knownBy": []},
+    {"id": "robe.bark", "slot": "Robe", "price": 0, "effects": {"MaxHp": 35, "DashCooldownMs": 200}, "knownBy": ["collier"]},
+    {"id": "hands.right", "slot": "Hands", "price": 0, "effects": {"RiposteDamage": 8, "SkillQi": -3}, "knownBy": []},
+    {"id": "belt.vine", "slot": "Belt", "price": 0, "effects": {"DashCm": 40, "SlowHeal": 25}, "knownBy": []},
+    {"id": "feet.goat", "slot": "Feet", "price": 0, "effects": {"DashCooldownMs": -200, "SoftStep": 20}, "knownBy": []},
+    {"id": "ring.stone", "slot": "Ring", "price": 0, "effects": {"Poise": 1, "DashCm": -30}, "knownBy": []},
+    {"id": "charm.bell", "slot": "Charm", "price": 0, "effects": {"EvadeQi": 4, "SkillRangeCm": 80}, "knownBy": []},
+    {"id": "charm.rift", "slot": "Charm", "price": 0, "effects": {"MaxQi": 20, "DrawQi": 6}, "knownBy": ["abbot"]},
+    {"id": "heal.meat", "slot": null, "price": 3, "heal": 25, "effects": {}, "knownBy": []},
     {"id": "heal.powder", "slot": null, "price": 5, "heal": 35, "effects": {}, "knownBy": []},
     {"id": "heal.rice", "slot": null, "price": 2, "heal": 15, "effects": {}, "knownBy": []},
     {"id": "book.swap", "slot": null, "price": 0, "teaches": "sword.shadow_swap", "effects": {}, "knownBy": []},
@@ -58,8 +68,32 @@
     {"itemId": "head.band", "fromId": "npc.tho_dang.novice", "need": "watches.2"},
     {"itemId": "hands.porter", "fromId": "npc.ben_tro.porter", "need": "hauls.3"},
     {"itemId": "hands.wrap", "fromId": "npc.ben_tro.diep_tao", "need": "remembers.saw_peace"},
-    {"itemId": "charm.cup", "fromId": "npc.tho_dang.wanderer", "need": "heard.told_abbot"}
+    {"itemId": "charm.cup", "fromId": "npc.tho_dang.wanderer", "need": "heard.told_abbot"},
+    {"itemId": "hands.right", "fromId": "npc.van_tan.seeker", "need": "heard.tenant_told"}
   ],
+  "wild": {
+    "spots": [
+      {"id": "forest.hollow", "place": "Forest", "prop": "loot_bundle"},
+      {"id": "forest.log", "place": "Forest", "prop": "loot_wreck"},
+      {"id": "forest.shrine", "place": "Forest", "prop": "loot_shrine"},
+      {"id": "slope.ledge", "place": "Slope", "prop": "loot_basket"},
+      {"id": "slope.cairn", "place": "Slope", "prop": "loot_shrine"},
+      {"id": "slope.camp", "place": "Slope", "prop": "loot_bundle"},
+      {"id": "cave.chest", "place": "Cave", "prop": "loot_chest"}
+    ],
+    "bundles": [
+      {"coins": 0, "items": ["weapon.sickle"]},
+      {"coins": 0, "items": ["head.leaf", "heal.powder"]},
+      {"coins": 0, "items": ["robe.bark"]},
+      {"coins": 2, "items": ["belt.vine"]},
+      {"coins": 0, "items": ["feet.goat", "heal.meat"]},
+      {"coins": 0, "items": ["ring.stone"]},
+      {"coins": 0, "items": ["charm.bell"]},
+      {"coins": 9, "items": []},
+      {"coins": 0, "items": ["heal.powder", "heal.powder", "heal.powder"]},
+      {"coins": 3, "items": ["heal.meat", "heal.rice"]}
+    ]
+  },
   "theft": {"reach": 1.2, "sight": 7, "near": 1.3},
   "stock": {"itemId": "heal.powder", "spotId": "landing.box", "days": 5, "most": 3}
 }

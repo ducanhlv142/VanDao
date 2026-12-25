@@ -136,13 +136,14 @@ namespace VanDao
             dangerEdge = Lines.Make("Danger edge", fx, bank.flat, DangerEdgeOrder + 1, true);
             castRing = Lines.Make("Cast ring", fx, bank.flat, ShadowOrder + 1, true);
             tendRing = Lines.Make("Tend ring", fx, bank.flat, DangerEdgeOrder - 1, false);
-            shapes = new LineRenderer[7 + Mathf.Max(tuning.Columns.Count, search.Snags.Count, paths.Columns.Count) + World.IceBlocks];
+            shapes = new LineRenderer[7 + Mathf.Max(tuning.Columns.Count, search.Snags.Count, paths.Columns.Count, 30) + World.IceBlocks];
             for (int i = 0; i < shapes.Length; i++) shapes[i] = Lines.Make("Shape", fx, bank.flat, ShapeOrder, true);
             sword = bank.Make("flying_sword", fx, SwordOrder, false);
             for (int i = 0; i < Ripples; i++) ripples[i] = bank.Make("ripple", fx, RippleOrder, false);
             for (int i = 0; i < MaxStains; i++) { stains[i].View = bank.Make("blood_" + i % 4, fx, StainOrder); stains[i].View.enabled = false; }
             MakeQi(people, fx);
             MakeArts(people, fx);
+            MakeWilds(people, fx);
             rainBlock = new MaterialPropertyBlock();
 
             flow.BeforeTick += () => { World w = flow.World; prevPlayer = w.PlayerPos; prevDuelist = w.DuelistPos; prevSword = w.SwordPos; prevSister = w.SisterBody.Position; for (int i = 0; i < locals.Count; i++) locals[i].Before = PersonAt(w, i).Position; };
@@ -205,8 +206,8 @@ namespace VanDao
         }
 
         /// <summary>The landing's people, then the temple's, in the same order in every session.</summary>
-        static int Everybody(World w) => w.Villagers.Count + w.TempleFolk.Count;
-        static Villager PersonAt(World w, int i) => i < w.Villagers.Count ? w.Villagers[i] : w.TempleFolk[i - w.Villagers.Count];
+        static int Everybody(World w) => w.Villagers.Count + w.TempleFolk.Count + w.WildFolk.Count;
+        static Villager PersonAt(World w, int i) => i < w.Villagers.Count ? w.Villagers[i] : i < w.Villagers.Count + w.TempleFolk.Count ? w.TempleFolk[i - w.Villagers.Count] : w.WildFolk[i - w.Villagers.Count - w.TempleFolk.Count];
 
         /// <summary>After a restart or a load. Bodies already on the ground stay down without falling again.</summary>
         void ResetView()
@@ -220,6 +221,7 @@ namespace VanDao
             boat.gameObject.SetActive(!w.OnRiver);
             foreach (Transform r in reeds) r.gameObject.SetActive(!w.OnRiver);
             duelist.gameObject.SetActive(w.AtLanding);
+            ResetWilds(w);
             prevSister = w.SisterBody.Position;
             Light();
             ResetQi();
@@ -238,7 +240,7 @@ namespace VanDao
         }
 
         void Light() => sky.color = BaseSky();
-        Color BaseSky() => !Heavy ? new Color(0.86f, 0.90f, 0.98f) : flow.World.AtLanding ? DuskSky : flow.World.Place == Place.Temple ? IncenseSky : flow.World.OnRiver ? NightSky : FogSky;
+        Color BaseSky() => !Heavy ? new Color(0.86f, 0.90f, 0.98f) : flow.World.AtLanding ? DuskSky : flow.World.Place == Place.Temple ? IncenseSky : flow.World.OnRiver ? NightSky : flow.World.InWilds ? WildSky(flow.World.Place) : FogSky;
 
         /// <summary>Clean or full effects. Danger signals and rules are the same in both.</summary>
         public void SetHeavy(bool on)
@@ -361,6 +363,8 @@ namespace VanDao
             playerLight.pointLightOuterRadius = !dim ? 3.4f : 4.2f + 2.3f * raised;
             ShowPeople(w);
             ShowLamp(w, dt);
+            ShowWilds(w);
+            ShowFoe(w);
             ShowDanger(w);
             ShowBlades(w, alpha, dt);
             ShowStains(dt);
@@ -429,6 +433,7 @@ namespace VanDao
             ShowNameLamps(w);
             ShowRiver(w);
             banner.enabled = w.AtLanding && w.Sect != null;
+            if (w.InWilds) { ferryman.gameObject.SetActive(false); return; }
             if (!w.AtLanding) { ferryman.Show(w.FerrymanAt.ToUnity(), OrderAt(w.FerrymanAt.Y), new Pose { Facing = w.OnRiver ? Facing.Left : Facing.Front, Time = time + 0.6f }); return; }
 
             aim = AngleOf(w.DuelistFacing);
@@ -478,7 +483,7 @@ namespace VanDao
                 Local one = locals[i];
                 bool here = w.IsHere(v), changed = one.Rig.gameObject.activeSelf != here;
                 if (changed) one.Rig.gameObject.SetActive(here);
-                if (one.Prop != null) one.Prop.enabled = i < w.Villagers.Count ? w.AtLanding : w.Place == Place.Temple;
+                if (one.Prop != null) one.Prop.enabled = i < w.Villagers.Count ? w.AtLanding : i < w.Villagers.Count + w.TempleFolk.Count ? w.Place == Place.Temple : w.IsHere(v);
                 if (!here) continue;
                 if (changed) { one.Before = v.Position; one.Last = v.Position.ToUnity(); }
                 Vector2 at = Vector2.Lerp(one.Before.ToUnity(), v.Position.ToUnity(), flow.TickFraction);
@@ -502,8 +507,8 @@ namespace VanDao
                 finds[i].enabled = w.Spots[i].Def.Place == w.Place;
                 finds[i].color = w.Spots[i].Empty ? new Color(0.58f, 0.58f, 0.64f) : Color.white;
             }
-            SpriteRenderer[] columns = w.AtLanding ? this.columns : w.Place == Place.Temple ? pillars : snags;
-            for (int i = 0; i < columns.Length; i++)
+            SpriteRenderer[] columns = w.AtLanding ? this.columns : w.Place == Place.Temple ? pillars : w.InWilds ? wildWood : snags;
+            for (int i = 0; i < columns.Length && columns[i].enabled; i++)
             {
                 Column c = w.Columns[i];
                 columns[i].transform.localPosition = c.Position.ToUnity();
@@ -560,13 +565,13 @@ namespace VanDao
 
         void ShowDanger(World w)
         {
-            bool byShade = w.Shade == ShadePhase.Telegraph, on = byShade || w.Duelist == DuelistState.Telegraph;
+            bool own = ShowWildDanger(w), byShade = w.Shade == ShadePhase.Telegraph && !own, on = byShade || w.Duelist == DuelistState.Telegraph;
             dangerEdge.enabled = dangerShade.enabled = on;
             if (!on) { dangerArea.Hide(); dangerFill.Hide(); return; }
             Vector2 duelistAt = byShade ? w.ShadePos.ToUnity() : this.duelistAt;
-            float range = byShade ? w.Way.ShadeRange : tuning.DuelistRange;
-            float aim = AngleOf(byShade ? w.ShadeFacing : w.DuelistFacing), half = (byShade ? w.Way.ShadeArc : tuning.DuelistArc) * Mathf.Deg2Rad / 2, from = aim - half, to = aim + half;
-            float done = byShade ? w.ShadeElapsedMs / (float)w.Way.ShadeTelegraphMs : w.DuelistElapsedMs / (float)tuning.TelegraphMs;
+            float range = byShade ? w.Foe.Range : tuning.DuelistRange;
+            float aim = AngleOf(byShade ? w.ShadeFacing : w.DuelistFacing), half = (byShade ? w.Foe.Arc : tuning.DuelistArc) * Mathf.Deg2Rad / 2, from = aim - half, to = aim + half;
+            float done = byShade ? w.ShadeElapsedMs / (float)w.Foe.TelegraphMs : w.DuelistElapsedMs / (float)tuning.TelegraphMs;
             outline[0] = duelistAt;
             for (int i = 0; i < FanMesh.Rays; i++)
             {
@@ -607,7 +612,7 @@ namespace VanDao
         void ShowBlades(World w, float alpha, float dt)
         {
             Crescent(slash, slashAge, 0.2f, playerAt, slashAngle, slashRange, slashArc, new Color(0.45f, 0.72f, 0.80f), new Color(0.94f, 1, 1));
-            Crescent(strike, strikeAge, 0.22f, w.ShadeHere ? w.ShadePos.ToUnity() : duelistAt, strikeAngle, w.ShadeHere ? w.Way.ShadeRange : tuning.DuelistRange, w.ShadeHere ? w.Way.ShadeArc : tuning.DuelistArc, new Color(0.75f, 0.20f, 0.10f), new Color(1, 0.80f, 0.56f));
+            Crescent(strike, w.ShadeHere && (w.Foe.Move == "charge" || w.Foe.Move == "burst") ? 9 : strikeAge, 0.22f, w.ShadeHere ? w.ShadePos.ToUnity() : duelistAt, strikeAngle, w.ShadeHere ? w.Foe.Range : tuning.DuelistRange, w.ShadeHere ? w.Foe.Arc : tuning.DuelistArc, new Color(0.75f, 0.20f, 0.10f), new Color(1, 0.80f, 0.56f));
 
             if (w.Action == PlayerAction.CastWindup)
             {
@@ -653,7 +658,7 @@ namespace VanDao
             float width = tuning.Width + 2 * MarginX;
             for (int i = 0; i < Ripples; i++)
             {
-                bool on = Heavy || i % 3 == 0;
+                bool on = (Heavy || i % 3 == 0) && !flow.World.InWilds;
                 ripples[i].enabled = on;
                 if (!on) continue;
                 float y = tuning.WaterEdgeY + 0.3f + i * 2.17f % (tuning.Height + 4 - tuning.WaterEdgeY - 0.5f), x = -MarginX + (i * 7.31f + time * (0.12f + i % 3 * 0.05f)) % width;

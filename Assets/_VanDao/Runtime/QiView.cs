@@ -132,7 +132,8 @@ namespace VanDao
         void ShowCurrents(World w, float dt)
         {
             currentRing.enabled = false;
-            if (w.Way == null || w.OnRiver || !w.Way.Currents.TryGetValue(w.Place, out List<Core.Vec2> spots)) return;
+            if (w.Way == null || w.OnRiver) return;
+            List<Core.Vec2> spots = w.CurrentsHere;
             float r = w.Way.CurrentRadius;
             for (currentFlow += dt; currentFlow > 0.07f; currentFlow -= 0.07f)
                 foreach (Core.Vec2 s in spots)
@@ -247,7 +248,7 @@ namespace VanDao
 
         void ShowShade(World w, float dt)
         {
-            bool here = w.ShadeHere, came = here && !shade.gameObject.activeSelf;
+            bool here = w.ShadeHere && (w.Foe.Id == "shade" || w.Foe.Id == "mirror"), came = here && !shade.gameObject.activeSelf;
             if (shade.gameObject.activeSelf != here) shade.gameObject.SetActive(here);
             if (!here) return;
             shade.Dress(w.ShadeOf == "duelist" ? Wardrobe.Duelist : w.ShadeOf == "lender" ? Wardrobe.Lender : Wardrobe.Player(flow.Catalog, flow.Session.Appearance));
@@ -260,7 +261,7 @@ namespace VanDao
             var p = new Pose { Facing = FigureRig.FacingOf(w.ShadeFacing.ToUnity()), Stride = strideShade, Moving = w.Shade == ShadePhase.Chase && gone > 1e-4f, Time = time, HasBlade = true };
             Swing.Pose(ref p, aim, w.Shade == ShadePhase.Telegraph ? Mathf.Min(1, w.ShadeElapsedMs / 300f) : -1, w.Shade == ShadePhase.Recover && strikeAge < 0.5f ? strikeAge / 0.14f : -1);
             shade.Show(at, OrderAt(at.y), p);
-            shade.Tint(new Color(0.20f, 0.17f, 0.30f, 0.86f));
+            shade.Tint(w.Foe.Id == "mirror" ? new Color(0.72f, 0.80f, 1, 0.8f) : new Color(0.20f, 0.17f, 0.30f, 0.86f));
             if (dt > 0) bits.Spawn(Bit.Shade, at + new Vector2(bits.Range(-0.3f, 0.3f), bits.Range(0, 1.3f)), new Vector2(0, bits.Range(0.3f, 0.8f)), 0.7f, 0.3f);
         }
     }

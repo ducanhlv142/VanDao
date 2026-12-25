@@ -115,7 +115,7 @@ namespace VanDao
 #if VANDAO_DEV
             if (!DevRun.Wanted)
 #endif
-            { Flow.Luck = Environment.TickCount; Flow.NewLife(); } // the automatic runs start at the landing, or ask for the boat themselves
+            { Flow.Luck = Environment.TickCount; Flow.NextSeed = () => Guid.NewGuid().ToString("N").Substring(0, 12); Flow.NewLife(); } // the automatic runs start at the landing, or ask for the boat themselves
             stage.Begin(Flow);
             portraits.Begin();
             hud.Begin(Flow, stage, portraits, Meter);

@@ -201,6 +201,7 @@ namespace VanDao.Core
         {
             storyMode = true;
             GameScreen before = Screen;
+            FreshWorld();
             GameSession s = NewSession(Session.Appearance, Bar, PlayerName);
             s.World.Embark();
             Replace(s);
@@ -265,9 +266,10 @@ namespace VanDao.Core
             {
                 World w = World;
                 if (w.OnRiver) return T(w.Origin == null ? "ui.story.tell" : w.RedInSight ? "ui.story.red" : w.CanLand ? "ui.story.land" : "ui.story.wait");
-                if (w.Origin == null || !w.PlayerAlive) return null;
+                if (!w.PlayerAlive) return null;
+                if (w.Origin == null) return WildTodo;
                 if (w.KinPending) return T("ui.story.kin." + w.Origin.Id);
-                return w.CanNameLamp ? T(w.Heard.Contains("lender") ? "ui.story.lamp" : "ui.story.lender") : null;
+                return w.CanNameLamp ? T(w.Heard.Contains("lender") ? "ui.story.lamp" : "ui.story.lender") : WildTodo;
             }
         }
 

@@ -7,7 +7,7 @@ static partial class CoreTests
 {
     static void LimbsStayWhole()
     {
-        Look[] cast = { Wardrobe.Self(false, false), Wardrobe.Duelist, Wardrobe.Ferryman, Wardrobe.Of("fisher").Look, Wardrobe.Of("herbalist").Look, Wardrobe.Of("porter").Look, Wardrobe.Of("healer").Look, Wardrobe.Of("abbot").Look, Wardrobe.Of("novice").Look, Wardrobe.Of("wanderer").Look };
+        Look[] cast = { Wardrobe.Self(false, false), Wardrobe.Duelist, Wardrobe.Ferryman, Wardrobe.Of("fisher").Look, Wardrobe.Of("herbalist").Look, Wardrobe.Of("porter").Look, Wardrobe.Of("healer").Look, Wardrobe.Of("abbot").Look, Wardrobe.Of("novice").Look, Wardrobe.Of("wanderer").Look, Wardrobe.Of("collier").Look, Wardrobe.Of("seeker").Look };
         System.Threading.Tasks.Parallel.ForEach(cast, look =>
         {
             foreach (Facing f in new[] { Facing.Front, Facing.Back, Facing.Left, Facing.Right })

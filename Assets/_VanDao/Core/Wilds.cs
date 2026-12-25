@@ -1,0 +1,700 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+
+namespace VanDao.Core
+{
+    public enum RootState { Growing, Carried, Healer, Own, Herbalist, Seeker }
+    public enum PatientState { Waiting, Well, Weak, Dead }
+
+    /// <summary>What one place in the wilds is made of. Where each thing stands is decided by the seed, see World.Map.</summary>
+    public sealed class WildPlaceDef
+    {
+        public int Columns, Nooks;
+        public float RadiusMin, RadiusMax;
+        /// <summary>Ways out. Those without a position are put somewhere by the seed.</summary>
+        public readonly List<(Place to, Vec2? at)> Gates = new List<(Place, Vec2?)>();
+        public readonly List<string> Points = new List<string>();
+    }
+
+    public sealed class WildsDef
+    {
+        public readonly Dictionary<Place, WildPlaceDef> Places = new Dictionary<Place, WildPlaceDef>();
+        public readonly List<VillagerDef> People = new List<VillagerDef>();
+        public readonly List<FoeDef> Foes = new List<FoeDef>();
+        public string CollierId, SeekerId;
+        public Vec2 LandingGate, SeekerInside;
+        public TrialDef Storm;
+        public int BeastDays, RootDaysMin, RootDaysMore, PatientDays, WakeDays, RootCoins, LabourDays, KilnCoins, SeatDensity, SeatDays, RootProgress, SubPowder, SubDays, DownDays, DownCoins, RiftPeriod, RiftOpenDays, RiftDownDays, RiftYears, RiftProgress;
+
+        public FoeDef Foe(string id) => Foes.Find(f => f.Id == id);
+
+        public static WildsDef Parse(JsonObject o, CombatTuning tuning, Func<JsonObject, VillagerDef> person)
+        {
+            var d = new WildsDef();
+            Vec2 Point(JsonObject p) => new Vec2(p.Float("x", 0.3f, tuning.Width - 0.3f), p.Float("y", 0.3f, tuning.WaterEdgeY - 0.3f));
+            Place Wild(string s, string where) => Enum.TryParse(s, out Place p) && p.ToString() == s && p != Place.Crossing ? p : throw new DataException(where + ": no place " + s);
+            int Ticks(JsonObject p, string key) { int ms = p.Int(key, World.TickMs, 600000); return ms % World.TickMs == 0 ? ms : throw new DataException(p.Where + "." + key + ": must be a multiple of " + World.TickMs + " ms"); }
+            Vec2 Of(string key) { JsonObject p = o.Object(key); Vec2 v = Point(p); p.Done(); return v; }
+            d.LandingGate = Of("landingGate");
+            d.SeekerInside = Of("seekerInside");
+            JsonObject all = o.Object("places");
+            foreach (string key in all.Keys)
+            {
+                JsonObject p = all.Object(key);
+                var w = new WildPlaceDef { Columns = p.Int("columns", 0, 30), RadiusMin = p.Float("radiusMin", 0.2f, 2), RadiusMax = p.Float("radiusMax", 0.2f, 2), Nooks = p.Int("nooks", 0, 10) };
+                foreach (object raw in p.List("gates"))
+                {
+                    var g = new JsonObject(raw, p.Where + ".gates[" + w.Gates.Count + "]");
+                    w.Gates.Add((Wild(g.String("to"), g.Where), g.Has("x") ? Point(g) : (Vec2?)null));
+                    g.Done();
+                }
+                if (w.Gates.Count == 0 || w.Gates[0].at == null) throw new DataException(p.Where + ".gates: the first way out needs a position");
+                foreach (object raw in p.List("points")) w.Points.Add(raw as string ?? throw new DataException(p.Where + ".points: must hold text"));
+                p.Done();
+                Place place = Wild(key, all.Where);
+                if (place < Place.Crossing) throw new DataException(all.Where + ": " + key + " is not in the wilds");
+                d.Places[place] = w;
+            }
+            all.Done();
+            foreach (Place p in new[] { Place.Forest, Place.Slope, Place.Cave, Place.Rift }) if (!d.Places.ContainsKey(p)) throw new DataException(o.Where + ".places: " + p + " is missing");
+            foreach (object raw in o.List("people")) d.People.Add(person(new JsonObject(raw, o.Where + ".people[" + d.People.Count + "]")));
+            string Who(string trade) => (d.People.Find(v => v.Trade == trade) ?? throw new DataException(o.Where + ".people: nobody is the " + trade)).Id;
+            d.CollierId = Who("collier");
+            d.SeekerId = Who("seeker");
+            foreach (object raw in o.List("foes"))
+            {
+                var f = new JsonObject(raw, o.Where + ".foes[" + d.Foes.Count + "]");
+                var x = new FoeDef
+                {
+                    Id = f.String("id"), Move = f.String("move"), Hp = f.Int("hp", 1, 100000), Damage = f.Int("damage", 0, 100000), Speed = f.Float("speed", 0.1f, 15), Range = f.Float("range", 0.1f, 20), Arc = f.Float("arcDegrees", 1, 360),
+                    Sight = f.Float("sight", 0.5f, 20), Rush = f.Float("rush", 0, 20), TelegraphMs = Ticks(f, "telegraphMs"), RecoverMs = Ticks(f, "recoverMs")
+                };
+                if (Array.IndexOf(new[] { "cut", "charge", "burst", "slam" }, x.Move) < 0) throw new DataException(f.Where + ".move: unknown value " + x.Move);
+                if (x.Move == "charge" && x.Rush < 1) throw new DataException(f.Where + ".rush: too slow to be a charge");
+                f.Done();
+                d.Foes.Add(x);
+            }
+            foreach (string id in new[] { "boar", "wisp", "stone", "mirror" }) if (d.Foe(id) == null) throw new DataException(o.Where + ".foes: no " + id);
+            JsonObject s = o.Object("storm");
+            d.Storm = new TrialDef { Bolts = s.Int("bolts", 1, 100), FirstGapMs = Ticks(s, "firstGapMs"), LastGapMs = Ticks(s, "lastGapMs"), Damage = s.Int("damage", 0, 100000) };
+            s.Done();
+            JsonObject n = o.Object("numbers");
+            int N(string key, int min = 0) => n.Int(key, min, 100000);
+            d.BeastDays = N("beastDays", 1); d.RootDaysMin = N("rootDaysMin", 1); d.RootDaysMore = N("rootDaysMore", 1); d.PatientDays = N("patientDays", 1); d.WakeDays = N("wakeDays"); d.RootCoins = N("rootCoins"); d.LabourDays = N("labourDays", 1);
+            d.KilnCoins = N("kilnCoins"); d.SeatDensity = N("seatDensity"); d.SeatDays = N("seatDays", 1); d.RootProgress = N("rootProgress"); d.SubPowder = N("subPowder", 1); d.SubDays = N("subDays", 1); d.DownDays = N("downDays", 1); d.DownCoins = N("downCoins");
+            d.RiftPeriod = N("riftPeriod", 1); d.RiftOpenDays = N("riftOpenDays", 1); d.RiftDownDays = N("riftDownDays", 1); d.RiftYears = N("riftYears"); d.RiftProgress = N("riftProgress");
+            n.Done();
+            o.Done();
+            return d;
+        }
+    }
+
+    /// <summary>One place in one world. The same seed always draws the same map, so a save only needs the seed.</summary>
+    public sealed class WildMap
+    {
+        public readonly List<Column> Solid = new List<Column>();
+        public readonly List<Vec2> Nooks = new List<Vec2>(), Seats = new List<Vec2>();
+        public readonly Dictionary<Place, Vec2> Gates = new Dictionary<Place, Vec2>();
+        public readonly Dictionary<string, Vec2> Points = new Dictionary<string, Vec2>();
+        public int Attempts;
+
+        const float Apart = 2.4f, LairApart = 4.8f, Cell = 0.3f;
+
+        public static WildMap Draw(string seed, Place place, WildPlaceDef def, List<Vec2> taken, CombatTuning tuning)
+        {
+            for (int attempt = 0; ; attempt++)
+            {
+                var r = new StableRandom(seed, "map", place.ToString(), attempt.ToString(CultureInfo.InvariantCulture));
+                float slack = attempt < 60 ? 1 : (float)Math.Pow(0.97, attempt - 60); // whatever is asked for, it ends
+                var m = new WildMap { Attempts = attempt };
+                var busy = new List<Vec2>(taken);
+                foreach (var g in def.Gates) if (g.at is Vec2 at) busy.Add(at);
+                bool Put(out Vec2 v, float fromGates)
+                {
+                    for (int i = 0; i < 60; i++)
+                    {
+                        v = new Vec2(1.4f + r.Next((int)((tuning.Width - 2.8f) * 100)) / 100f, 1.3f + r.Next((int)((tuning.WaterEdgeY - 2.6f) * 100)) / 100f);
+                        Vec2 at = v;
+                        bool ok = !busy.Exists(b => Vec2.Distance(b, at) < Apart * slack);
+                        if (ok && fromGates > 0) { foreach (Vec2 g in m.Gates.Values) ok &= Vec2.Distance(g, at) >= fromGates * slack; foreach (Vec2 g in taken) ok &= Vec2.Distance(g, at) >= fromGates * slack; }
+                        if (ok) { busy.Add(v); return true; }
+                    }
+                    v = Vec2.Zero;
+                    return false;
+                }
+                bool whole = true;
+                foreach (var g in def.Gates) if (g.at is Vec2 at) m.Gates[g.to] = at; else { whole &= Put(out Vec2 v, 0); m.Gates[g.to] = v; }
+                foreach (string p in def.Points) { whole &= Put(out Vec2 v, p == "lair" ? LairApart : 0); m.Points[p] = v; if (p == "seat") m.Seats.Add(v); }
+                for (int i = 0; i < def.Nooks; i++) { whole &= Put(out Vec2 v, 0); m.Nooks.Add(v); }
+                if (!whole) continue;
+                for (int i = 0, tries = 0; i < def.Columns && tries < 400; tries++)
+                {
+                    var c = new Column { Position = new Vec2(0.8f + r.Next((int)((tuning.Width - 1.6f) * 100)) / 100f, 0.8f + r.Next((int)((tuning.WaterEdgeY - 1.6f) * 100)) / 100f), Radius = def.RadiusMin + r.Next(101) / 100f * (def.RadiusMax - def.RadiusMin) };
+                    if (busy.Exists(b => Vec2.Distance(b, c.Position) < c.Radius + 0.75f) || m.Solid.Exists(x => Vec2.Distance(x.Position, c.Position) < c.Radius + x.Radius + 0.9f)) continue;
+                    m.Solid.Add(c);
+                    i++;
+                }
+                if (m.AllReached(busy, tuning)) return m;
+            }
+        }
+
+        /// <summary>Walks the whole floor from the first way in. A map where something cannot be walked to is never used.</summary>
+        bool AllReached(List<Vec2> places, CombatTuning tuning)
+        {
+            int w = (int)(tuning.Width / Cell), h = (int)(tuning.WaterEdgeY / Cell);
+            Vec2 At(int x, int y) => new Vec2((x + 0.5f) * Cell, (y + 0.5f) * Cell);
+            bool Open(int x, int y) { Vec2 p = At(x, y); return p.X >= tuning.PlayerRadius && p.X <= tuning.Width - tuning.PlayerRadius && p.Y >= tuning.PlayerRadius && p.Y <= tuning.WaterEdgeY - tuning.PlayerRadius && !Solid.Exists(c => Vec2.Distance(c.Position, p) < c.Radius + tuning.PlayerRadius + 0.05f); }
+            var seen = new bool[w, h];
+            var next = new Queue<(int x, int y)>();
+            void Step(int x, int y) { if (x < 0 || y < 0 || x >= w || y >= h || seen[x, y] || !Open(x, y)) return; seen[x, y] = true; next.Enqueue((x, y)); }
+            foreach (Vec2 g in Gates.Values) { Step((int)(g.X / Cell), (int)(g.Y / Cell)); break; }
+            while (next.Count > 0) { var (x, y) = next.Dequeue(); Step(x + 1, y); Step(x - 1, y); Step(x, y + 1); Step(x, y - 1); }
+            return places.TrueForAll(p => seen[Math.Min(w - 1, (int)(p.X / Cell)), Math.Min(h - 1, (int)(p.Y / Cell))]);
+        }
+    }
+
+    /// <summary>
+    /// The way up from the landing: a wood, a mountainside, a cave somebody lived in, and a crack in the rock that is not always open.
+    /// What stands where, what lives there, what is found and what is true about it all come from the seed.
+    /// </summary>
+    public sealed partial class World
+    {
+        /// <summary>Null in a bare fight.</summary>
+        public WildsDef Wilds { get; private set; }
+        public readonly List<Villager> WildFolk = new List<Villager>();
+        readonly Dictionary<Place, WildMap> maps = new Dictionary<Place, WildMap>();
+        public readonly SortedDictionary<Place, int> Slain = new SortedDictionary<Place, int>();
+        public RootState Root { get; internal set; }
+        public PatientState Patient { get; internal set; }
+        /// <summary>The day somebody else will have taken the root, and the day the patient cannot wait any longer. -1 until the player has heard of either.</summary>
+        public int RootDay { get; internal set; } = -1;
+        public int PatientDay { get; internal set; } = -1;
+
+        public bool InWilds => Place > Place.Crossing;
+        public bool InRift => Place == Place.Rift;
+        /// <summary>Something that lives here is after the player.</summary>
+        public bool Hunted { get; private set; }
+        FoeDef beast;
+        bool rifting;
+
+        void SettleWilds(WildsDef def)
+        {
+            Wilds = def;
+            foreach (VillagerDef v in def.People) WildFolk.Add(new Villager(v));
+        }
+
+        // ---- what this world is like ----
+
+        int Fate(string matter, int count) => new StableRandom(Seed, "wilds", matter).Next(count);
+        /// <summary>0: a deer in a snare. 1: a small grave. 2: a pack somebody left.</summary>
+        public int ForestEvent => Fate("event", 3);
+        /// <summary>What the rift asks for. 0: one's own reflection. 1: the one who guards it. 2: a storm.</summary>
+        public int RiftKind => Fate("rift", 3);
+        public int Tenant => Fate("tenant", 3);
+        RootState Taker => Fate("taker", 2) == 0 || Heard.Contains("seeker_gone") ? RootState.Herbalist : RootState.Seeker;
+        public FoeDef BeastOf(Place p) => p != Place.Forest && p != Place.Slope ? null : Wilds.Foe((Fate("beast", 2) == 0) == (p == Place.Forest) ? "boar" : "wisp");
+
+        public WildMap Map(Place p)
+        {
+            if (maps.TryGetValue(p, out WildMap m)) return m;
+            var taken = new List<Vec2>();
+            foreach (Villager v in WildFolk)
+                if (p == Place.Forest && v.Def.Id == Wilds.CollierId || p == Place.Slope && v.Def.Id == Wilds.SeekerId) taken.Add(v.Def.Work);
+            if (p == Place.Cave) taken.Add(Wilds.SeekerInside);
+            return maps[p] = WildMap.Draw(Seed, p, Wilds.Places[p], taken, Tuning);
+        }
+
+        /// <summary>Which bundle lies in which hollow. There are more bundles than hollows, so every world lacks something.</summary>
+        void DealWilds()
+        {
+            maps.Clear();
+            if (Goods == null || Wilds == null) return;
+            var left = new List<Bundle>(Goods.Bundles);
+            var r = new StableRandom(Seed, "wilds", "finds");
+            foreach (SpotState s in Spots)
+            {
+                if (s.Def.Nook < 0) continue;
+                int i = r.Next(left.Count);
+                s.Items.Clear();
+                s.Items.AddRange(left[i].Items);
+                s.Coins = left[i].Coins;
+                left.RemoveAt(i);
+            }
+        }
+
+        bool IsInWilds(Villager v) => v.Def.Id == Wilds.CollierId ? Place == Place.Forest : !Heard.Contains("seeker_gone") && Place == (Heard.Contains("seeker_in") ? Place.Cave : Place.Slope);
+
+        void TickWildFolk()
+        {
+            if (!InWilds) return;
+            foreach (Villager v in WildFolk)
+            {
+                if (!IsHere(v)) continue;
+                v.Position = Place == Place.Cave ? Wilds.SeekerInside : v.Def.Work;
+                Vec2 to = PlayerPos - v.Position;
+                v.Facing = to.Length <= Tuning.TalkRange ? to.NormalizedOr(v.Facing) : new Vec2(0, -1);
+            }
+        }
+
+        // ---- walking ----
+
+        public const float WildReach = 1.1f;
+        public bool CaveOpen => Heard.Contains("cave_open");
+        public int RiftOpensIn { get { for (int i = 0; ; i++) if ((Day + i + Fate("phase", Wilds.RiftPeriod)) % Wilds.RiftPeriod < Math.Min(Wilds.RiftPeriod, Wilds.RiftOpenDays)) return i; } }
+        public bool RiftOpen => RiftOpensIn == 0;
+
+        /// <summary>Running from a beast is allowed. Leaving in the middle of a trial is not.</summary>
+        public bool CanWalk => Wilds != null && PlayerAlive && Action == PlayerAction.None && Sword == SwordLeg.None && (Hunted ? !rifting && Place != Place.Rift : IsSafePoint) && Duelist != DuelistState.Idle && Sister != SisterState.Following;
+
+        Dictionary<Place, Vec2> GatesHere => AtLanding ? landingGates ??= new Dictionary<Place, Vec2> { [Place.Forest] = Wilds.LandingGate } : Map(Place).Gates;
+        Dictionary<Place, Vec2> landingGates;
+        public bool CanWalkTo(Place to) => CanWalk && (AtLanding || InWilds) && GatesHere.ContainsKey(to) && (to != Place.Cave || CaveOpen) && (to != Place.Rift || RiftOpen);
+
+        public void WalkTo(Place to)
+        {
+            if (!CanWalkTo(to) || Vec2.Distance(PlayerPos, GatesHere[to]) > WildReach) return;
+            ComeTo(to);
+        }
+
+        void ComeTo(Place to)
+        {
+            Place from = Place;
+            if (Shade != ShadePhase.None) SetShade(ShadePhase.None);
+            beast = null;
+            Hunted = false;
+            Place = to;
+            Flew = false;
+            Waves.Clear();
+            ClearArts();
+            Vec2 gate = GatesHere.TryGetValue(from, out Vec2 back) ? back : new List<Vec2>(GatesHere.Values)[0];
+            PlayerFacing = (new Vec2(Tuning.Width / 2, Tuning.WaterEdgeY / 2) - gate).NormalizedOr(new Vec2(1, 0));
+            PlayerPos = Resolve(gate + PlayerFacing * 0.5f, Tuning.PlayerRadius);
+            PlayerMoving = false;
+            buffered = Command.None;
+            if (to == Place.Forest) HearOfRoot();
+            MeetBeast();
+        }
+
+        /// <summary>What a hand can reach here besides chests and people: "gate.Forest", "root", "event", "seat", "wall", "heart", or null.</summary>
+        public string WildThing
+        {
+            get
+            {
+                if (Wilds == null || !AtLanding && !InWilds || !CanWalk) return null;
+                string near = null;
+                float best = WildReach;
+                void Try(string id, Vec2 at) { float d = Vec2.Distance(PlayerPos, at); if (d <= best) { best = d; near = id; } }
+                foreach (var g in GatesHere) Try("gate." + g.Key, g.Value);
+                if (InWilds && !Hunted)
+                    foreach (var p in Map(Place).Points)
+                        if (p.Key == "lair" || p.Key == "root" && Root != RootState.Growing && (Heard.Contains("root_trace") || Root != RootState.Herbalist && Root != RootState.Seeker) || p.Key == "event" && EventDone || p.Key == "heart" && Heard.Contains("rift_done") && !RiftGiftWaits) continue;
+                        else Try(p.Key, p.Value);
+                return near;
+            }
+        }
+
+        bool Reaches(string thing) => WildThing == thing;
+        public bool AtSeat => Free && Place == Place.Cave && Vec2.Distance(PlayerPos, Map(Place.Cave).Points["seat"]) <= WildReach;
+
+        // ---- what lives here ----
+
+        internal void MeetBeast()
+        {
+            if (!InWilds || Way == null || BeastOf(Place) == null || Slain.TryGetValue(Place, out int day) && Day - day < Wilds.BeastDays) return;
+            beast = BeastOf(Place);
+            ShadeHp = beast.Hp;
+            ShadePos = Map(Place).Points["lair"];
+            ShadeFacing = new Vec2(-1, 0);
+            SetShade(ShadePhase.Idle);
+        }
+
+        void WakeBeast()
+        {
+            TrialHits = Charge = 0;
+            SetShade(ShadePhase.Chase);
+            Emit(EventKind.ShadeCame, ShadePos, 0, "beast." + beast.Id);
+        }
+
+        /// <summary>It is behind the player before the blade is back.</summary>
+        void Blink()
+        {
+            Vec2 away = (PlayerPos - ShadePos).NormalizedOr(new Vec2(1, 0)), best = ShadePos;
+            foreach (Vec2 way in new[] { away, new Vec2(-away.Y, away.X), new Vec2(away.Y, -away.X), away * -1 })
+            {
+                Vec2 at = Resolve(PlayerPos + way * 4.4f, Tuning.DuelistRadius);
+                if (Vec2.Distance(at, PlayerPos) > Vec2.Distance(best, PlayerPos) + 0.05f) best = at;
+            }
+            ShadePos = best;
+            SetShade(ShadePhase.Chase);
+        }
+
+        void BeastDown(FoeDef fallen)
+        {
+            bool trial = rifting;
+            Hunted = rifting = false;
+            beast = null;
+            if (trial) { RiftWon(); return; }
+            Slain[Place] = Day;
+            Heard.Add("slew." + fallen.Id);
+            if (fallen.Id == "boar" && Goods != null) Gain("heal.meat", "found", null);
+            if (fallen.Id == "wisp") QiMilli = MaxQi * 1000; // what it was made of goes somewhere
+        }
+
+        /// <summary>Nobody dies up here either, but somebody has to carry the player down, and that takes days.</summary>
+        void WildDown()
+        {
+            bool rift = Place == Place.Rift, held = GuardId != null, deer = Heard.Contains("event_yes") && ForestEvent == 0;
+            EndTrial();
+            PassDays(rift ? held ? 1 : Wilds.RiftDownDays : deer ? 1 : Wilds.DownDays);
+            if (rift && !held) Years = Math.Max(1, Years - 1);
+            if (!rift && !deer) { Coins -= Math.Min(Coins, Wilds.DownCoins); Heard.Add("carried"); }
+            ComeTo(rift ? Place.Slope : Place.Landing);
+            PlayerHp = Math.Max(1, MaxHp / 3);
+            Emit(EventKind.TrialEnded, PlayerPos, 0, rift ? held ? "wild_rift_held" : "wild_rift_alone" : deer ? "wild_deer" : "wild_carried");
+        }
+
+        // ---- the root ----
+
+        internal void HearOfRoot()
+        {
+            if (RootDay >= 0 || Wilds == null) return;
+            RootDay = Day + Wilds.RootDaysMin + Fate("root", Wilds.RootDaysMore);
+            PatientDay = RootDay + Wilds.PatientDays;
+        }
+
+        void DaysOfWilds()
+        {
+            if (Wilds == null || RootDay < 0) return;
+            if (Root == RootState.Growing && Day >= RootDay) Root = Taker;
+            if (Patient == PatientState.Waiting && Day >= PatientDay) { Patient = PatientState.Dead; PatientDay = Day; }
+        }
+
+        public void PickRoot() { if (Reaches("root") && Root == RootState.Growing) Root = RootState.Carried; }
+        public void SeeRootGone() { if (Reaches("root")) Heard.Add("root_trace"); }
+
+        bool Holds(RootState who) => Free && Root == who;
+        public bool CanBuyRoot(RootState from) => Holds(from) && Coins >= Wilds.RootCoins;
+        public void BuyRoot(RootState from) { if (CanBuyRoot(from)) { Coins -= Wilds.RootCoins; Root = RootState.Carried; } }
+        public void WorkForRoot(RootState from) { if (Holds(from)) { Root = RootState.Carried; PassDays(Wilds.LabourDays); } }
+        /// <summary>He gives it away only to somebody he has seen put a sword down.</summary>
+        public bool AskForRoot() { if (!Holds(RootState.Herbalist) || !Remembers(MemoriesOf(Herbalist), "saw_peace")) return false; Root = RootState.Carried; return true; }
+        string Herbalist => Villagers.Find(v => v.Def.Trade == "herbalist")?.Def.Id;
+
+        public bool CanGiveRoot => Holds(RootState.Carried) && Patient == PatientState.Waiting;
+        public bool CanGiveSubstitute => Free && Patient == PatientState.Waiting && Heard.Contains("sub_ready");
+        public void Cure(bool root)
+        {
+            if (root ? !CanGiveRoot : !CanGiveSubstitute) return;
+            if (root) Root = RootState.Healer;
+            Patient = root ? PatientState.Well : PatientState.Weak;
+            PatientDay = Day;
+        }
+        /// <summary>There is something to be told about the person across the river.</summary>
+        public bool PatientHasNews => RootDay >= 0 && Patient != PatientState.Waiting && Heard.Contains("root_asked") && !Heard.Contains("patient_told") && (Patient == PatientState.Dead || Day >= PatientDay + Wilds.WakeDays);
+
+        // ---- the cave ----
+
+        public bool HasGlove => Goods != null && Bag.Exists(i => i.Def.Id == "hands.glove");
+        public void OpenCave() { if (Free) Heard.Add("cave_open"); }
+        public void GiveGlove() { if (Free && Bag.Find(i => i.Def.Id == "hands.glove") is Item g) { Lose(g); Heard.Add("glove_given"); OpenCave(); } }
+        public bool ColdCollier => ForestEvent == 1 && Heard.Contains("event_no");
+
+        /// <summary>One day at the kiln. He talks to people who work, and to people who robbed a grave he talks a day later.</summary>
+        public void Kiln()
+        {
+            if (!Free) return;
+            Coins += Wilds.KilnCoins;
+            PassDays(1);
+            if (ColdCollier && Heard.Add("kiln_once")) return;
+            Heard.Add("kiln_done");
+        }
+
+        public bool CanSitInCave => AtSeat && CanPractise;
+        /// <summary>Walls help, but it is somebody at the mouth who keeps the qi from turning.</summary>
+        public bool SitInCave()
+        {
+            if (!CanSitInCave) return false;
+            bool turned = !Heard.Contains("seeker_in") && !Watched && Chance("cave").Next(100) < Paths.BacklashPercent;
+            Practise(Wilds.SeatDensity, Wilds.SeatDays, turned ? 50 : 100);
+            PassDays(Wilds.SeatDays);
+            if (turned) PlayerHp = Math.Max(1, PlayerHp - Paths.BacklashHp);
+            return turned;
+        }
+        public void RestInCave() { if (AtSeat) PassDays(1); }
+
+        public bool CanEatRoot => AtSeat && Root == RootState.Carried && Realm < Realm.Core;
+        public void EatRoot()
+        {
+            if (!CanEatRoot) return;
+            Root = RootState.Own;
+            HasPill = true;
+            Progress = Math.Min(FullProgress, Progress + Wilds.RootProgress * 1000);
+            PassDays(1);
+        }
+
+        int Powders => Goods == null ? 0 : Bag.FindAll(i => i.Def.Id == "heal.powder").Count;
+        public bool KnowsSubstitute => Heard.Contains("sub_recipe") && !Heard.Contains("sub_ready") && Patient == PatientState.Waiting;
+        public bool CanBrew => AtSeat && KnowsSubstitute && Powders >= Wilds.SubPowder;
+        public void Brew()
+        {
+            if (!CanBrew) return;
+            for (int i = 0; i < Wilds.SubPowder; i++) Lose(Bag.Find(x => x.Def.Id == "heal.powder"));
+            Heard.Add("sub_ready");
+            PassDays(Wilds.SubDays);
+        }
+
+        // ---- something small in the wood ----
+
+        public bool EventDone => Heard.Contains("event_yes") || Heard.Contains("event_no");
+        public void AnswerEvent(bool yes)
+        {
+            if (!Reaches("event") || EventDone) return;
+            Heard.Add(yes ? "event_yes" : "event_no");
+            if (yes) return;
+            if (ForestEvent == 0) Coins += 4;
+            else if (ForestEvent == 1 && Goods != null) { Gain("heal.rice", "found", null); Gain("heal.rice", "found", null); }
+            else if (ForestEvent == 2) Coins += 6;
+        }
+        public bool CanDeliverPack => Free && ForestEvent == 2 && Heard.Contains("event_yes") && !Heard.Contains("pack_given");
+        public void DeliverPack() { if (CanDeliverPack) { Heard.Add("pack_given"); Coins += 5; } }
+
+        // ---- for the automatic run only ----
+
+        public void RehearseWilds() { Heard.Add("cave_open"); while (!RiftOpen) PassDays(1); }
+        public void RehearseGate(Place to) => RehearseStand(GatesHere[to]);
+        public void RehearseStand(Vec2 at) => PlayerPos = Resolve(at, Tuning.PlayerRadius);
+        public void RehearseHealth() => PlayerHp = MaxHp;
+
+        // ---- the rift ----
+
+        public bool CanEnterTrial => Free && InRift && !Heard.Contains("rift_done") && Reaches("heart");
+        public void BeginRift()
+        {
+            if (!CanEnterTrial) return;
+            StartTrial();
+            rifting = true;
+            if (RiftKind == 2)
+            {
+                pillWorking = false;
+                boltsAll = BoltsLeft = Wilds.Storm.Bolts;
+                Storming = true;
+                nextBoltMs = TimeMs + Wilds.Storm.FirstGapMs;
+                trialEndMs = -1;
+                Emit(EventKind.StormCame, PlayerPos, boltsAll);
+                return;
+            }
+            beast = Wilds.Foe(RiftKind == 0 ? "mirror" : "stone");
+            ShadeHp = beast.Hp;
+            ShadePos = Resolve(PlayerPos + new Vec2(PlayerPos.X > Tuning.Width / 2 ? -4 : 4, 0.6f), Tuning.DuelistRadius);
+            WakeBeast();
+        }
+
+        void RiftWon()
+        {
+            Heard.Add("rift_done");
+            Heard.Add("rift_saw." + RiftKind);
+            PlayerHp = Math.Min(MaxHp, PlayerHp + MaxHp / 2);
+            Emit(EventKind.TrialEnded, PlayerPos, 0, "rift_won");
+        }
+
+        public bool RiftGiftWaits => InRift && Heard.Contains("rift_done") && !Heard.Contains("rift_gift");
+        /// <summary>One of three, once.</summary>
+        public void TakeRiftGift(string what)
+        {
+            if (!RiftGiftWaits) return;
+            Heard.Add("rift_gift");
+            if (what == "charm") Gain(ItemCatalog.RiftCharm, "found", null);
+            else if (what == "years") Years += Wilds.RiftYears;
+            else Progress = Math.Min(FullProgress, Progress + Wilds.RiftProgress * 1000);
+        }
+    }
+
+    /// <summary>Boards, prompts and talk that belong to the way up the mountain.</summary>
+    public sealed partial class GameFlow
+    {
+        static string PlaceKey(Place p) => p.ToString().ToLowerInvariant();
+
+        string WildPrompt(string thing)
+        {
+            if (!thing.StartsWith("gate.", StringComparison.Ordinal)) return T(thing == "event" ? "ui.prompt.wild.event_" + World.ForestEvent : thing == "root" && World.Root != RootState.Growing ? "ui.prompt.wild.root_gone" : "ui.prompt.wild." + thing);
+            var to = (Place)Enum.Parse(typeof(Place), thing.Substring(5));
+            string key = to == Place.Cave && !World.CaveOpen || to == Place.Rift && !World.RiftOpen ? ".shut" : World.Hunted ? ".flee" : "";
+            return T("ui.prompt.wild.to_" + PlaceKey(to)) + (key == "" ? "" : " " + T(key == ".shut" ? "ui.prompt.wild.shut" : "ui.prompt.wild.flee"));
+        }
+
+        void TouchWild(string thing)
+        {
+            World w = World;
+            WildsDef d = w.Wilds;
+            var list = new List<TalkOption>();
+            void Do(string text, Action act) => list.Add(new TalkOption { Text = text, Pick = () => { Open(GameScreen.Play); act(); } });
+            void Leave(string key = "ui.wild.leave") => Do(T(key), () => { });
+            switch (thing)
+            {
+                case "root":
+                    if (w.Root != RootState.Growing) { w.SeeRootGone(); Board("ui.root", T("ui.root.gone." + w.Root.ToString().ToLowerInvariant()), list); return; }
+                    Do(T("ui.root.pick"), () => { w.PickRoot(); Say("ui.root.picked", 6); });
+                    Leave("ui.root.leave");
+                    Board("ui.root", Fill(T("ui.root.text"), Math.Max(1, w.RootDay - w.Day)), list);
+                    return;
+                case "event":
+                    string e = "ui.event_" + w.ForestEvent;
+                    Do(T(e + ".do_yes"), () => { w.AnswerEvent(true); Narrate(e, e + ".yes"); });
+                    Do(T(e + ".do_no"), () => { w.AnswerEvent(false); Narrate(e, e + ".no"); });
+                    Leave();
+                    Board(e, T(e + ".text"), list);
+                    return;
+                case "wall":
+                    w.Heard.Add("saw_wall");
+                    Board("ui.wall", T("ui.wall.text") + "\n\n" + T("ui.wall.tenant_" + w.Tenant), list);
+                    return;
+                case "seat": OpenSeat(); return;
+                case "heart":
+                    if (w.RiftGiftWaits) { OpenGift(); return; }
+                    string k = "ui.rift.kind_" + w.RiftKind;
+                    Do(T("ui.rift.begin"), w.BeginRift);
+                    Leave();
+                    Board("ui.rift", T(k) + "\n\n" + (w.GuardId == null ? Fill(T("ui.rift.alone"), d.RiftDownDays) : Fill(T("ui.rift.guarded"), LabelOf(w.GuardId))), list);
+                    return;
+            }
+            var to = (Place)Enum.Parse(typeof(Place), thing.Substring(5));
+            if (to == Place.Cave && !w.CaveOpen)
+            {
+                void Way(string key) => Do(T("ui.cave." + key), () => { w.OpenCave(); Narrate("ui.cave", "ui.cave." + key + ".done"); });
+                if (w.HasGlove) Way("glove");
+                if (w.Heard.Contains("kiln_done")) Way("smoke");
+                if (w.Realm >= Realm.Foundation) Way("push");
+                Leave();
+                w.Heard.Add("saw_door");
+                Board("ui.cave", T("ui.cave.text") + (list.Count == 1 ? "\n\n" + T("ui.cave.stuck") : ""), list);
+                return;
+            }
+            if (to == Place.Rift && !w.RiftOpen) { Board("ui.rift", Fill(T("ui.rift.shut"), w.RiftOpensIn), list); return; }
+            bool fled = w.Hunted;
+            w.WalkTo(to);
+            if (w.Place != to) return;
+            Say(fled ? "ui.wild.fled" : "ui.wild.enter." + PlaceKey(to), 4);
+        }
+
+        void OpenSeat()
+        {
+            World w = World;
+            WildsDef d = w.Wilds;
+            var list = new List<TalkOption>();
+            void Do(string text, Action act) { if (list.Count < MaxOptions) list.Add(new TalkOption { Text = text, Pick = () => { Open(GameScreen.Play); act(); } }); }
+            if (w.CanEatRoot) Do(T("ui.seat.eat"), () => { w.EatRoot(); Say("ui.seat.eaten", 7, " " + Fill(T("ui.path.progress"), w.Progress / 1000)); });
+            if (w.CanBrew) Do(Fill(T("ui.seat.brew"), d.SubPowder, d.SubDays), () => { w.Brew(); Say("ui.seat.brewed", 6); });
+            if (w.CanSitInCave) Do(Fill(T("ui.seat.sit"), d.SeatDays), () => { bool turned = w.SitInCave(); Say(turned ? "ui.path.backlash" : "ui.seat.sat", 4, " " + Fill(T("ui.path.progress"), w.Progress / 1000)); });
+            if (w.CanSpar) Do(T("ui.vein.spar"), w.Spar);
+            Do(T("ui.seat.rest"), () => { w.RestInCave(); Say("ui.seat.rested", 4); });
+            Do(T("ui.vein.leave"), () => { });
+            string text = T("ui.seat.text") + " " + T(w.Heard.Contains("seeker_in") ? "ui.seat.guarded" : "ui.seat.alone");
+            if (w.KnowsSubstitute && !w.CanBrew) text += "\n" + Fill(T("ui.seat.need"), d.SubPowder);
+            Board("ui.seat", text, list);
+        }
+
+        void OpenGift()
+        {
+            World w = World;
+            var list = new List<TalkOption>();
+            foreach (string what in new[] { "charm", "years", "qi" })
+                list.Add(new TalkOption { Text = Fill(T("ui.rift.gift." + what), w.Wilds.RiftYears, w.Wilds.RiftProgress), Pick = () => { w.TakeRiftGift(what); Open(GameScreen.Play); Say("ui.rift.took." + what, 6); } });
+            Board("ui.rift", T("ui.rift.saw_" + w.RiftKind) + "\n\n" + T("ui.rift.choose"), list);
+        }
+
+        /// <summary>What the mountain has left unfinished, in one line, or null.</summary>
+        string WildTodo
+        {
+            get
+            {
+                World w = World;
+                if (w.Wilds == null || w.OnRiver) return null;
+                if (w.RiftGiftWaits) return T("ui.wild.todo.gift");
+                if (w.Root == RootState.Carried) return w.Patient == PatientState.Waiting && w.Heard.Contains("root_asked") ? Fill(T("ui.wild.todo.root"), Math.Max(1, w.PatientDay - w.Day)) : T("ui.wild.todo.root_idle");
+                if (w.CanGiveSubstitute) return T("ui.wild.todo.sub");
+                if (w.PatientHasNews) return T("ui.wild.todo.news");
+                return null;
+            }
+        }
+
+        /// <summary>Once she knows about her brother, that is what she talks about.</summary>
+        string BrotherLine { get { foreach (string how in new[] { "well", "weak", "dead" }) if (World.Heard.Contains("brother_" + how)) return "talk.luc_nghi.brother_" + how + ".after"; return null; } }
+
+        string WildLine(string id)
+        {
+            World w = World;
+            if (w.Wilds == null) return null;
+            if (id == w.Wilds.CollierId) return T(w.ColdCollier && !w.Heard.Contains("kiln_done") ? "talk.collier.cold" : w.Heard.Contains("kiln_done") ? "talk.collier.after" : "talk.collier.waiting");
+            if (id == w.Wilds.SeekerId) return T(w.Heard.Contains("seeker_in") ? "talk.seeker.home" : w.CaveOpen ? "talk.seeker.open" : "talk.seeker.waiting");
+            if (w.PersonOf(id).Def.Trade != "herbalist") return null;
+            if (w.Heard.Contains("carried") && w.Heard.Add("carried_told")) return T("talk.herbalist.carried");
+            return w.Root == RootState.Herbalist && w.Heard.Add("root_shown") ? T("talk.herbalist.root") : null;
+        }
+
+        void WildOptions(string id, List<TalkOption> list)
+        {
+            World w = World;
+            WildsDef d = w.Wilds;
+            if (d == null || w.OnRiver || topic != null) return;
+            void Do(string text, Func<string> act) { if (list.Count < MaxOptions) list.Add(new TalkOption { Text = text, Pick = () => SetLine(act()) }); }
+            void Once(bool when, string flag, string key, string reply) { if (when && !w.Heard.Contains(flag)) Do(T(key), () => { w.Hear(flag); return T(reply); }); }
+
+            if (id == VanDao.Core.World.FerrymanId)
+            {
+                if (!w.AtLanding) return;
+                bool told = w.Heard.Contains("brother_well") || w.Heard.Contains("brother_weak") || w.Heard.Contains("brother_dead");
+                string how = w.Patient.ToString().ToLowerInvariant();
+                if (w.Heard.Contains("patient_told") && !told)
+                {
+                    Once(true, "brother_" + how, "talk.ask.brother_" + how, "talk.luc_nghi.brother_" + how);
+                    if (how == "dead") Once(true, "brother_hidden", "talk.ask.brother_hidden", "talk.luc_nghi.brother_hidden");
+                }
+                Once(w.Heard.Contains("rift_saw.2"), "told_child", "talk.ask.child", "talk.luc_nghi.child");
+                return;
+            }
+            if (id == Him || id == Her) return;
+            string trade = w.PersonOf(id).Def.Trade;
+            if (trade == "healer")
+            {
+                if (!w.Heard.Contains("root_asked") && w.Patient == PatientState.Waiting) Do(T("talk.ask.patient"), () => { w.HearOfRoot(); w.Hear("root_asked"); return Fill(T("talk.healer.patient"), Math.Max(1, w.PatientDay - w.Day)); });
+                if (w.CanGiveRoot) Do(T("talk.ask.give_root"), () => { w.HearOfRoot(); w.Hear("root_asked"); w.Cure(true); return T("talk.healer.root"); });
+                if (w.CanGiveSubstitute) Do(T("talk.ask.give_sub"), () => { w.Cure(false); return T("talk.healer.sub"); });
+                if (w.PatientHasNews) Do(T("talk.ask.patient_now"), () => { w.Hear("patient_told"); return T("talk.healer.patient_" + w.Patient.ToString().ToLowerInvariant()); });
+            }
+            if (trade == "herbalist")
+            {
+                Once(true, "forest_told", "talk.ask.forest", "talk.herbalist.forest");
+                if (w.Root == RootState.Herbalist) RootOffers(RootState.Herbalist);
+            }
+            if (trade == "porter" && w.CanDeliverPack) Do(T("talk.ask.pack"), () => { w.DeliverPack(); return T("talk.porter.pack"); });
+            if (id == w.Paths.AbbotId) return;
+            if (id == w.Paths.WandererId) { Once(w.Heard.Contains("rift_saw.1"), "told_guard", "talk.ask.stone_guard", "talk.wanderer.stone_guard"); return; }
+            if (id == d.CollierId)
+            {
+                Once(true, "cave_known", "talk.ask.cave", "talk.collier.cave");
+                Do(Fill(T("talk.ask.kiln"), d.KilnCoins), () => { bool before = w.Heard.Contains("kiln_done"); w.Kiln(); return T(before ? "talk.collier.kiln_again" : w.Heard.Contains("kiln_done") ? "talk.collier.kiln" : "talk.collier.kiln_cold"); });
+                Once(w.RootDay >= 0 && w.Heard.Contains("root_asked") && w.Patient == PatientState.Waiting && w.Heard.Contains("kiln_done"), "sub_recipe", "talk.ask.substitute", "talk.collier.substitute");
+                Once(w.KnowsArt(Command.Lightning) || w.Goods != null && w.Bag.Exists(i => i.Def.Id == "book.lightning"), "charcoal_line", "talk.ask.charcoal", "talk.collier.charcoal");
+                Once(w.Heard.Contains("event_yes") && w.ForestEvent == 1, "grave_told", "talk.ask.grave", "talk.collier.grave");
+            }
+            if (id != d.SeekerId) return;
+            if (w.Root == RootState.Seeker) RootOffers(RootState.Seeker);
+            if (w.HasGlove && !w.Heard.Contains("glove_given")) Do(T("talk.ask.give_glove"), () => { w.GiveGlove(); return T("talk.seeker.glove"); });
+            if (w.CaveOpen && !w.Heard.Contains("seeker_in"))
+            {
+                Once(true, "seeker_in", "talk.ask.share_cave", "talk.seeker.stays");
+                if (w.Root != RootState.Seeker) Once(true, "seeker_gone", "talk.ask.keep_cave", "talk.seeker.leaves");
+            }
+            Once(w.Heard.Contains("saw_wall"), "tenant_told", "talk.ask.tenant", "talk.seeker.tenant_" + w.Tenant);
+            Once(w.Origin?.Id == "fallen_disciple", "half_book", "talk.ask.half_book", "talk.seeker.half_book");
+
+            void RootOffers(RootState from)
+            {
+                if (w.CanBuyRoot(from)) Do(Fill(T("talk.ask.root_buy"), d.RootCoins), () => { w.BuyRoot(from); return T("talk." + trade + ".root_sold"); });
+                Do(Fill(T("talk.ask.root_work"), d.LabourDays), () => { w.WorkForRoot(from); return T("talk." + trade + ".root_worked"); });
+                if (from == RootState.Herbalist && w.Heard.Contains("root_asked") && !w.Heard.Contains("root_refused")) Do(T("talk.ask.root_please"), () => { if (w.AskForRoot()) return T("talk.herbalist.root_given"); w.Hear("root_refused"); return T("talk.herbalist.root_refused"); });
+            }
+        }
+    }
+}

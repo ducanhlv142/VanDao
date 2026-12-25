@@ -87,6 +87,7 @@ namespace VanDao.Core
                     string name = NameText.Clean(TypedName);
                     if (MakesNewLife)
                     {
+                        if (!World.OnRiver) FreshWorld(); // somebody else, somewhere else
                         GameSession s = NewSession(Draft, Bar, name);
                         s.World.Embark();
                         Replace(s);
