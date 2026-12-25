@@ -22,17 +22,18 @@ namespace VanDao.Core
         {
             get
             {
-                if (!OnErrand) return null;
+                if (!OnErrand) return StoryLine;
                 if (World.Place == Place.Reeds)
                     return World.Sister < SisterState.Met ? T("ui.errand.search") : World.Sister == SisterState.Met && !SheIsAnswered ? T("ui.errand.talk") + LabelOf(Her) : T("ui.errand.back");
-                if (World.Sister >= SisterState.Home) return null;
-                if (World.Sister == SisterState.Met && SheIsAnswered) return World.DuelistAlive && !HeHeard("told_truth") && !HeHeard("told_not_found") ? T("ui.errand.report") + LabelOf(Him) : null;
+                if (World.Sister >= SisterState.Home) return StoryLine;
+                if (World.Sister == SisterState.Met && SheIsAnswered) return World.DuelistAlive && !HeHeard("told_truth") && !HeHeard("told_not_found") ? T("ui.errand.report") + LabelOf(Him) : StoryLine;
                 return T(World.KnowsWhereToLook ? "ui.errand.boat" : "ui.errand.ask");
             }
         }
 
         string FerrymanLine()
         {
+            if (World.OnRiver) return null;
             string key = TalkLines.Key("luc_nghi", World.FerrymanMemories);
             if (World.Place == Place.Temple) return "talk.luc_nghi.temple";
             if (!World.AtLanding) return World.Sister == SisterState.Following ? "talk.luc_nghi.reeds_together" : "talk.luc_nghi.reeds";
@@ -61,7 +62,8 @@ namespace VanDao.Core
         List<TalkOption> OptionsFor(string id)
         {
             List<TalkOption> list = topic == null ? ErrandOptions(id) : new List<TalkOption>();
-            PathOptions(id, list);
+            StoryOptions(id, list);
+            if (!InStoryTopic) PathOptions(id, list);
             return list;
         }
 
@@ -122,6 +124,7 @@ namespace VanDao.Core
                 case EventKind.SisterFled: Say("ui.search.fled", 3); break;
                 case EventKind.SisterAnswered: Say("ui.search.answered", 4); break;
                 case EventKind.SisterMet: Say("ui.search." + e.Tag, 5); break;
+                default: SayFromRiver(e); break;
             }
         }
     }

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace VanDao.Core
 {
-    public enum Place { Landing, Reeds, Temple }
+    public enum Place { Landing, Reeds, Temple, Crossing }
 
     /// <summary>Where the duelist's sister is in her own story. Fleeing and Coming are the only ones that move her around the reeds.</summary>
     public enum SisterState { Hiding, Fleeing, Coming, Met, Following, Home, Leaving, Gone }
@@ -67,7 +67,8 @@ namespace VanDao.Core
         public int SisterFlights { get; internal set; }
 
         public bool AtLanding => Place == Place.Landing;
-        public List<Column> Columns => Place == Place.Reeds && Search != null ? Search.Snags : Place == Place.Temple && Paths != null ? Paths.Columns : Tuning.Columns;
+        static readonly List<Column> Nothing = new List<Column>();
+        public List<Column> Columns => OnRiver ? Nothing : Place == Place.Reeds && Search != null ? Search.Snags : Place == Place.Temple && Paths != null ? Paths.Columns : Tuning.Columns;
         /// <summary>She is somewhere the player can see her, given a clear day.</summary>
         public bool SisterInSight => SisterBody != null && (AtLanding ? Sister == SisterState.Home : Place == Place.Reeds && Sister != SisterState.Hiding && Sister != SisterState.Home && Sister != SisterState.Gone);
         public bool SisterTalks => SisterInSight && Sister != SisterState.Fleeing && Sister != SisterState.Coming;
@@ -78,7 +79,7 @@ namespace VanDao.Core
         public bool KnowsWhereToLook => Clues.Contains("fisher") || Clues.Contains("healer");
         public bool CanTravel => CanTravelTo(AtLanding ? Place.Reeds : Place.Landing);
         /// <summary>Every trip starts or ends at the landing, and nobody rows while a man with a sabre holds it.</summary>
-        public bool CanTravelTo(Place to) => Search != null && to != Place && PlayerAlive && IsSafePoint && Duelist != DuelistState.Idle
+        public bool CanTravelTo(Place to) => Search != null && to != Place && to != Place.Crossing && !OnRiver && PlayerAlive && IsSafePoint && Duelist != DuelistState.Idle
             && (to == Place.Landing || AtLanding && (to == Place.Temple ? KnowsTemple : HasStrip && KnowsWhereToLook || KnowsVein));
 
         public Villager PersonOf(string id) => id == SisterId ? SisterBody : Villagers.Find(v => v.Def.Id == id) ?? TempleFolk.Find(v => v.Def.Id == id);
@@ -89,6 +90,7 @@ namespace VanDao.Core
             Search = folk.Search;
             SisterBody = new Villager(Search.Sister) { Position = Search.Spots[0] };
             SettlePaths(folk.Paths);
+            Opening = folk.Opening;
         }
 
         public static bool Remembers(List<NpcMemory> memories, string kind) => memories.Exists(m => m.Kind == kind);

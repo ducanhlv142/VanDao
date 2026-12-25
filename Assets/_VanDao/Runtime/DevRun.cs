@@ -65,7 +65,20 @@ namespace VanDao
         IEnumerator StartRun()
         {
             FixedStep = 0.05f;
+            Flow.BeginStory();
             Flow.Press(GameAction.Back);
+            Flow.Autopilot = w => new PlayerInput { AimPoint = w.PlayerPos + w.PlayerFacing, Move = Toward(w, w.CanLand ? w.Opening.Bow : w.FerrymanAt, 0.6f) };
+            for (int i = 0; i < 60; i++) yield return null;
+            Flow.Press(GameAction.Interact);
+            Check(Flow.Screen == GameScreen.Talk && Flow.TalkOptions.Count > 1, "somebody asks on the boat");
+            Flow.Press(GameAction.Choice1);
+            yield return null;
+            Flow.Press(GameAction.Interact);
+            for (int i = 0; i < 1200 && World.ThingInReach != RiverThing.Shore; i++) yield return null;
+            Flow.Press(GameAction.Interact);
+            yield return null;
+            Check(World.AtLanding && World.Origin != null && Flow.Screen == GameScreen.Talk && Flow.TalkingTo == null, "ashore");
+            Flow.Press(GameAction.Interact);
             Flow.Autopilot = w => new PlayerInput
             {
                 AimPoint = Flow.Tuning.Lamp,

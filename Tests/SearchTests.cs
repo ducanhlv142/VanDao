@@ -247,6 +247,7 @@ static partial class CoreTests
         map["schema"] = 3.0;
         map.Remove("search");
         map.Remove("paths");
+        map.Remove("origin");
         File.WriteAllText(store.MainPath, Json.Write(map));
         var old = new GameFlow(Data(), store.MainPath, "w3");
         old.Press(GameAction.Load);

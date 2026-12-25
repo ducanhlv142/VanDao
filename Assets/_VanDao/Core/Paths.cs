@@ -146,7 +146,7 @@ namespace VanDao.Core
             foreach (VillagerDef v in def.People) TempleFolk.Add(new Villager(v));
         }
 
-        public bool IsHere(Villager v) => Place == Place.Reeds ? false : TempleFolk.Contains(v) ? (v.Def.Id == StudentId) == AtLanding : AtLanding;
+        public bool IsHere(Villager v) => Place == Place.Reeds || OnRiver ? false : TempleFolk.Contains(v) ? (v.Def.Id == StudentId) == AtLanding : AtLanding;
 
         /// <summary>After a load or a change of heart: a student from the temple lives at the landing.</summary>
         internal void PlaceStudent() { foreach (Villager v in TempleFolk) v.Position = v.Def.Id == StudentId ? Paths.StudentSpot : v.Def.Work; }
@@ -206,8 +206,8 @@ namespace VanDao.Core
         {
             backlash = false;
             if (!CanSitAtVein) return false;
-            backlash = Chance("vein").Next(100) < Paths.BacklashPercent;
-            Practise(Paths.VeinDensity, Paths.VeinDays, backlash ? 50 : 100);
+            backlash = Chance("vein").Next(100) < Paths.BacklashPercent && !Watched;
+            Practise(Paths.VeinDensity, Paths.VeinDays, (backlash ? 50 : 100) * (Origin?.VeinPercent ?? 100) / 100);
             PassDays(Paths.VeinDays);
             if (backlash) PlayerHp = Math.Max(1, PlayerHp - Paths.BacklashHp);
             return true;
@@ -218,7 +218,7 @@ namespace VanDao.Core
         {
             if (!CanUseRoom) return;
             if (Disciple) Merit -= Paths.RoomMerit; else Coins -= Paths.RoomCoins;
-            Practise(Paths.RoomDensity, 1);
+            Practise(Paths.RoomDensity, 1, Origin?.RoomPercent ?? 100);
             PassDays(1);
         }
 

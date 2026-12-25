@@ -63,6 +63,10 @@ namespace VanDao
         public void Open(string savePath)
         {
             Flow = new GameFlow(new GameData { Combat = combat.text, Abilities = abilities.text, Cosmetics = cosmetics.text, Text = text.text, Names = names.text, Folk = folk.text }, savePath);
+#if VANDAO_DEV
+            if (!DevRun.Wanted)
+#endif
+            Flow.BeginStory(); // the automatic runs start at the landing, or ask for the boat themselves
             stage.Begin(Flow);
             portraits.Begin();
             hud.Begin(Flow, stage, portraits, Meter);

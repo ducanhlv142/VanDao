@@ -79,6 +79,7 @@
     {"name": "glow", "pivotX": 0.5, "pivotY": 0.5, "ppu": 64, "kind": "unlit"},
     {"name": "ground", "pivotX": 0.2, "pivotY": 0.22222, "ppu": 128, "kind": "ground"},
     {"name": "ground_reeds", "pivotX": 0.2, "pivotY": 0.22222, "ppu": 96, "kind": "ground"},
+    {"name": "ground_river", "pivotX": 0.2, "pivotY": 0.22222, "ppu": 96, "kind": "ground"},
     {"name": "ground_temple", "pivotX": 0.2, "pivotY": 0.22222, "ppu": 96, "kind": "ground"},
     {"name": "hair_abbot_cap", "pivotX": 0.49993, "pivotY": 0.44258, "ppu": 716, "kind": "lit"},
     {"name": "hair_abbot_front", "pivotX": 0.49993, "pivotY": 0.51059, "ppu": 716, "kind": "lit"},

@@ -96,7 +96,12 @@ namespace VanDao.Core
         public bool FightEnded => !World.PlayerAlive || !World.DuelistAlive || World.Duelist == DuelistState.Peace;
 
         /// <summary>A retry is the same landing with the same people and clothes, before anything happened.</summary>
-        public void Restart() => Replace(NewSession(Session.Appearance));
+        public void Restart()
+        {
+            GameSession s = NewSession(Session.Appearance);
+            CarryOver(World, s.World);
+            Replace(s);
+        }
 
         void Replace(GameSession next)
         {
@@ -112,6 +117,7 @@ namespace VanDao.Core
         void RequestSave()
         {
             if (!World.PlayerAlive) { Say("ui.save.dead"); return; }
+            if (World.OnRiver) { Say("ui.save.river"); return; }
             if (!World.IsSafePoint) { saveWaiting = true; Say("ui.save.waiting", 60); return; }
             saveWaiting = false;
             try { store.Save(Session); Say("ui.save.done"); }
@@ -160,7 +166,8 @@ namespace VanDao.Core
                         case GameAction.Skill: press = Command.Skill; break;
                         case GameAction.Dash: press = Command.Dash; break;
                         case GameAction.Interact:
-                            if (World.CanTendLamp || World.LampInNeed >= 0) press = Command.Tend;
+                            if (World.ThingInReach != RiverThing.None && !NearerToHer) TouchRiver();
+                            else if (World.CanTendLamp || World.LampInNeed >= 0) press = Command.Tend;
                             else if (World.TalkPartner is string who) TalkTo(who);
                             else if (World.CanTakeStrip) TakeStrip();
                             else if (World.CanSitAtVein) SitAtVein();
@@ -181,7 +188,7 @@ namespace VanDao.Core
                     break;
                 case GameScreen.Pause:
                     if (a == GameAction.Back) Open(GameScreen.Play);
-                    else if (a == GameAction.Retry) Restart();
+                    else if (a == GameAction.Retry) { if (storyMode) BeginStory(); else Restart(); }
                     else if (a == GameAction.Help) Open(GameScreen.Help);
                     else if (a == GameAction.Quit) QuitRequested = true;
                     break;
@@ -234,7 +241,7 @@ namespace VanDao.Core
         public string TalkingTo { get; private set; }
         public string TalkLine { get; private set; } = "";
         /// <summary>For the talk screen: "Lục Nghi, chủ đò", or only the trade while the name is not known.</summary>
-        public string TalkTitle => TalkingTo == null ? "" : TitleOf(TalkingTo);
+        public string TalkTitle => TalkingTo == null ? narration : TitleOf(TalkingTo);
 
         string RoleOf(string id) =>
             id == VanDao.Core.World.FerrymanId ? T("role.ferryman") : id == VanDao.Core.World.DuelistId ? T("role.duelist")
@@ -254,12 +261,12 @@ namespace VanDao.Core
             TalkingTo = id;
             Villager v = id == VanDao.Core.World.FerrymanId || id == VanDao.Core.World.DuelistId ? null : World.PersonOf(id);
             string line;
-            if (id == VanDao.Core.World.FerrymanId) line = T(FerrymanLine());
+            if (id == VanDao.Core.World.FerrymanId) line = World.OnRiver ? RiverLine() : T(FerrymanLine());
             else if (id == VanDao.Core.World.DuelistId) line = T(DuelistLine());
             else if (id == VanDao.Core.World.SisterId) line = T(SisterLine());
             else
             {
-                line = PathLine(id) ?? T(TalkLines.Key(v.Def.Trade, v.Memories));
+                line = PathLine(id) ?? KinLine(id) ?? T(TalkLines.Key(v.Def.Trade, v.Memories));
                 bool keepsName = v.Memories.Exists(m => v.Def.KeepsNameAfter.Contains(m.Kind));
                 if (!Session.Names.Knows(VanDao.Core.World.PlayerId, id)) line = T("talk." + v.Def.Trade + (keepsName ? ".no_name" : ".name")) + " " + line;
             }
@@ -277,7 +284,7 @@ namespace VanDao.Core
         string Speak(string line, string id)
         {
             // The player learns exactly the names that were said, and from whom.
-            foreach (var (mark, who) in new[] { ("{self}", id), ("{duelist}", VanDao.Core.World.DuelistId), ("{sibling}", VanDao.Core.World.DuelistId + ".sibling"), ("{student}", World.StudentId) })
+            foreach (var (mark, who) in new[] { ("{self}", id), ("{duelist}", VanDao.Core.World.DuelistId), ("{sibling}", VanDao.Core.World.DuelistId + ".sibling"), ("{student}", World.StudentId), ("{lender}", World.Origin?.LenderId) })
             {
                 if (who == null || !line.Contains(mark)) continue;
                 string name = Session.Names.Of(who).BirthName;
@@ -302,9 +309,13 @@ namespace VanDao.Core
             }
         }
 
+        /// <summary>On a small boat everything is within reach, so the nearer one is meant.</summary>
+        bool NearerToHer => World.OnRiver && World.TalkPartner != null && Vec2.Distance(World.PlayerPos, World.FerrymanAt) < 1;
+
         /// <summary>The prompt for the interact key, or null.</summary>
         public string InteractPrompt =>
             Screen != GameScreen.Play ? null
+            : World.ThingInReach != RiverThing.None && !NearerToHer ? RiverPrompt
             : World.CanTendLamp && World.Action == PlayerAction.None ? T("ui.prompt.lamp")
             : World.LampInNeed is int lamp && lamp >= 0 ? World.Action != PlayerAction.None ? null : T(World.TempleLamps[lamp].Lit ? "ui.prompt.steady" : "ui.prompt.relight")
             : World.TalkPartner is string who ? T("ui.prompt.talk") + LabelOf(who)

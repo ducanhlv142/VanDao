@@ -13,9 +13,10 @@ Mốc hiện tại: P0 xong trên Unity 6.3 LTS (6000.3.31f1), đang ở bước
 | Tay chân liền một hình uốn cong, tóc áo đung đưa, dáng và vóc riêng, chớp mắt, zoom bằng con lăn | Đạt (thân hình, đòn vung) | Đã build, chưa chạy | Chờ Kolf |
 | P1 nhiệm vụ tìm người em, vùng thứ hai Bãi Lau, lựa chọn khi nói chuyện | Đạt | Đã build, chưa chạy | Chờ Kolf |
 | P1 Thọ Đăng Quán, ba con đường, đêm canh đèn, đặt tên môn phái, tên thế lực | Đạt | Đã build. Lượt khởi động không hình (`-vdstart`) đạt 8/8: mở ba vùng, một đêm canh, lưu và nạp. Hình trong game và bảng đặt tên chưa ai nhìn, gõ tên bằng bộ gõ tiếng Việt chưa thử | Chờ Kolf |
+| P1 đoạn mở đầu: đò đêm, ba thân phận, người chờ ở bến | Đạt | Đã build. Lượt `-vdstart` đạt cả đoạn trên đò và các vùng cũ. Hình trong game chưa ai nhìn, chỉ xem riêng tấm nền thuyền | Chờ Kolf |
 | P0.4 cảnh sạch và cảnh nhiều hiệu ứng ở 900p | | Cùng nhật ký đòn, có ảnh cả hai | Chờ Kolf |
 
-- Test logic: 82/82. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi.
+- Test logic: 87/87. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi.
 - Hình nhân vật mới đã xem trên bảng ghép (`Tools\art.ps1 -Sheet`), chưa xem trong cảnh game.
 - Kolf đã chơi tay bản Unity ngày 25/12/2026 và nói "ok r". Chưa có nhận xét riêng cho tủ đồ, chân dung Lục Nghi, lưu và nạp.
 - Khung hình trên máy của Kolf, đọc từ màn F3 khi chơi thật, 1600×900, cảnh nhiều hiệu ứng: trung bình 143,9 FPS, 1% low 132,8, p95 7,0 ms, p99 7,0 ms, chậm nhất 13,9 ms trên 3600 khung. Đây là một lần chụp, **chưa đo theo cách của đặc tả** (làm nóng 30 giây, ba lượt 60 giây). Lệnh đo có sẵn: `Tools\unity.ps1 -Bench`.
@@ -63,6 +64,12 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 - **Thọ Đăng Quán.** Vùng thứ ba, chỉ đi bằng thuyền từ bến. Quán chủ không nói dối, đọc đủ giá trước khi cho ký, và vẫn đáng sợ. Người giữ bấc trông hai mươi mà đã bảy mươi mốt, bổng lộc trả bằng năm. Tán tu ngồi ngoài cổng vì khí tràn qua tường không mất tiền.
 - **Ba con đường, một công thức.** Ngồi đâu và có mấy trang công pháp quyết định tốc độ, danh phận thì không. Trung vị 200 thế giới tới lúc khí đầy: đệ tử 23 ngày, tán tu 32, tán tu bán năm năm thọ 23, khai phái 44. Khí đầy rồi thì dừng: đột phá Trúc Cơ chưa làm.
 - **Đêm canh đèn.** 40 giây, sáu ngọn, gió tăng dần về sáng. Đứng yên thì trượt, máy chạy đều qua 20/20 đêm.
+- **Đò đêm.** Người chơi mới bắt đầu trên thuyền Lục Nghi. Nói mình là ai (hoặc không nói, sông chọn), nhìn quanh khoang, rồi thuyền đèn đỏ đi qua: che đèn hay để sáng. Lên bến là chiều hôm sau. Không lưu được giữa sông. `GameFlow.BeginStory()` mở đoạn này, không gọi thì phiên bắt đầu ở bến như cũ.
+- **Ba thân phận** (`folk.p1.json`, mục `opening`): con nhà đò biết mạch Bãi Lau nhưng ít tiền, người chờ là người vá lưới; đệ tử thất thế có sẵn một trang nhưng bị theo dõi và ít thọ hơn, người chờ là phu khuân vác; con của yêu nhiều thọ, hợp mạch hoang, kém hợp tĩnh thất, người chờ là Diệp Tảo.
+- **Món nợ chung.** Cả ba đều suýt chết lúc lọt lòng, và có người gửi phần đời mình vào ngọn đèn không bấc. Sợi chỉ se đôi người chơi mang theo là bấc. Tên người gửi khác nhau theo thân phận.
+- **Điền tên vào đèn.** Viết tên người gửi thì họ còn ở bên, ngồi ở mạch hoang không bị khí nghịch. Viết tên mình thì thêm 12 năm và họ đi hẳn.
+- **Bản lưu cũ** không có thân phận. Hỏi Lục Nghi "nhắc lại chuyện đêm trên đò" để chọn. `Tests/Fixtures/save-v5.json` do phiên bản 1aa1442 ghi ra thật.
+- Chết rồi bấm R thì chơi lại đúng buổi chiều đó, cùng thân phận. R trong Tạm dừng thì về lại trên đò.
 - **Môn phái tự lập** giữ mã và tên khi đổi người đứng đầu. Quỹ chỉ là tổng của sổ. Không trả nổi thì học trò bỏ đi và nhớ.
 
 ### Mồi đã gieo và chỗ trả
@@ -71,8 +78,12 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 |---|---|---|
 | Câu bị gạch rồi viết lại y hệt, có trong cả hai bản chép | Tán tu là người viết, quán chủ là người gạch, hai người từng lập Trường Minh Quán. Nói cho quán chủ thì trang cuối được mở và có chén trà ngoài cổng | Hai người chưa gặp mặt |
 | "Ngươi là người thứ hai đến chuộc cho người khác" | Người đầu là Lục Nghi, chuộc cho em trai, mới trả nửa, thuyền đang bị cầm | Tìm người em, trả nốt nửa kia |
-| Đèn không thẻ tên tự cháy đúng đêm người chơi tới bến | Có người trả trước ba mươi năm tiền dầu và để trống ô tên. Đêm đó thuyền Lục Nghi chìm tới vạch hai người | **Mồi cho đoạn mở đầu:** ai gửi đèn, ai đi cùng chuyến đò, vì sao người chơi tới Bến Tro |
-| Áo đệ tử khâu hai lần chỉ, tán tu bảo lật cổ tay áo ra xem | | Trong đường chỉ có gì |
+| Đèn không thẻ tên tự cháy đúng đêm người chơi tới bến | Người gửi đèn theo từng thân phận, sợi chỉ là bấc, điền tên thì có hậu quả. Người thứ hai trên đò chính là người gửi | Vì sao dầu không cạn, quán chủ cũng không biết |
+| Hai vạch nước, khoảng ván khô, Lục Nghi lỡ miệng trên đò | Lục Nghi kể lại, thuyền nặng hay nhẹ sau khi điền tên | |
+| Che đèn hay để sáng khi thuyền đỏ qua | Che: người giữ bấc kể người chèo thấy ai đó đứng che. Để sáng: có giấy mời, quán chủ pha sẵn hai chén | |
+| Gã đeo găng tìm nửa quyển kiếm phổ, phu khuân vác có chỉ mặt hay không | | Gã tới thật. Cờ lưu: `kin_yes`, `kin_no` |
+| Thuốc giữ hình người, có hoặc không có thang mới | | Điều gì xảy ra khi hết thuốc |
+| Áo đệ tử khâu hai lần chỉ, tán tu bảo lật cổ tay áo ra xem | Gợi ý: gáy kiếm phổ cũng khâu hai lần, trong đó là bấc đèn | Vậy bấc trong cổ tay áo đệ tử là của đèn ai |
 | Đèn ngoài bến cúi về phía phòng bế quan | | Nối với ngọn đèn không tên |
 
 ## Giả thuyết đang thử
@@ -87,7 +98,6 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 
 ## Việc kế
 
-1. Đoạn mở đầu: Kolf nói người chơi không thể tự nhiên đứng ở bến. Dùng mồi ngọn đèn không tên và chuyến đò nặng hai người ở bảng trên.
-2. Vẽ lại cảnh nền cho hợp với nhân vật mới.
-3. Đột phá Trúc Cơ, và trả tiếp các mồi còn mở. Kolf muốn cốt truyện đa dạng, có cài cắm.
-4. Sửa tiếp theo nhận xét của Kolf.
+1. Vẽ lại cảnh nền cho hợp với nhân vật mới.
+2. Đột phá Trúc Cơ, và trả tiếp các mồi còn mở. Kolf muốn cốt truyện đa dạng, có cài cắm.
+3. Sửa tiếp theo nhận xét của Kolf.

@@ -107,6 +107,11 @@ static partial class CoreTests
             ("Ba con đường: chuyện nghe ở người này mở câu hỏi cho người khác", PathsThreads),
             ("Ba con đường: lưu và nạp ở mọi bước, bản lưu cũ vẫn mở", PathsSaved),
             ("Ba con đường: 200 thế giới, tán tu lâu hơn đệ tử nhưng không kẹt", PathsBalance),
+            ("Mở đầu: trên đò đêm không rơi xuống nước, không lưu, nhìn được mọi thứ", OpeningBoat),
+            ("Mở đầu: ba thân phận, hai cách trả lời, đi hết tới ngọn đèn", OpeningOrigins),
+            ("Mở đầu: mỗi thân phận được gì, mất gì", OpeningGivesAndTakes),
+            ("Mở đầu: lưu và nạp, bản lưu thật của phiên bản trước vẫn mở", OpeningSaved),
+            ("Mở đầu: đủ lời thoại", OpeningText),
             ("Tên thế lực: 10 seed, mỗi seed 30 nhà, không trùng, không lặp chữ", FactionNames),
             ("Tên: cùng seed cùng tên, đổi thứ tự tạo không đổi tên", NamesStable),
             ("Tên: 10 seed, mỗi seed 200 người, không trùng, không phạm danh sách tránh", NamesTenSeeds),
@@ -792,6 +797,7 @@ static partial class CoreTests
         map.Remove("names");
         map.Remove("search");
         map.Remove("paths");
+        map.Remove("origin");
         ((Dictionary<string, object>)map["duelist"]).Remove("warned");
         string old = Json.Write(map);
         Check(!old.Contains("warned") && old.Contains("\"schema\": 1"), "not an old save");

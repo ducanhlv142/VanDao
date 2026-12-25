@@ -3,7 +3,10 @@
   "groupId": "ben_tro",
   "authored": [
     {"id": "npc.ben_tro.luc_nghi", "regionId": "region.ben_tro", "familyId": "family.ben_tro.luc_nghi", "surname": "Lục", "given": "Nghi"},
-    {"id": "npc.ben_tro.diep_tao", "regionId": "region.ben_tro", "familyId": "family.ben_tro.diep_tao", "surname": "Diệp", "given": "Tảo"}
+    {"id": "npc.ben_tro.diep_tao", "regionId": "region.ben_tro", "familyId": "family.ben_tro.diep_tao", "surname": "Diệp", "given": "Tảo"},
+    {"id": "npc.lender.father", "regionId": "region.ben_tro", "familyId": "family.lender.father", "surname": "Hà", "given": "Vãn"},
+    {"id": "npc.lender.master", "regionId": "region.van_tan", "familyId": "family.lender.master", "surname": "Cố", "given": "Tịch"},
+    {"id": "npc.lender.mother", "regionId": "region.van_tan", "familyId": "family.lender.mother", "surname": "Bạch", "given": "Lộ"}
   ],
   "kin": [
     {"id": "npc.ben_tro.duelist", "regionId": "region.ben_tro", "familyId": "family.ben_tro.duelist", "gender": "m", "generation": 0},
@@ -31,6 +34,17 @@
       "keepsNameAfter": ["saw_struck_unready"]
     }
   ],
+  "opening": {
+    "deckMin": {"x": 4.6, "y": 4.3}, "deckMax": {"x": 13.6, "y": 5.7},
+    "start": {"x": 8.6, "y": 5.0}, "ferryman": {"x": 13.0, "y": 5.0}, "bundle": {"x": 7.8, "y": 5.6}, "mark": {"x": 9.8, "y": 4.3}, "seat": {"x": 6.4, "y": 4.8},
+    "lantern": {"x": 10.8, "y": 5.6}, "bow": {"x": 4.8, "y": 5.0},
+    "reach": 1.0, "redAfterMs": 9000, "redPassMs": 14000, "hiddenCoins": 2, "lampYears": 12,
+    "origins": [
+      {"id": "boat_child", "kinId": "npc.ben_tro.fisher", "lenderId": "npc.lender.father", "start": {"x": 3.6, "y": 6.6}, "coins": -2, "years": 0, "pages": 0, "knowsVein": true, "roomPercent": 100, "veinPercent": 100, "yesCoins": 4, "yesHp": 0, "yesGain": 0},
+      {"id": "fallen_disciple", "kinId": "npc.ben_tro.porter", "lenderId": "npc.lender.master", "start": {"x": 3.4, "y": 3.2}, "coins": 0, "years": -6, "pages": 1, "knowsVein": false, "roomPercent": 100, "veinPercent": 100, "yesCoins": 4, "yesHp": 0, "yesGain": 0},
+      {"id": "river_blood", "kinId": "npc.ben_tro.diep_tao", "lenderId": "npc.lender.mother", "start": {"x": 2.6, "y": 2.2}, "coins": -3, "years": 30, "pages": 0, "knowsVein": false, "roomPercent": 50, "veinPercent": 160, "yesCoins": 0, "yesHp": 30, "yesGain": 6}
+    ]
+  },
   "search": {
     "fleeSpeed": 5, "alarmRange": 3, "callRange": 6.5, "raiseMs": 1500, "maxFlights": 3,
     "snags": [

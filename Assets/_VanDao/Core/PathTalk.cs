@@ -58,7 +58,7 @@ namespace VanDao.Core
             if (id == w.StudentId)
                 return T(w.Sect == null ? "talk.student.waiting" : !w.LeadsSect ? "talk.student.leader" : w.Sect.Trust < w.Paths.WarnTrust ? "talk.student.unhappy" : !w.Sect.Taught ? "talk.student.untaught" : "talk.student.steady");
             if (id == w.Paths.AbbotId)
-                return T(w.Disciple ? (w.ReadyToAscend ? "talk.abbot.ready" : "talk.abbot.disciple") : w.LeadsSect ? "talk.abbot.founder" : Recalls(id, "left") ? "talk.abbot.left" : w.TrialPassed ? "talk.abbot.passed" : Recalls(id, "sold_years") ? "talk.abbot.seller" : "talk.abbot.waiting");
+                return T(w.Disciple ? (w.ReadyToAscend ? "talk.abbot.ready" : "talk.abbot.disciple") : w.LeadsSect ? "talk.abbot.founder" : Recalls(id, "left") ? "talk.abbot.left" : w.TrialPassed ? "talk.abbot.passed" : Recalls(id, "sold_years") ? "talk.abbot.seller" : w.Heard.Contains("red_saw") && !w.RulesRead ? "talk.abbot.expected" : "talk.abbot.waiting");
             if (id == w.Paths.NoviceId) return T(Recalls(id, "went_unpaid") ? "talk.novice.unpaid" : w.Disciple ? "talk.novice.fellow" : "talk.novice.waiting");
             if (id == w.Paths.WandererId) return T(w.Heard.Contains("told_abbot") ? "talk.wanderer.tea" : w.Disciple ? "talk.wanderer.disciple" : w.Sect != null ? "talk.wanderer.founder" : w.Pages >= VanDao.Core.World.FullPages ? "talk.wanderer.complete" : "talk.wanderer.waiting");
             return null;
@@ -70,7 +70,7 @@ namespace VanDao.Core
         {
             World w = World;
             PathsDef p = w.Paths;
-            if (p == null) return;
+            if (p == null || w.OnRiver) return;
             void Do(string label, Func<string> act) { if (list.Count < MaxOptions) list.Add(new TalkOption { Text = label, Pick = () => SetLine(act()) }); }
             void Ask(string key, Action does, string reply) => Do(T(key), () => { does(); return T(reply); });
             void Turn(string key, string to, string line) => list.Add(new TalkOption { Text = T(key), Pick = () => SetLine(T(line), to) });
@@ -90,7 +90,7 @@ namespace VanDao.Core
             if (id == p.AbbotId) AbbotOptions();
             if (id == p.WandererId)
             {
-                if (w.CanBuyPage) Do(Fill(T("talk.ask.buy_page"), p.PageCoins), () => { w.BuyPage(); if (w.Pages == 2) w.Hear("crossed_line"); return T("talk.wanderer.page_" + w.Pages); });
+                if (w.CanBuyPage) Do(Fill(T("talk.ask.buy_page"), p.PageCoins), () => { w.BuyPage(); if (w.Pages >= 2) w.Hear("crossed_line"); return T("talk.wanderer.page_" + w.Pages); });
                 if (!w.KnowsVein) Ask("talk.ask.vein", w.LearnOfVein, "talk.wanderer.vein");
                 Do(T("talk.ask.founding"), () => { w.LearnOfFounding(); return Fill(T("talk.wanderer.founding"), p.FoundCoins); });
                 Matter("crossed_line", "line_writer", "talk.ask.crossed_line", "talk.wanderer.crossed_line");
@@ -137,7 +137,7 @@ namespace VanDao.Core
                     Do(Fill(T("talk.ask.copy_page"), p.PageMerit), () => { if (w.PageIsKeptBack) return Fill(T("talk.abbot.kept_back"), p.InnerWatches - w.Watches); w.CopyPage(); w.Hear("crossed_line"); return T("talk.abbot.copied"); });
                 if (w.CanRedeemLamp) Do(Fill(T(w.Disciple ? "talk.ask.lamp_merit" : "talk.ask.lamp_coins"), w.Disciple ? p.LampMerit : p.LampCoins), () => { w.RedeemLamp(); w.Hear("first_redeemer"); return T("talk.abbot.lamp"); });
                 if (!w.Disciple && w.CanSellYear) Turn("talk.ask.years", "years", "talk.abbot.years");
-                if (w.Disciple || Pending("line_writer", "told_abbot") || Pending("nameless_lamp", "lamp_paid")) Turn("talk.ask.matters", "talk", "talk.abbot.matters");
+                if (w.Disciple || Pending("line_writer", "told_abbot") || Pending("nameless_lamp", "lamp_paid") || w.CanNameLamp) Turn("talk.ask.matters", "talk", "talk.abbot.matters");
                 if (w.Disciple) Turn("talk.ask.leave", "leave", "talk.abbot.leaving");
             }
 
@@ -162,7 +162,7 @@ namespace VanDao.Core
         void SitAtVein()
         {
             if (!World.SitAtVein(out bool backlash)) return;
-            Say(backlash ? "ui.path.backlash" : "ui.path.sat", 4, " " + Fill(T("ui.path.progress"), World.Progress / 1000));
+            Say(backlash ? "ui.path.backlash" : World.Watched ? "ui.path.sat_watched" : "ui.path.sat", 4, " " + Fill(T("ui.path.progress"), World.Progress / 1000));
         }
 
         // ---- naming a sect ----

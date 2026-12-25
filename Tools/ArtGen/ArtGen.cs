@@ -233,6 +233,7 @@ static partial class ArtGen
     {
         Ground();
         Mud();
+        River();
         Part("snag", -46, -112, 48, 26, g =>
         {
             Oval(g, C(40, 46, 52), 0, 3, 42, 17);
@@ -448,6 +449,59 @@ static partial class ArtGen
             {
                 using (Graphics g = Graphics.FromImage(flat)) g.DrawImage(bmp, new Rectangle(0, 0, w, h), 0, 0, w, h, GraphicsUnit.Pixel);
                 Save(flat, "ground_reeds", -minX / width, 4 / height, ppu, "ground");
+            }
+        }
+    }
+
+    /// <summary>The middle of the river at night with the ferry in it, seen from the same height as the yards. The deck matches folk.opening.</summary>
+    static void River()
+    {
+        const float ppu = 96, minX = -6, maxY = 14, width = 30, height = 18;
+        int w = (int)(width * ppu), h = (int)(height * ppu);
+        var r = new Random(47);
+        PointF At(float x, float y) => P((x - minX) * ppu, (maxY - y) * ppu);
+        using (var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb))
+        {
+            using (Graphics g = Graphics.FromImage(bmp))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                using (var b = new LinearGradientBrush(new RectangleF(0, -1, w, h + 2), C(36, 54, 78), C(54, 92, 108), 90f)) g.FillRectangle(b, 0, 0, w, h);
+                for (int i = 0; i < 900; i++) { float yy = r.Next(h), xx = r.Next(w), l = 40 + r.Next(200); Line(g, r.Next(3) == 0 ? Color.FromArgb(32, 190, 224, 226) : Color.FromArgb(46, 20, 38, 60), 2 + r.Next(4), P(xx, yy), P(xx + l * 0.5f, yy + 2), P(xx + l, yy)); }
+                PointF[] Hull(float grow) => new[] { At(2.6f - grow, 5.1f), At(4.2f, 6.25f + grow), At(9, 6.45f + grow), At(13.6f, 6.25f + grow), At(15.3f + grow, 5.2f), At(13.8f, 3.85f - grow), At(9, 3.6f - grow), At(4.2f, 3.85f - grow) };
+                using (var b = new SolidBrush(Color.FromArgb(90, 12, 20, 34))) g.FillClosedCurve(b, Hull(0.38f), FillMode.Winding, 0.25f);
+                using (var b = new SolidBrush(C(58, 42, 44))) g.FillClosedCurve(b, Hull(0.12f), FillMode.Winding, 0.25f);
+                using (var path = new GraphicsPath())
+                {
+                    path.AddClosedCurve(Hull(-0.06f), 0.25f);
+                    using (var b = new SolidBrush(C(112, 86, 70))) g.FillPath(b, path);
+                    GraphicsState st = g.Save();
+                    g.SetClip(path);
+                    for (float y = 3.4f; y < 6.6f; y += 0.36f)
+                        for (float x = 2 - (float)r.NextDouble(); x < 16;)
+                        {
+                            float len = 1.6f + (float)r.NextDouble() * 1.6f;
+                            int v = r.Next(20);
+                            PointF a = At(x, y + 0.36f);
+                            using (var b = new SolidBrush(C(104 + v, 80 + v, 66 + v))) g.FillRectangle(b, a.X + 1.5f, a.Y + 1.5f, len * ppu - 3, 0.36f * ppu - 3);
+                            Line(g, Color.FromArgb(70, 62, 44, 44), 1.6f, P(a.X + 8, a.Y + 14 + r.Next(10)), P(a.X + len * ppu - 12, a.Y + 14 + r.Next(10)));
+                            x += len;
+                        }
+                    // wet everywhere but one place
+                    PointF dry = At(6.4f, 4.8f);
+                    for (int i = 0; i < 70; i++) { PointF a = At(3.4f + (float)r.NextDouble() * 11, 3.9f + (float)r.NextDouble() * 2.3f); if (Math.Abs(a.X - dry.X) < 74 && Math.Abs(a.Y - dry.Y) < 48) continue; Oval(g, Color.FromArgb(60, 50, 66, 88), a.X, a.Y, 18 + r.Next(34), 6 + r.Next(9)); }
+                    g.Restore(st);
+                }
+                foreach (float x in new[] { 4.4f, 7.4f, 10.4f, 13.4f }) { Line(g, C(70, 50, 46), 9, At(x, 3.62f), At(x, 3.95f)); Line(g, C(70, 50, 46), 9, At(x, 6.1f), At(x, 6.42f)); }
+                // two painted marks on the side nearest to us
+                foreach (float x in new[] { 9.55f, 9.85f }) Line(g, C(222, 220, 208), 5, At(x, 3.66f), At(x, 3.9f));
+                PointF bag = At(7.8f, 6.0f);
+                Oval(g, C(58, 44, 50), bag.X, bag.Y + 10, 34, 12); Oval(g, C(126, 104, 92), bag.X, bag.Y, 30, 19); Oval(g, C(150, 126, 108), bag.X - 6, bag.Y - 5, 17, 9); Line(g, C(74, 54, 54), 4, P(bag.X - 9, bag.Y - 18), P(bag.X, bag.Y - 10), P(bag.X + 11, bag.Y - 20));
+            }
+            Finish(bmp, 0, 0.5f, 53);
+            using (var flat = new Bitmap(w, h, PixelFormat.Format24bppRgb))
+            {
+                using (Graphics g = Graphics.FromImage(flat)) g.DrawImage(bmp, new Rectangle(0, 0, w, h), 0, 0, w, h, GraphicsUnit.Pixel);
+                Save(flat, "ground_river", -minX / width, 4 / height, ppu, "ground");
             }
         }
     }

@@ -21,7 +21,7 @@ namespace VanDao.Core
 
     public static class SaveCodec
     {
-        public const int Schema = 5; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths
+        public const int Schema = 6; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin
         public const string Content = "p0";
         const long MaxTime = 1L << 50;
 
@@ -59,6 +59,7 @@ namespace VanDao.Core
                 ["names"] = s.Names?.Write(),
                 ["search"] = SearchOf(w),
                 ["paths"] = PathsOf(w),
+                ["origin"] = w.Origin?.Id,
                 ["lastFight"] = w.LastFight == null ? null : new Dictionary<string, object>
                 {
                     ["outcome"] = w.LastFight.Outcome, ["timeMs"] = w.LastFight.TimeMs, ["hitsTaken"] = w.LastFight.HitsTaken
@@ -90,6 +91,7 @@ namespace VanDao.Core
         {
             w.Place = Word<Place>(o, "place");
             w.HasStrip = o.Bool("strip");
+            if (w.OnRiver) throw new DataException(o.Where + ".place: nothing is saved on the river");
             if (w.Place != Place.Landing && w.Duelist == DuelistState.Idle) throw new DataException(o.Where + ".place: nobody would have rowed there");
             foreach (object clue in o.List("clues")) w.Clues.Add(clue as string ?? throw new DataException(o.Where + ".clues: expected text"));
             JsonObject d = o.Object("duelist"), s = o.Object("sister");
@@ -315,6 +317,11 @@ namespace VanDao.Core
             {
                 if (w.Paths != null && raw.TryGetValue("paths", out object way) && way != null) ReadPaths(root.Object("paths"), w, ids);
                 else root.Ignore("paths");
+            }
+            if (schema >= 6)
+            {
+                string origin = TextOrNull(root, raw, "origin");
+                if (origin != null && w.Opening != null) w.RestoreOrigin(origin);
             }
             if (w.Place == Place.Temple && !w.KnowsTemple || w.Place == Place.Reeds && !w.HasStrip && !w.KnowsVein) throw new DataException("save.search.place: nobody would have rowed there");
 

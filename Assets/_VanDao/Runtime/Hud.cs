@@ -20,7 +20,7 @@ namespace VanDao
         sealed class Slot { public RectTransform Cover; public Text Name; }
 
         Bar hp, qi, foe;
-        GameObject foePanel, dim, help, pause, wardrobe, talk, naming, stats, endPanel, notePanel, barkPanel;
+        GameObject face, foePanel, dim, help, pause, wardrobe, talk, naming, stats, endPanel, notePanel, barkPanel;
         readonly Slot[] slots = new Slot[3];
         Text wounds, note, end, bark, statsText, wardrobeText, talkText, talkName, foeName;
         RawImage fitting, portrait;
@@ -177,6 +177,7 @@ namespace VanDao
 
             talk = Screen("Talk");
             RectTransform frame = Panel("Portrait", talk.transform, BottomMid, BottomLeft, new Vector2(-640, 120), new Vector2(320, 320));
+            face = frame.gameObject;
             portrait = Picture(frame, Vector2.zero, new Vector2(314, 314));
             talkName = Write("", talk.transform, BottomMid, BottomLeft, new Vector2(-292, 530), new Vector2(700, 40), 27, Bronze, TextAnchor.MiddleLeft, title);
             board = Panel("Board", talk.transform, BottomMid, BottomLeft, new Vector2(-300, 120), new Vector2(940, 400));
@@ -302,8 +303,13 @@ namespace VanDao
             }
             else if (screen == GameScreen.Talk)
             {
-                portraits.ShowTalker(w, flow.TalkingTo, time);
-                portrait.texture = portraits.Picture;
+                Show(face, flow.TalkingTo != null); // things that are only looked at have no face
+                if (flow.TalkingTo != null)
+                {
+                    portraits.ShowTalker(w, flow.TalkingTo, time);
+                    portrait.texture = portraits.Picture;
+                }
+                else if (portraits.view.enabled) portraits.Hide();
                 if (talkName.text != flow.TalkTitle) talkName.text = flow.TalkTitle;
                 if (talkText.text != flow.TalkLine) talkText.text = flow.TalkLine;
                 string answers = "";

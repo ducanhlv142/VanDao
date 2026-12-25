@@ -20,7 +20,7 @@ namespace VanDao.EditorTools
     {
         const string Home = "Assets/_VanDao", Art = Home + "/Art/Placeholder", Settings = Home + "/Settings", ScenePath = Home + "/Scenes/BenTro.unity", BankPath = Settings + "/SpriteBank.asset";
         const string Repeating = "mist"; // tiled, so it cannot live in the atlas
-        static readonly string[] Alone = { "ground", "ground_reeds", "ground_temple", Repeating };
+        static readonly string[] Alone = { "ground", "ground_reeds", "ground_temple", "ground_river", Repeating };
 
         [Serializable] class Sheet { public Entry[] sprites = null; }
         [Serializable] class Entry { public string name = null, kind = null; public float pivotX = 0, pivotY = 0, ppu = 0; }

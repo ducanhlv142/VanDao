@@ -17,7 +17,7 @@ namespace VanDao
         public const float HalfHeight = 900f / 84 / 2, MarginX = 6, Nearest = 0.5f, Farthest = 1.3f;
         const int MaxStains = 32, Ripples = 46;
         const float StainLife = 25, Body = 0.66f;
-        public static readonly Color DuskSky = new Color(0.58f, 0.62f, 0.76f), FogSky = new Color(0.40f, 0.47f, 0.58f), IncenseSky = new Color(0.66f, 0.55f, 0.58f);
+        public static readonly Color DuskSky = new Color(0.58f, 0.62f, 0.76f), FogSky = new Color(0.40f, 0.47f, 0.58f), IncenseSky = new Color(0.66f, 0.55f, 0.58f), NightSky = new Color(0.34f, 0.40f, 0.54f);
 
         public SpriteBank bank;
         public Camera view;
@@ -116,6 +116,7 @@ namespace VanDao
             }
             banner = bank.Make("banner", people, OrderAt(BannerAt.y));
             banner.transform.localPosition = BannerAt;
+            MakeRiver(flow.World.Opening);
 
             var fx = new GameObject("Effects").transform;
             fx.SetParent(transform, false);
@@ -145,6 +146,55 @@ namespace VanDao
         static readonly Vector2 BannerAt = new Vector2(13.7f, 8.05f);
         SpriteRenderer banner;
 
+        // The crossing. Nothing here is in the scene: the water comes from one picture, the rest is made below.
+        Transform river, redBoat;
+        SpriteRenderer deckLamp, redLamp;
+        Light2D deckLight, redLight;
+
+        void MakeRiver(OpeningDef o)
+        {
+            river = new GameObject("River only").transform;
+            river.SetParent(transform, false);
+            bank.Make("ground_river", river, GroundOrder);
+            SpriteRenderer Lamp(Transform parent, Vector2 at, int order)
+            {
+                bank.Make("lamp_post", parent, order).transform.localPosition = at;
+                SpriteRenderer l = bank.Make("lantern_lit", parent, order + 1, false);
+                l.transform.localPosition = at + new Vector2(0.285f, 1.2f);
+                return l;
+            }
+            Light2D Glow(Transform parent, Vector2 at, float radius, Color c)
+            {
+                Light2D l = Instantiate(playerLight, parent);
+                l.transform.localPosition = at;
+                l.pointLightOuterRadius = radius;
+                l.color = c;
+                return l;
+            }
+            Vector2 lamp = o.Lantern.ToUnity() + new Vector2(0, 0.25f);
+            deckLamp = Lamp(river, lamp, OrderAt(lamp.y));
+            deckLight = Glow(river, lamp + new Vector2(0.28f, 0.7f), 5.6f, new Color(1, 0.72f, 0.40f));
+            redBoat = new GameObject("Red boat").transform;
+            redBoat.SetParent(river, false);
+            bank.Make("boat", redBoat, OrderAt(8.4f)).color = new Color(0.55f, 0.45f, 0.50f);
+            redLamp = Lamp(redBoat, new Vector2(0.1f, -0.1f), OrderAt(8.4f) + 1);
+            redLamp.color = new Color(1, 0.36f, 0.30f);
+            redLight = Glow(redBoat, new Vector2(0.4f, 0.7f), 4.6f, new Color(1, 0.22f, 0.16f));
+        }
+
+        void ShowRiver(World w)
+        {
+            if (!w.OnRiver) return;
+            deckLamp.sprite = bank.Get(w.LanternCovered ? "lantern_dark" : "lantern_lit");
+            deckLamp.sharedMaterial = w.LanternCovered ? bank.lit : bank.unlit;
+            deckLamp.transform.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(time * 1.3f) * 7);
+            deckLight.intensity = w.LanternCovered ? 0 : 1.4f * (0.94f + 0.06f * Mathf.Sin(time * 6.1f));
+            deckLight.enabled = redLight.enabled = Heavy;
+            redBoat.gameObject.SetActive(w.RedInSight);
+            if (w.RedInSight) redBoat.localPosition = new Vector3(Mathf.Lerp(tuning.Width + MarginX + 2, -MarginX - 2, w.RedBoat), 8.4f + Mathf.Sin(time * 1.1f) * 0.05f, 0);
+            redLight.intensity = 1.5f;
+        }
+
         /// <summary>The landing's people, then the temple's, in the same order in every session.</summary>
         static int Everybody(World w) => w.Villagers.Count + w.TempleFolk.Count;
         static Villager PersonAt(World w, int i) => i < w.Villagers.Count ? w.Villagers[i] : w.TempleFolk[i - w.Villagers.Count];
@@ -157,6 +207,9 @@ namespace VanDao
             landing.gameObject.SetActive(w.AtLanding);
             flats.gameObject.SetActive(w.Place == Place.Reeds);
             temple.gameObject.SetActive(w.Place == Place.Temple);
+            river.gameObject.SetActive(w.OnRiver);
+            boat.gameObject.SetActive(!w.OnRiver);
+            foreach (Transform r in reeds) r.gameObject.SetActive(!w.OnRiver);
             duelist.gameObject.SetActive(w.AtLanding);
             prevSister = w.SisterBody.Position;
             Light();
@@ -174,7 +227,7 @@ namespace VanDao
             if (!w.DuelistAlive && w.AtLanding) AddStain(w.DuelistPos.ToUnity(), 1.3f);
         }
 
-        void Light() => sky.color = !Heavy ? new Color(0.86f, 0.90f, 0.98f) : flow.World.AtLanding ? DuskSky : flow.World.Place == Place.Temple ? IncenseSky : FogSky;
+        void Light() => sky.color = !Heavy ? new Color(0.86f, 0.90f, 0.98f) : flow.World.AtLanding ? DuskSky : flow.World.Place == Place.Temple ? IncenseSky : flow.World.OnRiver ? NightSky : FogSky;
 
         /// <summary>Clean or full effects. Danger signals and rules are the same in both.</summary>
         public void SetHeavy(bool on)
@@ -358,8 +411,9 @@ namespace VanDao
             ShowCover(w);
             ShowLocals(w);
             ShowNameLamps(w);
+            ShowRiver(w);
             banner.enabled = w.AtLanding && w.Sect != null;
-            if (!w.AtLanding) { ferryman.Show(tuning.FerrymanSpot.ToUnity(), OrderAt(tuning.FerrymanSpot.Y), new Pose { Facing = Facing.Front, Time = time + 0.6f }); return; }
+            if (!w.AtLanding) { ferryman.Show(w.FerrymanAt.ToUnity(), OrderAt(w.FerrymanAt.Y), new Pose { Facing = w.OnRiver ? Facing.Left : Facing.Front, Time = time + 0.6f }); return; }
 
             aim = AngleOf(w.DuelistFacing);
             p = new Pose
@@ -425,6 +479,7 @@ namespace VanDao
         /// <summary>Whatever stands in front of somebody turns half clear.</summary>
         void ShowCover(World w)
         {
+            if (w.OnRiver) return;
             SpriteRenderer[] columns = w.AtLanding ? this.columns : w.Place == Place.Temple ? pillars : snags;
             for (int i = 0; i < columns.Length; i++)
             {
@@ -577,6 +632,7 @@ namespace VanDao
                 if (!on) continue;
                 float y = tuning.WaterEdgeY + 0.3f + i * 2.17f % (tuning.Height + 4 - tuning.WaterEdgeY - 0.5f), x = -MarginX + (i * 7.31f + time * (0.12f + i % 3 * 0.05f)) % width;
                 float beat = 0.5f + 0.5f * Mathf.Sin(time * 1.4f + i);
+                if (flow.World.OnRiver) { y = -1 + i * 2.17f % (tuning.Height + 4); if (y > 2.9f && y < 6.9f) y += 4.2f; } // round the boat, not through it
                 ripples[i].transform.localPosition = new Vector3(x, y, 0);
                 ripples[i].transform.localScale = new Vector3(0.7f + 0.7f * beat, 1, 1);
                 ripples[i].color = new Color(1, 1, 1, 0.25f + 0.4f * beat);
@@ -630,6 +686,7 @@ namespace VanDao
             sector.SetPositions(outline);
             yard.positionCount = 4;
             yard.SetPositions(new Vector3[] { Vector3.zero, new Vector3(tuning.Width, 0), new Vector3(tuning.Width, tuning.WaterEdgeY), new Vector3(0, tuning.WaterEdgeY) });
+            if (w.OnRiver) { Vector2 a = w.Opening.DeckMin.ToUnity(), b = w.Opening.DeckMax.ToUnity(); yard.SetPositions(new Vector3[] { a, new Vector3(b.x, a.y), b, new Vector3(a.x, b.y) }); }
             foreach (LineRenderer line in new[] { sector, yard }) { line.loop = true; line.startWidth = line.endWidth = 0.025f; line.startColor = line.endColor = green; line.enabled = true; }
             for (; n < shapes.Length; n++) shapes[n].enabled = false;
         }

@@ -15,7 +15,8 @@ namespace VanDao.Core
         CastStarted, CastInterrupted, SwordThrown, SwordTurned, SwordCaught, CommandRefused,
         LampOut, LampTendStarted, LampLit, DuelistLeftForLamp, DuelistBetrayed, DuelistMadePeace, DuelistCaughtBlow,
         LampRaised, ReedsStirred, SisterFled, SisterAnswered, SisterMet,
-        WatchStarted, TempleLampGutters, TempleLampOut, TempleLampLit, WatchEnded
+        WatchStarted, TempleLampGutters, TempleLampOut, TempleLampLit, WatchEnded,
+        RedBoatCame, RedBoatGone
     }
 
     public readonly struct GameEvent
@@ -158,7 +159,7 @@ namespace VanDao.Core
                 string who = null;
                 float best = Tuning.TalkRange;
                 void Try(string id, Vec2 at) { float d = Vec2.Distance(PlayerPos, at); if (d <= best) { best = d; who = id; } }
-                Try(FerrymanId, Tuning.FerrymanSpot);
+                Try(FerrymanId, FerrymanAt);
                 if (SisterTalks) Try(SisterId, SisterBody.Position);
                 foreach (Villager v in TempleFolk) if (IsHere(v)) Try(v.Def.Id, v.Position);
                 if (!AtLanding) return who;
@@ -197,6 +198,7 @@ namespace VanDao.Core
             TickSister();
             TickTempleFolk();
             TickWatch();
+            TickRiver();
         }
 
         // ---- player ----
@@ -618,6 +620,7 @@ namespace VanDao.Core
 
         Vec2 Resolve(Vec2 p, float radius)
         {
+            if (OnRiver) return new Vec2(Math.Max(Opening.DeckMin.X, Math.Min(Opening.DeckMax.X, p.X)), Math.Max(Opening.DeckMin.Y, Math.Min(Opening.DeckMax.Y, p.Y)));
             for (int pass = 0; pass < 3; pass++)
             {
                 p = new Vec2(Math.Max(radius, Math.Min(Tuning.Width - radius, p.X)), Math.Max(radius, Math.Min(Tuning.WaterEdgeY - radius, p.Y)));
