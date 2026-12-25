@@ -339,7 +339,8 @@ namespace VanDao.Core
             if (ShadeHere) SetShade(ShadePhase.Recover);
             else if (Duelist == DuelistState.ToLamp || Duelist == DuelistState.TendLamp) return;
             else SetDuelist(DuelistState.Recover);
-            foeHeldUntilMs = TimeMs + ms;
+            if (FightsWarden) ms = Math.Min(ms, Pier.HoldMost);
+            foeHeldUntilMs = FightsWarden ? Math.Max(foeHeldUntilMs, TimeMs + ms) : TimeMs + ms;
             Emit(EventKind.FoeHeld, at, ms);
         }
 
@@ -373,7 +374,7 @@ namespace VanDao.Core
         {
             if (QiMilli < a.Qi * 1000) { LoseArt(); return; }
             Pay(a); Cool(a);
-            bool onBeat = ShadeHere ? Shade == ShadePhase.Telegraph && ShadeElapsedMs >= Foe.TelegraphMs - Tuning.LockMs : AtLanding && Duelist == DuelistState.Telegraph && DuelistLocked;
+            bool onBeat = ShadeHere ? Shade == ShadePhase.Telegraph && ShadeElapsedMs >= FoeTelegraphMs - Tuning.LockMs : AtLanding && Duelist == DuelistState.Telegraph && DuelistLocked;
             int more = a.Damage - Tuning.SlashDamage + (onBeat ? a.Gain : (int)(a.Gain * Math.Min(GatherMs, ActionElapsedMs) / GatherMs));
             Rest(a.RecoveryMs);
             Emit(EventKind.ArtReleased, PlayerPos, onBeat ? 1 : 0, a.Id);
@@ -588,8 +589,8 @@ namespace VanDao.Core
         /// <summary>True when the blow meets the stance from the front. Nothing braces against the sky or against water.</summary>
         bool BracedAgainst(string cause)
         {
-            if (Action != PlayerAction.Braced || cause == "storm" || cause == "art.lightning") return false;
-            Vec2 from = cause == "shade" ? ShadePos : cause == "art.ice" ? iceFrom : DuelistPos;
+            if (Action != PlayerAction.Braced || cause == "storm" || cause == "art.lightning" || cause == "warden.flood") return false;
+            Vec2 from = cause == "shade" || cause.StartsWith("warden", StringComparison.Ordinal) ? ShadePos : cause == "art.ice" ? iceFrom : DuelistPos;
             return Geometry.InArc(PlayerPos, PlayerFacing, 100, Casting.Arc, from);
         }
 

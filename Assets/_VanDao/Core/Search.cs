@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace VanDao.Core
 {
     /// <summary>The first three are reached by boat. Everything after the crossing is reached on foot, from the edge of the landing.</summary>
-    public enum Place { Landing, Reeds, Temple, Crossing, Forest, Slope, Cave, Rift }
+    public enum Place { Landing, Reeds, Temple, Crossing, Forest, Slope, Cave, Rift, Pier }
 
     /// <summary>Where the duelist's sister is in her own story. Fleeing and Coming are the only ones that move her around the reeds.</summary>
     public enum SisterState { Hiding, Fleeing, Coming, Met, Following, Home, Leaving, Gone }
@@ -135,9 +135,10 @@ namespace VanDao.Core
         /// <summary>Luc Nghi's boat: back to the landing, or from there to the reeds.</summary>
         public void Travel() => TravelTo(AtLanding ? Place.Reeds : Place.Landing);
 
-        public void TravelTo(Place to)
+        public void TravelTo(Place to, bool byBoat = true)
         {
             if (!CanTravelTo(to)) return;
+            if (byBoat && DetourDays > 0) PassDays(DetourDays);
             Place = to;
             Flew = false;
             Waves.Clear();

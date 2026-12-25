@@ -155,6 +155,14 @@ static partial class CoreTests
             ("Vùng hoang: mọi câu đều có chữ, không câu nào dở dang", WildWords),
             ("Vùng hoang: đời mới là thế giới mới, thử lại thì giữ thế giới cũ", WildNewLife),
             ("Vùng hoang: lưu và nạp ở mọi nơi, bản lưu thật của phiên bản trước vẫn mở", WildSaved),
+            ("Bến cũ: mỗi đòn đều có cách tránh như lời nhắc", WardenMoves),
+            ("Bến cũ: hắn học từ điều hắn thấy", WardenLearns),
+            ("Bến cũ: ba lối đánh đều thắng được, bấm bừa không vỡ", WardenWon),
+            ("Bến cũ: thua thì mất một đêm, bỏ đi được", WardenLost),
+            ("Bến cũ: mọi kết cục và hậu quả", WardenEnds),
+            ("Bến cũ: lối không cần đánh", WardenFreed),
+            ("Bến cũ: mọi câu đều có chữ, dữ liệu sai bị báo", WardenWords),
+            ("Bến cũ: lưu và nạp, bản lưu thật của phiên bản trước vẫn mở", WardenSaved),
             ("Thanh chiêu: lưu và nạp, bản lưu cũ vẫn mở, tên nút nhớ riêng", BarSaved),
             ("Tên thế lực: 10 seed, mỗi seed 30 nhà, không trùng, không lặp chữ", FactionNames),
             ("Tên: cùng seed cùng tên, đổi thứ tự tạo không đổi tên", NamesStable),
@@ -171,6 +179,9 @@ static partial class CoreTests
             ("200 trận ngẫu nhiên không vỡ quy tắc", RandomFights),
         };
 
+        // "only <words>" runs the tests with those words in their name.
+        if (args.Length > 2 && args[1] == "only") tests = Array.FindAll(tests, t => t.Item1.Contains(args[2]));
+
         // Every test builds its own world, so they can run side by side. Results are printed in the listed order.
         var said = new string[tests.Length];
         int failed = 0;
@@ -179,7 +190,7 @@ static partial class CoreTests
             var (name, run) = tests[i];
             var clock = System.Diagnostics.Stopwatch.StartNew();
             try { run(); said[i] = "PASS  " + name + (clock.ElapsedMilliseconds > 1000 ? "  [" + clock.ElapsedMilliseconds + " ms]" : ""); }
-            catch (Exception e) { System.Threading.Interlocked.Increment(ref failed); said[i] = "FAIL  " + name + "\n      " + (e is CheckFailed ? e.Message : e.ToString()); }
+            catch (Exception e) { System.Threading.Interlocked.Increment(ref failed); said[i] = "FAIL  " + name + "\n      " + (e is CheckFailed && args.Length < 3 ? e.Message : e.ToString()); }
         });
         foreach (string line in said) Console.WriteLine(line);
         Console.WriteLine($"\n{tests.Length - failed}/{tests.Length} đạt");

@@ -225,7 +225,13 @@ namespace VanDao
                     case EventKind.CoreReleased: Play("burst"); break;
                     case EventKind.ShadeCame: Play("alert"); break;
                     case EventKind.ShadeRaised: Play("danger"); break;
-                    case EventKind.ShadeStruck: Play("strike"); break;
+                    case EventKind.ShadeStruck: Play(e.Tag == "flood" || e.Tag == "burn" ? "burst" : "strike"); break;
+                    case EventKind.ThreadCut: Play("spark"); break;
+                    case EventKind.ChainWrapped: Play("block"); break;
+                    case EventKind.ChainBroke: Play("block"); Play("burst"); break;
+                    case EventKind.GuideLampHit: Play("block"); break;
+                    case EventKind.SealLit: Play("catch"); break;
+                    case EventKind.WardenSpoke: Play("alert"); break;
                     case EventKind.ShadeHit: Play("cut"); break;
                     case EventKind.ShadeGone: Play("out"); break;
                     case EventKind.TrialEnded: Play(e.Tag == "failed" || e.Tag == "spar_lost" || e.Tag.StartsWith("wild_") ? "lost" : e.Tag == "spar_won" ? "won" : "ascend"); break;

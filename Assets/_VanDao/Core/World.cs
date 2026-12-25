@@ -24,7 +24,8 @@ namespace VanDao.Core
         StormCame, BoltMarked, BoltLocked, BoltStruck, SparkTaken, TrialEnded,
         ShadeCame, ShadeRaised, ShadeStruck, ShadeHit, ShadeGone,
         LastStood, WardSpent,
-        ArtStarted, ArtReleased, ArtLost, ArtLearned, FoeHeld, StarsClosed, StarBroken, LightningFell, IceBroken, BraceHeld
+        ArtStarted, ArtReleased, ArtLost, ArtLearned, FoeHeld, StarsClosed, StarBroken, LightningFell, IceBroken, BraceHeld,
+        WardenSpoke, ThreadCut, ChainWrapped, ChainBroke, GuideLampHit, SealLit
     }
 
     public readonly struct GameEvent
@@ -95,7 +96,7 @@ namespace VanDao.Core
         public PlayerAction Action { get; private set; }
         public long ActionStartMs { get; private set; }
         public bool PlayerMoving { get; private set; }
-        public long HurtUntilMs { get; private set; }
+        public long HurtUntilMs { get; internal set; }
         public long DashReadyMs { get; internal set; }
         public long SkillReadyMs { get; internal set; }
         public long QiRegenFromMs { get; internal set; }
@@ -241,6 +242,11 @@ namespace VanDao.Core
                     Begin(PlayerAction.None);
                     FinishTempleLamp();
                     break;
+                case PlayerAction.TendLamp when AtPier:
+                    if (ActionElapsedMs < Pier.SealMs) break;
+                    Begin(PlayerAction.None);
+                    FinishSeal();
+                    break;
                 case PlayerAction.TendLamp when LampLit:
                     Begin(PlayerAction.None);
                     break;
@@ -277,7 +283,7 @@ namespace VanDao.Core
             else if (free && buffered == Command.Tend)
             {
                 buffered = Command.None;
-                if (TryTendTempleLamp()) { }
+                if (TryTouchSeal() || TryTendTempleLamp()) { }
                 else if (CanRaiseLamp) Begin(PlayerAction.RaiseLamp);
                 else if (CanTendLamp)
                 {
@@ -358,6 +364,7 @@ namespace VanDao.Core
 
         bool SweepBlade(float range, float arc, int more, string cause)
         {
+            CutGuideLamp(range, arc);
             bool shade = ShadeHere && Geometry.InArc(PlayerPos, PlayerFacing, range, arc, ShadePos) && LineClear(PlayerPos, ShadePos);
             if (shade) { int cut = CutPower() + more; CutLanded(); DamageShade(cut); }
             bool lamp = AtLanding && LampLit && Geometry.InArc(PlayerPos, PlayerFacing, range, arc, Tuning.Lamp);
@@ -454,6 +461,7 @@ namespace VanDao.Core
 
         void HitWithSword()
         {
+            TouchGuideLamp(SwordPos, Skill.Radius);
             if (ShadeHere && !swordHitThisLeg && Vec2.Distance(SwordPos, ShadePos) <= Skill.Radius + Tuning.DuelistRadius) { swordHitThisLeg = true; DamageShade(Sword == SwordLeg.Out ? Skill.DamagePerLeg : SkillBackDamage); }
             if (swordCaughtByHim || !AtLanding) return;
             bool lamp = LampLit && Vec2.Distance(SwordPos, Tuning.Lamp) <= Skill.Radius + Tuning.LampHitRadius;

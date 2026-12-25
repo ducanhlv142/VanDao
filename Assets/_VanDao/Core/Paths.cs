@@ -172,6 +172,7 @@ namespace VanDao.Core
             Day += days;
             DaysOfGoods(Day - days, Day);
             DaysOfWilds();
+            DaysOfPier();
             PlayerHp = Math.Min(MaxHp, PlayerHp + days * Paths.RestHp);
             QiMilli = MaxQi * 1000;
         }

@@ -65,7 +65,8 @@ namespace VanDao
                 case EventKind.SparkTaken: bits.Burst(Bit.Qi, 14, playerAt + Vector2.up * Body, 1.2f, 0.6f, 0.12f); Wave(playerAt, 0.7f, Violet); break;
                 case EventKind.ShadeCame: case EventKind.ShadeGone: bits.Burst(Bit.Shade, 26, at + Vector2.up * Body, 1.6f, 0.9f, 0.4f); break;
                 case EventKind.ShadeHit: bits.Burst(Bit.Shade, 10, at + Vector2.up * Body, 2, 0.45f, 0.26f); Hit(0.045f, 0.06f); break;
-                case EventKind.ShadeStruck: strikeAge = 0; strikeAngle = AngleOf(w.ShadeFacing); break;
+                case EventKind.ShadeStruck: strikeAge = 0; strikeAngle = AngleOf(w.ShadeFacing); PierEvent(e, w); break;
+                case EventKind.ThreadCut: case EventKind.ChainWrapped: case EventKind.ChainBroke: case EventKind.GuideLampHit: case EventKind.SealLit: PierEvent(e, w); break;
                 case EventKind.TrialEnded:
                     if (e.Tag == "failed" || e.Tag.StartsWith("spar_")) break;
                     Wave(at, 5, w.Realm == Realm.Core ? GoldQi : JadeQi);

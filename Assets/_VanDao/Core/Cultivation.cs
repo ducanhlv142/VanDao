@@ -127,15 +127,17 @@ namespace VanDao.Core
 
         public bool Drawing { get; private set; }
         /// <summary>Where the ground gives more than the air does.</summary>
-        public List<Vec2> CurrentsHere => Way == null ? NoSpots : Place == Place.Cave ? Map(Place.Cave).Seats : Way.Currents.TryGetValue(Place, out List<Vec2> spots) ? spots : NoSpots;
+        public List<Vec2> CurrentsHere => Way == null ? NoSpots : Place == Place.Cave ? Map(Place.Cave).Seats : AtPier ? Warden == WardenState.Freed ? pierSpring ??= new List<Vec2> { Pier.Stand } : NoSpots : Way.Currents.TryGetValue(Place, out List<Vec2> spots) ? spots : NoSpots;
+        List<Vec2> pierSpring;
         static readonly List<Vec2> NoSpots = new List<Vec2>();
         public bool InCurrent => CurrentsHere.Exists(s => Vec2.Distance(s, PlayerPos) <= Way.CurrentRadius);
 
         void TickBreath(bool wanted)
         {
-            Drawing = wanted && Way != null && Action == PlayerAction.None && TimeMs >= HurtUntilMs;
+            Drawing = wanted && Way != null && Action == PlayerAction.None && (TimeMs >= HurtUntilMs || Heard.Contains(LampBreath));
             if (Way == null) return;
             int rate = Drawing ? (InCurrent ? Way.DrawInCurrent : Way.DrawPerSecond) + Fx(Effect.DrawQi) : HasCircuit && InCurrent ? Way.FlowInCurrent : 0;
+            if (Drawing && Heard.Contains(LampBreath)) rate = rate * Pier.BreathPercent / 100;
             QiMilli = Math.Min(MaxQi * 1000, QiMilli + rate * TickMs);
         }
 
@@ -167,6 +169,7 @@ namespace VanDao.Core
                 float step = Way.WaveSpeed * Dt;
                 v.Position += v.Direction * step;
                 v.Travelled += step;
+                TouchGuideLamp(v.Position, Way.WaveRadius);
                 bool spent = v.Travelled >= Way.WaveRange;
                 foreach (Column c in Columns) if (Vec2.Distance(v.Position, c.Position) < c.Radius) spent = true;
                 if (ShadeHere && Vec2.Distance(v.Position, ShadePos) <= Way.WaveRadius + Tuning.DuelistRadius) { Waves.RemoveAt(i); DamageShade(Way.WaveDamage); if (Waves.Count == 0) return; continue; } // the last blow of a sparring clears every wave
@@ -432,7 +435,7 @@ namespace VanDao.Core
 
         public ShadePhase Shade { get; private set; }
         public bool ShadeHere => Shade != ShadePhase.None;
-        public Vec2 ShadePos { get; private set; }
+        public Vec2 ShadePos { get; internal set; }
         public Vec2 ShadeFacing { get; private set; } = new Vec2(-1, 0);
         public int ShadeHp { get; private set; }
         public long ShadePhaseMs { get; private set; }
@@ -443,7 +446,7 @@ namespace VanDao.Core
         /// <summary>What stands in the shade's place right now, and all its numbers.</summary>
         public FoeDef Foe => beast ?? Way.Shade;
 
-        void SetShade(ShadePhase p)
+        internal void SetShade(ShadePhase p)
         {
             Shade = p;
             ShadePhaseMs = TimeMs;
@@ -462,6 +465,8 @@ namespace VanDao.Core
         internal void DamageShade(int amount, bool charges = true)
         {
             if (Foe.Move == "slam" && Shade != ShadePhase.Recover) amount = Math.Max(1, amount / 2); // stone gives way only after it has swung
+            bool warden = FightsWarden, ambush = warden && Shade == ShadePhase.Idle && !WardenWarned;
+            if (warden) amount = WardenFeels(amount);
             ShadeHp = Math.Max(0, ShadeHp - amount);
             Emit(EventKind.ShadeHit, ShadePos, amount);
             if (charges) GainCharge(1);
@@ -469,6 +474,7 @@ namespace VanDao.Core
             {
                 if (Shade == ShadePhase.Idle) WakeBeast();
                 else if (Foe.Move == "burst") Blink();
+                if (warden) WardenHurt(amount, ambush);
                 return;
             }
             shadeBeaten = true;
@@ -499,6 +505,7 @@ namespace VanDao.Core
         {
             if (!ShadeHere) return;
             FoeDef foe = Foe;
+            if (FightsWarden) { TickWarden(); return; }
             Vec2 to = PlayerPos - ShadePos;
             switch (Shade)
             {
@@ -562,7 +569,7 @@ namespace VanDao.Core
         public void FlyTo(Place to)
         {
             if (!CanFlyTo(to)) return;
-            TravelTo(to);
+            TravelTo(to, false);
             Flew = true;
             if (!AtLanding) return;
             Remember(FerrymanMemories, FerrymanId, "saw_flight", "saw", PlayerId, PlayerId);
@@ -636,6 +643,7 @@ namespace VanDao.Core
 
         void SayFromStorm(GameEvent e)
         {
+            SayFromPier(e);
             switch (e.Kind)
             {
                 case EventKind.StormCame: Say(World.InRift ? "ui.rift.storm" : World.Realm == Realm.Qi ? "ui.storm.came_first" : "ui.storm.came_second", 7); break;
@@ -652,6 +660,9 @@ namespace VanDao.Core
         {
             World w = World;
             if (how == "rift_won") { OpenGift(); return; }
+            if (how == "warden_down") { TouchPier("warden"); return; }
+            if (how == "warden_sealed") { Narrate("ui.foe.warden", "ui.warden.just_sealed"); return; }
+            if (how == "wild_pier") { Say("ui.wild.pier", 9, w.LastBlow == null ? "" : " " + T("ui.warden.blow." + w.LastBlow)); return; }
             if (how.StartsWith("wild_")) { Say("ui." + how.Replace('_', '.'), 8); return; }
             if (how == "failed" || how.StartsWith("spar_")) { Say("ui.storm." + how, 7); return; }
             string realm = w.Realm.ToString().ToLowerInvariant();
@@ -664,7 +675,7 @@ namespace VanDao.Core
             get
             {
                 World w = World;
-                if (!w.Storming) return w.Sparring ? T("ui.trial.spar") : w.Hunted ? T("ui.foe." + w.Foe.Id + ".hint") : null;
+                if (!w.Storming) return w.Sparring ? T("ui.trial.spar") : w.FightsWarden && w.Hunted ? WardenHint : w.Hunted ? T("ui.foe." + w.Foe.Id + ".hint") : null;
                 if (w.InRift) return Fill(T("ui.trial.rift"), w.BoltsLeft + w.Bolts.Count);
                 return Fill(T(w.Realm == Realm.Qi ? "ui.trial.first" : "ui.trial.second"), w.BoltsLeft + w.Bolts.Count, w.SparksTaken);
             }

@@ -122,6 +122,26 @@
       {"id": "stone", "move": "slam", "hp": 120, "damage": 30, "speed": 1.7, "range": 2.4, "arcDegrees": 360, "sight": 6, "rush": 0, "telegraphMs": 950, "recoverMs": 1500},
       {"id": "mirror", "move": "cut", "hp": 100, "damage": 20, "speed": 2.8, "range": 1.9, "arcDegrees": 110, "sight": 6, "rush": 0, "telegraphMs": 520, "recoverMs": 750}
     ],
+    "pier": {
+      "landingGate": {"x": 0.6, "y": 3.0}, "gate": {"x": 9.0, "y": 0.7}, "stand": {"x": 9.0, "y": 6.5}, "lamp": {"x": 12.2, "y": 7.8}, "stele": {"x": 5.0, "y": 1.6},
+      "posts": [{"x": 5.6, "y": 5.4, "radius": 0.42}, {"x": 12.4, "y": 5.2, "radius": 0.42}, {"x": 8.4, "y": 3.6, "radius": 0.42}, {"x": 15.4, "y": 4.0, "radius": 0.42}, {"x": 2.4, "y": 3.8, "radius": 0.42}],
+      "seals": [{"x": 2.6, "y": 6.6}, {"x": 15.6, "y": 6.6}, {"x": 13.0, "y": 2.0}],
+      "foe": {"hp": 1200, "speed": 2.1, "sight": 7, "recoverMs": 1100, "freeSpeed": 3.0, "freeRecoverMs": 800},
+      "blows": {
+        "sweep": {"telegraphMs": 850, "damage": 26, "range": 3.6, "inner": 1.15, "arcDegrees": 170},
+        "pull": {"telegraphMs": 500, "damage": 12, "range": 6, "inner": 0.3},
+        "fist": {"telegraphMs": 520, "damage": 18, "range": 1.9, "arcDegrees": 120},
+        "claim": {"telegraphMs": 2400, "damage": 34, "range": 7.5, "cooldownMs": 9000, "break": 40},
+        "flood": {"telegraphMs": 2300, "damage": 30, "cooldownMs": 14000},
+        "burn": {"telegraphMs": 2300, "damage": 42, "range": 5, "cooldownMs": 9000, "break": 45}
+      },
+      "numbers": {
+        "lineY": 4.6, "talkReach": 3.2, "lampRadius": 0.35, "floodHigh": 2.6, "floodLow": 5.4,
+        "chainWraps": 2, "chainBelow": 50, "lampHits": 3, "lampStaggerMs": 2200, "shoveAfter": 100, "sealMs": 700, "sealLastMs": 30000, "sealQi": 8, "sealBelow": 50, "sealHoldMs": 2600,
+        "fuel": 2, "burnBelow": 35, "burnOwn": 100, "burnWeakMs": 2600, "ringMs": 2800, "ambushMs": 1500, "holdMostMs": 900,
+        "downDays": 1, "othersDays": 30, "sealCoins": 15, "sealMerit": 10, "breathPercent": 150
+      }
+    },
     "storm": {"bolts": 8, "firstGapMs": 2300, "lastGapMs": 1400, "damage": 24},
     "numbers": {
       "beastDays": 15, "rootDaysMin": 8, "rootDaysMore": 6, "patientDays": 18, "wakeDays": 4, "rootCoins": 14, "labourDays": 4, "kilnCoins": 4,

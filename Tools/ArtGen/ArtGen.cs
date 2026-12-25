@@ -46,6 +46,8 @@ static partial class ArtGen
             ItemArt();
             WildItems();
             WildArt();
+            PierItems();
+            PierArt();
             Manifest();
             return 0;
         }
@@ -59,10 +61,12 @@ static partial class ArtGen
         pieces = null;
         World();
         WildArt();
+        PierArt();
         Fx();
         HudArt();
         ItemArt();
         WildItems();
+        PierItems();
         Manifest();
         return 0;
     }

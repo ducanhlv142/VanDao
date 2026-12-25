@@ -20,9 +20,10 @@ Mốc hiện tại: P0 xong trên Unity 6.3 LTS (6000.3.31f1), đang ở bước
 | P1 trang bị và túi đồ: 27 món mặc được, 8 ô, rương, xác, trộm, mua, được cho; thời trang ở trang riêng | Đạt | Đã build. Lượt `-vdstart` mở một rương, mở túi, mặc lần lượt mọi món, bảng vừa cửa sổ hẹp nhất. Hình món đồ chỉ xem trên bảng ghép (`Tools\art.ps1 -Hud`), bảng và rương trong game chưa ai nhìn, chuột chưa thử | Chờ Kolf |
 | P1 mười một chiêu mới, học trong thế giới: kiếm 3, phù 4, thể 4 | Đạt | Đã build. Lượt `-vdstart` không hình đạt: dùng đủ mười một chiêu trong trận so kiếm, bảng chiêu ba cột vừa cửa sổ hẹp nhất, lưu và nạp. Hình chiêu chỉ xem trên bảng ghép (`Tools\art.ps1 -Hud`), hiệu ứng, tiếng và độ mạnh yếu chưa ai thử trong game | Chờ Kolf |
 | P1 rừng, sườn núi, động phủ, bí cảnh; bốn kiểu địch; mỗi đời mới một thế giới riêng | Đạt | Đã build. Lượt `-vdstart` không hình đạt 92/92: đi bộ qua cả bốn nơi, đánh thắng, mở mọi bảng. Hình, tiếng và độ khó chưa ai xem, kể cả bảng ghép | Chờ Kolf |
+| P1 boss mẫu ở bến cũ, nhiều lối qua | Đạt | Đã build. Lượt `-vdstart` không hình đạt 104/104: tới nơi, mở bảng, mọi đòn chạy một lần, đánh gục. Hình, tiếng và độ khó chưa ai xem | Chờ Kolf |
 | P0.4 cảnh sạch và cảnh nhiều hiệu ứng ở 900p | | Cùng nhật ký đòn, có ảnh cả hai | Chờ Kolf |
 
-- Test logic: 131/131. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi.
+- Test logic: 139/139. Chạy một nhóm: `Tools\test.ps1 only "Bến cũ"`. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi.
 - Hình nhân vật mới đã xem trên bảng ghép (`Tools\art.ps1 -Sheet`), chưa xem trong cảnh game.
 - Kolf đã chơi tay bản Unity ngày 25/12/2026 và nói "ok r". Chưa có nhận xét riêng cho tủ đồ, chân dung Lục Nghi, lưu và nạp.
 - Khung hình trên máy của Kolf, đọc từ màn F3 khi chơi thật, 1600×900, cảnh nhiều hiệu ứng: trung bình 143,9 FPS, 1% low 132,8, p95 7,0 ms, p99 7,0 ms, chậm nhất 13,9 ms trên 3600 khung. Đây là một lần chụp, **chưa đo theo cách của đặc tả** (làm nóng 30 giây, ba lượt 60 giây). Lệnh đo có sẵn: `Tools\unity.ps1 -Bench`.
@@ -106,6 +107,12 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 - **Bí cảnh** năm ngày mở hai. Thua không chết, có người hộ pháp thì mất ít hơn. Thắng thì chọn một trong ba thứ và thấy một cảnh trả mồi cũ.
 - Đời mới trong game thật có seed mới (`GameFlow.NextSeed`), chơi lại và nạp thì giữ thế giới cũ. Bản lưu schema 12, `save-v11.json` do bản 0a84490 ghi ra thật.
 
+- **Bến cũ** (`Core/Warden.cs`, số ở `folk.p1.json` mục `wilds.pier`, hiển thị ở `Runtime/PierView.cs`, hình ở `Tools/ArtGen/PierArt.cs`). Đi bộ từ mép trái của bến. Huyết Đăng đứng vào chỗ của "cái bóng", nên mọi chiêu của người chơi đánh trúng hắn mà không phải sửa chiêu nào. Hắn cảnh báo một lần, qua vạch bậc đá thứ hai mới đánh.
+  - Sáu đòn, đòn nào cũng đi bộ tránh được: quét xích (sát người là an toàn), kéo, đấm, đòi mạng (cọc chắn), dìm bến (đánh đèn), đốt thọ (ngực mở). Hai lần quấn cọc hoặc còn nửa máu thì đứt xích. Hắn chỉ học từ đòn đánh hụt mà hắn thấy.
+  - Kết cục: giết, trấn bằng ba hòn đá khi hắn dưới nửa máu, đọc đúng tên trong đèn, bỏ đi, hoặc để 30 ngày thì người khác lo. Vỡ đèn thì mất lối đọc tên. Mỗi kết cục đổi lời người ở bến; giết thì đò đi vòng mất một ngày.
+  - Thua mất một đêm, không mất đồ. Máy biết né thắng trong 25 đến 42 giây ở Trúc Cơ, người thật sẽ lâu hơn nhiều. Chưa ai đánh tay.
+  - Bản lưu schema 13, `save-v12.json` do bản ba9ac2c ghi ra thật.
+
 ### Mồi đã gieo và chỗ trả
 
 | Gieo | Trả | Còn mở |
@@ -118,8 +125,9 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 | Gã đeo găng tìm nửa quyển kiếm phổ, phu khuân vác có chỉ mặt hay không | | Gã đã có mặt ở sườn núi. Chưa đọc cờ `kin_yes`, `kin_no` |
 | Thuốc giữ hình người, có hoặc không có thang mới | | Điều gì xảy ra khi hết thuốc |
 | Áo đệ tử khâu hai lần chỉ, tán tu bảo lật cổ tay áo ra xem | Gợi ý: gáy kiếm phổ cũng khâu hai lần, trong đó là bấc đèn | Vậy bấc trong cổ tay áo đệ tử là của đèn ai |
-| Mạch hoang ấm giữa bãi bùn, "đừng mở nắp ở đây, sấm xuống sân thì tắt nhiều đèn" | Quán chủ vỡ đan ở đó vì tán tu bỏ chỗ hộ pháp đi vớt một đứa nhỏ. Mảnh kiếm lộ ra sau lần đột phá đầu | Đứa nhỏ ấy là ai. Lục Nghi kể mẹ mình nhớ đêm sấm ba mươi mốt năm trước |
+| Mạch hoang ấm giữa bãi bùn, "đừng mở nắp ở đây, sấm xuống sân thì tắt nhiều đèn" | Quán chủ vỡ đan ở đó vì tán tu bỏ chỗ hộ pháp đi vớt một đứa nhỏ. Mảnh kiếm lộ ra sau lần đột phá đầu | Đứa nhỏ là Lục Nghi, trả ở bến cũ |
 | Cái bóng ở lần hai mang mặt ai | Kẻ chặn bến nếu đã giết, người gửi đèn nếu đã viết tên mình, còn lại là chính mình | |
+| Bia sổ đò có hai vạch và chỗ chữ "về" bị mài | Người giữ bến chờ đò cha Lục Nghi. Đeo nhẫn hai vạch thì hắn đòi nhẫn | Mấy ngọn sóng quay đầu vào bờ sau khi giết hắn: thứ gì dưới sông |
 | Nhẫn khắc hai vạch nước trong xác thuyền ở Bãi Lau, cỡ tay thiếu niên | Lục Nghi nhận ra vạch cô khắc cho em trai | Em trai là người bệnh của Diệp Tảo. Thuyền ai thì còn mở |
 | Găng tay trái trong hốc lau, thêu ba nét của một chữ chưa xong | Phu khuân vác nhận ra: gã tìm kiếm phổ chỉ đeo chiếc bên phải | Trả ở động phủ: chữ là họ của gã, thầy gã thêu |
 | Mấy tờ kiếm phổ rời ở Bãi Lau, gáy khâu hai lần chỉ, chữ bên lề của người viết tay trái | Nối với chiếc găng trái và nửa quyển kiếm phổ | Người viết tay trái là ai, vì sao xé rời |
@@ -144,7 +152,7 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 
 ## Việc kế
 
-0. Boss Huyết Đăng và bế quan 1/10/100 năm chưa làm. Kolf thử độ khó của bốn kiểu địch.
+0. Bế quan 1/10/100 năm chưa làm (luồng riêng). Kolf thử độ khó của boss và bốn kiểu địch.
 1. Vẽ lại cảnh nền cho hợp với nhân vật mới.
 2. Chỉnh số của mười một chiêu mới sau khi Kolf thử. Chưa ai đánh thử bằng tay.
 3. Trả tiếp các mồi còn mở. Kolf muốn cốt truyện đa dạng, có cài cắm.

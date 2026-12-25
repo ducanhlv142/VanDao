@@ -71,6 +71,7 @@ namespace VanDao.Core
             // Whoever was robbed does no favours. Carrying is not a favour, and it is how the debt gets paid.
             if (World.Shuns(id) && TradeOf(id) != "porter") return list;
             WildOptions(id, list);
+            PierOptions(id, list);
             WayOptions(id, list);
             PathOptions(id, list);
             LessonOptions(id, list);
@@ -82,7 +83,7 @@ namespace VanDao.Core
             var list = new List<TalkOption>();
             // Each answer changes the world first and then hears what the other person makes of it.
             void Offer(string key, Action does, Func<string> reply) => list.Add(new TalkOption { Text = Speak(T(key), null), Pick = () => { does(); SetLine(reply()); } });
-            void Row(string key, Place to) { if (World.CanTravelTo(to)) list.Add(new TalkOption { Text = T(key), Pick = () => { World.TravelTo(to); Open(GameScreen.Play); } }); }
+            void Row(string key, Place to) { if (World.CanTravelTo(to)) list.Add(new TalkOption { Text = T(key), Pick = () => { World.TravelTo(to); Open(GameScreen.Play); if (World.DetourDays > 0) Say("ui.pier.detour", 4); } }); }
 
             if (id == VanDao.Core.World.FerrymanId)
             {

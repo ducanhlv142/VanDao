@@ -25,6 +25,7 @@ namespace VanDao.Core
         public string CollierId, SeekerId;
         public Vec2 LandingGate, SeekerInside;
         public TrialDef Storm;
+        public PierDef Pier;
         public int BeastDays, RootDaysMin, RootDaysMore, PatientDays, WakeDays, RootCoins, LabourDays, KilnCoins, SeatDensity, SeatDays, RootProgress, SubPowder, SubDays, DownDays, DownCoins, RiftPeriod, RiftOpenDays, RiftDownDays, RiftYears, RiftProgress;
 
         public FoeDef Foe(string id) => Foes.Find(f => f.Id == id);
@@ -36,6 +37,7 @@ namespace VanDao.Core
             Place Wild(string s, string where) => Enum.TryParse(s, out Place p) && p.ToString() == s && p != Place.Crossing ? p : throw new DataException(where + ": no place " + s);
             int Ticks(JsonObject p, string key) { int ms = p.Int(key, World.TickMs, 600000); return ms % World.TickMs == 0 ? ms : throw new DataException(p.Where + "." + key + ": must be a multiple of " + World.TickMs + " ms"); }
             Vec2 Of(string key) { JsonObject p = o.Object(key); Vec2 v = Point(p); p.Done(); return v; }
+            d.Pier = PierDef.Parse(o.Object("pier"), tuning);
             d.LandingGate = Of("landingGate");
             d.SeekerInside = Of("seekerInside");
             JsonObject all = o.Object("places");
@@ -198,6 +200,7 @@ namespace VanDao.Core
         public WildMap Map(Place p)
         {
             if (maps.TryGetValue(p, out WildMap m)) return m;
+            if (p == Place.Pier) return maps[p] = Pier.Map();
             var taken = new List<Vec2>();
             foreach (Villager v in WildFolk)
                 if (p == Place.Forest && v.Def.Id == Wilds.CollierId || p == Place.Slope && v.Def.Id == Wilds.SeekerId) taken.Add(v.Def.Work);
@@ -247,7 +250,7 @@ namespace VanDao.Core
         /// <summary>Running from a beast is allowed. Leaving in the middle of a trial is not.</summary>
         public bool CanWalk => Wilds != null && PlayerAlive && Action == PlayerAction.None && Sword == SwordLeg.None && (Hunted ? !rifting && Place != Place.Rift : IsSafePoint) && Duelist != DuelistState.Idle && Sister != SisterState.Following;
 
-        Dictionary<Place, Vec2> GatesHere => AtLanding ? landingGates ??= new Dictionary<Place, Vec2> { [Place.Forest] = Wilds.LandingGate } : Map(Place).Gates;
+        Dictionary<Place, Vec2> GatesHere => AtLanding ? landingGates ??= new Dictionary<Place, Vec2> { [Place.Forest] = Wilds.LandingGate, [Place.Pier] = Pier.LandingGate } : Map(Place).Gates;
         Dictionary<Place, Vec2> landingGates;
         public bool CanWalkTo(Place to) => CanWalk && (AtLanding || InWilds) && GatesHere.ContainsKey(to) && (to != Place.Cave || CaveOpen) && (to != Place.Rift || RiftOpen);
 
@@ -286,6 +289,11 @@ namespace VanDao.Core
                 float best = WildReach;
                 void Try(string id, Vec2 at) { float d = Vec2.Distance(PlayerPos, at); if (d <= best) { best = d; near = id; } }
                 foreach (var g in GatesHere) Try("gate." + g.Key, g.Value);
+                if (AtPier)
+                {
+                    foreach (var p in Map(Place).Points) if (!Hunted || p.Key.StartsWith("seal", StringComparison.Ordinal)) Try(p.Key, p.Value);
+                    return near ?? (!Hunted && Vec2.Distance(PlayerPos, WardenAt) <= Pier.TalkReach ? "warden" : null);
+                }
                 if (InWilds && !Hunted)
                     foreach (var p in Map(Place).Points)
                         if (p.Key == "lair" || p.Key == "root" && Root != RootState.Growing && (Heard.Contains("root_trace") || Root != RootState.Herbalist && Root != RootState.Seeker) || p.Key == "event" && EventDone || p.Key == "heart" && Heard.Contains("rift_done") && !RiftGiftWaits) continue;
@@ -301,6 +309,7 @@ namespace VanDao.Core
 
         internal void MeetBeast()
         {
+            if (AtPier) { MeetWarden(); return; }
             if (!InWilds || Way == null || BeastOf(Place) == null || Slain.TryGetValue(Place, out int day) && Day - day < Wilds.BeastDays) return;
             beast = BeastOf(Place);
             ShadeHp = beast.Hp;
@@ -309,9 +318,10 @@ namespace VanDao.Core
             SetShade(ShadePhase.Idle);
         }
 
-        void WakeBeast()
+        internal void WakeBeast()
         {
             TrialHits = Charge = 0;
+            if (FightsWarden) WardenWakes();
             SetShade(ShadePhase.Chase);
             Emit(EventKind.ShadeCame, ShadePos, 0, "beast." + beast.Id);
         }
@@ -331,6 +341,7 @@ namespace VanDao.Core
 
         void BeastDown(FoeDef fallen)
         {
+            if (fallen == Pier?.Foe) { WardenKneels(); return; }
             bool trial = rifting;
             Hunted = rifting = false;
             beast = null;
@@ -344,6 +355,7 @@ namespace VanDao.Core
         /// <summary>Nobody dies up here either, but somebody has to carry the player down, and that takes days.</summary>
         void WildDown()
         {
+            if (AtPier) { PierDown(); return; }
             bool rift = Place == Place.Rift, held = GuardId != null, deer = Heard.Contains("event_yes") && ForestEvent == 0;
             EndTrial();
             PassDays(rift ? held ? 1 : Wilds.RiftDownDays : deer ? 1 : Wilds.DownDays);
@@ -517,6 +529,7 @@ namespace VanDao.Core
 
         string WildPrompt(string thing)
         {
+            if (World.AtPier && !thing.StartsWith("gate.", StringComparison.Ordinal)) return PierPrompt(thing);
             if (!thing.StartsWith("gate.", StringComparison.Ordinal)) return T(thing == "event" ? "ui.prompt.wild.event_" + World.ForestEvent : thing == "root" && World.Root != RootState.Growing ? "ui.prompt.wild.root_gone" : "ui.prompt.wild." + thing);
             var to = (Place)Enum.Parse(typeof(Place), thing.Substring(5));
             string key = to == Place.Cave && !World.CaveOpen || to == Place.Rift && !World.RiftOpen ? ".shut" : World.Hunted ? ".flee" : "";
@@ -527,6 +540,7 @@ namespace VanDao.Core
         {
             World w = World;
             WildsDef d = w.Wilds;
+            if (w.AtPier && !thing.StartsWith("gate.", StringComparison.Ordinal)) { TouchPier(thing); return; }
             var list = new List<TalkOption>();
             void Do(string text, Action act) => list.Add(new TalkOption { Text = text, Pick = () => { Open(GameScreen.Play); act(); } });
             void Leave(string key = "ui.wild.leave") => Do(T(key), () => { });
@@ -571,10 +585,10 @@ namespace VanDao.Core
                 return;
             }
             if (to == Place.Rift && !w.RiftOpen) { Board("ui.rift", Fill(T("ui.rift.shut"), w.RiftOpensIn), list); return; }
-            bool fled = w.Hunted;
+            bool fled = w.Hunted, fromPier = w.AtPier;
             w.WalkTo(to);
             if (w.Place != to) return;
-            Say(fled ? "ui.wild.fled" : "ui.wild.enter." + PlaceKey(to), 4);
+            Say(fled ? fromPier ? "ui.wild.fled_pier" : "ui.wild.fled" : "ui.wild.enter." + PlaceKey(to), 4);
         }
 
         void OpenSeat()

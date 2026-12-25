@@ -256,6 +256,50 @@ namespace VanDao
             for (int i = 0; i < 6000 && World.InTrial; i++) { World.RehearseHealth(); yield return null; }
             for (int i = 0; i < 5; i++) yield return null;
             Check(World.RiftGiftWaits && Flow.Screen == GameScreen.Talk, "the rift gives");
+            // The old pier: every board, every one of his moves on screen once, and his knee on the stone.
+            Flow.Press(GameAction.Choice1);
+            yield return null;
+            if (Flow.Screen == GameScreen.Talk) Flow.Press(GameAction.Back);
+            Flow.Autopilot = Still;
+            for (int i = 0; i < 600 && !World.IsSafePoint; i++) yield return null;
+            Check(Flow.Screen == GameScreen.Play && World.IsSafePoint, "free to leave the rift");
+            foreach (Place to in new[] { Place.Slope, Place.Forest, Place.Landing, Place.Pier })
+            {
+                World.RehearseGate(to);
+                yield return null;
+                Flow.Press(GameAction.Interact);
+                for (int i = 0; i < 10; i++) yield return null;
+                Check(World.Place == to, "on foot to " + to + ", from " + World.Place + ", " + Flow.Screen);
+                if (World.Place != to) yield break;
+            }
+            foreach (string thing in new[] { "stele", "seal_2" })
+            {
+                World.RehearseStand(World.Map(Place.Pier).Points[thing]);
+                for (int i = 0; i < 6; i++) yield return null;
+                Check(World.WildThing == thing, thing + " is in reach");
+                Flow.Press(GameAction.Interact);
+                yield return null;
+                Check(Flow.Screen == GameScreen.Talk, "the board of " + thing);
+                Flow.Press(GameAction.Back);
+                yield return null;
+            }
+            World.RehearseStand(World.Pier.Stand + new Core.Vec2(0, -1.4f));
+            for (int i = 0; i < 6; i++) yield return null;
+            Check(World.Hunted && World.FightsWarden, "he wakes");
+            foreach (WardenMove m in System.Enum.GetValues(typeof(WardenMove)))
+            {
+                if (m == WardenMove.None) continue;
+                World.RehearseHealth();
+                World.RehearseStand(World.ShadePos + new Core.Vec2(World.ShadePos.X > 9 ? -1.8f : 1.8f, World.ShadePos.Y > 4 ? -0.6f : 0.6f));
+                World.RehearseMove(m);
+                for (int i = 0; i < 1200 && World.Shade == ShadePhase.Telegraph; i++) { World.RehearseHealth(); yield return null; }
+                for (int i = 0; i < 20; i++) yield return null;
+            }
+            World.RehearseWarden(1);
+            Flow.Autopilot = Dodge;
+            for (int i = 0; i < 6000 && World.InTrial; i++) { World.RehearseHealth(); yield return null; }
+            for (int i = 0; i < 5; i++) yield return null;
+            Check(World.Warden == WardenState.Kneeling && Flow.Screen == GameScreen.Talk, "on his knee");
         }
 
         // ---- helpers ----

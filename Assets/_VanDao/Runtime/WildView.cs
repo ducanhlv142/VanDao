@@ -31,15 +31,17 @@ namespace VanDao
             lane = Lines.Make("Charge lane", fx, bank.flat, DangerFillOrder + 1, false);
             laneEdge = Lines.Make("Where it bursts", fx, bank.flat, DangerEdgeOrder + 1, true);
             lane.enabled = laneEdge.enabled = false;
+            MakePier(fx);
         }
 
-        static string WoodOf(Place p) => p == Place.Forest ? "wild_tree" : p == Place.Slope ? "wild_rock" : p == Place.Cave ? "wild_stone" : "wild_shard";
-        Color WildSky(Place p) => p == Place.Forest ? WoodSky : p == Place.Slope ? HighSky : p == Place.Cave ? CaveSky : RiftSky;
+        static string WoodOf(Place p) => p == Place.Forest ? "wild_tree" : p == Place.Slope ? "wild_rock" : p == Place.Cave ? "wild_stone" : p == Place.Pier ? "wild_mooring" : "wild_shard";
+        Color WildSky(Place p) => p == Place.Forest ? WoodSky : p == Place.Slope ? HighSky : p == Place.Cave ? CaveSky : p == Place.Pier ? PierSky : RiftSky;
 
         /// <summary>Called after the place or the whole world has changed.</summary>
         void ResetWilds(World w)
         {
             wilds.gameObject.SetActive(w.InWilds);
+            HidePier();
             boat.gameObject.SetActive(!w.OnRiver && !w.InWilds);
             if (w.InWilds) foreach (Transform r in reeds) r.gameObject.SetActive(false);
             foeBody.enabled = lane.enabled = laneEdge.enabled = false;
@@ -79,6 +81,7 @@ namespace VanDao
         void ShowWilds(World w)
         {
             if (!w.InWilds) return;
+            if (w.AtPier) { ShowPier(w); return; }
             WildMap m = w.Map(w.Place);
             foreach (Place to in m.Gates.Keys)
                 wildThings["gate." + to].sprite = bank.Get(to == Place.Cave ? w.CaveOpen ? "wild_door_open" : "wild_door" : to == Place.Rift ? w.RiftOpen ? "wild_rift" : "wild_rift_shut" : "wild_post");
@@ -98,7 +101,7 @@ namespace VanDao
             string body = w.ShadeHere && w.Foe.Id != "shade" && w.Foe.Id != "mirror" ? "foe_" + w.Foe.Id : null;
             foeBody.enabled = body != null;
             if (body == null) return;
-            foeBody.sprite = bank.Get(body);
+            foeBody.sprite = bank.Get(w.FightsWarden ? WardenBody(w) : body);
             Vector2 at = w.ShadePos.ToUnity();
             float left = Mathf.Abs(w.ShadeFacing.X) > 0.1f ? Mathf.Sign(w.ShadeFacing.X) : 1, breath = Mathf.Sin(time * (w.Shade == ShadePhase.Idle ? 1.6f : 5));
             bool raised = w.Shade == ShadePhase.Telegraph, floats = w.Foe.Move == "burst";
@@ -112,6 +115,8 @@ namespace VanDao
         bool ShowWildDanger(World w)
         {
             lane.enabled = laneEdge.enabled = false;
+            if (w.FightsWarden) return ShowWardenDanger(w);
+            thread.enabled = tide.enabled = floodView.enabled = false;
             if (w.Shade != ShadePhase.Telegraph && w.Shade != ShadePhase.Rush || w.Foe.Move != "charge" && w.Foe.Move != "burst") return false;
             float done = w.Shade == ShadePhase.Rush ? 1 : Mathf.Clamp01(w.ShadeElapsedMs / (float)w.Foe.TelegraphMs);
             var warm = new Color(1, 0.56f, 0.22f);

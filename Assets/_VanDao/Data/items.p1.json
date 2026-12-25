@@ -37,6 +37,7 @@
     {"id": "ring.stone", "slot": "Ring", "price": 0, "effects": {"Poise": 1, "DashCm": -30}, "knownBy": []},
     {"id": "charm.bell", "slot": "Charm", "price": 0, "effects": {"EvadeQi": 4, "SkillRangeCm": 80}, "knownBy": []},
     {"id": "charm.rift", "slot": "Charm", "price": 0, "effects": {"MaxQi": 20, "DrawQi": 6}, "knownBy": ["abbot"]},
+    {"id": "belt.chain", "slot": "Belt", "price": 0, "effects": {"SlashRangeCm": 35, "SlashRecoveryMs": 40}, "knownBy": ["ferryman", "fisher"]},
     {"id": "heal.meat", "slot": null, "price": 3, "heal": 25, "effects": {}, "knownBy": []},
     {"id": "heal.powder", "slot": null, "price": 5, "heal": 35, "effects": {}, "knownBy": []},
     {"id": "heal.rice", "slot": null, "price": 2, "heal": 15, "effects": {}, "knownBy": []},

@@ -23,7 +23,7 @@ static partial class CoreTests
         World w = f.World;
         Place from = w.Place;
         if (calm && to != Place.Landing) w.Slain[to] = w.Day;
-        Vec2 gate = from == Place.Landing ? w.Wilds.LandingGate : w.Map(from).Gates[to];
+        Vec2 gate = from == Place.Landing ? to == Place.Pier ? w.Pier.LandingGate : w.Wilds.LandingGate : w.Map(from).Gates[to];
         Stand(f, gate);
         Equal("gate." + to, w.WildThing, "at the gate of " + from);
         Check(f.InteractPrompt != null && !f.InteractPrompt.Contains("["), "no prompt");

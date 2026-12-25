@@ -22,7 +22,7 @@ namespace VanDao.Core
 
     public static class SaveCodec
     {
-        public const int Schema = 12; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds
+        public const int Schema = 13; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier
         public const string Content = "p0";
         const long MaxTime = 1L << 50;
 
@@ -117,10 +117,11 @@ namespace VanDao.Core
             foreach (Villager v in w.WildFolk) folk.Add(new Dictionary<string, object> { ["id"] = v.Def.Id, ["memories"] = Memories(v.Memories) });
             var slain = new Dictionary<string, object>();
             foreach (var kv in w.Slain) slain[kv.Key.ToString()] = kv.Value;
-            return new Dictionary<string, object> { ["root"] = w.Root.ToString(), ["rootDay"] = w.RootDay, ["patient"] = w.Patient.ToString(), ["patientDay"] = w.PatientDay, ["slain"] = slain, ["people"] = folk };
+            return new Dictionary<string, object> { ["root"] = w.Root.ToString(), ["rootDay"] = w.RootDay, ["patient"] = w.Patient.ToString(), ["patientDay"] = w.PatientDay, ["slain"] = slain, ["people"] = folk,
+                ["pier"] = new Dictionary<string, object> { ["warden"] = w.Warden.ToString(), ["day"] = w.PierDay, ["lampBroken"] = w.GuideLampBroken, ["hasRing"] = w.WardenHasRing } };
         }
 
-        static void ReadWilds(JsonObject o, World w, HashSet<string> ids)
+        static void ReadWilds(JsonObject o, World w, HashSet<string> ids, int schema)
         {
             const int Many = 1000000000;
             w.Root = Word<RootState>(o, "root");
@@ -137,6 +138,17 @@ namespace VanDao.Core
                 var p = new JsonObject(item, o.Where + ".people[" + n++ + "]");
                 string id = p.String("id");
                 ReadMemories(p, ids, w.TimeMs, (w.WildFolk.Find(v => v.Def.Id == id) ?? new Villager(new VillagerDef { Id = id })).Memories);
+                p.Done();
+            }
+            if (schema >= 13)
+            {
+                JsonObject p = o.Object("pier");
+                w.Warden = Word<WardenState>(p, "warden");
+                w.PierDay = p.Int("day", -1, w.Day);
+                w.GuideLampBroken = p.Bool("lampBroken");
+                w.WardenHasRing = p.Bool("hasRing");
+                if (w.PierDay < 0 && (w.Warden != WardenState.Standing || w.GuideLampBroken || w.WardenHasRing)) throw new DataException(p.Where + ".day: nobody has been there");
+                if (w.WardenHasRing && (w.Warden > WardenState.Kneeling || w.Goods != null && (w.Bag.Exists(i => i.Def.Id == World.BoatRing) || w.Spots.Exists(s => s.Items.Contains(World.BoatRing))))) throw new DataException(p.Where + ".hasRing: it is somewhere else");
                 p.Done();
             }
             o.Done();
@@ -483,7 +495,7 @@ namespace VanDao.Core
             }
             if (schema >= 12)
             {
-                if (w.Wilds != null && raw.TryGetValue("wilds", out object woods) && woods != null) ReadWilds(root.Object("wilds"), w, ids);
+                if (w.Wilds != null && raw.TryGetValue("wilds", out object woods) && woods != null) ReadWilds(root.Object("wilds"), w, ids, schema);
                 else root.Ignore("wilds");
             }
             w.PlayerHp = hp; // only now is it known how much this body can hold

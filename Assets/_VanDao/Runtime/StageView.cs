@@ -268,7 +268,7 @@ namespace VanDao
                 Vector2 at = e.Position.ToUnity();
                 switch (e.Kind)
                 {
-                    case EventKind.PlayerHit: playerFlash = 0.09f; if (e.Tag == "storm" || e.Tag == "shade" || e.Tag.StartsWith("art.")) bits.Burst(Bit.Spark, 14, at + Vector2.up * Body, 2.6f, 0.4f, 0.1f); else Bleed(at, 14, (at - w.DuelistPos.ToUnity()).normalized); Hit(0.07f, 0.13f); break;
+                    case EventKind.PlayerHit: playerFlash = 0.09f; if (e.Tag == "storm" || e.Tag == "shade" || e.Tag.StartsWith("warden.") || e.Tag.StartsWith("art.")) bits.Burst(Bit.Spark, 14, at + Vector2.up * Body, 2.6f, 0.4f, 0.1f); else Bleed(at, 14, (at - w.DuelistPos.ToUnity()).normalized); Hit(0.07f, 0.13f); break;
                     case EventKind.DuelistHit:
                         duelistFlash = 0.08f;
                         Bleed(at, 12, (at - w.PlayerPos.ToUnity()).normalized);
@@ -366,6 +366,7 @@ namespace VanDao
             ShowWilds(w);
             ShowFoe(w);
             ShowDanger(w);
+            ShowChain(w, dt);
             ShowBlades(w, alpha, dt);
             ShowStains(dt);
             ShowQi(w, dt);
@@ -569,16 +570,17 @@ namespace VanDao
             dangerEdge.enabled = dangerShade.enabled = on;
             if (!on) { dangerArea.Hide(); dangerFill.Hide(); return; }
             Vector2 duelistAt = byShade ? w.ShadePos.ToUnity() : this.duelistAt;
-            float range = byShade ? w.Foe.Range : tuning.DuelistRange;
-            float aim = AngleOf(byShade ? w.ShadeFacing : w.DuelistFacing), half = (byShade ? w.Foe.Arc : tuning.DuelistArc) * Mathf.Deg2Rad / 2, from = aim - half, to = aim + half;
-            float done = byShade ? w.ShadeElapsedMs / (float)w.Foe.TelegraphMs : w.DuelistElapsedMs / (float)tuning.TelegraphMs;
+            bool his = byShade && w.FightsWarden; // the keeper has more than one blow
+            float range = his ? w.Blow.Range : byShade ? w.Foe.Range : tuning.DuelistRange, hollow = his ? w.Blow.Inner : 0;
+            float aim = AngleOf(byShade ? w.ShadeFacing : w.DuelistFacing), half = (his ? w.Blow.Arc : byShade ? w.Foe.Arc : tuning.DuelistArc) * Mathf.Deg2Rad / 2, from = aim - half, to = aim + half;
+            float done = byShade ? w.ShadeElapsedMs / (float)w.FoeTelegraphMs : w.DuelistElapsedMs / (float)tuning.TelegraphMs;
             outline[0] = duelistAt;
             for (int i = 0; i < FanMesh.Rays; i++)
             {
                 float a = FanMesh.Angle(from, to, i), r = Reach(duelistAt, a, range);
-                dangerArea.Inner[i] = dangerFill.Inner[i] = 0;
+                dangerArea.Inner[i] = dangerFill.Inner[i] = Mathf.Min(r, hollow);
                 dangerArea.Outer[i] = r;
-                dangerFill.Outer[i] = Mathf.Min(r, range * done);
+                dangerFill.Outer[i] = Mathf.Min(r, Mathf.Lerp(hollow, range, done));
                 dangerArea.Alpha[i] = 0.20f;
                 dangerFill.Alpha[i] = 0.42f;
                 outline[i + 1] = duelistAt + Turn(a) * r;
@@ -612,7 +614,7 @@ namespace VanDao
         void ShowBlades(World w, float alpha, float dt)
         {
             Crescent(slash, slashAge, 0.2f, playerAt, slashAngle, slashRange, slashArc, new Color(0.45f, 0.72f, 0.80f), new Color(0.94f, 1, 1));
-            Crescent(strike, w.ShadeHere && (w.Foe.Move == "charge" || w.Foe.Move == "burst") ? 9 : strikeAge, 0.22f, w.ShadeHere ? w.ShadePos.ToUnity() : duelistAt, strikeAngle, w.ShadeHere ? w.Foe.Range : tuning.DuelistRange, w.ShadeHere ? w.Foe.Arc : tuning.DuelistArc, new Color(0.75f, 0.20f, 0.10f), new Color(1, 0.80f, 0.56f));
+            Crescent(strike, w.ShadeHere && (w.Foe.Move == "charge" || w.Foe.Move == "burst" || w.FightsWarden && w.Move != WardenMove.Fist) ? 9 : strikeAge, 0.22f, w.ShadeHere ? w.ShadePos.ToUnity() : duelistAt, strikeAngle, w.FightsWarden && w.Move == WardenMove.Fist ? w.Blow.Range : w.ShadeHere ? w.Foe.Range : tuning.DuelistRange, w.FightsWarden && w.Move == WardenMove.Fist ? w.Blow.Arc : w.ShadeHere ? w.Foe.Arc : tuning.DuelistArc, new Color(0.75f, 0.20f, 0.10f), new Color(1, 0.80f, 0.56f));
 
             if (w.Action == PlayerAction.CastWindup)
             {

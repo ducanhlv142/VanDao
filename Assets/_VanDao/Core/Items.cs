@@ -152,6 +152,7 @@ namespace VanDao.Core
             }
             Once(DisciplesRobe, "items: the robe of the house"); // handed out by the house, see World.Join
             Once(RiftCharm, "items: the gift of the rift"); // see World.TakeRiftGift
+            Once(World.WardenChain, "items: what the keeper of the pier leaves"); // see World.EndHim
             JsonObject t = root.Object("theft");
             cat.Reach = t.Float("reach", 0.3f, 3); cat.TheftSight = t.Float("sight", 0, 50); cat.TheftNear = t.Float("near", 0, 10);
             t.Done();
