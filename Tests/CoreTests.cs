@@ -74,6 +74,11 @@ static class CoreTests
             ("Save mới hơn không bị nạp hay ghi đè", NewerSaveProtected),
             ("Ghi lỗi giữ nguyên bản cũ", FailedWriteKeepsOld),
             ("Mã trang phục lạ được giữ và vẽ bằng hình dự phòng", UnknownPartKept),
+            ("Màn hình chặn lệnh chiến đấu khi UI đang mở", FlowGatesInput),
+            ("Thua ba lần, chơi lại không nhân đôi gì", FlowRetry),
+            ("F5 giữa trận chờ rồi tự lưu, mở lại game nạp đúng", FlowDeferredSave),
+            ("Khung hình nhanh hay chậm cho cùng trận đấu", FlowFrameRate),
+            ("Mọi chữ game dùng đều có bản tiếng Việt", TextComplete),
             ("200 trận ngẫu nhiên không vỡ quy tắc", RandomFights),
         };
 
@@ -701,6 +706,123 @@ static class CoreTests
         Equal("outer.from_a_mod", store.Load().Session.Appearance.OuterId, "id lost");
         Equal("outer.ferry_short", cat.ResolvePart("outer", "outer.from_a_mod"), "fallback");
     });
+
+    // ---- screens around the fight ----
+
+    static GameData Data() => new GameData { Combat = combatJson, Abilities = abilityJson, Cosmetics = cosmeticJson, Text = File.ReadAllText(Path.Combine(dataDir, "text.vi.json")) };
+    static GameFlow Flow(string save = null) => new GameFlow(Data(), save ?? Path.Combine(Path.GetTempPath(), "vandao-no-such-save", "slot.json"));
+    static void Frames(GameFlow f, int n, double fps = 60) { for (int i = 0; i < n; i++) f.Update(1 / fps); }
+
+    static void FlowGatesInput()
+    {
+        GameFlow f = Flow();
+        Frames(f, 30);
+        Equal(0L, f.World.TimeMs, "time ran on the help screen");
+        f.Press(GameAction.Slash);
+        Equal(GameScreen.Play, f.Screen, "any key starts");
+        Frames(f, 5);
+        Equal(PlayerAction.None, f.World.Action, "the key that closed the help also slashed");
+        f.Move = new Vec2(0, -1);
+        f.AimPoint = new Vec2(4, 0);
+        Vec2 from = f.World.PlayerPos;
+        Frames(f, 30);
+        Check(Math.Abs(from.Y - f.World.PlayerPos.Y - 2) < 0.06f, "half a second moved " + (from.Y - f.World.PlayerPos.Y));
+        foreach (var (open, screen) in new[] { (GameAction.Back, GameScreen.Pause), (GameAction.Inventory, GameScreen.Wardrobe) })
+        {
+            f.Press(open);
+            Equal(screen, f.Screen, "opened");
+            long time = f.World.TimeMs;
+            f.Press(GameAction.Slash);
+            f.Press(GameAction.Dash);
+            Frames(f, 30);
+            Equal(time, f.World.TimeMs, "time ran behind " + screen);
+            f.Press(open);
+            Frames(f, 3);
+            Equal(PlayerAction.None, f.World.Action, "a command leaked out of " + screen);
+        }
+        f.FocusLost();
+        Equal(GameScreen.Pause, f.Screen, "focus lost");
+        Equal(Vec2.Zero, f.Move, "held keys after focus lost");
+    }
+
+    static PlayerInput WalkInAndStand(World w) => Aim(w, Command.None, w.Duelist == DuelistState.Idle ? new Vec2(1, 0) : Vec2.Zero);
+
+    static void FlowRetry()
+    {
+        GameFlow f = Flow();
+        f.Press(GameAction.Back);
+        f.Press(GameAction.SwapOutfit);
+        string outfit = f.Session.Appearance.OuterId;
+        var log = new List<GameEvent>();
+        f.AfterTick += () => log.AddRange(f.World.Events);
+        f.Autopilot = WalkInAndStand;
+        string first = null;
+        for (int round = 0; round < 4; round++)
+        {
+            for (int i = 0; i < 3600 && f.World.PlayerAlive; i++) Frames(f, 1);
+            Check(!f.World.PlayerAlive, "never died");
+            first = first ?? Log(log);
+            Equal(first, Log(log), "round " + round);
+            log.Clear();
+            f.Press(GameAction.Retry);
+            Check(f.World.PlayerAlive && f.World.TimeMs == 0 && f.World.DuelistHp == 80 && f.World.Wounds.Count == 0, "retry kept something");
+            Equal(outfit, f.Session.Appearance.OuterId, "outfit after retry");
+        }
+        World same = f.World;
+        f.Press(GameAction.Retry);
+        Check(ReferenceEquals(same, f.World), "retry in the middle of a fight");
+    }
+
+    static void FlowDeferredSave() => WithStore(store =>
+    {
+        GameFlow f = Flow(store.MainPath);
+        f.Press(GameAction.Back);
+        f.Autopilot = w => w.Wounds.Count == 0 ? WalkInAndStand(w) : Hunt(w);
+        for (int i = 0; i < 3600 && f.World.Wounds.Count == 0; i++) Frames(f, 1);
+        f.Press(GameAction.Save);
+        Check(!File.Exists(store.MainPath), "saved during the fight");
+        for (int i = 0; i < 3600 && !(f.World.IsSafePoint && !f.World.DuelistAlive); i++) Frames(f, 1);
+        Frames(f, 2);
+        Check(File.Exists(store.MainPath), "never saved after the fight");
+        GameFlow g = Flow(store.MainPath);
+        g.Press(GameAction.Load);
+        Equal(GameScreen.Play, g.Screen, "screen after load");
+        Check(!g.World.DuelistAlive && g.World.Wounds.Count == f.World.Wounds.Count && g.World.FerrymanMemories.Count == 1, "state after load");
+    });
+
+    static void FlowFrameRate()
+    {
+        string first = null;
+        foreach (double fps in new[] { 30, 60, 144, 13.7 })
+        {
+            GameFlow f = Flow();
+            f.Press(GameAction.Back);
+            var log = new List<GameEvent>();
+            f.AfterTick += () => { if (f.World.TimeMs <= 12000) log.AddRange(f.World.Events); };
+            f.Autopilot = x => x.Duelist == DuelistState.Idle ? WalkInAndStand(x) : Scripted(x);
+            Frames(f, (int)(12.5 * fps), fps);
+            first = first ?? Log(log);
+            Check(log.Count > 10, "nothing happened");
+            Equal(first, Log(log), fps + " fps");
+        }
+    }
+
+    static void TextComplete()
+    {
+        GameFlow f = Flow();
+        var needed = new List<string> { f.Skill.NameKey };
+        needed.AddRange(f.Catalog.Parts.Select(p => p.NameKey));
+        needed.AddRange(f.Catalog.Skins.Select(s => s.Id));
+        string root = Path.Combine(dataDir, "..", "..", "..") + Path.DirectorySeparatorChar;
+        foreach (string file in Directory.GetFiles(Path.Combine(root, "Assets", "_VanDao"), "*.cs", SearchOption.AllDirectories))
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(file), "\"((ui|talk|bark|npc)\\.[a-z_.0-9]+[a-z0-9])\""))
+                if (!m.Groups[1].Value.StartsWith("npc.ben_tro")) needed.Add(m.Groups[1].Value);
+        foreach (string s in new[] { "saw_struck_unready", "saw_kill", "saw_peace", "heard_fight" }) needed.Add("talk.luc_nghi." + s);
+        foreach (string s in new[] { "sword_away", "cooldown", "no_qi" }) needed.Add("ui.refused." + s);
+        string missing = string.Join(", ", needed.Distinct().Where(k => !f.HasText(k)));
+        Check(needed.Count > 30, "found only " + needed.Count + " keys");
+        Equal("", missing, "missing text");
+    }
 
     static void RandomFights()
     {
