@@ -1,0 +1,554 @@
+using System;
+using System.Collections.Generic;
+
+namespace VanDao.Core
+{
+    public enum PlayerAction { None, SlashWindup, SlashRecovery, Dash, CastWindup, CastRecovery, TendLamp, Dead }
+    public enum DuelistState { Idle, Chase, Search, Telegraph, Recover, ToLamp, TendLamp, Peace, Dead }
+    public enum SwordLeg { None, Out, Back }
+    public enum Command { None, Slash, Dash, Skill, Tend }
+
+    public enum EventKind
+    {
+        SlashStarted, SlashReleased, DuelistHit, DuelistDied, DashStarted, PlayerEvaded, PlayerHit, PlayerDied,
+        DuelistAlerted, TelegraphStarted, TelegraphLocked, DuelistStruck, StrikeBlockedByColumn, PlayerSlashBlocked,
+        CastStarted, CastInterrupted, SwordThrown, SwordTurned, SwordCaught, CommandRefused,
+        LampOut, LampTendStarted, LampLit, DuelistLeftForLamp, DuelistBetrayed, DuelistMadePeace
+    }
+
+    public readonly struct GameEvent
+    {
+        public readonly long TimeMs;
+        public readonly EventKind Kind;
+        public readonly Vec2 Position;
+        public readonly int Amount;
+        public readonly string Tag;
+        public GameEvent(long time, EventKind kind, Vec2 pos, int amount, string tag) { TimeMs = time; Kind = kind; Position = pos; Amount = amount; Tag = tag; }
+        public override string ToString() => FormattableString.Invariant($"{TimeMs} {Kind} {Position} {Amount} {Tag}");
+    }
+
+    /// <summary>One tick of player intent. Press is an edge: send it once per key press.</summary>
+    public struct PlayerInput
+    {
+        public Vec2 Move;
+        public Vec2 AimPoint;
+        public Command Press;
+    }
+
+    public sealed class Wound
+    {
+        public string Id, Cause;
+        public long TimeMs;
+        public int Damage;
+    }
+
+    /// <summary>What an NPC believes, with how they learned it. SubjectId is null when they do not know who did it.</summary>
+    public sealed class NpcMemory
+    {
+        public string Id, Kind, SubjectId, ObjectId, Source;
+        public long TimeMs;
+        public Vec2 Position;
+    }
+
+    public sealed class FightResult
+    {
+        public string Outcome;
+        public long TimeMs;
+        public int HitsTaken;
+    }
+
+    /// <summary>
+    /// P0 encounter rules at a fixed tick. The only place that changes health, qi, cooldowns or memories.
+    /// Views read state and the event list; they never write back.
+    /// </summary>
+    public sealed class World
+    {
+        public const int TickMs = 10;
+        public const string PlayerId = "char.player";
+        public const string DuelistId = "npc.ben_tro.duelist";
+        public const string FerrymanId = "npc.ben_tro.luc_nghi";
+        const float Dt = TickMs / 1000f;
+        const float CatchDistance = 0.35f;
+
+        public readonly CombatTuning Tuning;
+        public readonly AbilityDef Skill;
+
+        public long TimeMs { get; internal set; }
+
+        public Vec2 PlayerPos { get; internal set; }
+        public Vec2 PlayerFacing { get; internal set; } = new Vec2(1, 0);
+        public int PlayerHp { get; internal set; }
+        public int QiMilli { get; internal set; }
+        public PlayerAction Action { get; private set; }
+        public long ActionStartMs { get; private set; }
+        public bool PlayerMoving { get; private set; }
+        public long HurtUntilMs { get; private set; }
+        public long DashReadyMs { get; internal set; }
+        public long SkillReadyMs { get; internal set; }
+        public long QiRegenFromMs { get; internal set; }
+        public readonly List<Wound> Wounds = new List<Wound>();
+
+        public Vec2 DuelistPos { get; internal set; }
+        public Vec2 DuelistFacing { get; internal set; } = new Vec2(-1, 0);
+        public int DuelistHp { get; internal set; }
+        public DuelistState Duelist { get; internal set; }
+        public long DuelistStateMs { get; private set; }
+        public bool DuelistLocked { get; private set; }
+
+        public SwordLeg Sword { get; private set; }
+        public Vec2 SwordPos { get; private set; }
+        public Vec2 SwordDir { get; private set; }
+
+        /// <summary>The lamp the duelist keeps burning for someone who has not come home. See TickDuelist.</summary>
+        public bool LampLit { get; internal set; } = true;
+        /// <summary>He was cut while his back was turned for the lamp. He will not turn it again, and will not make peace.</summary>
+        public bool DuelistBetrayed { get; internal set; }
+
+        public readonly List<NpcMemory> FerrymanMemories = new List<NpcMemory>();
+        public FightResult LastFight { get; internal set; }
+
+        /// <summary>Events from the latest Tick only.</summary>
+        public readonly List<GameEvent> Events = new List<GameEvent>();
+
+        Vec2 actionDir;
+        float swordTravelled;
+        bool swordHitThisLeg, swordPutLampOut;
+        Command buffered;
+        long bufferedAtMs;
+        Vec2 lastKnownPlayer;
+
+        public World(CombatTuning tuning, AbilityDef skill)
+        {
+            Tuning = tuning;
+            Skill = skill;
+            PlayerPos = tuning.PlayerSpawn;
+            PlayerHp = tuning.PlayerMaxHp;
+            QiMilli = tuning.MaxQi * 1000;
+            DuelistPos = tuning.DuelistSpawn;
+            DuelistHp = tuning.DuelistMaxHp;
+        }
+
+        public bool PlayerAlive => Action != PlayerAction.Dead;
+        public bool DuelistAlive => Duelist != DuelistState.Dead;
+        public long ActionElapsedMs => TimeMs - ActionStartMs;
+        public long DuelistElapsedMs => TimeMs - DuelistStateMs;
+        public bool PlayerInvulnerable => Action == PlayerAction.Dash && ActionElapsedMs >= Tuning.DashSafeFromMs && ActionElapsedMs < Tuning.DashSafeUntilMs;
+
+        /// <summary>No fight and no unfinished action, so a save holds everything that matters.</summary>
+        public bool IsSafePoint => Action == PlayerAction.None && Sword == SwordLeg.None && (Duelist == DuelistState.Dead || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
+
+        public bool CanTendLamp => PlayerAlive && !LampLit && Vec2.Distance(PlayerPos, Tuning.Lamp) <= Tuning.LampReach;
+
+        public bool CanTalkToFerryman => IsSafePoint && Vec2.Distance(PlayerPos, Tuning.FerrymanSpot) <= Tuning.TalkRange;
+
+        void Emit(EventKind kind, Vec2 pos, int amount = 0, string tag = "") => Events.Add(new GameEvent(TimeMs, kind, pos, amount, tag));
+
+        public bool LineClear(Vec2 a, Vec2 b)
+        {
+            foreach (Column c in Tuning.Columns)
+                if (Geometry.DistancePointSegment(c.Position, a, b) < c.Radius) return false;
+            return true;
+        }
+
+        bool Sees(Vec2 eye, float range, Vec2 target) => Vec2.Distance(eye, target) <= range && LineClear(eye, target);
+
+        public void Tick(PlayerInput input)
+        {
+            Events.Clear();
+            TimeMs += TickMs;
+            if (!input.Move.IsFinite) input.Move = Vec2.Zero;
+            if (!input.AimPoint.IsFinite) input.AimPoint = PlayerPos + PlayerFacing;
+
+            if (PlayerAlive) TickPlayer(input);
+            TickSword();
+            if (DuelistAlive) TickDuelist();
+            if (Action != PlayerAction.Dash) Separate();
+        }
+
+        // ---- player ----
+
+        void TickPlayer(PlayerInput input)
+        {
+            if (input.Press != Command.None) { buffered = input.Press; bufferedAtMs = TimeMs; }
+            else if (buffered != Command.None && TimeMs - bufferedAtMs > Tuning.InputBufferMs) buffered = Command.None;
+
+            // Finish the running action first so a buffered command can start on this same tick.
+            switch (Action)
+            {
+                case PlayerAction.SlashWindup when ActionElapsedMs >= Tuning.SlashWindupMs:
+                    ReleaseSlash();
+                    Begin(PlayerAction.SlashRecovery);
+                    break;
+                case PlayerAction.CastWindup when ActionElapsedMs >= Skill.WindupMs:
+                    ReleaseSkill();
+                    Begin(PlayerAction.CastRecovery);
+                    break;
+                case PlayerAction.TendLamp when LampLit:
+                    Begin(PlayerAction.None);
+                    break;
+                case PlayerAction.TendLamp when ActionElapsedMs >= Tuning.PlayerTendMs:
+                    Begin(PlayerAction.None);
+                    LightLamp(PlayerId);
+                    break;
+                case PlayerAction.SlashRecovery when ActionElapsedMs >= Tuning.SlashRecoveryMs:
+                case PlayerAction.CastRecovery when ActionElapsedMs >= Skill.RecoveryMs:
+                case PlayerAction.Dash when ActionElapsedMs >= Tuning.DashMs:
+                    Begin(PlayerAction.None);
+                    break;
+            }
+
+            Vec2 move = input.Move.LengthSq > 1f ? input.Move.NormalizedOr(Vec2.Zero) : input.Move;
+            Vec2 toAim = input.AimPoint - PlayerPos;
+            Vec2 aim = toAim.Length > 0.15f ? toAim.NormalizedOr(PlayerFacing) : PlayerFacing;
+
+            bool free = Action == PlayerAction.None;
+            bool recovering = Action == PlayerAction.SlashRecovery || Action == PlayerAction.CastRecovery || Action == PlayerAction.TendLamp;
+            if (buffered == Command.Dash && (free || recovering)) TryDash(move, aim);
+            else if (free && buffered == Command.Slash) TrySlash(aim);
+            else if (free && buffered == Command.Skill) TrySkill(aim);
+            else if (free && buffered == Command.Tend)
+            {
+                buffered = Command.None;
+                if (CanTendLamp)
+                {
+                    PlayerFacing = (Tuning.Lamp - PlayerPos).NormalizedOr(PlayerFacing);
+                    Begin(PlayerAction.TendLamp);
+                    Emit(EventKind.LampTendStarted, Tuning.Lamp, 0, PlayerId);
+                }
+            }
+
+            if (Action == PlayerAction.None) PlayerFacing = aim;
+
+            if (Action == PlayerAction.Dash)
+            {
+                PlayerMoving = true;
+                PlayerPos = Resolve(PlayerPos + actionDir * (Tuning.DashDistance * TickMs / Tuning.DashMs), Tuning.PlayerRadius);
+            }
+            else
+            {
+                float factor = Action == PlayerAction.None ? 1f : Action == PlayerAction.TendLamp ? 0f : Tuning.SlashMoveFactor;
+                if (TimeMs < HurtUntilMs) factor = Math.Min(factor, Tuning.HurtMoveFactor);
+                PlayerMoving = move.LengthSq > 0.01f && factor > 0;
+                PlayerPos = Resolve(PlayerPos + move * (Tuning.PlayerSpeed * factor * Dt), Tuning.PlayerRadius);
+            }
+
+            if (TimeMs >= QiRegenFromMs) QiMilli = Math.Min(Tuning.MaxQi * 1000, QiMilli + Tuning.QiPerSecond * TickMs);
+        }
+
+        void Begin(PlayerAction action) { Action = action; ActionStartMs = TimeMs; }
+
+        void Refuse(string why) { Emit(EventKind.CommandRefused, PlayerPos, 0, why); buffered = Command.None; }
+
+        void TryDash(Vec2 move, Vec2 aim)
+        {
+            if (TimeMs < DashReadyMs) return; // stays buffered: it may become ready inside the window
+            buffered = Command.None;
+            actionDir = move.NormalizedOr(aim);
+            DashReadyMs = TimeMs + Tuning.DashCooldownMs;
+            Begin(PlayerAction.Dash);
+            Emit(EventKind.DashStarted, PlayerPos);
+        }
+
+        void TrySlash(Vec2 aim)
+        {
+            if (Sword != SwordLeg.None) { Refuse("sword_away"); return; }
+            buffered = Command.None;
+            PlayerFacing = aim;
+            Begin(PlayerAction.SlashWindup);
+            Emit(EventKind.SlashStarted, PlayerPos);
+        }
+
+        void TrySkill(Vec2 aim)
+        {
+            if (Sword != SwordLeg.None) { Refuse("sword_away"); return; }
+            if (TimeMs < SkillReadyMs) { Refuse("cooldown"); return; }
+            if (QiMilli < Skill.QiCost * 1000) { Refuse("no_qi"); return; }
+            buffered = Command.None;
+            PlayerFacing = aim;
+            Begin(PlayerAction.CastWindup);
+            Emit(EventKind.CastStarted, PlayerPos);
+        }
+
+        void ReleaseSlash()
+        {
+            Emit(EventKind.SlashReleased, PlayerPos);
+            if (LampLit && Geometry.InArc(PlayerPos, PlayerFacing, Tuning.SlashRange, Tuning.SlashArc, Tuning.Lamp)) PutLampOut("slash");
+            if (!DuelistAlive || !Geometry.InArc(PlayerPos, PlayerFacing, Tuning.SlashRange, Tuning.SlashArc, DuelistPos)) return;
+            if (!LineClear(PlayerPos, DuelistPos)) { Emit(EventKind.PlayerSlashBlocked, PlayerPos); return; }
+            DamageDuelist(Tuning.SlashDamage, "slash");
+        }
+
+        void ReleaseSkill()
+        {
+            // Cost and cooldown are paid on release, so an interrupted cast costs only time.
+            QiMilli -= Skill.QiCost * 1000;
+            QiRegenFromMs = TimeMs + Tuning.QiRegenDelayMs;
+            SkillReadyMs = TimeMs + Skill.CooldownMs;
+            Sword = SwordLeg.Out;
+            SwordPos = PlayerPos;
+            SwordDir = PlayerFacing;
+            swordTravelled = 0;
+            swordHitThisLeg = swordPutLampOut = false;
+            Emit(EventKind.SwordThrown, PlayerPos);
+        }
+
+        void DamagePlayer(int amount, string cause)
+        {
+            PlayerHp = Math.Max(0, PlayerHp - amount);
+            Wounds.Add(new Wound { Id = "wound." + (Wounds.Count + 1), Cause = cause, TimeMs = TimeMs, Damage = amount });
+            HurtUntilMs = TimeMs + Tuning.HurtMs;
+            Emit(EventKind.PlayerHit, PlayerPos, amount, cause);
+            if (Action == PlayerAction.CastWindup) Emit(EventKind.CastInterrupted, PlayerPos);
+            if (Action == PlayerAction.CastWindup || Action == PlayerAction.SlashWindup || Action == PlayerAction.TendLamp) Begin(PlayerAction.None);
+            if (PlayerHp > 0) return;
+            Begin(PlayerAction.Dead);
+            PlayerMoving = false;
+            Sword = SwordLeg.None;
+            LastFight = new FightResult { Outcome = "player_died", TimeMs = TimeMs, HitsTaken = Wounds.Count };
+            Emit(EventKind.PlayerDied, PlayerPos);
+        }
+
+        // ---- flying sword ----
+
+        void TickSword()
+        {
+            if (Sword == SwordLeg.None) return;
+            float step = Skill.Speed * Dt;
+            if (Sword == SwordLeg.Out)
+            {
+                SwordPos += SwordDir * step;
+                swordTravelled += step;
+                HitWithSword();
+                if (swordTravelled >= Skill.Range - 1e-3f || SwordBlocked())
+                {
+                    Sword = SwordLeg.Back;
+                    swordHitThisLeg = false;
+                    Emit(EventKind.SwordTurned, SwordPos);
+                }
+                return;
+            }
+            // The way back homes on the player and ignores columns: where you stand decides what it cuts.
+            Vec2 to = PlayerPos - SwordPos;
+            SwordDir = to.NormalizedOr(SwordDir);
+            SwordPos += SwordDir * Math.Min(step, to.Length);
+            HitWithSword();
+            if (Vec2.Distance(SwordPos, PlayerPos) <= CatchDistance)
+            {
+                Sword = SwordLeg.None;
+                Emit(EventKind.SwordCaught, PlayerPos);
+            }
+        }
+
+        bool SwordBlocked()
+        {
+            if (SwordPos.X < 0 || SwordPos.X > Tuning.Width || SwordPos.Y < 0 || SwordPos.Y > Tuning.Height) return true;
+            foreach (Column c in Tuning.Columns)
+                if (Vec2.Distance(SwordPos, c.Position) < c.Radius + Skill.Radius) return true;
+            return false;
+        }
+
+        void HitWithSword()
+        {
+            if (LampLit && Vec2.Distance(SwordPos, Tuning.Lamp) <= Skill.Radius + Tuning.LampHitRadius)
+            {
+                swordPutLampOut = true;
+                PutLampOut("returning_wind");
+            }
+            if (swordHitThisLeg || !DuelistAlive || Vec2.Distance(SwordPos, DuelistPos) > Skill.Radius + Tuning.DuelistRadius) return;
+            swordHitThisLeg = true;
+            DamageDuelist(Skill.DamagePerLeg, Sword == SwordLeg.Out ? "returning_wind.out" : "returning_wind.back");
+        }
+
+        // ---- duelist ----
+
+        void SetDuelist(DuelistState s) { Duelist = s; DuelistStateMs = TimeMs; DuelistLocked = false; }
+
+        void DamageDuelist(int amount, string cause)
+        {
+            DuelistHp = Math.Max(0, DuelistHp - amount);
+            Emit(EventKind.DuelistHit, DuelistPos, amount, cause);
+            // The throw that put the lamp out was already in the air when he turned, so it is not a stab in the back.
+            bool unready = Duelist == DuelistState.ToLamp || Duelist == DuelistState.TendLamp || Duelist == DuelistState.Peace;
+            if (unready && !(swordPutLampOut && Sword != SwordLeg.None))
+            {
+                DuelistBetrayed = true;
+                Emit(EventKind.DuelistBetrayed, DuelistPos);
+                if (FerrymanSees(DuelistPos) && FerrymanSees(PlayerPos)) Remember("saw_struck_unready", PlayerId, DuelistId, "saw", DuelistPos);
+                lastKnownPlayer = PlayerPos;
+                SetDuelist(DuelistState.Chase);
+            }
+            if (DuelistHp == 0)
+            {
+                SetDuelist(DuelistState.Dead);
+                LastFight = new FightResult { Outcome = "player_won", TimeMs = TimeMs, HitsTaken = Wounds.Count };
+                Emit(EventKind.DuelistDied, DuelistPos);
+                FerrymanNoticesDeath();
+            }
+            else if (Duelist == DuelistState.Idle || Duelist == DuelistState.Search)
+            {
+                // Being cut tells him where the blow came from, not where the player is hiding afterwards.
+                lastKnownPlayer = PlayerPos;
+                SetDuelist(DuelistState.Chase);
+                Emit(EventKind.DuelistAlerted, DuelistPos, 0, "hurt");
+            }
+        }
+
+        void TickDuelist()
+        {
+            bool sees = PlayerAlive && Sees(DuelistPos, Tuning.DuelistSight, PlayerPos);
+            if (sees) lastKnownPlayer = PlayerPos;
+            Vec2 toPlayer = lastKnownPlayer - DuelistPos;
+
+            // What he protects is also his weakness: he drops the fight to save the light, once a blow in progress is over.
+            bool canLeave = Duelist == DuelistState.Idle || Duelist == DuelistState.Search || Duelist == DuelistState.Chase;
+            if (canLeave && !LampLit && !DuelistBetrayed && Sees(DuelistPos, Tuning.DuelistSight, Tuning.Lamp))
+            {
+                SetDuelist(DuelistState.ToLamp);
+                Emit(EventKind.DuelistLeftForLamp, DuelistPos);
+            }
+
+            switch (Duelist)
+            {
+                case DuelistState.ToLamp:
+                    if (LampLit) SetDuelist(DuelistState.Chase);
+                    else if (Vec2.Distance(DuelistPos, Tuning.Lamp) <= 0.8f)
+                    {
+                        // If the player is already lighting it he only watches; both hands on one lamp gains nothing.
+                        DuelistFacing = (Tuning.Lamp - DuelistPos).NormalizedOr(DuelistFacing);
+                        if (Action != PlayerAction.TendLamp) { SetDuelist(DuelistState.TendLamp); Emit(EventKind.LampTendStarted, Tuning.Lamp, 0, DuelistId); }
+                    }
+                    else WalkTo(Tuning.Lamp);
+                    break;
+                case DuelistState.TendLamp:
+                    if (DuelistElapsedMs >= Tuning.DuelistTendMs) LightLamp(DuelistId);
+                    break;
+                case DuelistState.Peace:
+                    DuelistFacing = (Tuning.Lamp - DuelistPos).NormalizedOr(DuelistFacing);
+                    break;
+                case DuelistState.Idle:
+                case DuelistState.Search:
+                    if (sees) { SetDuelist(DuelistState.Chase); Emit(EventKind.DuelistAlerted, DuelistPos, 0, "saw"); }
+                    else if (Duelist == DuelistState.Search && DuelistElapsedMs > 1500 && WalkTo(Tuning.DuelistSpawn)) SetDuelist(DuelistState.Idle);
+                    break;
+                case DuelistState.Chase:
+                    if (sees && toPlayer.Length <= Tuning.DuelistStartRange)
+                    {
+                        DuelistFacing = toPlayer.NormalizedOr(DuelistFacing);
+                        SetDuelist(DuelistState.Telegraph);
+                        Emit(EventKind.TelegraphStarted, DuelistPos);
+                    }
+                    else if (WalkTo(lastKnownPlayer) && !sees) SetDuelist(DuelistState.Search);
+                    break;
+                case DuelistState.Telegraph:
+                    if (!DuelistLocked && DuelistElapsedMs >= Tuning.TelegraphMs - Tuning.LockMs)
+                    {
+                        DuelistLocked = true;
+                        Emit(EventKind.TelegraphLocked, DuelistPos);
+                    }
+                    if (!DuelistLocked && sees) DuelistFacing = toPlayer.NormalizedOr(DuelistFacing);
+                    if (DuelistElapsedMs >= Tuning.TelegraphMs) { DuelistStrike(); SetDuelist(DuelistState.Recover); }
+                    break;
+                case DuelistState.Recover:
+                    if (DuelistElapsedMs >= Tuning.DuelistRecoveryMs) SetDuelist(PlayerAlive ? DuelistState.Chase : DuelistState.Search);
+                    break;
+            }
+        }
+
+        void PutLampOut(string cause)
+        {
+            LampLit = false;
+            Emit(EventKind.LampOut, Tuning.Lamp, 0, cause);
+        }
+
+        void LightLamp(string who)
+        {
+            LampLit = true;
+            Emit(EventKind.LampLit, Tuning.Lamp, 0, who);
+            if (!DuelistAlive) return;
+            if (who == DuelistId) { lastKnownPlayer = PlayerPos; SetDuelist(DuelistState.Chase); return; }
+            // He only gives up the fight for a kindness he saw, and never after being cut from behind.
+            if (DuelistBetrayed || !Sees(DuelistPos, Tuning.DuelistSight, PlayerPos)) return;
+            SetDuelist(DuelistState.Peace);
+            LastFight = new FightResult { Outcome = "made_peace", TimeMs = TimeMs, HitsTaken = Wounds.Count };
+            Emit(EventKind.DuelistMadePeace, DuelistPos);
+            if (FerrymanSees(PlayerPos) && FerrymanSees(DuelistPos)) Remember("saw_peace", PlayerId, DuelistId, "saw", Tuning.Lamp);
+        }
+
+        bool WalkTo(Vec2 goal)
+        {
+            Vec2 to = goal - DuelistPos;
+            float step = Tuning.DuelistSpeed * Dt;
+            if (to.Length <= Math.Max(step, 0.1f)) return true;
+            Vec2 dir = to.NormalizedOr(DuelistFacing);
+            DuelistFacing = dir;
+            Vec2 before = DuelistPos;
+            Vec2 next = Resolve(DuelistPos + dir * step, Tuning.DuelistRadius);
+            // Walking straight at a column: go around the side instead of pushing against it.
+            if (Vec2.Distance(before, next) < step * 0.3f) next = Resolve(DuelistPos + new Vec2(-dir.Y, dir.X) * step, Tuning.DuelistRadius);
+            DuelistPos = next;
+            return false;
+        }
+
+        void DuelistStrike()
+        {
+            Emit(EventKind.DuelistStruck, DuelistPos);
+            if (!PlayerAlive || !Geometry.InArc(DuelistPos, DuelistFacing, Tuning.DuelistRange, Tuning.DuelistArc, PlayerPos)) return;
+            if (!LineClear(DuelistPos, PlayerPos)) { Emit(EventKind.StrikeBlockedByColumn, PlayerPos); return; }
+            if (PlayerInvulnerable) { Emit(EventKind.PlayerEvaded, PlayerPos); return; }
+            DamagePlayer(Tuning.DuelistDamage, "duelist.slash");
+        }
+
+        // ---- what Luc Nghi can know ----
+
+        bool FerrymanSees(Vec2 p) => Sees(Tuning.FerrymanSpot, Tuning.FerrymanSight, p);
+
+        void FerrymanNoticesDeath()
+        {
+            if (FerrymanSees(DuelistPos) && FerrymanSees(PlayerPos)) Remember("saw_kill", PlayerId, DuelistId, "saw", DuelistPos);
+            else if (Vec2.Distance(Tuning.FerrymanSpot, DuelistPos) <= Tuning.FerrymanHearing) Remember("heard_fight", null, null, "heard", DuelistPos);
+        }
+
+        void Remember(string kind, string subject, string obj, string source, Vec2 pos) =>
+            FerrymanMemories.Add(new NpcMemory { Id = "memory." + (FerrymanMemories.Count + 1), Kind = kind, SubjectId = subject, ObjectId = obj, Source = source, TimeMs = TimeMs, Position = pos });
+
+        // ---- movement ----
+
+        Vec2 Resolve(Vec2 p, float radius)
+        {
+            for (int pass = 0; pass < 3; pass++)
+            {
+                p = new Vec2(Math.Max(radius, Math.Min(Tuning.Width - radius, p.X)), Math.Max(radius, Math.Min(Tuning.WaterEdgeY - radius, p.Y)));
+                foreach (Column c in Tuning.Columns)
+                {
+                    Vec2 d = p - c.Position;
+                    float need = c.Radius + radius;
+                    if (d.Length < need) p = c.Position + d.NormalizedOr(new Vec2(1, 0)) * need;
+                }
+            }
+            return p;
+        }
+
+        void Separate()
+        {
+            if (!PlayerAlive || !DuelistAlive) return;
+            Vec2 d = PlayerPos - DuelistPos;
+            float need = Tuning.PlayerRadius + Tuning.DuelistRadius;
+            if (d.Length >= need) return;
+            Vec2 dir = d.NormalizedOr(new Vec2(1, 0));
+            PlayerPos = Resolve(DuelistPos + dir * need, Tuning.PlayerRadius);
+        }
+    }
+
+    public static class FerrymanTalk
+    {
+        /// <summary>Picks a line from her own memories only. The world state is deliberately not a parameter.</summary>
+        public static string LineKey(IReadOnlyList<NpcMemory> memories)
+        {
+            // The worst thing she saw the player do outweighs the rest.
+            foreach (string kind in new[] { "saw_struck_unready", "saw_kill", "saw_peace", "heard_fight" })
+                foreach (NpcMemory m in memories)
+                    if (m.Kind == kind && (m.Source == "heard" || m.SubjectId == World.PlayerId)) return "talk.luc_nghi." + kind;
+            return "talk.luc_nghi.waiting";
+        }
+    }
+}

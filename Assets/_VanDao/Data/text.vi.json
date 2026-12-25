@@ -1,0 +1,19 @@
+{
+  "ability.sword.returning_wind": "Kiếm Hồi Phong",
+  "part.outer.ferry_short": "Áo chéo ngắn",
+  "part.outer.wide_sleeve": "Áo tay rộng",
+  "part.hair.loose_long": "Tóc xõa dài",
+  "part.hair.topknot": "Tóc búi cao",
+  "skin.returning_wind.ink_tide": "Mặc Triều",
+  "skin.returning_wind.snow_crane": "Hạc Tuyết",
+  "npc.luc_nghi": "Lục Nghi, chủ đò",
+  "talk.luc_nghi.waiting": "Hai đồng một chuyến. Mà hôm nay ta chưa chở ai được, gã cầm đao kia chặn bến từ sáng, chốc chốc lại ngoái nhìn ngọn đèn buộc dải trắng.",
+  "talk.luc_nghi.saw_kill": "Hai đồng, trả trước. Ta thấy ngươi chém gã. Cất kiếm vào vỏ đi rồi hẵng bước lên đò của ta.",
+  "talk.luc_nghi.heard_fight": "Hai đồng, trả trước. Ban nãy có tiếng kiếm, rồi im hẳn. Ta không thấy mặt ai, ngươi có thấy không?",
+  "talk.luc_nghi.saw_struck_unready": "Bốn đồng. Phải, ban nãy là hai. Gã quay lưng lại vì ngọn đèn mà ngươi vẫn chém, ta chở ngươi thì phải tính cả tiền sợ.",
+  "talk.luc_nghi.saw_peace": "Một đồng thôi. Em gã đi chuyến đò đêm chưa về, gã sợ đèn tắt thì nó lạc bến. Ngươi thắp hộ một lần, gã nhớ cả đời đấy.",
+  "bark.duelist.lamp_out": "Đèn!",
+  "bark.duelist.lamp_relit": "Còn sáng... Ngươi chưa xong với ta đâu.",
+  "bark.duelist.betrayed": "Chém sau lưng ta?!",
+  "bark.duelist.peace": "Ngươi thắp lại cho nó... Đi đi. Ta không chặn nữa."
+}

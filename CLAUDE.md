@@ -1,0 +1,12 @@
+# Vạn Đạo – Nợ Trần
+
+Tu tiên 2D vẽ tay, nhìn chéo từ trên xuống, PvE chơi đơn, offline, Windows. Đặc tả gốc là `VAN-DAO-MASTER-PROMPT-v3.md` ở thư mục này (chỉ có trên máy Kolf, không đưa lên GitHub vì repo công khai). Đầu phiên đọc `PROJECT_STATUS.md`.
+
+- Claude là đồng thiết kế theo mục 0.1–0.5 của đặc tả: tự sáng tác, thử, tinh chỉnh. Hỏi Kolf trước khi đổi trụ cột, đổi engine, tốn tiền, có thể mất dữ liệu.
+- Viết với Kolf bằng tiếng Việt. Tên trong code bằng tiếng Anh, chữ trong game bằng tiếng Việt có dấu (`Assets/_VanDao/Data/text.vi.json`).
+- `Assets/_VanDao/Core` là C# thuần, không dùng UnityEngine. `World` là nơi duy nhất đổi máu, linh lực, hồi chiêu và ký ức NPC. Phần hiển thị chỉ đọc.
+- Số chiến đấu nằm trong `Assets/_VanDao/Data/combat.p0.json`. Mọi mốc thời gian là bội số của 10 ms (một tick).
+- Skin chỉ có trường hiển thị, trường lạ bị từ chối khi nạp. NPC chỉ nói theo ký ức của chính họ.
+- Chạy test sau mỗi thay đổi ở lõi: `powershell -ExecutionPolicy Bypass -File Tools/build.ps1 -Test`.
+- Không ghi "đạt" cho thứ chưa chạy. Phân biệt test logic, xem ảnh và người thật chơi.
+- Được commit và push lên `origin` sau mỗi mốc chạy được (Kolf đồng ý ngày 25/12/2026).

@@ -1,0 +1,26 @@
+{
+  "skillSkins": [
+    {
+      "id": "skin.returning_wind.ink_tide",
+      "abilityId": "sword.returning_wind",
+      "trailId": "trail.ink_fish",
+      "impactId": "impact.ink_ring",
+      "accentAudioId": "audio.ink_splash",
+      "unlockId": "quest.ferryman_keepsake"
+    },
+    {
+      "id": "skin.returning_wind.snow_crane",
+      "abilityId": "sword.returning_wind",
+      "trailId": "trail.crane_feather",
+      "impactId": "impact.feather_burst",
+      "accentAudioId": "audio.crane_wing",
+      "unlockId": "dev.wardrobe"
+    }
+  ],
+  "parts": [
+    {"id": "outer.ferry_short", "slot": "outer", "rigId": "rig.human.base", "nameKey": "part.outer.ferry_short", "status": "placeholder"},
+    {"id": "outer.wide_sleeve", "slot": "outer", "rigId": "rig.human.base", "nameKey": "part.outer.wide_sleeve", "status": "placeholder"},
+    {"id": "hair.loose_long", "slot": "hair", "rigId": "rig.human.base", "nameKey": "part.hair.loose_long", "status": "placeholder"},
+    {"id": "hair.topknot", "slot": "hair", "rigId": "rig.human.base", "nameKey": "part.hair.topknot", "status": "placeholder"}
+  ]
+}

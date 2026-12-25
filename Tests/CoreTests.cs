@@ -1,0 +1,741 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using VanDao.Core;
+
+/// <summary>Logic tests for the engine-independent core. Exit code 0 only when every test passes.</summary>
+static class CoreTests
+{
+    static string dataDir;
+    static string combatJson, abilityJson, cosmeticJson;
+    static CombatTuning tuning;
+    static Dictionary<string, AbilityDef> abilities;
+    static AbilityDef wind;
+
+    sealed class CheckFailed : Exception { public CheckFailed(string m) : base(m) { } }
+    static void Check(bool ok, string what) { if (!ok) throw new CheckFailed(what); }
+    static void Equal<T>(T expected, T actual, string what) { if (!EqualityComparer<T>.Default.Equals(expected, actual)) throw new CheckFailed(what + ": expected " + expected + ", got " + actual); }
+    static T Throws<T>(Action a, string what) where T : Exception
+    {
+        try { a(); } catch (T e) { return e; }
+        throw new CheckFailed(what + ": expected " + typeof(T).Name);
+    }
+
+    static int Main(string[] args)
+    {
+        Console.OutputEncoding = Encoding.UTF8;
+        dataDir = args[0];
+        combatJson = File.ReadAllText(Path.Combine(dataDir, "combat.p0.json"));
+        abilityJson = File.ReadAllText(Path.Combine(dataDir, "abilities.p0.json"));
+        cosmeticJson = File.ReadAllText(Path.Combine(dataDir, "cosmetics.p0.json"));
+        tuning = CombatTuning.Parse(combatJson);
+        abilities = AbilityDef.ParseAll(abilityJson);
+        wind = abilities["sword.returning_wind"];
+
+        var tests = new (string, Action)[]
+        {
+            ("Đứng yên: bốn lần trúng hạ người chơi", StandStill),
+            ("Bốn nhát hợp lệ hạ địch", FourSlashes),
+            ("Một nhát chỉ trúng một lần", OneHitPerSlash),
+            ("Chém ngoài cung và ngoài tầm không trúng", SlashMisses),
+            ("Báo đòn 650 ms, khóa hướng 250 ms cuối, hồi 900 ms", TelegraphTiming),
+            ("Lướt đúng nhịp né được đòn", DashOnTime),
+            ("Lướt sai nhịp vẫn trúng đòn", DashWrongTime),
+            ("Biên khung né đúng 30 và 130 ms", DashWindowEdges),
+            ("Lướt đi 2,2 đơn vị, hồi 1,2 giây", DashDistanceAndCooldown),
+            ("Lướt không xuyên cột", DashDoesNotCrossColumn),
+            ("Đứng sau cột chặn đòn và tầm nhìn", BehindColumn),
+            ("Đi chéo không nhanh hơn, không ra khỏi sân", DiagonalAndBounds),
+            ("Chơi lại ba lần cho cùng nhật ký", RestartThreeTimes),
+            ("Bộ đệm phím nối nhát thứ hai và tự hết hạn", InputBuffer),
+            ("Kiếm Hồi Phong: 12 mỗi lượt, tốn 12 linh lực, hồi chiêu", ReturningWindBasics),
+            ("Kiếm quay về theo vị trí mới của người chơi", SwordReturnsToMovedPlayer),
+            ("Kiếm rời tay thì không chém được", NoSlashWhileSwordAway),
+            ("Kiếm bay ra bị cột chặn", SwordStopsAtColumn),
+            ("Trúng đòn làm đứt vận chiêu, không mất linh lực", CastInterrupted),
+            ("Linh lực hồi 4 mỗi giây sau 1 giây", QiRegen),
+            ("Đổi skin và áo giữ nguyên nhật ký chiến đấu", CosmeticsDoNotChangeCombat),
+            ("Skin khai báo sát thương bị từ chối", SkinWithDamageRejected),
+            ("Dữ liệu hỏng báo đúng chỗ lỗi", BadDataReported),
+            ("Lục Nghi thấy tận mắt", FerrymanSaw),
+            ("Lục Nghi chỉ nghe tiếng, không biết ai làm", FerrymanHeard),
+            ("Đèn tắt: gã bỏ đánh đi thắp, xong thì quay lại đánh", LampDistracts),
+            ("Thắp lại đèn trước mặt gã thì hòa", LampPeace),
+            ("Chém khi gã quay lưng: mất cơ hội hòa, không lặp lại được", LampBetrayal),
+            ("Bỏ qua ngọn đèn không đổi trận đánh", LampIgnored),
+            ("Đường kiếm làm tắt đèn không tính là đánh lén", LampSameThrow),
+            ("Lưu và nạp giữ hòa ước, đèn và mối thù", LampSaved),
+            ("Lưu rồi nạp giữ người, đồ, ký ức, vết thương, kết quả", SaveRoundTrip),
+            ("Lưu được ở mọi hướng nhìn", SaveAnyFacing),
+            ("Không lưu giữa giao tranh", NoSaveInCombat),
+            ("Save hỏng thì lấy bản dự phòng và không ghi đè bản tốt", CorruptSaveUsesBackup),
+            ("Save mới hơn không bị nạp hay ghi đè", NewerSaveProtected),
+            ("Ghi lỗi giữ nguyên bản cũ", FailedWriteKeepsOld),
+            ("Mã trang phục lạ được giữ và vẽ bằng hình dự phòng", UnknownPartKept),
+            ("200 trận ngẫu nhiên không vỡ quy tắc", RandomFights),
+        };
+
+        int failed = 0;
+        foreach (var (name, run) in tests)
+        {
+            try { run(); Console.WriteLine("PASS  " + name); }
+            catch (Exception e) { failed++; Console.WriteLine("FAIL  " + name + "\n      " + (e is CheckFailed ? e.Message : e.ToString())); }
+        }
+        Console.WriteLine($"\n{tests.Length - failed}/{tests.Length} đạt");
+        return failed == 0 ? 0 : 1;
+    }
+
+    // ---- helpers ----
+
+    static World New() => new World(tuning, wind);
+    static CombatTuning Tuned(Action<CombatTuning> change) { CombatTuning t = CombatTuning.Parse(combatJson); change(t); return t; }
+    static World Placed(Vec2 player, Vec2 duelist, Action<CombatTuning> change = null) =>
+        new World(Tuned(t => { t.PlayerSpawn = player; t.DuelistSpawn = duelist; change?.Invoke(t); }), wind);
+    static PlayerInput Aim(World w, Command press = Command.None, Vec2 move = default) => new PlayerInput { AimPoint = w.DuelistPos, Press = press, Move = move };
+
+    static List<GameEvent> Run(World w, int ms, Func<World, PlayerInput> input = null)
+    {
+        var log = new List<GameEvent>();
+        for (int t = 0; t < ms; t += World.TickMs) { w.Tick(input == null ? Aim(w) : input(w)); log.AddRange(w.Events); }
+        return log;
+    }
+
+    static int Count(List<GameEvent> log, EventKind k) => log.Count(e => e.Kind == k);
+
+    static List<GameEvent> RunUntil(World w, Func<World, bool> stop, Func<World, PlayerInput> input = null, int limitMs = 60000)
+    {
+        var log = new List<GameEvent>();
+        for (int t = 0; t < limitMs; t += World.TickMs)
+        {
+            w.Tick(input == null ? Aim(w) : input(w));
+            log.AddRange(w.Events);
+            if (stop(w)) return log;
+        }
+        throw new CheckFailed("condition not reached in " + limitMs + " ms");
+    }
+
+    /// <summary>Beats a passive approach by slashing whenever possible.</summary>
+    static PlayerInput Slasher(World w) => Aim(w, w.Action == PlayerAction.None && Vec2.Distance(w.PlayerPos, w.DuelistPos) < 1.5f ? Command.Slash : Command.None);
+
+    /// <summary>Walks up to him and slashes, whatever he is doing.</summary>
+    static PlayerInput Hunt(World w)
+    {
+        bool near = Vec2.Distance(w.PlayerPos, w.DuelistPos) < 1.4f;
+        return Aim(w, near && w.Action == PlayerAction.None ? Command.Slash : Command.None, near ? Vec2.Zero : w.DuelistPos - w.PlayerPos);
+    }
+
+    static readonly Vec2 A = new Vec2(3, 2), Near = new Vec2(4.3f, 2);
+
+    // ---- P0.1 ----
+
+    static void StandStill()
+    {
+        // The spawns are just outside his sight, so nothing starts until the player walks in.
+        World w = New();
+        Equal(0, Run(w, 3000).Count, "events before anyone moves");
+        RunUntil(w, x => x.Duelist == DuelistState.Chase, x => Aim(x, Command.None, new Vec2(1, 0)));
+        var log = RunUntil(w, x => !x.PlayerAlive);
+        Equal(4, Count(log, EventKind.PlayerHit), "hits");
+        Equal(1, Count(log, EventKind.PlayerDied), "death events");
+        Equal(0, w.PlayerHp, "hp");
+        Equal("player_died", w.LastFight.Outcome, "result");
+        Equal(0, Count(Run(w, 5000), EventKind.PlayerHit), "hits after death");
+    }
+
+    static void FourSlashes()
+    {
+        World w = Placed(A, Near);
+        var log = RunUntil(w, x => !x.DuelistAlive, Slasher);
+        Equal(4, Count(log, EventKind.DuelistHit), "hits");
+        Equal(1, Count(log, EventKind.DuelistDied), "death events");
+        Equal("player_won", w.LastFight.Outcome, "result");
+        Equal(0, Count(Run(w, 3000, x => Aim(x, Command.Slash)), EventKind.DuelistHit), "hits on a corpse");
+    }
+
+    static void OneHitPerSlash()
+    {
+        World w = Placed(A, Near);
+        var log = Run(w, 10, x => Aim(x, Command.Slash));
+        log.AddRange(Run(w, 600));
+        Equal(1, Count(log, EventKind.SlashReleased), "slashes");
+        Equal(1, Count(log, EventKind.DuelistHit), "hits");
+        Equal(60, w.DuelistHp, "hp");
+    }
+
+    static void SlashMisses()
+    {
+        World w = Placed(A, Near, t => t.DuelistSpeed = 0);
+        var log = Run(w, 200, x => new PlayerInput { AimPoint = x.PlayerPos + new Vec2(-3, 0), Press = x.TimeMs == 0 ? Command.Slash : Command.None });
+        Equal(1, Count(log, EventKind.SlashReleased), "slash");
+        Equal(0, Count(log, EventKind.DuelistHit), "hit behind the back");
+        w = Placed(A, new Vec2(4.61f, 2), t => { t.DuelistSpeed = 0; t.DuelistStartRange = 0.1f; });
+        Equal(0, Count(Run(w, 200, x => Aim(x, Command.Slash)), EventKind.DuelistHit), "hit at 1.61");
+        w = Placed(A, new Vec2(4.59f, 2), t => { t.DuelistSpeed = 0; t.DuelistStartRange = 0.1f; });
+        Equal(1, Count(Run(w, 200, x => Aim(x, x.TimeMs == 0 ? Command.Slash : Command.None)), EventKind.DuelistHit), "hit at 1.59");
+    }
+
+    static void TelegraphTiming()
+    {
+        World w = Placed(A, Near);
+        var log = Run(w, 6000);
+        long start = log.First(e => e.Kind == EventKind.TelegraphStarted).TimeMs;
+        long locked = log.First(e => e.Kind == EventKind.TelegraphLocked).TimeMs;
+        long strike = log.First(e => e.Kind == EventKind.DuelistStruck).TimeMs;
+        Equal(400L, locked - start, "lock time");
+        Equal(650L, strike - start, "strike time");
+        long second = log.Where(e => e.Kind == EventKind.TelegraphStarted).ElementAt(1).TimeMs;
+        Check(second - strike >= 900, "recovery was " + (second - strike));
+
+        // Facing follows the player before the lock and stays put after it.
+        w = Placed(A, Near);
+        RunUntil(w, x => x.DuelistLocked);
+        Vec2 facing = w.DuelistFacing;
+        Run(w, 200, x => new PlayerInput { AimPoint = x.DuelistPos, Move = new Vec2(0, 1) });
+        Equal(facing, w.DuelistFacing, "locked facing");
+    }
+
+    /// <summary>Player is cornered against the wall, so only timing decides whether the dash works.</summary>
+    static List<GameEvent> DashBeforeStrike(int dashStartsMsBeforeStrike)
+    {
+        World w = Placed(new Vec2(0.3f, 2), new Vec2(1.5f, 2));
+        RunUntil(w, x => x.Duelist == DuelistState.Telegraph);
+        long strike = w.DuelistStateMs + tuning.TelegraphMs;
+        return RunUntil(w, x => x.TimeMs >= strike, x => Aim(x, x.TimeMs + World.TickMs == strike - dashStartsMsBeforeStrike ? Command.Dash : Command.None, new Vec2(-1, 0)));
+    }
+
+    static void DashOnTime()
+    {
+        var log = DashBeforeStrike(80);
+        Equal(1, Count(log, EventKind.PlayerEvaded), "evades");
+        Equal(0, Count(log, EventKind.PlayerHit), "hits");
+    }
+
+    static void DashWrongTime()
+    {
+        Equal(1, Count(DashBeforeStrike(400), EventKind.PlayerHit), "too early");
+        Equal(1, Count(DashBeforeStrike(10), EventKind.PlayerHit), "too late");
+    }
+
+    static void DashWindowEdges()
+    {
+        Equal(1, Count(DashBeforeStrike(20), EventKind.PlayerHit), "20 ms");
+        Equal(1, Count(DashBeforeStrike(30), EventKind.PlayerEvaded), "30 ms");
+        Equal(1, Count(DashBeforeStrike(120), EventKind.PlayerEvaded), "120 ms");
+        Equal(1, Count(DashBeforeStrike(130), EventKind.PlayerHit), "130 ms");
+    }
+
+    static void DashDistanceAndCooldown()
+    {
+        World w = Placed(A, new Vec2(16, 8), t => t.DuelistSight = 0);
+        var log = Run(w, 1400, x => new PlayerInput { AimPoint = x.PlayerPos + new Vec2(1, 0), Press = Command.Dash });
+        Check(Math.Abs(w.PlayerPos.X - A.X - 4.4f) < 0.01f, "two dashes moved " + (w.PlayerPos.X - A.X));
+        var starts = log.Where(e => e.Kind == EventKind.DashStarted).Select(e => e.TimeMs).ToList();
+        Equal(2, starts.Count, "dashes");
+        Equal(1200L, starts[1] - starts[0], "cooldown");
+    }
+
+    static void DashDoesNotCrossColumn()
+    {
+        Column c = tuning.Columns[0];
+        for (float offset = -0.7f; offset <= 0.7f; offset += 0.1f)
+        {
+            World w = Placed(c.Position + new Vec2(-1.2f, offset), new Vec2(16, 1), t => t.DuelistSight = 0);
+            for (int i = 0; i < 30; i++)
+            {
+                w.Tick(new PlayerInput { AimPoint = w.PlayerPos + new Vec2(1, 0), Press = i == 0 ? Command.Dash : Command.None });
+                Check(Vec2.Distance(w.PlayerPos, c.Position) >= c.Radius + tuning.PlayerRadius - 1e-3f, "inside the column at offset " + offset);
+            }
+            if (Math.Abs(offset) < 0.05f) Check(w.PlayerPos.X < c.Position.X, "crossed a column head-on");
+        }
+    }
+
+    static void BehindColumn()
+    {
+        Column c = tuning.Columns[0];
+        // Both stand still on opposite sides, within strike range, so only the column can stop the blow.
+        World w = Placed(c.Position + new Vec2(-0.76f, 0), c.Position + new Vec2(0.81f, 0), t => t.DuelistSpeed = 0);
+        var log = Run(w, 5000, x => Aim(x, Command.Slash));
+        Equal(DuelistState.Idle, w.Duelist, "he saw through the column");
+        Equal(0, Count(log, EventKind.DuelistHit), "slash went through the column");
+        Check(Count(log, EventKind.PlayerSlashBlocked) > 0, "blocked slash was not reported");
+
+        // He starts the blow in the open, then the player steps behind the column.
+        w = Placed(c.Position + new Vec2(-0.55f, 0.75f), c.Position + new Vec2(0.55f, 0.75f), t => t.DuelistSpeed = 0);
+        log = RunUntil(w, x => x.Duelist == DuelistState.Recover, x => Aim(x, Command.None, x.PlayerPos.Y > c.Position.Y - 0.1f ? new Vec2(-0.25f, -1) : Vec2.Zero));
+        Equal(1, Count(log, EventKind.TelegraphStarted), "telegraph");
+        Equal(0, Count(log, EventKind.PlayerHit), "hit through the column");
+        Equal(1, Count(log, EventKind.StrikeBlockedByColumn), "blocked strike");
+    }
+
+    static void DiagonalAndBounds()
+    {
+        World w = Placed(A, new Vec2(16, 8), t => t.DuelistSight = 0);
+        Run(w, 1000, x => new PlayerInput { Move = new Vec2(1, 1), AimPoint = x.PlayerPos + new Vec2(1, 0) });
+        Check(Math.Abs(Vec2.Distance(A, w.PlayerPos) - 4f) < 0.02f, "diagonal speed " + Vec2.Distance(A, w.PlayerPos));
+        Run(w, 20000, x => new PlayerInput { Move = new Vec2(-1, 1), AimPoint = x.PlayerPos });
+        Check(w.PlayerPos.X >= tuning.PlayerRadius - 1e-3f && w.PlayerPos.Y <= tuning.WaterEdgeY - tuning.PlayerRadius + 1e-3f, "left the yard: " + w.PlayerPos);
+        Run(w, 100, x => new PlayerInput { Move = new Vec2(float.NaN, 1), AimPoint = new Vec2(float.PositiveInfinity, 0) });
+        Check(w.PlayerPos.IsFinite && w.PlayerFacing.IsFinite, "NaN input leaked into the state");
+    }
+
+    static string Log(List<GameEvent> log) => string.Join("\n", log);
+
+    static void RestartThreeTimes()
+    {
+        string first = null;
+        for (int i = 0; i < 3; i++)
+        {
+            string log = Log(Run(Placed(A, new Vec2(5.5f, 2)), 12000, Scripted));
+            if (first == null) first = log;
+            Check(log.Length > 200, "log is nearly empty");
+            Equal(first, log, "run " + (i + 1));
+        }
+    }
+
+    static void InputBuffer()
+    {
+        World w = Placed(A, new Vec2(16, 8), t => t.DuelistSight = 0);
+        var log = Run(w, 600, x => Aim(x, x.TimeMs == 0 || x.TimeMs == 200 ? Command.Slash : Command.None));
+        Equal(2, Count(log, EventKind.SlashReleased), "press 100 ms before the end");
+        w = Placed(A, new Vec2(16, 8), t => t.DuelistSight = 0);
+        log = Run(w, 600, x => Aim(x, x.TimeMs == 0 || x.TimeMs == 90 ? Command.Slash : Command.None));
+        Equal(1, Count(log, EventKind.SlashReleased), "press 210 ms before the end");
+    }
+
+    // ---- P0.2 ----
+
+    static PlayerInput Throw(World w) => Aim(w, w.TimeMs == 0 ? Command.Skill : Command.None);
+
+    static void ReturningWindBasics()
+    {
+        World w = Placed(A, new Vec2(6, 2), t => t.DuelistSpeed = 0);
+        var log = Run(w, 1500, Throw);
+        var hits = log.Where(e => e.Kind == EventKind.DuelistHit).ToList();
+        Equal(2, hits.Count, "hits");
+        Equal("returning_wind.out", hits[0].Tag, "first leg");
+        Equal("returning_wind.back", hits[1].Tag, "second leg");
+        Equal(80 - 24, w.DuelistHp, "hp");
+        long started = log.First(e => e.Kind == EventKind.CastStarted).TimeMs, thrown = log.First(e => e.Kind == EventKind.SwordThrown).TimeMs;
+        Equal(240L, thrown - started, "windup");
+        Equal(1, Count(log, EventKind.SwordCaught), "caught");
+        Check(Math.Abs(log.First(e => e.Kind == EventKind.SwordTurned).Position.X - (A.X + 6)) < 0.02f, "range");
+        log = Run(w, 1500, x => Aim(x, Command.Skill));
+        Check(log.Any(e => e.Kind == EventKind.CommandRefused && e.Tag == "cooldown"), "cooldown not reported");
+        Equal(thrown + 2600, log.First(e => e.Kind == EventKind.CastStarted).TimeMs, "next cast");
+    }
+
+    static void SwordReturnsToMovedPlayer()
+    {
+        // Thrown past the enemy; only stepping aside makes the way back cut him.
+        World Setup() => Placed(A, new Vec2(6, 3.2f), t => t.DuelistSpeed = 0);
+        PlayerInput Still(World x) => new PlayerInput { AimPoint = new Vec2(20, 2), Press = x.TimeMs == 0 ? Command.Skill : Command.None };
+        PlayerInput Step(World x) { PlayerInput i = Still(x); if (x.Sword != SwordLeg.None) i.Move = new Vec2(0, 1); return i; }
+        Equal(0, Count(Run(Setup(), 2500, Still), EventKind.DuelistHit), "standing still");
+        var log = Run(Setup(), 2500, Step);
+        Equal(1, Count(log, EventKind.DuelistHit), "after stepping aside");
+        Equal("returning_wind.back", log.First(e => e.Kind == EventKind.DuelistHit).Tag, "leg");
+    }
+
+    static void NoSlashWhileSwordAway()
+    {
+        World w = Placed(A, new Vec2(16, 8), t => t.DuelistSight = 0);
+        RunUntil(w, x => x.Sword != SwordLeg.None, Throw);
+        var log = RunUntil(w, x => x.Sword == SwordLeg.None, x => Aim(x, Command.Slash));
+        Equal(0, Count(log, EventKind.SlashStarted), "slashes");
+        Check(log.Any(e => e.Kind == EventKind.CommandRefused && e.Tag == "sword_away"), "refusal not reported");
+    }
+
+    static void SwordStopsAtColumn()
+    {
+        Column c = tuning.Columns[0];
+        World w = Placed(c.Position + new Vec2(-3, 0), c.Position + new Vec2(1.5f, 0), t => t.DuelistSight = 0);
+        var log = Run(w, 2000, Throw);
+        Check(log.First(e => e.Kind == EventKind.SwordTurned).Position.X < c.Position.X, "sword passed the column");
+        Equal(0, Count(log, EventKind.DuelistHit), "hits");
+        Equal(1, Count(log, EventKind.SwordCaught), "caught");
+    }
+
+    static void CastInterrupted()
+    {
+        World w = Placed(new Vec2(0.3f, 2), new Vec2(1.5f, 2));
+        RunUntil(w, x => x.Duelist == DuelistState.Telegraph);
+        long strike = w.DuelistStateMs + 650;
+        var log = RunUntil(w, x => x.TimeMs >= strike + 400, x => Aim(x, x.TimeMs == strike - 100 ? Command.Skill : Command.None));
+        Equal(1, Count(log, EventKind.CastInterrupted), "interrupts");
+        Equal(0, Count(log, EventKind.SwordThrown), "throws");
+        Equal(60000, w.QiMilli, "qi");
+        Equal(0L, w.SkillReadyMs, "cooldown");
+    }
+
+    static void QiRegen()
+    {
+        World w = Placed(A, new Vec2(16, 8), t => t.DuelistSight = 0);
+        RunUntil(w, x => x.Sword != SwordLeg.None, Throw);
+        Equal(48000, w.QiMilli, "after cast");
+        Run(w, 990);
+        Equal(48000, w.QiMilli, "during the delay");
+        Run(w, 1000);
+        Equal(52000, w.QiMilli, "one second later");
+        Run(w, 20000);
+        Equal(60000, w.QiMilli, "cap");
+    }
+
+    /// <summary>A fixed fight that uses every command. It depends on world state only.</summary>
+    static PlayerInput Scripted(World w)
+    {
+        long t = w.TimeMs;
+        Command c = t % 900 == 300 ? Command.Slash : t % 2700 == 600 ? Command.Skill : t % 1700 == 1000 ? Command.Dash : Command.None;
+        return Aim(w, c, new Vec2((float)Math.Sin(t / 700.0), (float)Math.Cos(t / 500.0)));
+    }
+
+    static void CosmeticsDoNotChangeCombat()
+    {
+        CosmeticCatalog cat = CosmeticCatalog.Parse(cosmeticJson, abilities);
+        string first = null;
+        foreach (SkillSkin skin in cat.Skins)
+            foreach (AppearancePart outer in cat.Parts.Where(p => p.Slot == "outer"))
+            {
+                var s = new GameSession { World = Placed(A, new Vec2(5.5f, 2)), Appearance = new AppearanceRecipe { ReturningWindSkinId = skin.Id, OuterId = outer.Id } };
+                int tick = 0;
+                var log = Run(s.World, 15000, x =>
+                {
+                    // Change clothes in the middle of actions too.
+                    if (++tick % 37 == 0) { s.Appearance.OuterId = cat.NextPart("outer", s.Appearance.OuterId); s.Appearance.HairId = cat.NextPart("hair", s.Appearance.HairId); }
+                    return Scripted(x);
+                });
+                string text = Log(log) + s.World.PlayerHp + "/" + s.World.DuelistHp + "/" + s.World.QiMilli;
+                foreach (EventKind k in new[] { EventKind.SwordThrown, EventKind.DuelistHit, EventKind.PlayerHit, EventKind.DashStarted })
+                    Check(Count(log, k) > 0, "script never produced " + k);
+                first = first ?? text;
+                Equal(first, text, skin.Id + " + " + outer.Id);
+            }
+        // The guarantee is structural: the world has no member that mentions appearance.
+        Check(!typeof(World).GetFields((System.Reflection.BindingFlags)62).Any(f => f.FieldType == typeof(AppearanceRecipe) || f.FieldType == typeof(CosmeticCatalog)), "World references appearance");
+    }
+
+    static void SkinWithDamageRejected()
+    {
+        string bad = cosmeticJson.Replace("\"trailId\": \"trail.ink_fish\"", "\"damage\": 99, \"trailId\": \"trail.ink_fish\"");
+        Check(bad != cosmeticJson, "test text did not change");
+        string message = Throws<DataException>(() => CosmeticCatalog.Parse(bad, abilities), "skin with damage").Message;
+        Check(message.Contains("skillSkins[0].damage"), message);
+    }
+
+    static void BadDataReported()
+    {
+        void Bad(string from, string to, string mustMention)
+        {
+            Check(combatJson.Contains(from), "no such text: " + from);
+            string m = Throws<DataException>(() => CombatTuning.Parse(combatJson.Replace(from, to)), to).Message;
+            Check(m.Contains(mustMention), m);
+        }
+        Bad("\"telegraphMs\": 650", "\"telegraphMs\": 655", "telegraphMs");
+        Bad("\"speed\": 4", "\"speed\": -4", "player.speed");
+        Bad("\"cooldownMs\": 1200", "\"cooldwonMs\": 1200", "cooldownMs");
+        Bad("\"playerSpawn\": {\"x\": 3.5, \"y\": 3.2}", "\"playerSpawn\": {\"x\": 7, \"y\": 5.2}", "playerSpawn");
+        string skin = cosmeticJson.Replace("\"abilityId\": \"sword.returning_wind\"", "\"abilityId\": \"sword.gone\"");
+        Check(Throws<DataException>(() => CosmeticCatalog.Parse(skin, abilities), "unknown ability").Message.Contains("sword.gone"), "message");
+        string twice = cosmeticJson.Replace("snow_crane\"", "ink_tide\"");
+        Check(Throws<DataException>(() => CosmeticCatalog.Parse(twice, abilities), "duplicate id").Message.Contains("duplicate"), "message");
+        foreach (string s in new[] { "", "{", "{\"a\":1,}", "[1 2]", "{\"a\":1}x", "\"\\q\"", "1e999", "{\"a\":1,\"a\":2}", new string('[', 5000) })
+            Throws<DataException>(() => Json.Parse(s), "JSON " + s.Substring(0, Math.Min(8, s.Length)));
+    }
+
+    // ---- P0.3 ----
+
+    static World Killed(Vec2 player, Vec2 duelist)
+    {
+        World w = Placed(player, duelist);
+        RunUntil(w, x => !x.DuelistAlive, Slasher);
+        RunUntil(w, x => x.IsSafePoint);
+        return w;
+    }
+
+    static void FerrymanSaw()
+    {
+        World w = Killed(new Vec2(3, 5), new Vec2(4.3f, 5));
+        Equal(1, w.FerrymanMemories.Count, "memories");
+        NpcMemory m = w.FerrymanMemories[0];
+        Equal("saw_kill", m.Kind, "kind");
+        Equal(World.PlayerId, m.SubjectId, "who");
+        Equal(World.DuelistId, m.ObjectId, "victim");
+        Equal("talk.luc_nghi.saw_kill", FerrymanTalk.LineKey(w.FerrymanMemories), "line");
+        Equal("talk.luc_nghi.waiting", FerrymanTalk.LineKey(New().FerrymanMemories), "line before the fight");
+    }
+
+    static void FerrymanHeard()
+    {
+        // Far outside her sight, and a second case hidden by a column.
+        World far = Killed(new Vec2(14, 2), new Vec2(15.3f, 2));
+        World hidden = new World(Tuned(t => { t.PlayerSpawn = new Vec2(8.2f, 4.4f); t.DuelistSpawn = new Vec2(8.6f, 3.6f); t.DuelistSpeed = 0; t.FerrymanSpot = new Vec2(5.4f, 6.4f); t.FerrymanSight = 20; }), wind);
+        RunUntil(hidden, x => !x.DuelistAlive, Slasher);
+        foreach (World w in new[] { far, hidden })
+        {
+            Equal(1, w.FerrymanMemories.Count, "memories");
+            Equal("heard", w.FerrymanMemories[0].Source, "source");
+            Equal(null, w.FerrymanMemories[0].SubjectId, "she named someone she never saw");
+            Equal("talk.luc_nghi.heard_fight", FerrymanTalk.LineKey(w.FerrymanMemories), "line");
+        }
+        World deaf = Placed(new Vec2(14, 2), new Vec2(15.3f, 2), t => t.FerrymanHearing = 1);
+        RunUntil(deaf, x => !x.DuelistAlive, Slasher);
+        Equal(0, deaf.FerrymanMemories.Count, "knowledge from nowhere");
+    }
+
+    // ---- the lamp at Ben Tro ----
+
+    static readonly Vec2 LampSpot = new Vec2(8.6f, 7.4f);
+
+    /// <summary>Player beside the lamp, lamp just put out by a slash, duelist watching from a few steps away.</summary>
+    static World LampOut(Vec2 duelist, List<GameEvent> log = null)
+    {
+        World w = Placed(LampSpot, duelist);
+        var l = RunUntil(w, x => !x.LampLit, x => new PlayerInput { AimPoint = tuning.Lamp, Press = x.TimeMs == 0 ? Command.Slash : Command.None });
+        log?.AddRange(l);
+        return w;
+    }
+
+    static PlayerInput Idle(World w) => new PlayerInput { AimPoint = tuning.Lamp };
+
+    static void LampDistracts()
+    {
+        var log = new List<GameEvent>();
+        World w = LampOut(new Vec2(12.5f, 7), log);
+        log.AddRange(RunUntil(w, x => x.LampLit, Idle));
+        Equal(1, Count(log, EventKind.DuelistLeftForLamp), "left the fight");
+        Equal(0, Count(log, EventKind.TelegraphStarted), "attacks while the lamp was out");
+        Equal(World.DuelistId, log.First(e => e.Kind == EventKind.LampLit).Tag, "who lit it");
+        Equal(2000L, log.First(e => e.Kind == EventKind.LampLit).TimeMs - log.First(e => e.Kind == EventKind.LampTendStarted).TimeMs, "time to light");
+        Equal(1, Count(RunUntil(w, x => x.Wounds.Count > 0, Idle), EventKind.PlayerHit), "back to the fight");
+
+        // Out of his sight he cannot know the lamp went out.
+        w = Placed(LampSpot, new Vec2(12.5f, 1), t => t.DuelistSight = 3);
+        RunUntil(w, x => !x.LampLit, x => new PlayerInput { AimPoint = tuning.Lamp, Press = Command.Slash });
+        Equal(0, Count(Run(w, 3000, Idle), EventKind.DuelistLeftForLamp), "knew about a lamp he could not see");
+    }
+
+    static World Peace()
+    {
+        World w = LampOut(new Vec2(12.5f, 7));
+        RunUntil(w, x => x.Duelist == DuelistState.Peace, x => new PlayerInput { AimPoint = tuning.Lamp, Press = Command.Tend }, 5000);
+        return w;
+    }
+
+    static void LampPeace()
+    {
+        World w = Peace();
+        Check(w.LampLit && w.IsSafePoint, "lamp lit and safe");
+        Equal("made_peace", w.LastFight.Outcome, "result");
+        Equal("talk.luc_nghi.saw_peace", FerrymanTalk.LineKey(w.FerrymanMemories), "line");
+        Equal(0, Count(Run(w, 10000, Idle), EventKind.TelegraphStarted), "attacks after peace");
+        // Cutting him down afterwards is remembered as such.
+        RunUntil(w, x => !x.DuelistAlive, Hunt);
+        Check(w.DuelistBetrayed, "not betrayed");
+        Equal("talk.luc_nghi.saw_struck_unready", FerrymanTalk.LineKey(w.FerrymanMemories), "line after");
+        Equal("player_won", w.LastFight.Outcome, "result after");
+    }
+
+    static void LampBetrayal()
+    {
+        World w = LampOut(new Vec2(12.5f, 7));
+        RunUntil(w, x => x.Duelist == DuelistState.TendLamp, Idle);
+        var log = RunUntil(w, x => x.DuelistBetrayed, Hunt);
+        Check(w.Duelist == DuelistState.Chase || w.Duelist == DuelistState.Telegraph, "he did not turn to fight: " + w.Duelist);
+        Check(!w.LampLit, "lamp lit by itself");
+        Equal(1, w.FerrymanMemories.Count, "memories");
+        // From now on neither the dark lamp nor lighting it stops him.
+        log = RunUntil(w, x => x.Wounds.Count > 0, Idle);
+        Equal(0, Count(log, EventKind.DuelistLeftForLamp), "turned his back twice");
+        RunUntil(w, x => x.LampLit, x => new PlayerInput { AimPoint = tuning.Lamp, Press = Command.Tend, Move = x.Action == PlayerAction.TendLamp ? Vec2.Zero : (tuning.Lamp - x.PlayerPos) * 0.5f }, 20000);
+        Check(w.Duelist != DuelistState.Peace, "made peace after being cut from behind");
+    }
+
+    static void LampIgnored()
+    {
+        World w = Placed(A, new Vec2(5.5f, 2));
+        var log = Run(w, 12000, Scripted);
+        Check(w.LampLit && !log.Any(e => e.Kind >= EventKind.LampOut), "lamp took part in a fight that never touched it");
+    }
+
+    static void LampSameThrow()
+    {
+        // He stands between the player and the lamp, so the way back cuts him after the light is gone.
+        World w = Placed(new Vec2(5.5f, 7.6f), new Vec2(8.2f, 7.9f), t => t.DuelistSpeed = 0);
+        var log = RunUntil(w, x => x.TimeMs > 300 && x.Sword == SwordLeg.None, x => new PlayerInput { AimPoint = tuning.Lamp, Press = x.TimeMs == 0 ? Command.Skill : Command.None });
+        Equal(1, Count(log, EventKind.LampOut), "lamp out");
+        Equal(2, Count(log, EventKind.DuelistHit), "hits");
+        Check(!w.DuelistBetrayed && w.Duelist == DuelistState.ToLamp, "counted as a stab in the back");
+    }
+
+    static void LampSaved() => WithStore(store =>
+    {
+        World w = Peace();
+        store.Save(new GameSession { World = w });
+        World b = store.Load().Session.World;
+        Equal(DuelistState.Peace, b.Duelist, "peace");
+        Equal("talk.luc_nghi.saw_peace", FerrymanTalk.LineKey(b.FerrymanMemories), "memory");
+        Equal(0, Count(Run(b, 5000, Idle), EventKind.TelegraphStarted), "attacks after load");
+        w = LampOut(new Vec2(12.5f, 7));
+        RunUntil(w, x => x.Duelist == DuelistState.TendLamp, Idle);
+        RunUntil(w, x => !x.DuelistAlive, Hunt);
+        RunUntil(w, x => x.IsSafePoint, Idle);
+        store.Save(new GameSession { World = w });
+        b = store.Load().Session.World;
+        Check(!b.LampLit && b.DuelistBetrayed && !b.DuelistAlive, "lamp, grudge or death lost");
+        // A dead man lights nothing. The player still can.
+        Run(b, 5000, Idle);
+        Check(!b.LampLit, "lamp lit by a corpse");
+    });
+
+    static string TempSave()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "vandao-test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        return Path.Combine(dir, "slot1.json");
+    }
+
+    static void WithStore(Action<SaveStore> body)
+    {
+        string path = TempSave();
+        try { body(new SaveStore(path, tuning, wind)); }
+        finally { Directory.Delete(Path.GetDirectoryName(path), true); }
+    }
+
+    static GameSession Finished()
+    {
+        World w = Placed(new Vec2(3, 5), new Vec2(4.3f, 5));
+        RunUntil(w, x => x.Wounds.Count == 1);
+        RunUntil(w, x => !x.DuelistAlive, Slasher);
+        RunUntil(w, x => x.IsSafePoint);
+        return new GameSession { World = w, Appearance = new AppearanceRecipe { OuterId = "outer.wide_sleeve", HairId = "hair.topknot", ReturningWindSkinId = "skin.returning_wind.snow_crane" } };
+    }
+
+    static void SaveRoundTrip() => WithStore(store =>
+    {
+        Equal(null, store.Load(), "empty slot");
+        GameSession a = Finished();
+        store.Save(a);
+        LoadResult r = store.Load();
+        World b = r.Session.World;
+        Check(!r.FromBackup, "came from backup");
+        Equal(SaveCodec.Write(a), SaveCodec.Write(r.Session), "state");
+        Equal(75, b.PlayerHp, "hp");
+        Equal(1, b.Wounds.Count, "wounds");
+        Equal(false, b.DuelistAlive, "duelist came back");
+        Equal("player_won", b.LastFight.Outcome, "result");
+        Equal(1, b.LastFight.HitsTaken, "hits taken");
+        Equal("outer.wide_sleeve", r.Session.Appearance.OuterId, "outfit");
+        Equal("talk.luc_nghi.saw_kill", FerrymanTalk.LineKey(b.FerrymanMemories), "memory");
+        // Both copies must also behave the same from here on.
+        Equal(Log(Run(a.World, 5000, Scripted)), Log(Run(b, 5000, Scripted)), "future");
+        Equal(1, b.FerrymanMemories.Count, "memory duplicated after load");
+    });
+
+    static void SaveAnyFacing()
+    {
+        for (int i = 0; i < 2000; i++)
+        {
+            World w = New();
+            w.Tick(new PlayerInput { AimPoint = w.PlayerPos + new Vec2((float)Math.Cos(i * 0.37) * 3, (float)Math.Sin(i * 0.37) * 3) });
+            string text = SaveCodec.Write(new GameSession { World = w });
+            Equal(text, SaveCodec.Write(SaveCodec.Read(text, tuning, wind)), "aim " + i);
+        }
+    }
+
+    static void NoSaveInCombat() => WithStore(store =>
+    {
+        World w = Placed(A, Near);
+        Run(w, 50);
+        Check(!w.IsSafePoint, "fight counted as safe");
+        Throws<InvalidOperationException>(() => store.Save(new GameSession { World = w }), "save in combat");
+        Check(!File.Exists(store.MainPath) && !File.Exists(store.TempPath), "files left behind");
+    });
+
+    static void CorruptSaveUsesBackup() => WithStore(store =>
+    {
+        GameSession old = Finished();
+        store.Save(old);
+        GameSession newer = Finished();
+        newer.Appearance.HairId = "hair.loose_long";
+        store.Save(newer);
+        File.WriteAllText(store.MainPath, File.ReadAllText(store.MainPath).Substring(0, 300));
+        LoadResult r = store.Load();
+        Check(r.FromBackup && r.Problem != null, "backup not reported");
+        Equal("hair.topknot", r.Session.Appearance.HairId, "backup content");
+        string backup = File.ReadAllText(store.BackupPath);
+        store.Save(newer);
+        Equal(backup, File.ReadAllText(store.BackupPath), "damaged file replaced the good backup");
+        Equal("hair.loose_long", store.Load().Session.Appearance.HairId, "main repaired");
+        File.WriteAllText(store.MainPath, "x");
+        File.WriteAllText(store.BackupPath, "");
+        Throws<DataException>(() => store.Load(), "both files damaged");
+    });
+
+    static void NewerSaveProtected() => WithStore(store =>
+    {
+        store.Save(Finished());
+        store.Save(Finished());
+        string future = File.ReadAllText(store.MainPath).Replace("\"schema\": 1", "\"schema\": 2");
+        File.WriteAllText(store.MainPath, future);
+        Throws<NewerSaveException>(() => store.Load(), "load");
+        Throws<NewerSaveException>(() => store.Save(Finished()), "save");
+        Equal(future, File.ReadAllText(store.MainPath), "newer save changed");
+    });
+
+    static void FailedWriteKeepsOld() => WithStore(store =>
+    {
+        store.Save(Finished());
+        string before = File.ReadAllText(store.MainPath);
+        using (new FileStream(store.TempPath, FileMode.Create, FileAccess.Write, FileShare.None))
+            Throws<IOException>(() => store.Save(Finished()), "locked temp file");
+        Equal(before, File.ReadAllText(store.MainPath), "old save changed");
+    });
+
+    static void UnknownPartKept() => WithStore(store =>
+    {
+        CosmeticCatalog cat = CosmeticCatalog.Parse(cosmeticJson, abilities);
+        GameSession s = Finished();
+        s.Appearance.OuterId = "outer.from_a_mod";
+        store.Save(s);
+        Equal("outer.from_a_mod", store.Load().Session.Appearance.OuterId, "id lost");
+        Equal("outer.ferry_short", cat.ResolvePart("outer", "outer.from_a_mod"), "fallback");
+    });
+
+    static void RandomFights()
+    {
+        int wins = 0, deaths = 0;
+        for (int seed = 0; seed < 200; seed++)
+        {
+            var rng = new Random(seed);
+            World w = New();
+            int hits = 0, taken = 0, died = 0;
+            Vec2 move = Vec2.Zero;
+            for (int i = 0; i < 6000; i++)
+            {
+                if (i % 25 == 0) move = new Vec2((float)rng.NextDouble() * 2 - 1, (float)rng.NextDouble() * 2 - 1) + (w.DuelistPos - w.PlayerPos) * 0.15f;
+                w.Tick(Aim(w, rng.Next(20) == 0 ? (Command)rng.Next(1, 5) : Command.None, move));
+                foreach (GameEvent e in w.Events)
+                {
+                    if (e.Kind == EventKind.DuelistHit) hits += e.Amount;
+                    if (e.Kind == EventKind.PlayerHit) taken += e.Amount;
+                    if (e.Kind == EventKind.PlayerDied || e.Kind == EventKind.DuelistDied) died++;
+                }
+                Check(w.PlayerPos.IsFinite && w.DuelistPos.IsFinite, "position is not finite, seed " + seed);
+                Check(w.QiMilli >= 0 && w.QiMilli <= 60000, "qi " + w.QiMilli + ", seed " + seed);
+                foreach (Column c in tuning.Columns)
+                {
+                    Check(Vec2.Distance(c.Position, w.PlayerPos) >= c.Radius + tuning.PlayerRadius - 0.01f, "player inside a column, seed " + seed);
+                    Check(Vec2.Distance(c.Position, w.DuelistPos) >= c.Radius + tuning.DuelistRadius - 0.01f, "duelist inside a column, seed " + seed);
+                }
+            }
+            Equal(Math.Max(0, 100 - taken), w.PlayerHp, "player hp, seed " + seed);
+            Equal(Math.Max(0, 80 - hits), w.DuelistHp, "duelist hp, seed " + seed);
+            Check(died <= 1 && w.FerrymanMemories.Count(m => m.Kind == "saw_kill" || m.Kind == "heard_fight") <= 1, "double death or memory, seed " + seed);
+            if (!w.DuelistAlive) wins++;
+            if (!w.PlayerAlive) deaths++;
+        }
+        Check(wins > 0 && deaths > 0, "wins " + wins + ", deaths " + deaths);
+        Console.WriteLine("      (bấm bừa: thắng " + wins + ", chết " + deaths + ")");
+    }
+}

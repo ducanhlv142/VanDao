@@ -1,0 +1,15 @@
+{
+  "abilities": [
+    {
+      "id": "sword.returning_wind",
+      "version": 1,
+      "nameKey": "ability.sword.returning_wind",
+      "cost": {"resource": "qi", "amount": 12},
+      "timingMs": {"windup": 240, "recovery": 320, "cooldown": 2600},
+      "delivery": {"type": "out_and_back", "rangeUnits": 6, "speedUnitsPerSec": 12, "radiusUnits": 0.25},
+      "hitRule": {"maxPerTargetPerLeg": 1, "maxLegs": 2, "damagePerLeg": 12},
+      "counterplay": ["sidestep_return", "interrupt_windup"],
+      "presentationId": "fx.returning_wind"
+    }
+  ]
+}

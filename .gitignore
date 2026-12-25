@@ -1,0 +1,13 @@
+# Unity
+/Library/
+/Temp/
+/Logs/
+/Obj/
+/UserSettings/
+*.csproj
+*.sln
+# Build and local data
+/Build/
+/Saves/
+# Design brief: kept on Kolf's machine, the GitHub repo is public
+/VAN-DAO-MASTER-PROMPT-*.md
