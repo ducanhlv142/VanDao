@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "groups": [
+    {"id": "weather", "pairs": [
+      {"text": "Vân Khê", "for": "any"}, {"text": "Thanh Vũ", "for": "any"}, {"text": "Thần Hi", "for": "any"}, {"text": "Trường Phong", "for": "m"},
+      {"text": "Triều Dương", "for": "m"}, {"text": "Dạ Vũ", "for": "m"}, {"text": "Tình Lam", "for": "f"}, {"text": "Vãn Tình", "for": "f"},
+      {"text": "Sơ Tuyết", "for": "f"}, {"text": "Yên Vũ", "for": "f"}, {"text": "Bạch Lộ", "for": "f"}, {"text": "Minh Nguyệt", "for": "f"}]},
+    {"id": "plants", "pairs": [
+      {"text": "Thanh Trúc", "for": "any"}, {"text": "Ngô Đồng", "for": "any"}, {"text": "Thương Truật", "for": "m"}, {"text": "Hoài Sơn", "for": "m"},
+      {"text": "Viễn Chí", "for": "m"}, {"text": "Tùng Niên", "for": "m"}, {"text": "Bán Hạ", "for": "f"}, {"text": "Liên Kiều", "for": "f"},
+      {"text": "Mộc Miên", "for": "f"}, {"text": "Bạch Chỉ", "for": "f"}, {"text": "Thu Cúc", "for": "f"}, {"text": "Nhược Lan", "for": "f"}]},
+    {"id": "hopes", "pairs": [
+      {"text": "Trường An", "for": "any"}, {"text": "Tri Vi", "for": "any"}, {"text": "Hữu Dung", "for": "any"}, {"text": "Thừa Chí", "for": "m"},
+      {"text": "Viễn Hành", "for": "m"}, {"text": "Tự Cường", "for": "m"}, {"text": "Thủ Nhân", "for": "m"}, {"text": "Quảng Nghĩa", "for": "m"},
+      {"text": "Khải Minh", "for": "m"}, {"text": "Dĩ An", "for": "f"}, {"text": "Tĩnh Tư", "for": "f"}, {"text": "Như Ý", "for": "f"}]},
+    {"id": "land", "pairs": [
+      {"text": "Viễn Sơn", "for": "m"}, {"text": "Tĩnh Xuyên", "for": "m"}, {"text": "Lâm Uyên", "for": "m"}, {"text": "Bình Nguyên", "for": "m"},
+      {"text": "Hàn Giang", "for": "m"}, {"text": "Thạch Tuyền", "for": "m"}, {"text": "Thanh Khê", "for": "f"}, {"text": "Thu Thủy", "for": "f"},
+      {"text": "Thương Lan", "for": "f"}, {"text": "Tiểu Khê", "for": "f"}]},
+    {"id": "river_tales", "pairs": [
+      {"text": "Niệm Quy", "for": "any"}, {"text": "Quy Chu", "for": "m"}, {"text": "Vọng Giang", "for": "m"}, {"text": "Thủ Đăng", "for": "m"},
+      {"text": "Độ Sinh", "for": "m"}, {"text": "Tư Quy", "for": "f"}, {"text": "Nhạn Hồi", "for": "f"}, {"text": "Niệm Từ", "for": "f"}]}
+  ],
+  "singles": [
+    {"text": "Viễn", "for": "m"}, {"text": "Thạch", "for": "m"}, {"text": "Khải", "for": "m"}, {"text": "Chiêu", "for": "m"}, {"text": "Kính", "for": "m"},
+    {"text": "Trạch", "for": "m"}, {"text": "Duệ", "for": "m"}, {"text": "Sâm", "for": "m"}, {"text": "Bách", "for": "m"}, {"text": "Tùng", "for": "m"},
+    {"text": "Hạo", "for": "m"}, {"text": "Kỳ", "for": "m"}, {"text": "Triệt", "for": "m"}, {"text": "Thuần", "for": "m"}, {"text": "Lương", "for": "m"},
+    {"text": "Phong", "for": "m"}, {"text": "Quý", "for": "m"}, {"text": "Khôi", "for": "m"},
+    {"text": "Uyên", "for": "any"}, {"text": "Minh", "for": "any"}, {"text": "Ngọc", "for": "any"},
+    {"text": "Vi", "for": "f"}, {"text": "Lan", "for": "f"}, {"text": "Nhu", "for": "f"}, {"text": "Uyển", "for": "f"}, {"text": "Dao", "for": "f"},
+    {"text": "Khuê", "for": "f"}, {"text": "Lam", "for": "f"}, {"text": "Trúc", "for": "f"}, {"text": "Thư", "for": "f"}, {"text": "Hạnh", "for": "f"},
+    {"text": "Mai", "for": "f"}, {"text": "Liễu", "for": "f"}, {"text": "Thục", "for": "f"}, {"text": "Oanh", "for": "f"}, {"text": "Quyên", "for": "f"}
+  ],
+  "generations": [
+    {"text": "Hoài", "with": [{"text": "An", "for": "any"}, {"text": "Ngọc", "for": "any"}, {"text": "Cẩn", "for": "m"}, {"text": "Viễn", "for": "m"}, {"text": "Nam", "for": "m"}, {"text": "Đức", "for": "m"}, {"text": "Chân", "for": "f"}, {"text": "Nhu", "for": "f"}, {"text": "Thư", "for": "f"}, {"text": "Hương", "for": "f"}]},
+    {"text": "Tri", "with": [{"text": "An", "for": "any"}, {"text": "Vi", "for": "any"}, {"text": "Hành", "for": "m"}, {"text": "Ngôn", "for": "m"}, {"text": "Nghĩa", "for": "m"}, {"text": "Viễn", "for": "m"}, {"text": "Thu", "for": "f"}, {"text": "Hạ", "for": "f"}, {"text": "Nhàn", "for": "f"}, {"text": "Ý", "for": "f"}]},
+    {"text": "Vân", "with": [{"text": "Chu", "for": "any"}, {"text": "Nhạn", "for": "any"}, {"text": "Hạc", "for": "m"}, {"text": "Quy", "for": "m"}, {"text": "Thâm", "for": "m"}, {"text": "Đình", "for": "m"}, {"text": "Thư", "for": "f"}, {"text": "Dao", "for": "f"}, {"text": "Nghi", "for": "f"}, {"text": "Thường", "for": "f"}]},
+    {"text": "Thừa", "with": [{"text": "An", "for": "any"}, {"text": "Vũ", "for": "any"}, {"text": "Nghiệp", "for": "m"}, {"text": "Bình", "for": "m"}, {"text": "Phong", "for": "m"}, {"text": "Chí", "for": "m"}, {"text": "Huệ", "for": "f"}, {"text": "Hoan", "for": "f"}, {"text": "Uyển", "for": "f"}, {"text": "Dung", "for": "f"}]},
+    {"text": "Cảnh", "with": [{"text": "Hòa", "for": "any"}, {"text": "Nhiên", "for": "any"}, {"text": "Hành", "for": "m"}, {"text": "Minh", "for": "m"}, {"text": "Trực", "for": "m"}, {"text": "Vân", "for": "m"}, {"text": "Di", "for": "f"}, {"text": "Nghi", "for": "f"}, {"text": "Thư", "for": "f"}, {"text": "Lan", "for": "f"}]},
+    {"text": "Tĩnh", "with": [{"text": "An", "for": "any"}, {"text": "Chu", "for": "any"}, {"text": "Xuyên", "for": "m"}, {"text": "Viễn", "for": "m"}, {"text": "Sơn", "for": "m"}, {"text": "Trai", "for": "m"}, {"text": "Hương", "for": "f"}, {"text": "Nghiên", "for": "f"}, {"text": "Tư", "for": "f"}, {"text": "Nhã", "for": "f"}]},
+    {"text": "Tử", "with": [{"text": "An", "for": "any"}, {"text": "Du", "for": "any"}, {"text": "Khiêm", "for": "m"}, {"text": "Kỳ", "for": "m"}, {"text": "Hiên", "for": "m"}, {"text": "Mặc", "for": "m"}, {"text": "Đằng", "for": "f"}, {"text": "Yên", "for": "f"}, {"text": "Lăng", "for": "f"}, {"text": "Quân", "for": "f"}]},
+    {"text": "Thanh", "with": [{"text": "Hòa", "for": "any"}, {"text": "Trúc", "for": "any"}, {"text": "Tùng", "for": "m"}, {"text": "Nhai", "for": "m"}, {"text": "Phong", "for": "m"}, {"text": "Sơn", "for": "m"}, {"text": "Hà", "for": "f"}, {"text": "Dao", "for": "f"}, {"text": "Lam", "for": "f"}, {"text": "Đại", "for": "f"}]}
+  ],
+  "dharma": [
+    {"text": "Tịnh", "with": ["Trần", "Viên", "Hải", "Tâm", "Nguyên", "Hư", "Thủy", "An"]},
+    {"text": "Huyền", "with": ["Chân", "Thanh", "Quang", "Tĩnh", "Hư", "Thông", "Khê", "Trọng"]},
+    {"text": "Diệu", "with": ["Âm", "Liên", "Pháp", "Ngộ", "Hương", "Tịnh", "Chân", "An"]},
+    {"text": "Giác", "with": ["Ngạn", "Hiền", "Tâm", "Minh", "Trần", "Hải", "Nguyên", "Không"]}
+  ],
+  "daoTitles": {"groups": ["land", "weather", "river_tales"], "wandering": ["tán nhân", "cư sĩ"], "ordained": ["chân nhân", "đạo nhân"]},
+  "regions": [
+    {
+      "id": "region.ben_tro", "nameKey": "region.ben_tro",
+      "surnames": [{"text": "Lục", "weight": 24}, {"text": "Dư", "weight": 20}, {"text": "Tô", "weight": 14}, {"text": "Bùi", "weight": 10}, {"text": "Hà", "weight": 8}, {"text": "Kiều", "weight": 5}, {"text": "Giang", "weight": 4}],
+      "groupWeights": {"river_tales": 5, "weather": 3, "plants": 2, "land": 2, "hopes": 2},
+      "stylePercent": {"single": 45, "pair": 30, "generation": 25},
+      "milkNames": [{"text": "A Mộc", "for": "m"}, {"text": "Cu Tép", "for": "m"}, {"text": "A Ngưu", "for": "m"}, {"text": "Tí Sậy", "for": "m"}, {"text": "Bé Đậu", "for": "any"}, {"text": "Bé Ốc", "for": "any"}, {"text": "Út Lau", "for": "any"}, {"text": "Bé Sen", "for": "f"}, {"text": "Cái Bống", "for": "f"}, {"text": "A Thủy", "for": "f"}]
+    },
+    {
+      "id": "region.van_tan", "nameKey": "region.van_tan",
+      "surnames": [{"text": "Thẩm", "weight": 18}, {"text": "Ôn", "weight": 16}, {"text": "Kỷ", "weight": 14}, {"text": "Tạ", "weight": 12}, {"text": "Thạch", "weight": 10}, {"text": "Cố", "weight": 8}, {"text": "Bạch", "weight": 6}],
+      "groupWeights": {"land": 5, "plants": 4, "weather": 3, "hopes": 2},
+      "stylePercent": {"single": 35, "pair": 35, "generation": 30},
+      "milkNames": [{"text": "Bé Măng", "for": "any"}, {"text": "Bé Dẻ", "for": "any"}, {"text": "A Sóc", "for": "any"}, {"text": "A Thạch", "for": "m"}, {"text": "Cu Nấm", "for": "m"}, {"text": "A Hổ", "for": "m"}, {"text": "Bé Mơ", "for": "f"}, {"text": "A Đào", "for": "f"}, {"text": "Bé Sim", "for": "f"}]
+    },
+    {
+      "id": "region.cuu_do", "nameKey": "region.cuu_do",
+      "surnames": [{"text": "Diệp", "weight": 14}, {"text": "Ninh", "weight": 12}, {"text": "Yến", "weight": 10}, {"text": "Tiết", "weight": 9}, {"text": "Phó", "weight": 9}, {"text": "Trình", "weight": 9}, {"text": "Lục", "weight": 6}, {"text": "Tạ", "weight": 6}, {"text": "Mộ Dung", "weight": 5}, {"text": "Âu Dương", "weight": 4}, {"text": "Tư Mã", "weight": 3}],
+      "groupWeights": {"hopes": 5, "weather": 3, "land": 2, "plants": 2},
+      "stylePercent": {"single": 20, "pair": 35, "generation": 45},
+      "milkNames": [{"text": "A Bảo", "for": "m"}, {"text": "A Phúc", "for": "m"}, {"text": "Tiểu Hổ", "for": "m"}, {"text": "Đậu Đỏ", "for": "any"}, {"text": "Bé Đường", "for": "any"}, {"text": "Tiểu Mễ", "for": "any"}, {"text": "A Châu", "for": "f"}, {"text": "Tiểu Lê", "for": "f"}, {"text": "A Bình", "for": "f"}]
+    }
+  ],
+  "avoid": [
+    "Âu Dương Phong", "Âu Dương Khắc", "Âu Dương Minh", "Tư Mã Ý", "Mộ Dung Phong", "Mộ Dung Minh", "Kiều Phong", "Lục Lam", "Lục Phong", "Tô Lam", "Tô Lâm", "Tô Hạo",
+    "Ôn Nhu", "Ôn Hòa", "Tiết Hạnh", "Yến Oanh", "Yến Thanh", "Hà Mã", "Cố Chính", "Cố Hương", "Dư Vị", "Kỷ Lục", "Kỷ Hiểu Lam", "Thẩm Mỹ", "Giang Sơn", "Bạch Ngọc", "Bạch Tùng", "Bạch Mai",
+    "Ninh Hòa", "Ninh Thuần", "Phó Mai", "Thạch Ngọc", "Thạch Lam", "Trình Duệ", "Diệp Lục", "Hà Khê", "Tạ Khôi", "Bùi Khải", "Kiều Oanh", "Lục Bình", "Thạch Tùng", "Hà Hạnh",
+    "Dư Thừa", "Dư Lương", "Cố Thủ", "Cố Tình", "Kỷ Niệm", "Hà Tĩnh", "Ninh Bình", "Giang Thanh", "Tô Hoài", "Trình Tự"
+  ]
+}

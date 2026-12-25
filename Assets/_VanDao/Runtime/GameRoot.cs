@@ -9,7 +9,7 @@ namespace VanDao
     /// <summary>The one entry point: loads data, turns keys into requests, advances the rules, then lets the views draw.</summary>
     public sealed class GameRoot : MonoBehaviour
     {
-        public TextAsset combat, abilities, cosmetics, text;
+        public TextAsset combat, abilities, cosmetics, text, names, folk;
         public StageView stage;
         public PortraitStage portraits;
         public Hud hud;
@@ -44,7 +44,7 @@ namespace VanDao
 
         public void Open(string savePath)
         {
-            Flow = new GameFlow(new GameData { Combat = combat.text, Abilities = abilities.text, Cosmetics = cosmetics.text, Text = text.text }, savePath);
+            Flow = new GameFlow(new GameData { Combat = combat.text, Abilities = abilities.text, Cosmetics = cosmetics.text, Text = text.text, Names = names.text, Folk = folk.text }, savePath);
             stage.Begin(Flow);
             portraits.Begin();
             hud.Begin(Flow, stage, portraits, Meter);

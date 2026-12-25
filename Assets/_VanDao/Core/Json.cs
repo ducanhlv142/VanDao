@@ -205,6 +205,8 @@ namespace VanDao.Core
 
         /// <summary>Marks a field as known without reading it, for fields that may be null.</summary>
         public void Ignore(string key) => used.Add(key);
+        /// <summary>True when an optional field is there. It still has to be read, or Done() complains.</summary>
+        public bool Has(string key) => map.ContainsKey(key);
         public JsonObject Object(string key) => new JsonObject(Get(key), Where + "." + key);
         public List<object> List(string key) => Get(key) as List<object> ?? throw new DataException(Where + "." + key + ": expected a list");
         public string String(string key) => Get(key) as string ?? throw new DataException(Where + "." + key + ": expected text");

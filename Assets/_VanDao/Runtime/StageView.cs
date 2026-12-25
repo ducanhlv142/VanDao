@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 using VanDao.Core;
@@ -15,7 +16,7 @@ namespace VanDao
             ArcOrder = 600, ParticleOrder = 650, SwordOrder = 700, WeatherOrder = 800, DangerEdgeOrder = 1000, ShapeOrder = 1100;
         public const float HalfHeight = 900f / 84 / 2, MarginX = 6;
         const int MaxStains = 32, Ripples = 46;
-        const float StainLife = 25, Body = 0.55f;
+        const float StainLife = 25, Body = 0.66f;
         public static readonly Color DuskSky = new Color(0.58f, 0.62f, 0.76f);
 
         public SpriteBank bank;
@@ -34,15 +35,18 @@ namespace VanDao
         /// <summary>Seconds the picture holds still after a hit lands. The world waits with it, so nobody gains time.</summary>
         public float Hold { get; private set; }
         public string Bark { get; private set; }
-        public Vector2 DuelistHead => duelistAt + new Vector2(0, 1.65f);
+        public Vector2 DuelistHead => duelistAt + new Vector2(0, 1.86f);
         public int Particles => bits.Active;
         public int Stains { get; private set; }
+
+        sealed class Local { public FigureRig Rig; public SpriteRenderer Prop; public Workplace Work; public Core.Vec2 Before; public Vector2 Last; public float Stride; }
 
         struct Stain { public float Age, Size; public SpriteRenderer View; }
 
         GameFlow flow;
         CombatTuning tuning;
         FigureRig player, duelist, ferryman;
+        readonly List<Local> locals = new List<Local>();
         ParticlePool bits;
         FanMesh dangerArea, dangerFill, slash, strike;
         LineRenderer dangerShade, dangerEdge, castRing, tendRing;
@@ -78,6 +82,18 @@ namespace VanDao
             ferryman = FigureRig.Create(bank, "Luc Nghi", people);
             duelist.Dress(Wardrobe.Duelist);
             ferryman.Dress(Wardrobe.Ferryman);
+            foreach (Villager v in flow.World.Villagers)
+            {
+                var one = new Local { Rig = FigureRig.Create(bank, v.Def.Trade, people), Work = Wardrobe.Of(v.Def.Trade) };
+                one.Rig.Dress(one.Work.Look);
+                if (one.Work.Prop != null)
+                {
+                    Vector2 at = v.Def.Work.ToUnity() + one.Work.PropAt;
+                    one.Prop = bank.Make(one.Work.Prop, people, OrderAt(at.y));
+                    one.Prop.transform.localPosition = at;
+                }
+                locals.Add(one);
+            }
 
             var fx = new GameObject("Effects").transform;
             fx.SetParent(transform, false);
@@ -97,7 +113,7 @@ namespace VanDao
             for (int i = 0; i < MaxStains; i++) { stains[i].View = bank.Make("blood_" + i % 4, fx, StainOrder); stains[i].View.enabled = false; }
             rainBlock = new MaterialPropertyBlock();
 
-            flow.BeforeTick += () => { World w = flow.World; prevPlayer = w.PlayerPos; prevDuelist = w.DuelistPos; prevSword = w.SwordPos; };
+            flow.BeforeTick += () => { World w = flow.World; prevPlayer = w.PlayerPos; prevDuelist = w.DuelistPos; prevSword = w.SwordPos; for (int i = 0; i < locals.Count; i++) locals[i].Before = w.Villagers[i].Position; };
             flow.AfterTick += ReadEvents;
             flow.SessionReplaced += ResetView;
             ResetView();
@@ -116,6 +132,7 @@ namespace VanDao
             prevPlayer = w.PlayerPos;
             prevDuelist = w.DuelistPos;
             prevSword = w.SwordPos;
+            for (int i = 0; i < locals.Count; i++) locals[i].Before = w.Villagers[i].Position; // same people in every session, in the same order
             fallenPlayer = w.PlayerAlive ? 0 : 1;
             fallenDuelist = w.DuelistAlive ? 0 : 1;
             if (!w.DuelistAlive) AddStain(w.DuelistPos.ToUnity(), 1.3f);
@@ -288,6 +305,20 @@ namespace VanDao
             duelist.Show(duelistAt, OrderAt(w.DuelistAlive ? duelistAt.y : duelistAt.y + 0.6f), p);
 
             ferryman.Show(tuning.FerrymanSpot.ToUnity(), OrderAt(tuning.FerrymanSpot.Y), new Pose { Facing = Facing.Front, Time = time + 0.6f });
+
+            for (int i = 0; i < locals.Count; i++)
+            {
+                Villager v = w.Villagers[i];
+                Local one = locals[i];
+                Vector2 at = Vector2.Lerp(one.Before.ToUnity(), v.Position.ToUnity(), flow.TickFraction);
+                one.Stride += snap ? 0 : Vector2.Distance(at, one.Last) * 4.2f;
+                one.Last = at;
+                bool working = v.AtWork && Core.Vec2.Distance(v.Position, w.PlayerPos) > tuning.TalkRange;
+                one.Rig.Show(at, OrderAt(at.y), new Pose
+                {
+                    Facing = working ? one.Work.Facing : FigureRig.FacingOf(v.Facing.ToUnity()), Moving = v.Moving, Stride = one.Stride, Time = time + 0.9f * (i + 1), Tending = working && one.Work.HandsBusy
+                });
+            }
 
             for (int i = 0; i < columns.Length; i++)
             {

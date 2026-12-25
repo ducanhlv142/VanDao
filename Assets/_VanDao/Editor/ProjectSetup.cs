@@ -289,6 +289,8 @@ namespace VanDao.EditorTools
             root.abilities = Data("abilities.p0.json");
             root.cosmetics = Data("cosmetics.p0.json");
             root.text = Data("text.vi.json");
+            root.names = Data("names.p1.json");
+            root.folk = Data("folk.p1.json");
 
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
             if (!EditorSceneManager.SaveScene(scene, ScenePath)) throw new Exception("Could not save " + ScenePath);

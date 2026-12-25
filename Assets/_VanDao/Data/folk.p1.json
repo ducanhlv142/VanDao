@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "groupId": "ben_tro",
+  "authored": [
+    {"id": "npc.ben_tro.luc_nghi", "regionId": "region.ben_tro", "familyId": "family.ben_tro.luc_nghi", "surname": "Lục", "given": "Nghi"}
+  ],
+  "kin": [
+    {"id": "npc.ben_tro.duelist", "regionId": "region.ben_tro", "familyId": "family.ben_tro.duelist", "gender": "m", "generation": 0},
+    {"id": "npc.ben_tro.duelist.sibling", "regionId": "region.ben_tro", "familyId": "family.ben_tro.duelist", "gender": "f", "generation": 0}
+  ],
+  "villagers": [
+    {
+      "id": "npc.ben_tro.fisher", "trade": "fisher", "regionId": "region.ben_tro", "gender": "f",
+      "work": {"x": 4.4, "y": 8.0}, "shelter": {"x": 0.8, "y": 6.7}, "sightRange": 8, "hearingRange": 14, "speed": 2.2,
+      "keepsNameAfter": ["saw_struck_unready"]
+    },
+    {
+      "id": "npc.ben_tro.herbalist", "trade": "herbalist", "regionId": "region.van_tan", "gender": "m",
+      "work": {"x": 16.4, "y": 7.3}, "shelter": {"x": 17.4, "y": 8.1}, "sightRange": 9, "hearingRange": 16, "speed": 2.6,
+      "keepsNameAfter": ["saw_struck_unready"]
+    },
+    {
+      "id": "npc.ben_tro.porter", "trade": "porter", "regionId": "region.cuu_do", "gender": "m",
+      "work": {"x": 1.4, "y": 4.7}, "shelter": {"x": 0.6, "y": 1.0}, "sightRange": 9, "hearingRange": 12, "speed": 3.2,
+      "keepsNameAfter": ["saw_struck_unready"]
+    }
+  ]
+}

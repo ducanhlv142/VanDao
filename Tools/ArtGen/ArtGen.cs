@@ -13,36 +13,31 @@ using System.Text;
 /// Output is deterministic. sprites.json carries pivots and pixels per unit for the Unity importer.
 /// Character parts are authored in "figure pixels", 84 per world unit, y down, around their joint.
 /// </summary>
-static class ArtGen
+static partial class ArtGen
 {
     const float FigurePpu = 84;
-    static string root;
-    static readonly StringBuilder manifest = new StringBuilder();
+    static string root, args_sheet;
+    static readonly SortedDictionary<string, string> manifest = new SortedDictionary<string, string>(StringComparer.Ordinal); // a part painted twice keeps the later picture
 
-    static readonly Color Ink = Color.FromArgb(26, 22, 32), HairC = Color.FromArgb(38, 34, 44), Steel = Color.FromArgb(196, 212, 222), Gold = Color.FromArgb(190, 146, 80), Leather = Color.FromArgb(74, 54, 52);
-
-    sealed class Palette
-    {
-        public string Name; public bool Wide; public Color Cloth, Inner, Trim, Trousers, Skin; public float Brow;
-    }
+    static readonly Color Ink = Color.FromArgb(26, 22, 32), Steel = Color.FromArgb(196, 212, 222), Gold = Color.FromArgb(190, 146, 80), Leather = Color.FromArgb(74, 54, 52);
 
     static int Main(string[] args)
     {
+        if (args.Length > 1 && args[0] == "sheet") // a picture of one character for people to judge; leaves the game's sprites alone
+        {
+            args_sheet = args[1];
+            Gear();
+            People();
+            Sheet(args_sheet);
+            return 0;
+        }
         root = args[0];
         Directory.CreateDirectory(root);
-        var looks = new[]
-        {
-            new Palette { Name = "player_short", Cloth = C(74, 106, 140), Inner = C(210, 200, 178), Trim = C(212, 192, 150), Trousers = C(70, 72, 92), Skin = C(226, 190, 162) },
-            new Palette { Name = "player_wide", Wide = true, Cloth = C(204, 212, 212), Inner = C(96, 146, 144), Trim = C(76, 130, 128), Trousers = C(120, 128, 138), Skin = C(226, 190, 162) },
-            new Palette { Name = "duelist", Cloth = C(124, 62, 52), Inner = C(66, 54, 56), Trim = C(54, 44, 46), Trousers = C(58, 50, 56), Skin = C(196, 152, 122), Brow = 1.4f },
-            new Palette { Name = "ferryman", Cloth = C(106, 122, 100), Inner = C(196, 180, 144), Trim = C(194, 166, 110), Trousers = C(84, 76, 70), Skin = C(206, 164, 132) }
-        };
-        foreach (Palette p in looks) Character(p);
-        Hair();
+        People();
         Gear();
         World();
         Fx();
-        File.WriteAllText(Path.Combine(root, "sprites.json"), "{\n  \"sprites\": [\n" + manifest.ToString().TrimEnd(',', '\n') + "\n  ]\n}\n", new UTF8Encoding(false));
+        File.WriteAllText(Path.Combine(root, "sprites.json"), "{\n  \"sprites\": [\n" + string.Join(",\n", manifest.Values) + "\n  ]\n}\n", new UTF8Encoding(false));
         return 0;
     }
 
@@ -95,8 +90,10 @@ static class ArtGen
 
     static void Save(Bitmap bmp, string name, float px, float py, float ppu, string shader)
     {
+        if (args_sheet != null) pieces[name] = new Piece { Picture = (Bitmap)bmp.Clone(), PivotX = px * bmp.Width, PivotY = (1 - py) * bmp.Height, Ppu = ppu };
+        if (args_sheet != null) return;
         bmp.Save(Path.Combine(root, name + ".png"), ImageFormat.Png);
-        manifest.Append(string.Format(CultureInfo.InvariantCulture, "    {{\"name\": \"{0}\", \"pivotX\": {1:0.#####}, \"pivotY\": {2:0.#####}, \"ppu\": {3}, \"kind\": \"{4}\"}},\n", name, px, py, ppu, shader));
+        manifest[name] = string.Format(CultureInfo.InvariantCulture, "    {{\"name\": \"{0}\", \"pivotX\": {1:0.#####}, \"pivotY\": {2:0.#####}, \"ppu\": {3}, \"kind\": \"{4}\"}}", name, px, py, ppu, shader);
     }
 
     static float Noise(int x, int y, int seed) { unchecked { int n = x * 374761393 + y * 668265263 + seed * 1274126177; n = (n ^ (n >> 13)) * 1274126177; return ((n ^ (n >> 16)) & 0xffff) / 65535f; } }
@@ -165,165 +162,6 @@ static class ArtGen
         bmp.UnlockBits(d);
     }
 
-    // ---- people ----
-
-    static void Character(Palette k)
-    {
-        string n = k.Name + "_";
-        Color cloth = k.Cloth, low = Dark(cloth, 0.22f);
-
-        // Torso: joint at the hip, shoulders about 35 above it.
-        foreach (string view in new[] { "front", "back", "side" })
-        {
-            bool side = view == "side";
-            float sh = side ? 8.5f : 14.5f, wa = side ? 7.5f : 9.5f;
-            Part(n + "torso_" + view, -16, -42, 16, 5, g =>
-            {
-                Fill(g, Light(cloth, 0.08f), low, -40, 4, P(-5, -39), P(5, -39), P(sh - 1, -35), P(sh, -28), P(wa, -8), P(wa, 3), P(-wa, 3), P(-wa, -8), P(-sh, -28), P(1 - sh, -35));
-                if (view == "front")
-                {
-                    Poly(g, k.Inner, P(-5, -39), P(5, -39), P(0.5f, -24));
-                    Line(g, k.Trim, 3.2f, P(6, -39), P(2, -27), P(-7, -9));
-                    Line(g, k.Trim, 3.2f, P(-6, -39), P(-3, -31), P(0.5f, -25));
-                    Line(g, Dark(cloth, 0.35f), 1, P(8, -24), P(6, -14), P(3, -5));
-                    Line(g, Dark(cloth, 0.28f), 0.9f, P(-10, -26), P(-7, -17));
-                }
-                else if (view == "back")
-                {
-                    Line(g, k.Trim, 3, P(-5, -38.5f), P(0, -36.5f), P(5, -38.5f));
-                    Line(g, Dark(cloth, 0.3f), 1, P(0, -34), P(0.6f, -18), P(0, -5));
-                    Line(g, Dark(cloth, 0.25f), 0.9f, P(-8, -26), P(-5, -12));
-                    Line(g, Dark(cloth, 0.25f), 0.9f, P(8, -26), P(5, -12));
-                }
-                else
-                {
-                    Line(g, k.Trim, 3, P(3, -39), P(6.5f, -28), P(5.5f, -8));
-                    Line(g, Dark(cloth, 0.3f), 1, P(-3, -28), P(-2, -14), P(-4, -5));
-                }
-                // Belt, with a rope twist on short coats and a broad sash on robes.
-                float bw = side ? 7.6f : 9.6f;
-                Line(g, Dark(k.Trim, 0.12f), k.Wide ? 6.5f : 4, P(-bw, -1), P(0, 0.4f), P(bw, -1));
-                if (!k.Wide) for (float x = -bw; x < bw; x += 3) Line(g, Dark(k.Trim, 0.5f), 0.8f, P(x, 0.8f), P(x + 1.6f, -2.2f));
-                else Line(g, Light(k.Trim, 0.35f), 0.9f, P(-bw, -2.4f), P(bw, -2.4f));
-            });
-
-            // Skirt: joint at the hip, hangs down.
-            float len = k.Wide ? 38 : 14, half = (k.Wide ? 15.5f : 12) * (side ? 0.8f : 1);
-            Part(n + "skirt_" + view, -18, -4, 18, len + 3, g =>
-            {
-                Fill(g, cloth, Dark(cloth, 0.3f), 0, len, P(-wa, -2), P(wa, -2), P(half * 0.86f, len * 0.6f), P(half, len), P(half * 0.35f, len + 1.6f), P(-half * 0.3f, len - 0.6f), P(-half, len + 0.6f), P(-half * 0.86f, len * 0.6f));
-                for (int i = -2; i <= 2; i++) Line(g, Dark(cloth, 0.34f), 0.9f, P(i * wa * 0.36f, 3), P(i * half * 0.38f + 0.6f, len * 0.6f), P(i * half * 0.44f, len - 1.5f));
-                Line(g, k.Trim, k.Wide ? 2 : 1.6f, P(-half + 0.8f, len - 0.4f), P(-half * 0.3f, len - 1.4f), P(half * 0.35f, len + 0.5f), P(half - 0.8f, len - 1));
-                if (view != "back") { Line(g, Dark(k.Trim, 0.1f), 2.4f, P(3, 0), P(4.5f, len * 0.3f), P(4, len * (k.Wide ? 0.6f : 0.9f))); Line(g, Dark(k.Trim, 0.2f), 2, P(4, 0), P(7, len * 0.26f), P(7.4f, len * (k.Wide ? 0.5f : 0.75f))); }
-            });
-        }
-
-        // Limbs hang straight down from their joint; the rig turns and fits them.
-        Part(n + "upperarm", -7, -5, 7, 21, g =>
-        {
-            float w = k.Wide ? 6 : 5;
-            Fill(g, Light(cloth, 0.05f), Dark(cloth, 0.2f), -5, 20, P(-w + 1, -3), P(0, -5), P(w - 1, -3), P(w, 8), P(w - 0.4f, 19), P(-w + 0.4f, 19), P(-w, 8));
-            Line(g, Dark(cloth, 0.32f), 0.9f, P(-2, 9), P(2, 13), P(3, 17));
-        });
-        Part(n + "forearm", -9, -5, 9, 21, g =>
-        {
-            if (!k.Wide) Fill(g, k.Skin, Dark(k.Skin, 0.18f), 6, 20, P(-3, 6), P(3, 6), P(2.6f, 19), P(-2.6f, 19));
-            float w = k.Wide ? 6.4f : 4.6f, end = k.Wide ? 18 : 12;
-            Fill(g, cloth, Dark(cloth, 0.24f), -4, end, P(-w + 1, -3), P(w - 1, -3), P(w + (k.Wide ? 1.6f : -0.6f), end), P(-w - (k.Wide ? 1.6f : -0.6f), end));
-            Line(g, k.Trim, k.Wide ? 2 : 3.4f, P(-w - (k.Wide ? 1 : -1), end - 1), P(w + (k.Wide ? 1 : -1), end - 1));
-            if (!k.Wide) Line(g, Dark(k.Trim, 0.4f), 0.8f, P(-w + 1, end - 3), P(w - 1, end + 0.6f));
-        });
-        if (k.Wide)
-            // The open cuff always falls with gravity, whatever the arm does.
-            Part(n + "drape", -12, -6, 12, 27, g =>
-            {
-                Fill(g, Dark(cloth, 0.08f), Dark(cloth, 0.34f), -5, 25, P(-6, -4), P(6, -4), P(9, 9), P(10.5f, 24), P(2, 26), P(-9.5f, 23), P(-8.5f, 9));
-                Line(g, Dark(cloth, 0.42f), 1, P(-2, 0), P(-3, 11), P(-4, 21));
-                Line(g, Dark(cloth, 0.42f), 1, P(3, 0), P(4, 12), P(5, 23));
-                Line(g, k.Trim, 2.2f, P(-9, 22.4f), P(2, 25), P(10, 23.2f));
-            });
-        Part(n + "hand", -5, -5, 5, 6, g => { Fill(g, Light(k.Skin, 0.05f), Dark(k.Skin, 0.14f), -4, 5, P(-3.2f, -3), P(3, -3.4f), P(3.8f, 1), P(2, 4.4f), P(-2.4f, 4), P(-3.8f, 0.6f)); Line(g, Dark(k.Skin, 0.4f), 0.7f, P(-1.6f, 1.4f), P(1.8f, 1.2f)); });
-        Part(n + "thigh", -7, -5, 7, 27, g => { Fill(g, k.Trousers, Dark(k.Trousers, 0.24f), -4, 25, P(-5, -3), P(5, -3), P(5.4f, 9), P(4.4f, 25), P(-4.4f, 25), P(-5.4f, 9)); Line(g, Dark(k.Trousers, 0.4f), 0.9f, P(-2, 13), P(2, 18), P(1, 23)); });
-        Part(n + "shin", -6, -5, 6, 25, g =>
-        {
-            Fill(g, Dark(k.Trousers, 0.08f), Dark(k.Trousers, 0.3f), -4, 23, P(-4.4f, -3), P(4.4f, -3), P(4, 9), P(3, 23), P(-3, 23), P(-4, 9));
-            for (int i = 0; i < 4; i++) Line(g, Light(Leather, 0.32f), 1.1f, P(-3.6f, 9 + i * 3.6f), P(3.6f, 7.6f + i * 3.6f)); // wrapped shins
-        });
-        Part(n + "boot_front", -6, -5, 6, 6, g => Fill(g, Leather, Dark(Leather, 0.4f), -4, 5, P(-3.4f, -4), P(3.4f, -4), P(4.6f, 2), P(3.6f, 4.6f), P(-3.6f, 4.6f), P(-4.6f, 2)));
-        Part(n + "boot_side", -6, -5, 11, 6, g => { Fill(g, Leather, Dark(Leather, 0.4f), -4, 5, P(-3.6f, -4), P(3, -4), P(4.4f, 0), P(9.4f, 2.6f), P(8.4f, 4.6f), P(-3.8f, 4.6f), P(-4.4f, 1)); Line(g, Light(Leather, 0.4f), 0.9f, P(-3.6f, 3.4f), P(8, 3.8f)); });
-
-        // Heads: joint at the middle of the face.
-        Color skin = k.Skin, line = Dark(skin, 0.75f);
-        void Neck(Graphics g, float x) => Fill(g, Dark(skin, 0.22f), Dark(skin, 0.3f), 6, 20, P(x - 3.6f, 6), P(x + 3.6f, 6), P(x + 4, 19), P(x - 4, 19));
-        Part(n + "head_front", -13, -15, 13, 21, g =>
-        {
-            Neck(g, 0);
-            Oval(g, Dark(skin, 0.12f), -10, 1.6f, 2, 3.2f);
-            Oval(g, Dark(skin, 0.12f), 10, 1.6f, 2, 3.2f);
-            Fill(g, Light(skin, 0.06f), Dark(skin, 0.08f), -12, 13, P(0, -13), P(8, -9), P(10, 0), P(7.6f, 7.4f), P(2.4f, 12), P(-2.4f, 12), P(-7.6f, 7.4f), P(-10, 0), P(-8, -9));
-            foreach (int s in new[] { -1, 1 })
-            {
-                Line(g, C(246, 240, 232), 1.8f, P(s * 2.8f, 1.4f), P(s * 6.2f, 1));
-                Line(g, line, 1.25f, P(s * 2.2f, 0.9f), P(s * 4.4f, 0.1f), P(s * 6.8f, 0.5f));
-                Oval(g, C(34, 26, 30), s * 4.4f, 1.4f, 1.05f, 1.2f);
-                Line(g, line, 1.1f + k.Brow * 0.5f, P(s * 1.9f, -2.2f + k.Brow), P(s * 4.6f, -3.8f), P(s * 7.2f, -3.2f));
-            }
-            Line(g, Dark(skin, 0.35f), 0.8f, P(0.5f, 2), P(1, 4.8f), P(-0.5f, 5));
-            Line(g, C(150, 82, 78), 1.1f, P(-2.3f, 8), P(0, 8.5f), P(2.3f, 7.9f));
-            if (k.Brow > 0) { Line(g, C(158, 92, 84), 1, P(4, 3.4f), P(6.8f, 7)); foreach (int s in new[] { -1, 1 }) Line(g, Dark(skin, 0.5f), 0.7f, P(s * 3, 10.4f), P(s * 1.4f, 11.6f)); }
-        });
-        Part(n + "head_side", -13, -15, 13, 21, g =>
-        {
-            Neck(g, -1.5f);
-            Fill(g, Light(skin, 0.06f), Dark(skin, 0.08f), -12, 13, P(0, -13), P(6.4f, -10), P(8.4f, -4), P(8, 0), P(10.6f, 3.8f), P(8.4f, 5), P(8.8f, 8), P(6, 11.6f), P(1, 11), P(-6, 6), P(-9.6f, -1), P(-7, -9));
-            Line(g, C(246, 240, 232), 1.6f, P(5, 1.2f), P(7, 1));
-            Line(g, line, 1.25f, P(3.8f, 0.6f), P(5.6f, 0), P(7.4f, 0.6f));
-            Oval(g, C(34, 26, 30), 6.4f, 1.3f, 0.85f, 1.15f);
-            Line(g, line, 1.1f + k.Brow * 0.5f, P(3, -3), P(5.4f, -3.8f), P(8, -2.6f + k.Brow * 0.6f));
-            Line(g, C(150, 82, 78), 1.1f, P(6, 7.8f), P(8.2f, 7.6f));
-            Oval(g, Dark(skin, 0.16f), -2.4f, 2.2f, 1.9f, 3.1f);
-        });
-        Part(n + "head_back", -13, -15, 13, 21, g => { Neck(g, 0); Fill(g, skin, Dark(skin, 0.1f), -12, 13, P(0, -13), P(8, -9), P(10, 0), P(7, 8), P(0, 11), P(-7, 8), P(-10, 0), P(-8, -9)); });
-    }
-
-    static void Strands(Graphics g, params PointF[][] lines) { foreach (PointF[] l in lines) Line(g, Light(HairC, 0.2f), 0.7f, l); }
-
-    static void Hair()
-    {
-        Color top = Light(HairC, 0.1f), low = Dark(HairC, 0.3f);
-        foreach (bool loose in new[] { true, false })
-        {
-            string n = loose ? "hair_loose_" : "hair_topknot_";
-            Part(n + "front", -15, -18, 15, 19, g =>
-            {
-                Fill(g, top, HairC, -16, 0, P(0, -16), P(8.6f, -12.6f), P(11.6f, -4), P(10.6f, 1), P(8.4f, -5.4f), P(3, -8.4f), P(0.8f, -5.6f), P(-3, -8), P(-8.4f, -5), P(-10.6f, 1), P(-11.6f, -4), P(-8.6f, -12.6f));
-                if (loose) foreach (int s in new[] { -1, 1 }) Fill(g, HairC, low, -4, 18, P(s * 8.4f, -7), P(s * 11.8f, -4), P(s * 12.4f, 7), P(s * 10.6f, 18), P(s * 9, 9));
-                Strands(g, new[] { P(-1, -15), P(-5, -11), P(-8, -6) }, new[] { P(2, -15), P(6, -11), P(9, -5) }, new[] { P(0, -14), P(1, -9) });
-            });
-            Part(n + "side", -16, -18, 14, 19, g =>
-            {
-                Fill(g, top, HairC, -16, 8, P(1, -16), P(8, -12), P(9.6f, -5), P(6, -7.4f), P(2.4f, -4.4f), P(0.6f, 0), P(-0.6f, 5), P(-6, 9), P(-11, 3), P(-12, -5), P(-8, -13));
-                if (loose) Fill(g, HairC, low, -4, 18, P(1, -7), P(3.4f, -3), P(3, 8), P(0.6f, 17), P(-0.8f, 6));
-                Strands(g, new[] { P(0, -15), P(-6, -10), P(-9, -2) }, new[] { P(4, -14), P(0, -9), P(-3, 0) });
-            });
-            Part(n + "cap", -14, -18, 14, 14, g => { Fill(g, top, low, -16, 12, P(0, -16), P(9, -12), P(11.8f, -2), P(8.6f, 9), P(0, 11.6f), P(-8.6f, 9), P(-11.8f, -2), P(-9, -12)); Strands(g, new[] { P(-1, -15), P(-5, -4), P(-4, 8) }, new[] { P(1, -15), P(5, -4), P(4, 8) }, new[] { P(0, -15), P(0, 8) }); });
-        }
-        // Long loose hair, joint at the back of the head, hangs down.
-        Part("hair_loose_long", -15, -6, 15, 52, g =>
-        {
-            Fill(g, HairC, low, -4, 50, P(-9, -4), P(9, -4), P(12.4f, 12), P(11, 34), P(7, 48), P(2, 43), P(-3, 50), P(-8, 43), P(-11.6f, 32), P(-12.4f, 12));
-            Strands(g, new[] { P(-5, 0), P(-7, 18), P(-6, 38) }, new[] { P(0, 0), P(1, 20), P(-1, 42) }, new[] { P(6, 0), P(8, 18), P(6, 38) });
-        });
-        Part("hair_topknot_tail", -6, -4, 6, 32, g => { Fill(g, HairC, low, -3, 30, P(-2.6f, -3), P(2.6f, -3), P(4, 10), P(2.6f, 22), P(0, 31), P(-2.6f, 21), P(-3.8f, 9)); Strands(g, new[] { P(0, 0), P(1, 12), P(0, 25) }); });
-        Part("hair_topknot_knot", -15, -10, 15, 9, g =>
-        {
-            Fill(g, top, HairC, -8, 6, P(-5, 5), P(-6.4f, -1), P(-3, -7.4f), P(3, -7.4f), P(6.4f, -1), P(5, 5));
-            Line(g, C(96, 132, 122), 2.6f, P(-4.6f, 4), P(4.6f, 4));
-            Line(g, Gold, 1.7f, P(-12, 3), P(12.4f, -1.6f));
-            Oval(g, C(118, 176, 158), 12.6f, -1.8f, 2, 2);
-        });
-    }
-
     static void Gear()
     {
         // Weapons: joint in the fist, blade to the right.
@@ -344,14 +182,8 @@ static class ArtGen
             Fill(g, Gold, Dark(Gold, 0.4f), -6, 6, P(3, -6), P(7, -5), P(7, 5), P(3, 6));
             Line(g, C(140, 40, 36), 2, P(-12, 1), P(-13, 5), P(-11, 9));
         }, 0.9f, 336, 0.5f);
-        Part("scabbard", -5, -4, 5, 46, g => { Fill(g, C(66, 48, 54), C(40, 30, 38), -3, 44, P(-2.4f, -3), P(2.4f, -3), P(2, 30), P(1.2f, 44), P(-1.2f, 44), P(-2, 30)); Line(g, Gold, 1.6f, P(-2.4f, 0), P(2.4f, 0)); Line(g, Gold, 1.6f, P(-2.2f, 13), P(2.2f, 13)); }, 0.8f);
-        Part("hat", -30, -28, 30, 6, g =>
-        {
-            Fill(g, C(188, 158, 106), C(126, 100, 64), -26, 4, P(0, -26), P(12, -14), P(28, -1), P(14, 3.4f), P(0, 4.6f), P(-14, 3.4f), P(-28, -1), P(-12, -14));
-            for (int i = -4; i <= 4; i++) Line(g, C(110, 86, 54), 0.8f, P(i * 0.5f, -24), P(i * 6, 1.8f - Math.Abs(i) * 0.4f));
-            for (int i = 1; i < 4; i++) Line(g, C(120, 94, 60), 0.7f, P(-i * 7, -25 + i * 6.4f), P(0, -23.4f + i * 7), P(i * 7, -25 + i * 6.4f));
-        });
-        Part("pole", -9, -136, 12, 3, g => { Line(g, C(112, 88, 62), 3.6f, P(0, 0), P(-1, -66), P(-3, -128)); Line(g, C(150, 122, 88), 1, P(-1, -4), P(-2, -66), P(-3.6f, -124)); Line(g, C(196, 140, 74), 3, P(-3, -128), P(2, -133), P(7, -130), P(8, -122)); });
+        Part("scabbard", -5, -4, 5, 46, g => { Fill(g, C(66, 48, 54), C(40, 30, 38), -3, 44, P(-1.9f, -3), P(1.9f, -3), P(1.6f, 30), P(0.9f, 44), P(-0.9f, 44), P(-1.6f, 30)); Line(g, Gold, 1.4f, P(-1.8f, 0), P(1.8f, 0)); Line(g, Gold, 1.4f, P(-1.7f, 13), P(1.7f, 13)); }, 0.7f);
+        Part("pole", -9, -152, 12, 3, g => { g.ScaleTransform(1, 1.12f); Line(g, C(112, 88, 62), 3.6f, P(0, 0), P(-1, -66), P(-3, -128)); Line(g, C(150, 122, 88), 1, P(-1, -4), P(-2, -66), P(-3.6f, -124)); Line(g, C(196, 140, 74), 3, P(-3, -128), P(2, -133), P(7, -130), P(8, -122)); });
         Part("wound", -7, -7, 7, 7, g => { Line(g, C(112, 14, 20), 3.6f, P(-5, -5), P(0, 0.6f), P(5, 5)); Line(g, C(196, 36, 38), 1.8f, P(-4, -4.4f), P(0, 0), P(4, 4.2f)); }, 0, 336, 0.2f);
     }
 
@@ -385,6 +217,30 @@ static class ArtGen
                 Line(g, C(64, 48, 46), 4, P(-9, 41), P(9, 41));
                 Line(g, C(170, 60, 50), 1.6f, P(0, 42), P(1, 49));
             }, 1.1f, 252, lit ? 0.3f : 1, lit ? "unlit" : "lit");
+        // The two trades that need more than what they wear.
+        Part("net_rack", -52, -96, 52, 8, g =>
+        {
+            const string sheet = "M -42 -84 C -20 -76 20 -76 42 -84 C 40 -58 42 -36 36 -14 C 18 -4 -14 -6 -34 -16 C -42 -38 -40 -60 -42 -84 Z";
+            foreach (int e in new[] { -1, 1 }) { Stroke(g, Ink, 7, P(e * 43, -94), P(e * 43.6f, -46), P(e * 43, 6)); Stroke(g, C(116, 90, 72), 5, P(e * 43, -92), P(e * 43.6f, -46), P(e * 43, 4)); }
+            Stroke(g, Ink, 6, P(-50, -85), P(0, -83), P(50, -86)); Stroke(g, C(134, 104, 80), 4, P(-49, -85), P(0, -83), P(49, -86));
+            using (GraphicsPath p = Shape(sheet)) using (var b = new SolidBrush(Color.FromArgb(70, 150, 140, 116))) g.FillPath(b, p);
+            Mesh(g, C(60, 52, 54), sheet, 7);
+            GraphicsState st = g.Save(); g.TranslateTransform(0.7f, -0.7f); Mesh(g, C(224, 208, 168), sheet, 7); g.Restore(st);
+            Tear(g, P(-6, -40), P(-13, -30), P(-8, -20), P(3, -19), P(8, -30), P(3, -41), P(-6, -40));
+            for (int i = -4; i <= 4; i++) { Oval(g, Ink, i * 8.6f, -8 - Math.Abs(i) * 1.6f, 2.6f, 2.2f); Oval(g, C(186, 120, 84), i * 8.6f, -8 - Math.Abs(i) * 1.6f, 1.9f, 1.5f); }
+        }, 0.4f, 252, 0.3f);
+        Part("rice_sacks", -46, -52, 46, 10, g =>
+        {
+            void Sack(float x, float y, float turn, Color c)
+            {
+                GraphicsState st = g.Save(); g.TranslateTransform(x, y); g.RotateTransform(turn);
+                Cel(g, "M -20 -11 C -21 -15 -16 -15 -13 -13 C -5 -16 6 -16 13 -13 C 16 -15 21 -15 20 -11 C 23 -4 23 4 20 9 C 21 13 16 13 13 11 C 5 14 -5 14 -13 11 C -16 13 -21 13 -20 9 C -23 4 -23 -4 -20 -11 Z", c, "M -24 4 C -8 8 10 8 24 0 L 24 16 L -24 16 Z", "M -14 -11 C -5 -13.4 4 -13.4 10 -11.6 L 9 -9 C 3 -10.6 -5 -10.4 -13 -8 Z", 1.1f);
+                foreach (int e in new[] { -1, 1 }) Stroke(g, C(110, 72, 52), 1.5f, P(e * 15.4f, -13), P(e * 16.8f, 0), P(e * 15.4f, 11));
+                Stroke(g, C(150, 62, 50), 1.6f, P(-5, -4), P(0, -6), P(5, -4), P(0, 4), P(-5, -4));
+                g.Restore(st);
+            }
+            Sack(-21, -6, -2, C(206, 184, 142)); Sack(21, -5, 3, C(196, 172, 130)); Sack(0, -28, 5, C(216, 196, 154));
+        }, 0.4f, 252, 0.3f);
         Part("strip", -8, -3, 8, 48, g => { Fill(g, C(250, 250, 244), C(206, 210, 214), -2, 46, P(-3, -2), P(3, -2), P(5, 14), P(1.6f, 30), P(4, 46), P(-2, 44), P(-4, 28), P(-1, 14)); Line(g, C(150, 60, 60), 1.4f, P(-0.6f, 8), P(1.4f, 13), P(-0.4f, 18)); }, 0.9f, 252);
         Part("boat", -224, -44, 232, 48, g =>
         {

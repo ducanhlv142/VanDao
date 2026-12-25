@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using VanDao.Core;
 
@@ -12,7 +13,7 @@ namespace VanDao
         public SpriteBank bank;
         public Camera view;
         readonly FigureRig[] rigs = new FigureRig[4];
-        FigureRig ferryman;
+        readonly Dictionary<string, FigureRig> talkers = new Dictionary<string, FigureRig>();
         RenderTexture picture;
         public Texture Picture => picture;
 
@@ -21,8 +22,6 @@ namespace VanDao
         public void Begin()
         {
             for (int i = 0; i < 4; i++) rigs[i] = FigureRig.Create(bank, "Fitting " + Order[i], transform);
-            ferryman = FigureRig.Create(bank, "Luc Nghi portrait", transform);
-            ferryman.Dress(Wardrobe.Ferryman);
             Hide();
         }
 
@@ -41,7 +40,7 @@ namespace VanDao
 
         public void ShowWardrobe(GameFlow flow, float time)
         {
-            Frame(1680, 720, 0.9f, new Vector2(0, 0.72f));
+            Frame(1680, 720, 0.92f, new Vector2(0, 0.79f));
             Look look = Wardrobe.Player(flow.Catalog, flow.Session.Appearance);
             for (int i = 0; i < 4; i++)
             {
@@ -49,22 +48,28 @@ namespace VanDao
                 rigs[i].Dress(look);
                 rigs[i].Show(new Vector2(-1.5f + i, 0), 10 + i, new Pose { Facing = Order[i], Time = time, HasBlade = true, BladeAngle = FigureRig.RestAngle(Order[i]) });
             }
-            ferryman.gameObject.SetActive(false);
+            foreach (FigureRig r in talkers.Values) r.gameObject.SetActive(false);
         }
 
-        public void ShowFerryman(float time)
+        /// <summary>The person being spoken to, in the clothes they wear on the landing.</summary>
+        public void ShowTalker(World world, string id, float time)
         {
-            Frame(640, 640, 0.34f, new Vector2(0.02f, 1.12f));
+            Frame(640, 640, 0.4f, new Vector2(0.02f, 1.24f));
             foreach (FigureRig r in rigs) r.gameObject.SetActive(false);
-            ferryman.gameObject.SetActive(true);
-            ferryman.Show(Vector2.zero, 10, new Pose { Facing = Facing.Front, Time = time });
+            if (!talkers.TryGetValue(id, out FigureRig who))
+            {
+                talkers[id] = who = FigureRig.Create(bank, "Portrait " + id, transform);
+                who.Dress(Wardrobe.Person(world, id));
+            }
+            foreach (FigureRig r in talkers.Values) r.gameObject.SetActive(r == who);
+            who.Show(Vector2.zero, 10, new Pose { Facing = Facing.Front, Time = time });
         }
 
         public void Hide()
         {
             view.enabled = false;
             foreach (FigureRig r in rigs) r.gameObject.SetActive(false);
-            ferryman.gameObject.SetActive(false);
+            foreach (FigureRig r in talkers.Values) r.gameObject.SetActive(false);
         }
 
         void OnDestroy() { if (picture != null) picture.Release(); }

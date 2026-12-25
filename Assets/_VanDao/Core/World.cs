@@ -107,6 +107,8 @@ namespace VanDao.Core
         public bool DuelistWarned { get; internal set; }
 
         public readonly List<NpcMemory> FerrymanMemories = new List<NpcMemory>();
+        /// <summary>People of the landing. They watch and get out of the way; the fight runs the same without them.</summary>
+        public readonly List<Villager> Villagers = new List<Villager>();
         public FightResult LastFight { get; internal set; }
 
         /// <summary>Events from the latest Tick only.</summary>
@@ -130,6 +132,8 @@ namespace VanDao.Core
             DuelistHp = tuning.DuelistMaxHp;
         }
 
+        public void Settle(IEnumerable<VillagerDef> people) { foreach (VillagerDef d in people) Villagers.Add(new Villager(d)); }
+
         public bool PlayerAlive => Action != PlayerAction.Dead;
         public bool DuelistAlive => Duelist != DuelistState.Dead;
         public long ActionElapsedMs => TimeMs - ActionStartMs;
@@ -141,7 +145,23 @@ namespace VanDao.Core
 
         public bool CanTendLamp => PlayerAlive && !LampLit && Vec2.Distance(PlayerPos, Tuning.Lamp) <= Tuning.LampReach;
 
-        public bool CanTalkToFerryman => IsSafePoint && Vec2.Distance(PlayerPos, Tuning.FerrymanSpot) <= Tuning.TalkRange;
+        public bool CanTalkToFerryman => TalkPartner == FerrymanId;
+
+        /// <summary>The nearest person who would talk right now, or null. The duelist only does so at peace.</summary>
+        public string TalkPartner
+        {
+            get
+            {
+                if (!PlayerAlive || !IsSafePoint) return null;
+                string who = null;
+                float best = Tuning.TalkRange;
+                void Try(string id, Vec2 at) { float d = Vec2.Distance(PlayerPos, at); if (d <= best) { best = d; who = id; } }
+                Try(FerrymanId, Tuning.FerrymanSpot);
+                foreach (Villager v in Villagers) Try(v.Def.Id, v.Position);
+                if (Duelist == DuelistState.Peace) Try(DuelistId, DuelistPos);
+                return who;
+            }
+        }
 
         void Emit(EventKind kind, Vec2 pos, int amount = 0, string tag = "") => Events.Add(new GameEvent(TimeMs, kind, pos, amount, tag));
 
@@ -164,6 +184,7 @@ namespace VanDao.Core
             if (PlayerAlive) TickPlayer(input);
             TickSword();
             if (DuelistAlive) TickDuelist();
+            foreach (Villager v in Villagers) TickVillager(v);
             if (Action != PlayerAction.Dash) Separate();
         }
 
@@ -398,7 +419,7 @@ namespace VanDao.Core
             {
                 DuelistBetrayed = true;
                 Emit(EventKind.DuelistBetrayed, DuelistPos);
-                if (FerrymanSees(DuelistPos) && FerrymanSees(PlayerPos)) Remember("saw_struck_unready", PlayerId, DuelistId, "saw", DuelistPos);
+                Witnessed("saw_struck_unready", DuelistPos);
                 lastKnownPlayer = PlayerPos;
                 SetDuelist(DuelistState.Chase);
             }
@@ -407,7 +428,7 @@ namespace VanDao.Core
                 SetDuelist(DuelistState.Dead);
                 LastFight = new FightResult { Outcome = "player_won", TimeMs = TimeMs, HitsTaken = Wounds.Count };
                 Emit(EventKind.DuelistDied, DuelistPos);
-                FerrymanNoticesDeath();
+                Witnessed("saw_kill", DuelistPos, true);
             }
             else if (Duelist == DuelistState.Idle || Duelist == DuelistState.Search)
             {
@@ -498,7 +519,7 @@ namespace VanDao.Core
             SetDuelist(DuelistState.Peace);
             LastFight = new FightResult { Outcome = "made_peace", TimeMs = TimeMs, HitsTaken = Wounds.Count };
             Emit(EventKind.DuelistMadePeace, DuelistPos);
-            if (FerrymanSees(PlayerPos) && FerrymanSees(DuelistPos) && !FerrymanMemories.Exists(m => m.Kind == "saw_peace")) Remember("saw_peace", PlayerId, DuelistId, "saw", Tuning.Lamp);
+            Witnessed("saw_peace", Tuning.Lamp);
         }
 
         bool WalkTo(Vec2 goal)
@@ -525,18 +546,47 @@ namespace VanDao.Core
             DamagePlayer(Tuning.DuelistDamage, "duelist.slash");
         }
 
-        // ---- what Luc Nghi can know ----
+        // ---- the people around ----
 
-        bool FerrymanSees(Vec2 p) => Sees(Tuning.FerrymanSpot, Tuning.FerrymanSight, p);
-
-        void FerrymanNoticesDeath()
+        /// <summary>Steps aside when blades are out and goes back to work when they are down.</summary>
+        void TickVillager(Villager v)
         {
-            if (FerrymanSees(DuelistPos) && FerrymanSees(PlayerPos)) Remember("saw_kill", PlayerId, DuelistId, "saw", DuelistPos);
-            else if (Vec2.Distance(Tuning.FerrymanSpot, DuelistPos) <= Tuning.FerrymanHearing) Remember("heard_fight", null, null, "heard", DuelistPos);
+            bool fighting = DuelistAlive && Duelist != DuelistState.Idle && Duelist != DuelistState.Peace;
+            Vec2 to = (fighting ? v.Def.Shelter : v.Def.Work) - v.Position;
+            float step = v.Def.Speed * Dt;
+            v.Moving = to.Length > step;
+            if (v.Moving)
+            {
+                v.Facing = to.NormalizedOr(v.Facing);
+                v.Position += v.Facing * step;
+                return;
+            }
+            v.Position += to;
+            // Peace lasts, so whoever hid from the fight still finds the two of them at the lamp on coming back.
+            if (Duelist == DuelistState.Peace) Notice("saw_peace", Tuning.Lamp, v.Position, v.Def.Sight, 0, v.Memories, "memory." + v.Def.Id + ".");
+            Vec2 toPlayer = PlayerPos - v.Position;
+            v.Facing = fighting ? (DuelistPos - v.Position).NormalizedOr(v.Facing) : toPlayer.Length <= Tuning.TalkRange ? toPlayer.NormalizedOr(v.Facing) : new Vec2(0, -1);
         }
 
-        void Remember(string kind, string subject, string obj, string source, Vec2 pos) =>
-            FerrymanMemories.Add(new NpcMemory { Id = "memory." + (FerrymanMemories.Count + 1), Kind = kind, SubjectId = subject, ObjectId = obj, Source = source, TimeMs = TimeMs, Position = pos });
+        /// <summary>Everybody judges from where they stand. A loud thing can also be heard, and then nobody knows who did it.</summary>
+        void Witnessed(string kind, Vec2 where, bool loud = false)
+        {
+            Notice(kind, where, Tuning.FerrymanSpot, Tuning.FerrymanSight, loud ? Tuning.FerrymanHearing : 0, FerrymanMemories, "memory.");
+            foreach (Villager v in Villagers) Notice(kind, where, v.Position, v.Def.Sight, loud ? v.Def.Hearing : 0, v.Memories, "memory." + v.Def.Id + ".");
+        }
+
+        /// <summary>Seeing takes a clear line to both men. The same thing twice is still one memory.</summary>
+        void Notice(string kind, Vec2 where, Vec2 eye, float sight, float hearing, List<NpcMemory> memories, string idPrefix)
+        {
+            if (memories.Exists(m => m.Kind == kind)) return;
+            bool saw = Sees(eye, sight, DuelistPos) && Sees(eye, sight, PlayerPos);
+            if (!saw && Vec2.Distance(eye, DuelistPos) > hearing) return;
+            memories.Add(new NpcMemory
+            {
+                Id = idPrefix + (memories.Count + 1), Kind = saw ? kind : "heard_fight", SubjectId = saw ? PlayerId : null, ObjectId = saw ? DuelistId : null,
+                Source = saw ? "saw" : "heard", TimeMs = TimeMs, Position = where
+            });
+        }
 
         // ---- movement ----
 
@@ -563,19 +613,6 @@ namespace VanDao.Core
             if (d.Length >= need) return;
             Vec2 dir = d.NormalizedOr(new Vec2(1, 0));
             PlayerPos = Resolve(DuelistPos + dir * need, Tuning.PlayerRadius);
-        }
-    }
-
-    public static class FerrymanTalk
-    {
-        /// <summary>Picks a line from her own memories only. The world state is deliberately not a parameter.</summary>
-        public static string LineKey(IReadOnlyList<NpcMemory> memories)
-        {
-            // The worst thing she saw the player do outweighs the rest.
-            foreach (string kind in new[] { "saw_struck_unready", "saw_kill", "saw_peace", "heard_fight" })
-                foreach (NpcMemory m in memories)
-                    if (m.Kind == kind && (m.Source == "heard" || m.SubjectId == World.PlayerId)) return "talk.luc_nghi." + kind;
-            return "talk.luc_nghi.waiting";
         }
     }
 }

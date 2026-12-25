@@ -273,7 +273,7 @@ namespace VanDao
             yield return Shot("16-ben-luc-nghi");
             Tap(GameAction.Interact);
             yield return Frames(3);
-            Check(Flow.Screen == GameScreen.Talk && FerrymanTalk.LineKey(World.FerrymanMemories) == "talk.luc_nghi.saw_kill", "Lục Nghi nói theo điều đã thấy");
+            Check(Flow.Screen == GameScreen.Talk && TalkLines.Key("luc_nghi", World.FerrymanMemories) == "talk.luc_nghi.saw_kill", "Lục Nghi nói theo điều đã thấy");
             yield return Shot("17-luc-nghi");
             Tap(GameAction.Interact);
             Flow.Autopilot = Still;
@@ -352,7 +352,7 @@ namespace VanDao
             Check(again != null && !again.FromBackup && SaveCodec.Write(again.Session) == saved, "Tiến trình mới đọc lại đúng bản đã lưu");
             Check(!World.DuelistAlive && World.Wounds.Count == 1 && World.LastFight != null, "Vết thương và kết quả trận còn nguyên");
             Check(Flow.Session.Appearance.OuterId == again.Session.Appearance.OuterId && Flow.Session.Appearance.HairId == again.Session.Appearance.HairId, "Trang phục còn nguyên (" + Flow.Session.Appearance.OuterId + ", " + Flow.Session.Appearance.HairId + ")");
-            Check(FerrymanTalk.LineKey(World.FerrymanMemories) == "talk.luc_nghi.saw_kill", "Lục Nghi vẫn nhớ điều đã thấy");
+            Check(TalkLines.Key("luc_nghi", World.FerrymanMemories) == "talk.luc_nghi.saw_kill", "Lục Nghi vẫn nhớ điều đã thấy");
             yield return Frames(20);
             yield return Shot("21-tien-trinh-moi-nap-lai");
         }

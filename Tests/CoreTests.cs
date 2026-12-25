@@ -6,7 +6,7 @@ using System.Text;
 using VanDao.Core;
 
 /// <summary>Logic tests for the engine-independent core. Exit code 0 only when every test passes.</summary>
-static class CoreTests
+static partial class CoreTests
 {
     static string dataDir;
     static string combatJson, abilityJson, cosmeticJson;
@@ -33,6 +33,8 @@ static class CoreTests
         tuning = CombatTuning.Parse(combatJson);
         abilities = AbilityDef.ParseAll(abilityJson);
         wind = abilities["sword.returning_wind"];
+
+        if (args.Length > 1 && args[1] == "names") { NameSample(args.Length > 2 ? args[2] : "ben-tro"); return 0; }
 
         var tests = new (string, Action)[]
         {
@@ -84,6 +86,22 @@ static class CoreTests
             ("Biển kết thúc tắt khi trận đánh tiếp, hiện lại khi thắng", FlowBannerFollowsFight),
             ("Khung hình nhanh hay chậm cho cùng trận đấu", FlowFrameRate),
             ("Mọi chữ game dùng đều có bản tiếng Việt", TextComplete),
+            ("Dân bến không làm trận đánh khác đi một tick", FolkDoNotTouchTheFight),
+            ("Dân bến tránh khi đánh nhau rồi quay lại chỗ làm", FolkStepAside),
+            ("Mỗi người chỉ nhớ điều mình thấy hoặc nghe từ chỗ mình đứng", FolkWitness),
+            ("Nói chuyện mới biết tên, chém sau lưng thì không ai cho tên", FolkNames),
+            ("Lưu và nạp giữ nguyên người, tên, điều đã biết; bản lưu cũ vẫn mở", FolkSaved),
+            ("Tên: cùng seed cùng tên, đổi thứ tự tạo không đổi tên", NamesStable),
+            ("Tên: 10 seed, mỗi seed 200 người, không trùng, không phạm danh sách tránh", NamesTenSeeds),
+            ("Tên: anh em chung chữ thế hệ, con không phạm húy ba đời", NamesFamily),
+            ("Tên: con nuôi, họ mẹ, họ kép", NamesAdopted),
+            ("Tên: tên tác giả đặt được giữ, người sinh ra không trùng", NamesReserved),
+            ("Tên: lưu, nạp, thêm kho từ, không ai bị đổi tên", NamesSaved),
+            ("Tên: cạn kho thì dừng, trùng tên vẫn là hai người", NamesExhausted),
+            ("Tên: đạo hiệu đổi, nhật ký xưa giữ tên cũ, người quen chưa hay thì gọi tên cũ", NamesOverTime),
+            ("Tên: người lạ chỉ biết nghề, giả danh và trùng tên phân biệt bằng điều đã biết", NamesKnown),
+            ("Tên: tìm không dấu và có dấu", NamesSearch),
+            ("Tên: dữ liệu sai bị báo đúng chỗ", NamesBadData),
             ("200 trận ngẫu nhiên không vỡ quy tắc", RandomFights),
         };
 
@@ -471,8 +489,8 @@ static class CoreTests
         Equal("saw_kill", m.Kind, "kind");
         Equal(World.PlayerId, m.SubjectId, "who");
         Equal(World.DuelistId, m.ObjectId, "victim");
-        Equal("talk.luc_nghi.saw_kill", FerrymanTalk.LineKey(w.FerrymanMemories), "line");
-        Equal("talk.luc_nghi.waiting", FerrymanTalk.LineKey(New().FerrymanMemories), "line before the fight");
+        Equal("talk.luc_nghi.saw_kill", TalkLines.Key("luc_nghi", w.FerrymanMemories), "line");
+        Equal("talk.luc_nghi.waiting", TalkLines.Key("luc_nghi", New().FerrymanMemories), "line before the fight");
     }
 
     static void FerrymanHeard()
@@ -486,7 +504,7 @@ static class CoreTests
             Equal(1, w.FerrymanMemories.Count, "memories");
             Equal("heard", w.FerrymanMemories[0].Source, "source");
             Equal(null, w.FerrymanMemories[0].SubjectId, "she named someone she never saw");
-            Equal("talk.luc_nghi.heard_fight", FerrymanTalk.LineKey(w.FerrymanMemories), "line");
+            Equal("talk.luc_nghi.heard_fight", TalkLines.Key("luc_nghi", w.FerrymanMemories), "line");
         }
         World deaf = Placed(new Vec2(14, 2), new Vec2(15.3f, 2), t => t.FerrymanHearing = 1);
         RunUntil(deaf, x => !x.DuelistAlive, Slasher);
@@ -537,12 +555,12 @@ static class CoreTests
         World w = Peace();
         Check(w.LampLit && w.IsSafePoint, "lamp lit and safe");
         Equal("made_peace", w.LastFight.Outcome, "result");
-        Equal("talk.luc_nghi.saw_peace", FerrymanTalk.LineKey(w.FerrymanMemories), "line");
+        Equal("talk.luc_nghi.saw_peace", TalkLines.Key("luc_nghi", w.FerrymanMemories), "line");
         Equal(0, Count(Run(w, 10000, Idle), EventKind.TelegraphStarted), "attacks after peace");
         // Cutting him down afterwards is remembered as such.
         RunUntil(w, x => !x.DuelistAlive, Hunt);
         Check(w.DuelistBetrayed, "not betrayed");
-        Equal("talk.luc_nghi.saw_struck_unready", FerrymanTalk.LineKey(w.FerrymanMemories), "line after");
+        Equal("talk.luc_nghi.saw_struck_unready", TalkLines.Key("luc_nghi", w.FerrymanMemories), "line after");
         Equal("player_won", w.LastFight.Outcome, "result after");
     }
 
@@ -632,7 +650,7 @@ static class CoreTests
         store.Save(new GameSession { World = w });
         World b = store.Load().Session.World;
         Equal(DuelistState.Peace, b.Duelist, "peace");
-        Equal("talk.luc_nghi.saw_peace", FerrymanTalk.LineKey(b.FerrymanMemories), "memory");
+        Equal("talk.luc_nghi.saw_peace", TalkLines.Key("luc_nghi", b.FerrymanMemories), "memory");
         Equal(0, Count(Run(b, 5000, Idle), EventKind.TelegraphStarted), "attacks after load");
         w = LampOut(new Vec2(12.5f, 7));
         RunUntil(w, x => x.Duelist == DuelistState.TendLamp, Idle);
@@ -684,7 +702,7 @@ static class CoreTests
         Equal("player_won", b.LastFight.Outcome, "result");
         Equal(1, b.LastFight.HitsTaken, "hits taken");
         Equal("outer.wide_sleeve", r.Session.Appearance.OuterId, "outfit");
-        Equal("talk.luc_nghi.saw_kill", FerrymanTalk.LineKey(b.FerrymanMemories), "memory");
+        Equal("talk.luc_nghi.saw_kill", TalkLines.Key("luc_nghi", b.FerrymanMemories), "memory");
         // Both copies must also behave the same from here on.
         Equal(Log(Run(a.World, 5000, Scripted)), Log(Run(b, 5000, Scripted)), "future");
         Equal(1, b.FerrymanMemories.Count, "memory duplicated after load");
@@ -746,7 +764,12 @@ static class CoreTests
     {
         World w = Peace();
         string now = SaveCodec.Write(new GameSession { World = w });
-        string old = System.Text.RegularExpressions.Regex.Replace(now.Replace("\"schema\": " + SaveCodec.Schema, "\"schema\": 1"), "\"warned\": false,\\s*|,\\s*\"warned\": false", "");
+        var map = (Dictionary<string, object>)Json.Parse(now);
+        map["schema"] = 1.0;
+        map.Remove("villagers");
+        map.Remove("names");
+        ((Dictionary<string, object>)map["duelist"]).Remove("warned");
+        string old = Json.Write(map);
         Check(!old.Contains("warned") && old.Contains("\"schema\": 1"), "not an old save");
         Directory.CreateDirectory(Path.GetDirectoryName(store.MainPath));
         File.WriteAllText(store.MainPath, old);
@@ -776,7 +799,7 @@ static class CoreTests
 
     // ---- screens around the fight ----
 
-    static GameData Data() => new GameData { Combat = combatJson, Abilities = abilityJson, Cosmetics = cosmeticJson, Text = File.ReadAllText(Path.Combine(dataDir, "text.vi.json")) };
+    static GameData Data() => new GameData { Combat = combatJson, Abilities = abilityJson, Cosmetics = cosmeticJson, Text = File.ReadAllText(Path.Combine(dataDir, "text.vi.json")), Names = NameJson, Folk = File.ReadAllText(Path.Combine(dataDir, "folk.p1.json")) };
     static GameFlow Flow(string save = null) => new GameFlow(Data(), save ?? Path.Combine(Path.GetTempPath(), "vandao-no-such-save", "slot.json"));
     static void Frames(GameFlow f, int n, double fps = 60) { for (int i = 0; i < n; i++) f.Update(1 / fps); }
 
@@ -905,9 +928,12 @@ static class CoreTests
         needed.AddRange(f.Catalog.Skins.Select(s => s.Id));
         string root = Path.Combine(dataDir, "..", "..", "..") + Path.DirectorySeparatorChar;
         foreach (string file in Directory.GetFiles(Path.Combine(root, "Assets", "_VanDao"), "*.cs", SearchOption.AllDirectories))
-            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(file), "\"((ui|talk|bark|npc)\\.[a-z_.0-9]+[a-z0-9])\""))
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(file), "\"((ui|talk|bark|npc|role)\\.[a-z_.0-9]+[a-z0-9])\""))
                 if (!m.Groups[1].Value.StartsWith("npc.ben_tro")) needed.Add(m.Groups[1].Value);
-        foreach (string s in new[] { "saw_struck_unready", "saw_kill", "saw_peace", "heard_fight" }) needed.Add("talk.luc_nghi." + s);
+        foreach (string who in new[] { "luc_nghi" }.Concat(f.World.Villagers.Select(v => v.Def.Trade)))
+            foreach (string s in TalkLines.Kinds.Append("waiting")) needed.Add("talk." + who + "." + s);
+        foreach (string trade in f.World.Villagers.Select(v => v.Def.Trade)) needed.AddRange(new[] { "role." + trade, "talk." + trade + ".name", "talk." + trade + ".no_name" });
+        needed.AddRange(Words().Regions.Select(r => r.NameKey));
         foreach (string s in new[] { "sword_away", "cooldown", "no_qi" }) needed.Add("ui.refused." + s);
         string missing = string.Join(", ", needed.Distinct().Where(k => !f.HasText(k)));
         Check(needed.Count > 30, "found only " + needed.Count + " keys");

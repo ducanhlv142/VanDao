@@ -1,6 +1,6 @@
 # Vạn Đạo – Nợ Trần
 
-*"Tu đến trường sinh, vẫn chưa trả hết nợ trần."* Dự án cá nhân, đang ở mốc P0 "Một nhát kiếm ở Bến Tro".
+*"Tu đến trường sinh, vẫn chưa trả hết nợ trần."* Dự án cá nhân, đang ở bước đầu của P1, "Bến Tro có người ở".
 
 ## Chơi
 
@@ -16,10 +16,12 @@ Unity 6.3 LTS `6000.3.31f1`. Mở thư mục này bằng Unity Hub, mở `Assets
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File Tools\test.ps1            # test logic, không cần Unity
+powershell -ExecutionPolicy Bypass -File Tools\test.ps1 names 7    # in thử tên NPC của thế giới có seed "7"
 powershell -ExecutionPolicy Bypass -File Tools\unity.ps1 -Build    # build bản Windows, đóng Unity trước khi chạy
 powershell -ExecutionPolicy Bypass -File Tools\unity.ps1 -Check    # bản build tự chơi và chụp ảnh vào Build\Check
 powershell -ExecutionPolicy Bypass -File Tools\unity.ps1 -Bench    # đo khung hình, khoảng bảy phút
 powershell -ExecutionPolicy Bypass -File Tools\art.ps1             # vẽ lại sprite tạm
+powershell -ExecutionPolicy Bypass -File Tools\art.ps1 -Sheet nhan-vat.png   # chỉ vẽ bảng ghép nhân vật để xem
 powershell -ExecutionPolicy Bypass -File Tools\unity.ps1 -Setup    # dựng lại cài đặt, sprite và cảnh từ code
 ```
 

@@ -10,6 +10,8 @@ namespace VanDao.Core
     {
         public World World;
         public AppearanceRecipe Appearance = new AppearanceRecipe();
+        /// <summary>Who is called what, and who knows it. Null in saves from before the landing had people.</summary>
+        public NameBook Names;
     }
 
     public sealed class NewerSaveException : Exception
@@ -19,7 +21,7 @@ namespace VanDao.Core
 
     public static class SaveCodec
     {
-        public const int Schema = 2; // 2 added duelist.warned
+        public const int Schema = 3; // 2 added duelist.warned, 3 added villagers and names
         public const string Content = "p0";
         const long MaxTime = 1L << 50;
 
@@ -32,13 +34,9 @@ namespace VanDao.Core
             var wounds = new List<object>();
             foreach (Wound x in w.Wounds)
                 wounds.Add(new Dictionary<string, object> { ["id"] = x.Id, ["cause"] = x.Cause, ["timeMs"] = x.TimeMs, ["damage"] = x.Damage });
-            var memories = new List<object>();
-            foreach (NpcMemory m in w.FerrymanMemories)
-                memories.Add(new Dictionary<string, object>
-                {
-                    ["id"] = m.Id, ["kind"] = m.Kind, ["subjectId"] = m.SubjectId, ["objectId"] = m.ObjectId,
-                    ["source"] = m.Source, ["timeMs"] = m.TimeMs, ["position"] = Point(m.Position)
-                });
+            var folk = new List<object>();
+            foreach (Villager v in w.Villagers)
+                folk.Add(new Dictionary<string, object> { ["id"] = v.Def.Id, ["position"] = Point(v.Position), ["memories"] = Memories(v.Memories) });
             return Json.Write(new Dictionary<string, object>
             {
                 ["schema"] = Schema,
@@ -56,7 +54,9 @@ namespace VanDao.Core
                     ["peace"] = w.Duelist == DuelistState.Peace, ["betrayed"] = w.DuelistBetrayed, ["warned"] = w.DuelistWarned
                 },
                 ["lampLit"] = w.LampLit,
-                ["ferryman"] = new Dictionary<string, object> { ["id"] = World.FerrymanId, ["memories"] = memories },
+                ["ferryman"] = new Dictionary<string, object> { ["id"] = World.FerrymanId, ["memories"] = Memories(w.FerrymanMemories) },
+                ["villagers"] = folk,
+                ["names"] = s.Names?.Write(),
                 ["lastFight"] = w.LastFight == null ? null : new Dictionary<string, object>
                 {
                     ["outcome"] = w.LastFight.Outcome, ["timeMs"] = w.LastFight.TimeMs, ["hitsTaken"] = w.LastFight.HitsTaken
@@ -66,6 +66,36 @@ namespace VanDao.Core
                     ["outerId"] = s.Appearance.OuterId, ["hairId"] = s.Appearance.HairId, ["returningWindSkinId"] = s.Appearance.ReturningWindSkinId
                 }
             });
+        }
+
+        static List<object> Memories(List<NpcMemory> all)
+        {
+            var list = new List<object>();
+            foreach (NpcMemory m in all)
+                list.Add(new Dictionary<string, object>
+                {
+                    ["id"] = m.Id, ["kind"] = m.Kind, ["subjectId"] = m.SubjectId, ["objectId"] = m.ObjectId,
+                    ["source"] = m.Source, ["timeMs"] = m.TimeMs, ["position"] = Point(m.Position)
+                });
+            return list;
+        }
+
+        static void ReadMemories(JsonObject owner, HashSet<string> ids, long now, List<NpcMemory> into)
+        {
+            int n = 0;
+            foreach (object item in owner.List("memories"))
+            {
+                var o = new JsonObject(item, owner.Where + ".memories[" + n++ + "]");
+                var map = (Dictionary<string, object>)item;
+                var m = new NpcMemory
+                {
+                    Id = o.String("id"), Kind = o.String("kind"), SubjectId = TextOrNull(o, map, "subjectId"), ObjectId = TextOrNull(o, map, "objectId"),
+                    Source = o.String("source"), TimeMs = o.Long("timeMs", 0, now), Position = ReadPoint(o, "position", 0, 1000)
+                };
+                o.Done();
+                if (!ids.Add(m.Id)) throw new DataException(o.Where + ".id: duplicate " + m.Id);
+                into.Add(m);
+            }
         }
 
         static Vec2 ReadPoint(JsonObject parent, string key, float min, float max)
@@ -97,7 +127,7 @@ namespace VanDao.Core
             if (id != expected) throw new DataException(o.Where + ".id: expected " + expected + ", found " + id);
         }
 
-        public static GameSession Read(string json, CombatTuning tuning, AbilityDef skill)
+        public static GameSession Read(string json, CombatTuning tuning, AbilityDef skill, FolkCatalog people = null, NameCatalog words = null)
         {
             var raw = Json.Parse(json) as Dictionary<string, object>;
             var root = new JsonObject(raw, "save");
@@ -143,21 +173,26 @@ namespace VanDao.Core
 
             JsonObject f = root.Object("ferryman");
             SameId(f, World.FerrymanId);
-            n = 0;
-            foreach (object item in f.List("memories"))
-            {
-                var o = new JsonObject(item, "save.ferryman.memories[" + n++ + "]");
-                var map = (Dictionary<string, object>)item;
-                var m = new NpcMemory
-                {
-                    Id = o.String("id"), Kind = o.String("kind"), SubjectId = TextOrNull(o, map, "subjectId"), ObjectId = TextOrNull(o, map, "objectId"),
-                    Source = o.String("source"), TimeMs = o.Long("timeMs", 0, w.TimeMs), Position = ReadPoint(o, "position", 0, 1000)
-                };
-                o.Done();
-                if (!ids.Add(m.Id)) throw new DataException(o.Where + ".id: duplicate " + m.Id);
-                w.FerrymanMemories.Add(m);
-            }
+            ReadMemories(f, ids, w.TimeMs, w.FerrymanMemories);
             f.Done();
+
+            if (people != null) w.Settle(people.Villagers);
+            NameBook names = null;
+            if (schema >= 3)
+            {
+                n = 0;
+                foreach (object item in root.List("villagers"))
+                {
+                    var o = new JsonObject(item, "save.villagers[" + n++ + "]");
+                    string id = o.String("id");
+                    Villager v = w.Villagers.Find(x => x.Def.Id == id) ?? new Villager(new VillagerDef { Id = id }); // moved away in this version: checked, then left out
+                    v.Position = ReadPoint(o, "position", 0, 1000);
+                    ReadMemories(o, ids, w.TimeMs, v.Memories);
+                    o.Done();
+                }
+                if (raw.TryGetValue("names", out object book) && book != null && words != null) names = NameBook.Read(book, words);
+                root.Ignore("names");
+            }
 
             if (raw.TryGetValue("lastFight", out object fight) && fight != null)
             {
@@ -170,7 +205,7 @@ namespace VanDao.Core
             a.Done();
             if (fight == null) root.Ignore("lastFight");
             root.Done();
-            return new GameSession { World = w, Appearance = look };
+            return new GameSession { World = w, Appearance = look, Names = names };
         }
     }
 
@@ -186,13 +221,22 @@ namespace VanDao.Core
     {
         readonly CombatTuning tuning;
         readonly AbilityDef skill;
+        readonly FolkCatalog people;
+        readonly NameCatalog words;
         public string MainPath { get; }
         public string BackupPath => MainPath + ".bak";
         public string TempPath => MainPath + ".tmp";
 
-        public SaveStore(string mainPath, CombatTuning tuning, AbilityDef skill) { MainPath = mainPath; this.tuning = tuning; this.skill = skill; }
+        public SaveStore(string mainPath, CombatTuning tuning, AbilityDef skill, FolkCatalog people = null, NameCatalog words = null)
+        {
+            MainPath = mainPath;
+            this.tuning = tuning;
+            this.skill = skill;
+            this.people = people;
+            this.words = words;
+        }
 
-        GameSession ReadFile(string path) => SaveCodec.Read(File.ReadAllText(path, Encoding.UTF8), tuning, skill);
+        GameSession ReadFile(string path) => SaveCodec.Read(File.ReadAllText(path, Encoding.UTF8), tuning, skill, people, words);
 
         public void Save(GameSession session)
         {

@@ -22,7 +22,7 @@ namespace VanDao
         Bar hp, qi, foe;
         GameObject foePanel, dim, help, pause, wardrobe, talk, stats, endPanel, notePanel, barkPanel;
         readonly Slot[] slots = new Slot[3];
-        Text wounds, note, end, bark, statsText, wardrobeText, talkText;
+        Text wounds, note, end, bark, statsText, wardrobeText, talkText, talkName, foeName;
         RawImage fitting, portrait;
         int woundsShown = -1;
         float statsAge = 9, time;
@@ -139,7 +139,7 @@ namespace VanDao
                 slots[i] = new Slot { Cover = cover, Name = Write(names[i], r, BottomLeft, BottomLeft, new Vector2(10, 7), new Vector2(120, 24), 16, Paper) };
             }
             foePanel = Box("Foe", play.transform, TopMid, TopMid, new Vector2(0, -20), new Vector2(400, 50)).gameObject;
-            Write(flow.T("npc.duelist"), foePanel.transform, TopLeft, TopLeft, Vector2.zero, new Vector2(400, 24), 17, Paper);
+            foeName = Write("", foePanel.transform, TopLeft, TopLeft, Vector2.zero, new Vector2(400, 24), 17, Paper);
             foe = MakeBar(foePanel.transform, TopLeft, TopLeft, new Vector2(-3, -26), new Vector2(400, 14), new Color(0.82f, 0.47f, 0.22f), 12);
 
             barkPanel = Panel("Bark", play.transform, Centre, BottomMid, Vector2.zero, new Vector2(200, 40)).gameObject;
@@ -173,7 +173,7 @@ namespace VanDao
             talk = Screen("Talk");
             RectTransform frame = Panel("Portrait", talk.transform, BottomMid, BottomLeft, new Vector2(-640, 120), new Vector2(320, 320));
             portrait = Picture(frame, Vector2.zero, new Vector2(314, 314));
-            Write(flow.T("npc.luc_nghi"), talk.transform, BottomMid, BottomLeft, new Vector2(-292, 356), new Vector2(700, 40), 27, Bronze, TextAnchor.MiddleLeft, title);
+            talkName = Write("", talk.transform, BottomMid, BottomLeft, new Vector2(-292, 356), new Vector2(700, 40), 27, Bronze, TextAnchor.MiddleLeft, title);
             board = Panel("Board", talk.transform, BottomMid, BottomLeft, new Vector2(-300, 120), new Vector2(940, 226));
             talkText = Write("", board, Centre, Centre, new Vector2(0, 10), new Vector2(880, 180), 22, Paper);
             Write(flow.T("ui.talk.end"), board, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-22, 12), new Vector2(200, 26), 17, Bronze, TextAnchor.LowerRight);
@@ -226,7 +226,12 @@ namespace VanDao
             Slide(2, (w.DashReadyMs - w.TimeMs) / (float)t.DashCooldownMs, true);
             bool fighting = w.DuelistAlive && w.Duelist != DuelistState.Idle && w.Duelist != DuelistState.Peace;
             Show(foePanel, fighting);
-            if (fighting) Set(foe, w.DuelistHp / (float)t.DuelistMaxHp);
+            if (fighting)
+            {
+                Set(foe, w.DuelistHp / (float)t.DuelistMaxHp);
+                string who = flow.TitleOf(World.DuelistId); // his name, once the player has heard it
+                if (foeName.text != who) foeName.text = who;
+            }
 
             Say(notePanel, note, flow.MessageLeft > 0 ? flow.Message : flow.InteractPrompt);
             ((RectTransform)notePanel.transform).anchoredPosition = new Vector2(0, flow.Screen == GameScreen.Talk || flow.Screen == GameScreen.Wardrobe ? 842 : 128); // clear of the boards
@@ -258,9 +263,10 @@ namespace VanDao
             }
             else if (screen == GameScreen.Talk)
             {
-                portraits.ShowFerryman(time);
+                portraits.ShowTalker(w, flow.TalkingTo, time);
                 portrait.texture = portraits.Picture;
-                if (talkText.text != flow.FerrymanLine) talkText.text = flow.FerrymanLine;
+                if (talkName.text != flow.TalkTitle) talkName.text = flow.TalkTitle;
+                if (talkText.text != flow.TalkLine) talkText.text = flow.TalkLine;
             }
             else if (portraits.view.enabled) portraits.Hide();
 

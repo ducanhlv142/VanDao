@@ -11,15 +11,17 @@ namespace VanDao
         public Material lit, unlit, flat, flash, rain;
         Dictionary<string, Sprite> byName;
 
-        public Sprite Get(string spriteName)
+        public Sprite Get(string spriteName) => Find(spriteName) ?? throw new KeyNotFoundException("SpriteBank has no sprite named " + spriteName);
+
+        /// <summary>For parts that only some people have. Null when there is no such picture.</summary>
+        public Sprite Find(string spriteName)
         {
             if (byName == null)
             {
                 byName = new Dictionary<string, Sprite>();
                 foreach (Sprite s in sprites) if (s != null) byName[s.name] = s;
             }
-            if (byName.TryGetValue(spriteName, out Sprite found)) return found;
-            throw new KeyNotFoundException("SpriteBank has no sprite named " + spriteName);
+            return byName.TryGetValue(spriteName, out Sprite found) ? found : null;
         }
 
         public SpriteRenderer Make(string spriteName, Transform parent, int order, bool isLit = true)

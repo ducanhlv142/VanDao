@@ -12,7 +12,7 @@ namespace VanDao.Core
     /// <summary>Text of the data files, however the host loads them.</summary>
     public sealed class GameData
     {
-        public string Combat, Abilities, Cosmetics, Text;
+        public string Combat, Abilities, Cosmetics, Text, Names, Folk;
     }
 
     /// <summary>Screens, input gating, retry and saving around one session. Has no idea how anything is drawn.</summary>
@@ -23,6 +23,9 @@ namespace VanDao.Core
         public readonly CosmeticCatalog Catalog;
         readonly Dictionary<string, string> text = new Dictionary<string, string>();
         readonly SaveStore store;
+        readonly NameCatalog words;
+        readonly FolkCatalog people;
+        readonly string worldSeed;
 
         public GameSession Session { get; private set; }
         public World World => Session.World;
@@ -47,16 +50,34 @@ namespace VanDao.Core
         bool saveWaiting;
         FightResult ending;
 
-        public GameFlow(GameData data, string savePath)
+        /// <summary>The seed decides who lives here and what they are called. A retry keeps it; a save remembers it.</summary>
+        public GameFlow(GameData data, string savePath, string worldSeed = "ben-tro")
         {
+            this.worldSeed = worldSeed;
             Tuning = CombatTuning.Parse(data.Combat);
             Dictionary<string, AbilityDef> abilities = AbilityDef.ParseAll(data.Abilities);
             if (!abilities.TryGetValue("sword.returning_wind", out Skill)) throw new DataException("abilities: sword.returning_wind is missing");
             Catalog = CosmeticCatalog.Parse(data.Cosmetics, abilities);
             foreach (var kv in Json.Parse(data.Text) as Dictionary<string, object> ?? throw new DataException("text: expected an object"))
                 text[kv.Key] = kv.Value as string ?? throw new DataException("text." + kv.Key + ": expected text");
-            store = new SaveStore(savePath, Tuning, Skill);
-            Session = new GameSession { World = new World(Tuning, Skill) };
+            words = NameCatalog.Parse(data.Names);
+            people = FolkCatalog.Parse(data.Folk, Tuning, words);
+            store = new SaveStore(savePath, Tuning, Skill, people, words);
+            Session = NewSession(new AppearanceRecipe());
+        }
+
+        GameSession NewSession(AppearanceRecipe look)
+        {
+            var s = new GameSession { World = new World(Tuning, Skill), Appearance = look, Names = NewNames() };
+            s.World.Settle(people.Villagers);
+            return s;
+        }
+
+        NameBook NewNames()
+        {
+            NameBook book = people.NewBook(worldSeed, words);
+            book.Learn(World.PlayerId, World.FerrymanId, NameKind.Birth, book.Of(World.FerrymanId).BirthName, "asked for the way to her boat", 0);
+            return book;
         }
 
         public string T(string key) => text.TryGetValue(key, out string v) ? v : "[" + key + "]";
@@ -66,8 +87,8 @@ namespace VanDao.Core
 
         public bool FightEnded => !World.PlayerAlive || !World.DuelistAlive || World.Duelist == DuelistState.Peace;
 
-        /// <summary>A retry is a new world with the same clothes. Nothing from the old fight is carried over.</summary>
-        public void Restart() => Replace(new GameSession { World = new World(Tuning, Skill), Appearance = Session.Appearance });
+        /// <summary>A retry is the same landing with the same people and clothes, before anything happened.</summary>
+        public void Restart() => Replace(NewSession(Session.Appearance));
 
         void Replace(GameSession next)
         {
@@ -96,6 +117,7 @@ namespace VanDao.Core
             {
                 LoadResult r = store.Load();
                 if (r == null) { Say("ui.load.none"); return; }
+                if (r.Session.Names == null) r.Session.Names = NewNames(); // saved before anyone here had a name
                 Replace(r.Session);
                 if (r.FromBackup) Say("ui.load.backup", 8); else Say("ui.load.done");
             }
@@ -131,7 +153,7 @@ namespace VanDao.Core
                         case GameAction.Dash: press = Command.Dash; break;
                         case GameAction.Interact:
                             if (World.CanTendLamp) press = Command.Tend;
-                            else if (World.CanTalkToFerryman) Open(GameScreen.Talk);
+                            else if (World.TalkPartner is string who) TalkTo(who);
                             break;
                         case GameAction.Inventory:
                             if (!World.PlayerAlive) break;
@@ -190,7 +212,50 @@ namespace VanDao.Core
             if (saveWaiting && World.IsSafePoint) RequestSave();
         }
 
-        public string FerrymanLine => T(FerrymanTalk.LineKey(World.FerrymanMemories));
+        // ---- talking ----
+
+        public string TalkingTo { get; private set; }
+        public string TalkLine { get; private set; } = "";
+        /// <summary>For the talk screen: "Lục Nghi, chủ đò", or only the trade while the name is not known.</summary>
+        public string TalkTitle => TalkingTo == null ? "" : TitleOf(TalkingTo);
+
+        string RoleOf(string id) =>
+            id == VanDao.Core.World.FerrymanId ? T("role.ferryman") : id == VanDao.Core.World.DuelistId ? T("role.duelist")
+            : T("role." + World.Villagers.Find(v => v.Def.Id == id).Def.Trade);
+
+        /// <summary>What the player would call this person.</summary>
+        public string LabelOf(string id) => Session.Names.CallBy(VanDao.Core.World.PlayerId, id, RoleOf(id));
+
+        public string TitleOf(string id)
+        {
+            string label = LabelOf(id), role = RoleOf(id);
+            return label == role ? char.ToUpper(role[0]) + role.Substring(1) : label + ", " + role;
+        }
+
+        void TalkTo(string id)
+        {
+            TalkingTo = id;
+            Villager v = World.Villagers.Find(x => x.Def.Id == id);
+            string line;
+            if (id == VanDao.Core.World.FerrymanId) line = T(TalkLines.Key("luc_nghi", World.FerrymanMemories));
+            else if (id == VanDao.Core.World.DuelistId) line = T("talk.duelist.peace");
+            else
+            {
+                line = T(TalkLines.Key(v.Def.Trade, v.Memories));
+                bool keepsName = v.Memories.Exists(m => v.Def.KeepsNameAfter.Contains(m.Kind));
+                if (!Session.Names.Knows(VanDao.Core.World.PlayerId, id)) line = T("talk." + v.Def.Trade + (keepsName ? ".no_name" : ".name")) + " " + line;
+            }
+            // The player learns exactly the names that were said, and from whom.
+            foreach (var (mark, who) in new[] { ("{self}", id), ("{duelist}", VanDao.Core.World.DuelistId), ("{sibling}", VanDao.Core.World.DuelistId + ".sibling") })
+            {
+                if (!line.Contains(mark)) continue;
+                string name = Session.Names.Of(who).BirthName;
+                line = line.Replace(mark, name);
+                Session.Names.Learn(VanDao.Core.World.PlayerId, who, NameKind.Birth, name, id, 0);
+            }
+            TalkLine = line;
+            Open(GameScreen.Talk);
+        }
 
         /// <summary>What the duelist says out loud at an event, or null.</summary>
         public string BarkFor(GameEvent e)
@@ -210,7 +275,7 @@ namespace VanDao.Core
         public string InteractPrompt =>
             Screen != GameScreen.Play ? null
             : World.CanTendLamp && World.Action == PlayerAction.None ? T("ui.prompt.lamp")
-            : World.CanTalkToFerryman ? T("ui.prompt.talk") : null;
+            : World.TalkPartner is string who ? T("ui.prompt.talk") + LabelOf(who) : null;
 
         public string EndBanner =>
             Screen != GameScreen.Play || EndedFor < 0.8f ? null
