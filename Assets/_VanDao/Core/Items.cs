@@ -22,6 +22,8 @@ namespace VanDao.Core
         /// <summary>Null for something that is used up instead of worn.</summary>
         public GearSlot? Slot;
         public int Price, Heal;
+        /// <summary>The art a book holds, or null. Reading uses the book up.</summary>
+        public string Teaches;
         public readonly int[] Effects = new int[World.EffectCount];
         /// <summary>Trades of the people who know this thing when they see it worn.</summary>
         public readonly List<string> KnownBy = new List<string>();
@@ -61,7 +63,7 @@ namespace VanDao.Core
             root.Int("version", 1, 1);
             var placed = new HashSet<string>();
             string Known(object raw, string where) => raw is string s && cat.Find(s) != null ? s : throw new DataException(where + ": no such item " + raw);
-            string Once(object raw, string where) { string id = Known(raw, where); return cat.Find(id).Slot == null || placed.Add(id) ? id : throw new DataException(where + ": " + id + " is in two places"); }
+            string Once(object raw, string where) { string id = Known(raw, where); ItemDef d = cat.Find(id); return d.Slot == null && d.Teaches == null || placed.Add(id) ? id : throw new DataException(where + ": " + id + " is in two places"); }
             string Person(string id, string where) => id == null || folk.Villagers.Exists(v => v.Id == id) || folk.Paths.People.Exists(v => v.Id == id) || id == World.FerrymanId || id == World.DuelistId ? id : throw new DataException(where + ": nobody is " + id);
 
             int n = 0;
@@ -72,6 +74,7 @@ namespace VanDao.Core
                 if (cat.Find(d.Id) != null) throw new DataException(o.Where + ".id: duplicate " + d.Id);
                 string slot = o.StringOrNull("slot");
                 if (slot != null) d.Slot = Enum.TryParse(slot, out GearSlot g) && g.ToString() == slot ? g : throw new DataException(o.Where + ".slot: no slot " + slot);
+                else if (o.Has("teaches")) d.Teaches = o.String("teaches");
                 else d.Heal = o.Int("heal", 1, 100000);
                 JsonObject e = o.Object("effects");
                 foreach (string key in e.Keys)
@@ -125,7 +128,7 @@ namespace VanDao.Core
             cat.StockItem = Known(t.String("itemId"), t.Where + ".itemId"); cat.StockSpot = t.String("spotId"); cat.StockDays = t.Int("days", 1, 1000); cat.StockMost = t.Int("most", 0, 100);
             t.Done();
             if (cat.Spot(cat.StockSpot) == null) throw new DataException("items.stock.spotId: no spot " + cat.StockSpot);
-            foreach (ItemDef d in cat.Items) if (d.Slot != null && !placed.Contains(d.Id)) throw new DataException("items: " + d.Id + " cannot be found anywhere");
+            foreach (ItemDef d in cat.Items) if ((d.Slot != null || d.Teaches != null) && !placed.Contains(d.Id)) throw new DataException("items: " + d.Id + " cannot be found anywhere");
             root.Done();
             return cat;
         }
@@ -286,7 +289,11 @@ namespace VanDao.Core
             return power;
         }
 
-        void CutLanded() => QiMilli = Math.Min(MaxQi * 1000, QiMilli + Fx(Effect.SlashQi) * 1000);
+        void CutLanded()
+        {
+            QiMilli = Math.Min(MaxQi * 1000, QiMilli + Fx(Effect.SlashQi) * 1000);
+            GainForce(1);
+        }
 
         int Guarded(int amount)
         {
@@ -335,6 +342,7 @@ namespace VanDao.Core
                 case "remembers": return Remembers(MemoriesOf(who), what);
                 case "hauls": return Hauls >= int.Parse(what, System.Globalization.CultureInfo.InvariantCulture);
                 case "watches": return Watches >= int.Parse(what, System.Globalization.CultureInfo.InvariantCulture);
+                case "realm": return (int)Realm >= int.Parse(what, System.Globalization.CultureInfo.InvariantCulture);
                 case "duelist_dead": return !DuelistAlive;
                 default: throw new DataException("items: no such need " + need);
             }

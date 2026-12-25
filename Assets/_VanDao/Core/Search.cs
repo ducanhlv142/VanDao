@@ -68,7 +68,9 @@ namespace VanDao.Core
 
         public bool AtLanding => Place == Place.Landing;
         static readonly List<Column> Nothing = new List<Column>();
-        public List<Column> Columns => OnRiver ? Nothing : Place == Place.Reeds && Search != null ? Search.Snags : Place == Place.Temple && Paths != null ? Paths.Columns : Tuning.Columns;
+        /// <summary>Everything that blocks a step or a blow. What belongs to the place comes first, raised ice after it.</summary>
+        public List<Column> Columns => WithIce(Solid);
+        List<Column> Solid => OnRiver ? Nothing : Place == Place.Reeds && Search != null ? Search.Snags : Place == Place.Temple && Paths != null ? Paths.Columns : Tuning.Columns;
         /// <summary>She is somewhere the player can see her, given a clear day.</summary>
         public bool SisterInSight => SisterBody != null && (AtLanding ? Sister == SisterState.Home : Place == Place.Reeds && Sister != SisterState.Hiding && Sister != SisterState.Home && Sister != SisterState.Gone);
         public bool SisterTalks => SisterInSight && Sister != SisterState.Fleeing && Sister != SisterState.Coming;
@@ -92,6 +94,7 @@ namespace VanDao.Core
             SettlePaths(folk.Paths);
             Opening = folk.Opening;
             Way = folk.Way;
+            Arts = folk.Arts;
             SettleItems(folk.Goods);
         }
 
@@ -136,6 +139,7 @@ namespace VanDao.Core
             Place = to;
             Flew = false;
             Waves.Clear();
+            ClearArts();
             PlayerPos = Resolve(Tuning.FerrymanSpot + new Vec2(0.5f, -1), Tuning.PlayerRadius);
             PlayerFacing = new Vec2(0, -1);
             PlayerMoving = false;

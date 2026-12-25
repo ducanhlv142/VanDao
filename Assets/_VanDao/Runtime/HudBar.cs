@@ -83,10 +83,10 @@ namespace VanDao
             rows = new Row[SkillBook.All.Length];
             for (int i = 0; i < rows.Length; i++)
             {
-                RectTransform r = Box("Row", skillBoard, TopLeft, TopLeft, new Vector2(16 + i % 2 * 427, -58 - i / 2 * 90), new Vector2(421, 84), new Color(1, 1, 1, 0.05f));
+                RectTransform r = Box("Row", skillBoard, TopLeft, TopLeft, Vector2.zero, new Vector2(421, RowHeight - 6), new Color(1, 1, 1, 0.05f));
                 rows[i] = new Row
                 {
-                    Box = r, Edge = r.GetComponent<Image>(), Icon = Art("icon_slash", r, new Vector2(-172, 0), 62),
+                    Box = r, Edge = r.GetComponent<Image>(), Icon = Art("icon_slash", r, Vector2.zero, 62),
                     Name = Write("", r, TopLeft, TopLeft, new Vector2(82, -6), new Vector2(330, 24), 18, Paper),
                     Note = Write("", r, TopLeft, TopLeft, new Vector2(82, -30), new Vector2(332, 50), 14, new Color(0.78f, 0.78f, 0.76f))
                 };
@@ -155,7 +155,7 @@ namespace VanDao
             {
                 v.IconName = icon;
                 v.Key.text = v.KeyText = KeyOf(i, s);
-                if (icon != null && icon != was) v.Icon.sprite = stage.bank.Get(icon);
+                if (icon != null && icon != was) { v.Icon.sprite = stage.bank.Get(icon); v.Charges = -2; }
             }
             Show(v.Icon.gameObject, s != null);
             bool picked = s != null && flow.Screen == GameScreen.Skills && s == flow.Picked;
@@ -174,7 +174,7 @@ namespace VanDao
             v.Shade.fillAmount = f.LeftMs > 0 ? f.Cooling : 1;
             int tenths = f.LeftMs > 0 ? (int)((f.LeftMs + 99) / 100) : 0;
             if (v.Tenths != tenths) { v.Tenths = tenths; v.Time.text = tenths == 0 ? "" : tenths / 10 + "," + tenths % 10; }
-            if (v.Charges != f.Charges) { v.Charges = f.Charges; v.Count.text = f.Charges < 0 ? "" : f.Charges + "/" + flow.World.Way.MaxCharge; }
+            if (v.Charges != f.Charges) { v.Charges = f.Charges; v.Count.text = f.Charges < 0 ? "" : f.Charges + "/" + f.MaxCharges; }
             Show(v.Glow.gameObject, picked || f.Active || f.Charges > 0);
             v.Glow.color = picked || f.Charges > 0 ? Bright : new Color(0.45f, 0.92f, 0.84f, 0.65f + 0.3f * Mathf.Sin(time * 6));
         }
@@ -194,13 +194,42 @@ namespace VanDao
                 r.Note.text = flow.NoteOf(s);
             }
             for (int i = 0; i < rows.Length; i++) { Show(rows[i].Box.gameObject, i < n); if (i >= n) rows[i].Skill = null; }
-            skillBoard.sizeDelta = new Vector2(880, 58 + (n + 1) / 2 * 90 + 66);
+            if (rowsLaid != n) LayRows(n);
 
             Show(dragged.gameObject, flow.Dragged != null);
             if (flow.Dragged == null) return;
             dragged.sprite = stage.bank.Get(flow.IconOf(flow.Dragged));
             RectTransformUtility.ScreenPointToLocalPointInRectangle(root, Pointer, null, out Vector2 at);
             dragged.rectTransform.anchoredPosition = at - root.rect.center;
+        }
+
+        const float RowHeight = 90;
+        int rowsLaid = -1;
+
+        /// <summary>Two columns while they are enough, three for somebody who has learned a lot.</summary>
+        void LayRows(int n)
+        {
+            rowsLaid = n;
+            int columns = n > 10 ? 3 : 2;
+            float board = columns == 3 ? 1180 : 880, wide = (board - 32 - (columns - 1) * 6) / columns;
+            for (int i = 0; i < n; i++)
+            {
+                Row r = rows[i];
+                r.Box.anchoredPosition = new Vector2(16 + i % columns * (wide + 6), -58 - i / columns * RowHeight);
+                r.Box.sizeDelta = new Vector2(wide, RowHeight - 6);
+                r.Icon.rectTransform.anchoredPosition = new Vector2(39 - wide / 2, 0);
+                r.Name.rectTransform.sizeDelta = new Vector2(wide - 88, 24);
+                r.Note.rectTransform.sizeDelta = new Vector2(wide - 88, 54);
+            }
+            skillBoard.sizeDelta = new Vector2(board, 58 + (n + columns - 1) / columns * RowHeight + 66);
+        }
+
+        /// <summary>For the automatic run: null when the open board stays on the screen and every note fits its row.</summary>
+        public string SkillsProblem()
+        {
+            if (skillBoard.sizeDelta.x > 1200 || skillBoard.sizeDelta.y + 196 > 900) return "the board is " + skillBoard.sizeDelta;
+            foreach (Row r in rows) if (r.Skill != null && r.Note.preferredHeight > 54) return r.Skill.Id + " needs " + r.Note.preferredHeight + " for its note";
+            return null;
         }
 
         bool Inside(RectTransform r) => RectTransformUtility.RectangleContainsScreenPoint(r, Pointer, null);

@@ -22,15 +22,27 @@ namespace VanDao.Core
     {
         public const string Slash = "sword.slash", ReturningWind = "sword.returning_wind", Dash = "body.dash", Draw = "qi.draw", Circuit = "qi.circuit", Core = "qi.core";
 
-        public static readonly BarSkill[] All =
+        public static readonly BarSkill[] All = Everything();
+
+        static BarSkill[] Everything()
         {
-            new BarSkill { Id = Slash, NameKey = "ui.slash", Icon = "icon_slash", Command = Command.Slash, Home = SkillBar.Left },
-            new BarSkill { Id = ReturningWind, NameKey = "ability.sword.returning_wind", Icon = "icon_returning_wind", Command = Command.Skill, Home = SkillBar.Right },
-            new BarSkill { Id = Dash, NameKey = "ui.dash", Icon = "icon_dash", Command = Command.Dash, Home = SkillBar.Swift },
-            new BarSkill { Id = Draw, NameKey = "ui.draw", Icon = "icon_draw", Held = true, Letter = "F" },
-            new BarSkill { Id = Circuit, NameKey = "ui.circuit.name", Icon = "icon_circuit", Command = Command.Circuit, Letter = "X", Known = w => w.HasCircuit },
-            new BarSkill { Id = Core, NameKey = "ui.core", Icon = "icon_core", Command = Command.Core, Letter = "C", Known = w => w.HasCore }
-        };
+            var all = new List<BarSkill>
+            {
+                new BarSkill { Id = Slash, NameKey = "ui.slash", Icon = "icon_slash", Command = Command.Slash, Home = SkillBar.Left },
+                new BarSkill { Id = ReturningWind, NameKey = "ability.sword.returning_wind", Icon = "icon_returning_wind", Command = Command.Skill, Home = SkillBar.Right },
+                new BarSkill { Id = Dash, NameKey = "ui.dash", Icon = "icon_dash", Command = Command.Dash, Home = SkillBar.Swift },
+                new BarSkill { Id = Draw, NameKey = "ui.draw", Icon = "icon_draw", Held = true, Letter = "F" },
+                new BarSkill { Id = Circuit, NameKey = "ui.circuit.name", Icon = "icon_circuit", Command = Command.Circuit, Letter = "X", Known = w => w.HasCircuit },
+                new BarSkill { Id = Core, NameKey = "ui.core", Icon = "icon_core", Command = Command.Core, Letter = "C", Known = w => w.HasCore }
+            };
+            for (int i = 0; i < ArtCatalog.Ids.Length; i++)
+            {
+                string id = ArtCatalog.Ids[i];
+                Command c = ArtCatalog.First + i;
+                all.Add(new BarSkill { Id = id, NameKey = "ability." + id, Icon = "icon_" + id.Substring(id.IndexOf('.') + 1), Command = c, Known = w => w.KnowsArt(c) });
+            }
+            return all.ToArray();
+        }
 
         public static BarSkill Find(string id) => id == null ? null : Array.Find(All, s => s.Id == id);
     }
@@ -111,6 +123,8 @@ namespace VanDao.Core
         public bool Active;
         /// <summary>Charges held, or -1 for a skill without any.</summary>
         public int Charges;
+        /// <summary>How many it can hold.</summary>
+        public int MaxCharges;
     }
 
     // The bar, the board where it is arranged, and the one display setting.
@@ -144,7 +158,7 @@ namespace VanDao.Core
                 case SkillBook.Draw: return way == null ? note : Fill(note, way.DrawPerSecond + World.Fx(Effect.DrawQi), way.DrawInCurrent + World.Fx(Effect.DrawQi));
                 case SkillBook.Circuit: return Fill(note, way.WaveQi);
                 case SkillBook.Core: return Fill(note, way.MaxCharge);
-                default: return note;
+                default: return World.Arts?.Find(s.Id) is ArtDef a ? Fill(note, a.Damage, a.Command == Command.HiddenEdge ? a.Damage + a.Gain : a.Gain, a.Qi, Seconds(a.CooldownMs), Seconds(a.LastMs)) : note;
             }
         }
 
@@ -170,7 +184,8 @@ namespace VanDao.Core
                     break;
                 case SkillBook.Dash: Cool(w.DashReadyMs, w.DashCooldownMs); f.Ready = f.LeftMs == 0; break;
                 case SkillBook.Draw: f.Active = w.Drawing; break;
-                case SkillBook.Core: f.Charges = w.Charge; f.Ready = w.Charge > 0; break;
+                case SkillBook.Core: f.Charges = w.Charge; f.MaxCharges = w.Way.MaxCharge; f.Ready = w.Charge > 0; break;
+                default: if (w.Arts?.Find(s.Id) is ArtDef a) FaceOfArt(a, ref f); break;
             }
             return f;
         }

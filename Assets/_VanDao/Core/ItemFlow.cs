@@ -55,6 +55,7 @@ namespace VanDao.Core
                 else World.TakeOff(slot);
                 return;
             }
+            if (i.Def.Teaches != null) { ReadPicked(i); return; }
             if (!World.CanUse(i)) { Say("ui.bag.no_heal"); return; }
             World.Use(i);
             Say("ui.bag.used", 2, NameOf(i.Def));
@@ -83,6 +84,7 @@ namespace VanDao.Core
         public List<string> EffectsOf(ItemDef d)
         {
             var list = new List<string>();
+            if (d.Teaches != null) list.Add(Fill(T("fx.teaches"), T("ability." + d.Teaches)));
             if (d.Heal > 0) list.Add(Fill(T("fx.heal"), d.Heal));
             foreach (Effect e in Enum.GetValues(typeof(Effect)))
             {
@@ -179,7 +181,7 @@ namespace VanDao.Core
 
         // ---- talking about things ----
 
-        bool InItemTopic => topic == "wares";
+        bool InItemTopic => topic == "wares" || topic == "lessons";
 
         string TradeOf(string id) => id == VanDao.Core.World.FerrymanId ? "ferryman" : id == Him ? "duelist" : World.PersonOf(id).Def.Trade;
 

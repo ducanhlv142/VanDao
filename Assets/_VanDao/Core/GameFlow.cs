@@ -71,6 +71,7 @@ namespace VanDao.Core
             words = NameCatalog.Parse(data.Names);
             people = FolkCatalog.Parse(data.Folk, Tuning, words);
             people.Goods = ItemCatalog.Parse(data.Items, Tuning, people);
+            people.Arts = ArtCatalog.Parse(data.Abilities, people);
             store = new SaveStore(savePath, Tuning, Skill, people, words);
             Session = NewSession(new AppearanceRecipe(), new SkillBar());
             Bar.Meet(World);

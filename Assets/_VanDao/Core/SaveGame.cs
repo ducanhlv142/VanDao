@@ -22,7 +22,7 @@ namespace VanDao.Core
 
     public static class SaveCodec
     {
-        public const int Schema = 10; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things
+        public const int Schema = 11; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts
         public const string Content = "p0";
         const long MaxTime = 1L << 50;
 
@@ -63,6 +63,7 @@ namespace VanDao.Core
                 ["origin"] = w.Origin?.Id,
                 ["cultivation"] = CultivationOf(w),
                 ["items"] = ItemsOf(w),
+                ["arts"] = ArtsOf(w),
                 ["bar"] = s.Bar.Write(),
                 ["lastFight"] = w.LastFight == null ? null : new Dictionary<string, object>
                 {
@@ -85,6 +86,28 @@ namespace VanDao.Core
                 ["state"] = w.Sister.ToString(), ["spot"] = w.SisterSpot, ["flights"] = w.SisterFlights, ["position"] = Point(w.SisterBody.Position), ["memories"] = Memories(w.SisterBody.Memories)
             }
         };
+
+        static List<object> ArtsOf(World w)
+        {
+            if (w.Arts == null) return null;
+            var list = new List<object>();
+            foreach (ArtDef a in w.Arts.Arts) if (w.KnowsArt(a.Command)) list.Add(new Dictionary<string, object> { ["id"] = a.Id, ["readyMs"] = w.ArtReadyAt(a.Command) });
+            return list;
+        }
+
+        static void ReadArts(List<object> all, World w)
+        {
+            int n = 0;
+            foreach (object item in all)
+            {
+                var o = new JsonObject(item, "save.arts[" + n++ + "]");
+                string id = o.String("id");
+                ArtDef a = w.Arts.Find(id) ?? throw new DataException(o.Where + ".id: no such art " + id);
+                if (w.KnowsArt(a.Command)) throw new DataException(o.Where + ".id: duplicate " + id);
+                w.RestoreArt(a.Command, o.Long("readyMs", 0, MaxTime));
+                o.Done();
+            }
+        }
 
         static T Word<T>(JsonObject o, string key) where T : struct
         {
@@ -150,7 +173,7 @@ namespace VanDao.Core
             ItemDef Known(string id, string where)
             {
                 ItemDef d = w.Goods.Find(id) ?? throw new DataException(where + ": no such item " + id);
-                return d.Slot == null || seen.Add(id) ? d : throw new DataException(where + ": " + id + " is in two places");
+                return d.Slot == null && d.Teaches == null || seen.Add(id) ? d : throw new DataException(where + ": " + id + " is in two places");
             }
             w.ForgetItems();
             w.ItemsMade = o.Int("made", 0, Many);
@@ -420,6 +443,11 @@ namespace VanDao.Core
             }
             if (schema >= 10 && w.Goods != null && raw.TryGetValue("items", out object things) && things != null) ReadItems(root.Object("items"), w, ids);
             else { if (schema >= 10) root.Ignore("items"); w.CatchUp(); }
+            if (schema >= 11)
+            {
+                if (w.Arts != null && raw.TryGetValue("arts", out object learned) && learned != null) ReadArts(root.List("arts"), w);
+                else root.Ignore("arts");
+            }
             w.PlayerHp = hp; // only now is it known how much this body can hold
             w.QiMilli = qi;
             SkillBar bar = schema >= 8 ? SkillBar.Read(root.Object("bar")) : new SkillBar(); // an older save gets every known skill in its usual place

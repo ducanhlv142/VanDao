@@ -171,6 +171,7 @@ namespace VanDao.Core
                 if (result.ContainsKey(a.Id)) throw new DataException(o.Where + ".id: duplicate " + a.Id);
                 result[a.Id] = a;
             }
+            foreach (string key in new[] { "arts", "lessons" }) if (root.Has(key)) root.Ignore(key); // see ArtCatalog
             root.Done();
             return result;
         }

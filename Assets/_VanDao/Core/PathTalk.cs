@@ -138,7 +138,7 @@ namespace VanDao.Core
                     Do(Fill(T("talk.ask.copy_page"), p.PageMerit), () => { if (w.PageIsKeptBack) return Fill(T("talk.abbot.kept_back"), p.InnerWatches - w.Watches); w.CopyPage(); w.Hear("crossed_line"); return T("talk.abbot.copied"); });
                 if (w.CanRedeemLamp) Do(Fill(T(w.Disciple ? "talk.ask.lamp_merit" : "talk.ask.lamp_coins"), w.Disciple ? p.LampMerit : p.LampCoins), () => { w.RedeemLamp(); w.Hear("first_redeemer"); return T("talk.abbot.lamp"); });
                 if (!w.Disciple && w.CanSellYear) Turn("talk.ask.years", "years", "talk.abbot.years");
-                if (w.Disciple || Pending("line_writer", "told_abbot") || Pending("nameless_lamp", "lamp_paid") || Pending("shard_writer", "shard_abbot") || w.CanNameLamp) Turn("talk.ask.matters", "talk", "talk.abbot.matters");
+                if (w.Disciple || Pending("line_writer", "told_abbot") || Pending("nameless_lamp", "lamp_paid") || Pending("shard_writer", "shard_abbot") || w.CanNameLamp || w.LessonsFrom(id).Count > 0) Turn("talk.ask.matters", "talk", "talk.abbot.matters");
                 if (w.Disciple) Turn("talk.ask.leave", "leave", "talk.abbot.leaving");
             }
 

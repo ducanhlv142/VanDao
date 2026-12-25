@@ -146,7 +146,7 @@ static partial class CoreTests
         Equal(f.T("talk.duelist.not_found"), Pick(f, World.DuelistId, "talk.ask.not_found"), "the lie");
         Equal(null, f.ErrandLine, "errand after the answer");
         Equal(f.T("talk.duelist.truth"), Pick(f, World.DuelistId, "talk.ask.truth"), "second thoughts");
-        Equal(0, f.TalkOptions.Count, "still something to answer");
+        Equal(f.T("talk.ask.lessons"), string.Join(" ", f.TalkOptions.Select(o => o.Text)), "still something to answer");
     }
 
     static void SearchLieFound()

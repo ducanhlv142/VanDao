@@ -177,6 +177,20 @@ namespace VanDao
 
         void Update() { if (stage != null) { rain.volume = stage.Heavy ? 0.13f : 0; river.volume = 0.22f; } }
 
+        static string SoundOf(Command c)
+        {
+            switch (c)
+            {
+                case Command.HiddenEdge: return "slash";
+                case Command.ShadowSwap: return "evade";
+                case Command.ThreeStars: return "throw";
+                case Command.IceMirror: return "spark";
+                case Command.BreakGate: case Command.QuakeStep: return "burst";
+                case Command.MendBlood: return "lit";
+                default: return "wave";
+            }
+        }
+
         void Listen()
         {
             foreach (GameEvent e in flow.World.Events)
@@ -184,7 +198,7 @@ namespace VanDao
                 {
                     case EventKind.SlashReleased: Play("slash"); break;
                     case EventKind.PlayerSlashBlocked: case EventKind.StrikeBlockedByColumn: case EventKind.DuelistCaughtBlow: Play("block"); break;
-                    case EventKind.DuelistHit: Play("cut"); if (e.Tag != "slash") Play(Wardrobe.SkinOf(flow.Catalog, flow.Session.Appearance).AccentAudioId == "audio.ink_splash" ? "ink" : "crane"); break;
+                    case EventKind.DuelistHit: Play("cut"); if (e.Tag != "slash" && !e.Tag.StartsWith("art.")) Play(Wardrobe.SkinOf(flow.Catalog, flow.Session.Appearance).AccentAudioId == "audio.ink_splash" ? "ink" : "crane"); break;
                     case EventKind.PlayerHit: Play("hurt"); break;
                     case EventKind.DashStarted: Play("dash"); break;
                     case EventKind.PlayerEvaded: Play("evade"); break;
@@ -215,6 +229,14 @@ namespace VanDao
                     case EventKind.ShadeHit: Play("cut"); break;
                     case EventKind.ShadeGone: Play("out"); break;
                     case EventKind.TrialEnded: Play(e.Tag == "failed" || e.Tag == "spar_lost" ? "lost" : e.Tag == "spar_won" ? "won" : "ascend"); break;
+                    case EventKind.ArtStarted: Play(e.Tag == ArtCatalog.Ids[0] ? "catch" : e.Tag.StartsWith("body") ? "refuse" : "cast"); break;
+                    case EventKind.ArtReleased: Play(SoundOf(flow.World.Arts.Find(e.Tag).Command)); break;
+                    case EventKind.ArtLearned: Play("ascend"); break;
+                    case EventKind.StarsClosed: Play("guard"); break;
+                    case EventKind.StarBroken: Play("turn"); break;
+                    case EventKind.LightningFell: Play("thunder"); break;
+                    case EventKind.IceBroken: Play("block"); Play("spark"); break;
+                    case EventKind.BraceHeld: Play("block"); break;
                     case EventKind.WatchEnded: Play("peace"); break;
                     case EventKind.SisterFled: Play("dash"); break;
                     case EventKind.SisterAnswered: Play("peace"); break;

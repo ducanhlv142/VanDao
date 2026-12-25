@@ -3,10 +3,13 @@ using System.Collections.Generic;
 
 namespace VanDao.Core
 {
-    public enum PlayerAction { None, SlashWindup, SlashRecovery, Dash, CastWindup, CastRecovery, TendLamp, Dead, RaiseLamp }
+    public enum PlayerAction { None, SlashWindup, SlashRecovery, Dash, CastWindup, CastRecovery, TendLamp, Dead, RaiseLamp, ArtWindup, ArtRecovery, Sheathed, Braced }
     public enum DuelistState { Idle, Chase, Search, Telegraph, Recover, ToLamp, TendLamp, Peace, Dead }
     public enum SwordLeg { None, Out, Back }
-    public enum Command { None, Slash, Dash, Skill, Tend, Circuit, Core }
+    public enum Command { None, Slash, Dash, Skill, Tend, Circuit, Core,
+        // the arts, in the order of ArtCatalog.Ids
+        HiddenEdge, ShadowSwap, ThreeStars, Water, Lightning, IceMirror, Reverse, SinkMountain, BreakGate, QuakeStep, MendBlood
+    }
 
     public enum EventKind
     {
@@ -20,7 +23,8 @@ namespace VanDao.Core
         CircuitTurned, WaveThrown, CoreReleased, CoreGuarded, LenderShielded, GuardStepped,
         StormCame, BoltMarked, BoltLocked, BoltStruck, SparkTaken, TrialEnded,
         ShadeCame, ShadeRaised, ShadeStruck, ShadeHit, ShadeGone,
-        LastStood, WardSpent
+        LastStood, WardSpent,
+        ArtStarted, ArtReleased, ArtLost, ArtLearned, FoeHeld, StarsClosed, StarBroken, LightningFell, IceBroken, BraceHeld
     }
 
     public readonly struct GameEvent
@@ -198,6 +202,7 @@ namespace VanDao.Core
             if (PlayerAlive) TickPlayer(input);
             TickSword();
             if (Way != null) { TickWaves(); TickCharge(); }
+            TickArts();
             if (AtLanding)
             {
                 if (DuelistAlive) TickDuelist();
@@ -257,13 +262,16 @@ namespace VanDao.Core
             Vec2 toAim = input.AimPoint - PlayerPos;
             Vec2 aim = toAim.Length > 0.15f ? toAim.NormalizedOr(PlayerFacing) : PlayerFacing;
 
+            if (Arts != null) RunArt(input, aim);
             bool free = Action == PlayerAction.None;
-            bool recovering = Action == PlayerAction.SlashRecovery || Action == PlayerAction.CastRecovery || Action == PlayerAction.TendLamp || Action == PlayerAction.RaiseLamp;
+            bool recovering = Action == PlayerAction.SlashRecovery || Action == PlayerAction.CastRecovery || Action == PlayerAction.TendLamp || Action == PlayerAction.RaiseLamp
+                || Action == PlayerAction.ArtRecovery || Action == PlayerAction.Sheathed || Action == PlayerAction.Braced;
             if (buffered == Command.Dash && (free || recovering)) TryDash(move, aim);
             else if (free && buffered == Command.Slash) TrySlash(aim);
             else if (free && buffered == Command.Skill) TrySkill(aim);
             else if (free && buffered == Command.Circuit) TurnCircuit();
             else if (free && buffered == Command.Core) ReleaseCore();
+            else if (free && buffered >= ArtCatalog.First) TryArt(aim);
             else if (free && buffered == Command.Tend)
             {
                 buffered = Command.None;
@@ -286,7 +294,7 @@ namespace VanDao.Core
             }
             else
             {
-                float factor = Action == PlayerAction.None ? 1f : Action == PlayerAction.TendLamp || Action == PlayerAction.RaiseLamp ? 0f : Tuning.SlashMoveFactor;
+                float factor = Action == PlayerAction.None ? 1f : Action == PlayerAction.TendLamp || Action == PlayerAction.RaiseLamp || Action == PlayerAction.Sheathed || Action == PlayerAction.Braced ? 0f : Action == PlayerAction.ArtWindup ? Casting.MoveFactor : Tuning.SlashMoveFactor;
                 if (TimeMs < HurtUntilMs) factor = Math.Min(factor, Tuning.HurtMoveFactor);
                 if (Drawing && Action == PlayerAction.None) factor = 0;
                 if (Shelled) factor *= Way.ShellSpeed;
@@ -335,15 +343,30 @@ namespace VanDao.Core
         {
             Emit(EventKind.SlashReleased, PlayerPos);
             ThrowWave();
-            if (ShadeHere && Geometry.InArc(PlayerPos, PlayerFacing, SlashRange, SlashArc, ShadePos) && LineClear(PlayerPos, ShadePos)) { int cut = CutPower(); CutLanded(); DamageShade(cut); }
-            bool lamp = AtLanding && LampLit && Geometry.InArc(PlayerPos, PlayerFacing, SlashRange, SlashArc, Tuning.Lamp);
-            bool him = AtLanding && DuelistAlive && Geometry.InArc(PlayerPos, PlayerFacing, SlashRange, SlashArc, DuelistPos);
-            if (CatchesBlow(lamp, him && LineClear(PlayerPos, DuelistPos))) return;
+            Cut(SlashRange, SlashArc, 0, "slash");
+        }
+
+        /// <summary>One sweep of the blade, whatever it was drawn from. True when it reached somebody.</summary>
+        bool Cut(float range, float arc, int more, string cause)
+        {
+            bool landed = SweepBlade(range, arc, more, cause);
+            CutIce(PlayerPos, PlayerFacing, range, arc, true);
+            return landed;
+        }
+
+        bool SweepBlade(float range, float arc, int more, string cause)
+        {
+            bool shade = ShadeHere && Geometry.InArc(PlayerPos, PlayerFacing, range, arc, ShadePos) && LineClear(PlayerPos, ShadePos);
+            if (shade) { int cut = CutPower() + more; CutLanded(); DamageShade(cut); }
+            bool lamp = AtLanding && LampLit && Geometry.InArc(PlayerPos, PlayerFacing, range, arc, Tuning.Lamp);
+            bool him = AtLanding && DuelistAlive && Geometry.InArc(PlayerPos, PlayerFacing, range, arc, DuelistPos);
+            if (CatchesBlow(lamp, him && LineClear(PlayerPos, DuelistPos))) return shade;
             if (lamp) PutLampOut("slash");
-            if (!him) return;
-            if (!LineClear(PlayerPos, DuelistPos)) { Emit(EventKind.PlayerSlashBlocked, PlayerPos); return; }
-            DamageDuelist(CutPower(), "slash");
+            if (!him) return shade;
+            if (!LineClear(PlayerPos, DuelistPos)) { Emit(EventKind.PlayerSlashBlocked, PlayerPos); return shade; }
+            DamageDuelist(CutPower() + more, cause);
             CutLanded();
+            return true;
         }
 
         void ReleaseSkill()
@@ -362,7 +385,8 @@ namespace VanDao.Core
 
         internal void DamagePlayer(int amount, string cause)
         {
-            amount = Softened(amount);
+            bool braced = BracedAgainst(cause);
+            amount = braced ? Braced(amount) : Softened(amount);
             if (amount < 0) return;
             amount = Guarded(amount);
             PlayerHp = Math.Max(0, PlayerHp - amount);
@@ -370,12 +394,14 @@ namespace VanDao.Core
             else Wounds.Add(new Wound { Id = "wound." + (Wounds.Count + 1), Cause = cause, TimeMs = TimeMs, Damage = amount });
             HurtUntilMs = TimeMs + Tuning.HurtMs;
             Emit(EventKind.PlayerHit, PlayerPos, amount, cause);
-            bool steady = Fx(Effect.Poise) > 0 && PlayerHp > 0;
+            bool steady = (braced || Fx(Effect.Poise) > 0) && PlayerHp > 0;
             if (Action == PlayerAction.CastWindup && !steady) Emit(EventKind.CastInterrupted, PlayerPos);
+            if ((Action == PlayerAction.ArtWindup || Action == PlayerAction.Sheathed) && !steady) LoseArt();
             if ((Action == PlayerAction.CastWindup || Action == PlayerAction.SlashWindup) && !steady || Action == PlayerAction.TendLamp) Begin(PlayerAction.None);
             if (PlayerHp > 0 || StandsAgain()) return;
             if (InTrial) { TrialDown(); return; }
             Begin(PlayerAction.Dead);
+            ClearArts();
             PlayerMoving = false;
             Sword = SwordLeg.None;
             LastFight = new FightResult { Outcome = "player_died", TimeMs = TimeMs, HitsTaken = Wounds.Count };
@@ -399,6 +425,7 @@ namespace VanDao.Core
                     Sword = SwordLeg.Back;
                     swordHitThisLeg = false;
                     Emit(EventKind.SwordTurned, SwordPos);
+                    TouchIce(SwordPos, Skill.Radius, true);
                 }
                 return;
             }
@@ -546,10 +573,10 @@ namespace VanDao.Core
                         Emit(EventKind.TelegraphLocked, DuelistPos);
                     }
                     if (!DuelistLocked && sees) DuelistFacing = toPlayer.NormalizedOr(DuelistFacing);
-                    if (DuelistElapsedMs >= Tuning.TelegraphMs) { DuelistStrike(); SetDuelist(DuelistState.Recover); }
+                    if (DuelistElapsedMs >= Tuning.TelegraphMs) { DuelistStrike(); CutIce(DuelistPos, DuelistFacing, Tuning.DuelistRange, Tuning.DuelistArc, false); SetDuelist(DuelistState.Recover); }
                     break;
                 case DuelistState.Recover:
-                    if (DuelistElapsedMs >= Tuning.DuelistRecoveryMs) SetDuelist(PlayerAlive ? DuelistState.Chase : DuelistState.Search);
+                    if (DuelistElapsedMs >= Tuning.DuelistRecoveryMs && !FoeHeld) SetDuelist(PlayerAlive ? DuelistState.Chase : DuelistState.Search);
                     break;
             }
         }
@@ -579,7 +606,7 @@ namespace VanDao.Core
             float step = Tuning.DuelistSpeed * Dt;
             if (Vec2.Distance(goal, DuelistPos) <= Math.Max(step, 0.1f)) return true;
             Vec2 facing = DuelistFacing;
-            DuelistPos = StepTowards(DuelistPos, goal, step, Tuning.DuelistRadius, ref facing);
+            DuelistPos = FoeStep(DuelistPos, goal, step, Tuning.DuelistRadius, ref facing);
             DuelistFacing = facing;
             return false;
         }

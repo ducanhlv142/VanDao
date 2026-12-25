@@ -134,6 +134,16 @@ static partial class CoreTests
             ("Đồ đạc: có người nhận ra món thật, thời trang thì không ai nhận ra gì", ItemsRecognised),
             ("Đồ đạc: túi mở bằng I, thời trang ở trang bên cạnh", ItemsBoard),
             ("Đồ đạc: lưu và nạp không mất không nhân đôi, bản lưu cũ có đồ ban đầu", ItemsSaved),
+            ("Chiêu mới: dữ liệu đủ chữ, đủ hình, chiêu nào cũng có chỗ học", ArtsWhole),
+            ("Chiêu mới: chưa học thì không dùng được, không đổi trận đánh cũ", ArtsNeedLearning),
+            ("Chiêu mới: kiếm giữ chỗ, thu rồi rút, đổi chỗ, khóa vòng", ArtsSword),
+            ("Chiêu mới: phù bày đất, nước dẫn sét, băng vỡ về phía bên kia, đọc ngược", ArtsTalisman),
+            ("Chiêu mới: thể tu đổi đòn lấy kình", ArtsBody),
+            ("Chiêu mới: người đã hòa thì không bị phép dưới đất làm hại, trúng đòn thì đứt phép", ArtsAtPeace),
+            ("Chiêu mới: giữa lôi kiếp và khi so kiếm", ArtsInTheStorm),
+            ("Chiêu mới: học từ người, từ sách, hết ô thì chờ ở bảng", ArtsLearned),
+            ("Chiêu mới: lưu và nạp, bản lưu thật của phiên bản trước vẫn mở", ArtsSaved),
+            ("Chiêu mới: 240 trận bấm bừa mọi chiêu không vỡ quy tắc", ArtsAtRandom),
             ("Thanh chiêu: lưu và nạp, bản lưu cũ vẫn mở, tên nút nhớ riêng", BarSaved),
             ("Tên thế lực: 10 seed, mỗi seed 30 nhà, không trùng, không lặp chữ", FactionNames),
             ("Tên: cùng seed cùng tên, đổi thứ tự tạo không đổi tên", NamesStable),
@@ -813,7 +823,7 @@ static partial class CoreTests
     /// <summary>Saves before the ninth kind only knew hair and clothes.</summary>
     static void Bodiless(Dictionary<string, object> map)
     {
-        Check(map.Remove("items"), "no things to take out");
+        Check(map.Remove("items") && map.Remove("arts"), "no things to take out");
         var a = (Dictionary<string, object>)map["appearance"];
         foreach (string k in new[] { "sexId", "faceId", "skinId", "buildId" }) Check(a.Remove(k), "no " + k + " to take out");
     }

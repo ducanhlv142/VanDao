@@ -387,7 +387,7 @@ namespace VanDao.EditorTools
         {
             BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = new[] { ScenePath }, locationPathName = "Build/Windows/VanDao.exe", target = BuildTarget.StandaloneWindows64, targetGroup = BuildTargetGroup.Standalone,
+                scenes = new[] { ScenePath }, locationPathName = "Build/" + (Environment.GetEnvironmentVariable("VANDAO_BUILD") ?? "Windows") + "/VanDao.exe", target = BuildTarget.StandaloneWindows64, targetGroup = BuildTargetGroup.Standalone,
                 options = BuildOptions.None, extraScriptingDefines = new[] { "VANDAO_DEV" }
             });
             Debug.Log("Build " + report.summary.result + ", " + report.summary.totalErrors + " errors, " + report.summary.totalSize / 1048576 + " MB, " + report.summary.totalTime);

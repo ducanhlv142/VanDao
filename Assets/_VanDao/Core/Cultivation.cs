@@ -164,7 +164,10 @@ namespace VanDao.Core
                     if (!CatchesBlow(false, true)) DamageDuelist(Way.WaveDamage, "sword_qi");
                     spent = true;
                 }
-                if (spent) Waves.RemoveAt(i);
+                if (!spent) continue;
+                Waves.RemoveAt(i);
+                TouchIce(v.Position, 0, true);
+                if (i > Waves.Count) return; // the ice it broke ended a sparring
             }
         }
 
@@ -277,6 +280,7 @@ namespace VanDao.Core
         void StartTrial()
         {
             Bolts.Clear(); Sparks.Clear(); BurntWood.Clear();
+            ClearArts();
             SparksTaken = TrialHits = Charge = 0;
             lenderSpent = guardSpent = shadeBeaten = wardSpent = false;
             Shade = ShadePhase.None;
@@ -331,8 +335,8 @@ namespace VanDao.Core
         void LockBolt(Bolt b)
         {
             b.Locked = true;
-            for (int i = 0; i < Columns.Count; i++)
-                if (!BurntWood.Contains(i) && Vec2.Distance(Columns[i].Position, PlayerPos) <= Way.DrawnByWood) { BurntWood.Add(i); b.Position = Columns[i].Position; b.OnWood = true; break; }
+            for (int i = 0; i < Solid.Count; i++)
+                if (!BurntWood.Contains(i) && Vec2.Distance(Solid[i].Position, PlayerPos) <= Way.DrawnByWood) { BurntWood.Add(i); b.Position = Solid[i].Position; b.OnWood = true; break; }
             Emit(EventKind.BoltLocked, b.Position);
         }
 
@@ -340,7 +344,8 @@ namespace VanDao.Core
         {
             Emit(EventKind.BoltStruck, b.Position);
             Sparks.Add(new Spark { Position = b.Position, GoneMs = TimeMs + Way.SparkMs });
-            if (Vec2.Distance(b.Position, PlayerPos) > Way.BoltRadius) return;
+            bool carried = WaterCarries(b.Position);
+            if (Vec2.Distance(b.Position, PlayerPos) > Way.BoltRadius && !carried) return;
             if (PlayerInvulnerable) { Evaded(); return; }
             if (WardTakesBolt()) return;
             DamagePlayer(Trial.Damage, "storm");
@@ -375,6 +380,7 @@ namespace VanDao.Core
             if (Action != PlayerAction.None) Begin(PlayerAction.None);
             Sword = SwordLeg.None;
             Waves.Clear();
+            ClearArts();
             Charge = 0;
             buffered = Command.None;
         }
@@ -437,7 +443,10 @@ namespace VanDao.Core
             shadeBeaten = true;
             SetShade(ShadePhase.None);
             Emit(EventKind.ShadeGone, ShadePos);
+            bool his = ShadeOf == "duelist";
             if (Sparring) EndSpar("won");
+            // Whoever killed the man can still learn from the way his shape stood.
+            if (his && LearnArt(Command.HiddenEdge)) Emit(EventKind.ArtLearned, PlayerPos, 0, ArtCatalog.Ids[0]);
         }
 
         void EndSpar(string how)
@@ -463,19 +472,22 @@ namespace VanDao.Core
                         break;
                     }
                     Vec2 facing = ShadeFacing;
-                    ShadePos = StepTowards(ShadePos, PlayerPos, Way.ShadeSpeed * Dt, Tuning.DuelistRadius, ref facing);
+                    ShadePos = FoeStep(ShadePos, PlayerPos, Way.ShadeSpeed * Dt, Tuning.DuelistRadius, ref facing);
                     ShadeFacing = facing;
                     break;
                 case ShadePhase.Telegraph:
                     if (ShadeElapsedMs < Way.ShadeTelegraphMs) break;
                     Emit(EventKind.ShadeStruck, ShadePos);
                     SetShade(ShadePhase.Recover);
-                    if (!Geometry.InArc(ShadePos, ShadeFacing, Way.ShadeRange, Way.ShadeArc, PlayerPos) || !LineClear(ShadePos, PlayerPos)) break;
-                    if (PlayerInvulnerable) Evaded();
-                    else DamagePlayer(Way.ShadeDamage, "shade");
+                    if (Geometry.InArc(ShadePos, ShadeFacing, Way.ShadeRange, Way.ShadeArc, PlayerPos) && LineClear(ShadePos, PlayerPos))
+                    {
+                        if (PlayerInvulnerable) Evaded();
+                        else DamagePlayer(Way.ShadeDamage, "shade");
+                    }
+                    CutIce(ShadePos, ShadeFacing, Way.ShadeRange, Way.ShadeArc, false);
                     break;
                 case ShadePhase.Recover:
-                    if (ShadeElapsedMs >= Way.ShadeRecoverMs) SetShade(ShadePhase.Chase);
+                    if (ShadeElapsedMs >= Way.ShadeRecoverMs && !FoeHeld) SetShade(ShadePhase.Chase);
                     break;
             }
         }

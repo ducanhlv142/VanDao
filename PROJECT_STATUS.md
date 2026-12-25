@@ -18,9 +18,10 @@ Mốc hiện tại: P0 xong trên Unity 6.3 LTS (6000.3.31f1), đang ở bước
 | P1 giao diện chiến đấu: hai quả cầu, 13 ô chiêu xếp lại được, khung nói chuyện vừa chữ | Đạt | Đã build. Lượt `-vdstart` mở bảng chiêu, xếp chiêu, lưu và nạp, khung nói chuyện cao 130 đến 236 trên 900. Hình chỉ xem trên bảng ghép (`Tools\art.ps1 -Hud`), chưa ai nhìn trong game. Kéo thả bằng chuột và tự chỉnh cỡ cửa sổ chưa ai thử | Chờ Kolf |
 | P1 tạo nhân vật: tên, giới tính, gương mặt, màu da, tóc, vóc dáng, y phục | Đạt | Đã build. Lượt `-vdstart` đạt hết: gõ "Nguyễn Vạn Đạo" qua bàn phím giả lập theo cách Unikey gửi, đổi mọi dòng, tên dài nhất vừa khung, vào đò. Hình các lựa chọn chỉ xem trên bảng ghép (`Tools\art.ps1 -Self`), bảng trong game chưa ai nhìn, Unikey thật và chuột chưa thử | Chờ Kolf |
 | P1 trang bị và túi đồ: 27 món mặc được, 8 ô, rương, xác, trộm, mua, được cho; thời trang ở trang riêng | Đạt | Đã build. Lượt `-vdstart` mở một rương, mở túi, mặc lần lượt mọi món, bảng vừa cửa sổ hẹp nhất. Hình món đồ chỉ xem trên bảng ghép (`Tools\art.ps1 -Hud`), bảng và rương trong game chưa ai nhìn, chuột chưa thử | Chờ Kolf |
+| P1 mười một chiêu mới, học trong thế giới: kiếm 3, phù 4, thể 4 | Đạt | Đã build. Lượt `-vdstart` không hình đạt: dùng đủ mười một chiêu trong trận so kiếm, bảng chiêu ba cột vừa cửa sổ hẹp nhất, lưu và nạp. Hình chiêu chỉ xem trên bảng ghép (`Tools\art.ps1 -Hud`), hiệu ứng, tiếng và độ mạnh yếu chưa ai thử trong game | Chờ Kolf |
 | P0.4 cảnh sạch và cảnh nhiều hiệu ứng ở 900p | | Cùng nhật ký đòn, có ảnh cả hai | Chờ Kolf |
 
-- Test logic: 110/110. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi.
+- Test logic: 120/120. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi.
 - Hình nhân vật mới đã xem trên bảng ghép (`Tools\art.ps1 -Sheet`), chưa xem trong cảnh game.
 - Kolf đã chơi tay bản Unity ngày 25/12/2026 và nói "ok r". Chưa có nhận xét riêng cho tủ đồ, chân dung Lục Nghi, lưu và nạp.
 - Khung hình trên máy của Kolf, đọc từ màn F3 khi chơi thật, 1600×900, cảnh nhiều hiệu ứng: trung bình 143,9 FPS, 1% low 132,8, p95 7,0 ms, p99 7,0 ms, chậm nhất 13,9 ms trên 3600 khung. Đây là một lần chụp, **chưa đo theo cách của đặc tả** (làm nóng 30 giây, ba lượt 60 giây). Lệnh đo có sẵn: `Tools\unity.ps1 -Bench`.
@@ -93,6 +94,11 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 - Cửa sổ lớn hơn màn hình thì tự thu lại lúc mở, F11 là toàn màn hình.
 - **Môn phái tự lập** giữ mã và tên khi đổi người đứng đầu. Quỹ chỉ là tổng của sổ. Không trả nổi thì học trò bỏ đi và nhớ.
 
+- **Mười một chiêu** (`Core/Arts.cs`, số và chỗ học ở `abilities.p0.json`, hiển thị ở `Runtime/ArtView.cs`). Ba lối: kiếm giữ chỗ và chờ nhịp, phù sắp đặt mặt đất trước, thể nhận đòn để đổi lấy Kình (tối đa 5, chỉ có khi đang đánh). Nước dẫn sét kể cả sét lôi kiếp, băng chặn cả hai bên, Nghịch Phù đổi tính thứ đã có sẵn trên sân. Thứ gì hại được địch thì cũng hại được mình.
+- **Học chiêu bằng việc trong thế giới**, không phát sẵn. Người dạy có lý do riêng và cách nói riêng, hai chiêu chỉ có trong đồ nhặt được, một chiêu có cả hai đường. Học tốn ngày, có khi tốn tiền hoặc công đức. Không khóa theo phái. Thêm chiêu: một mục trong `arts`, một chỗ học, chữ, một hình, một nhánh trong `World.Arts`. Test báo chiêu thiếu chữ, thiếu hình hoặc không học được ở đâu.
+- Chiêu đã học nằm trong bản lưu (schema 11). Bản cũ mở ra không có chiêu mới. `save-v10.json` do bản 36ae30e ghi ra thật.
+- Đang chơi mà cần build thì dùng `Tools/unity.ps1 -Build -Aside`, ra `Build/Next`, không đụng bản đang mở.
+
 ### Mồi đã gieo và chỗ trả
 
 | Gieo | Trả | Còn mở |
@@ -109,6 +115,10 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 | Cái bóng ở lần hai mang mặt ai | Kẻ chặn bến nếu đã giết, người gửi đèn nếu đã viết tên mình, còn lại là chính mình | |
 | Nhẫn khắc hai vạch nước trong xác thuyền ở Bãi Lau, cỡ tay thiếu niên | Lục Nghi nhận ra vạch cô khắc cho em trai | Em trai đã ở Bãi Lau, đi đâu rồi. Thuyền ai |
 | Găng tay trái trong hốc lau, thêu ba nét của một chữ chưa xong | Phu khuân vác nhận ra: gã tìm kiếm phổ chỉ đeo chiếc bên phải | Gã đòi lại găng, chữ kia là gì |
+| Mấy tờ kiếm phổ rời ở Bãi Lau, gáy khâu hai lần chỉ, chữ bên lề của người viết tay trái | Nối với chiếc găng trái và nửa quyển kiếm phổ | Người viết tay trái là ai, vì sao xé rời |
+| Phiến gỗ sét vẽ, có người lấy than tô thêm nét | Tán tu và quán chủ đều nhớ đêm sấm | Ai tô, tô để làm gì |
+| Phù kinh chép ngược, trang cuối có một dòng viết xuôi | Quán chủ nói từng muốn đọc ngược cả một đêm | Ai viết dòng ấy, quán chủ đã thử chưa |
+| Lục Nghi biết gọi nước lên ván "để vạch cũ không ai đọc được" | Hai vạch nước trên đò | Cô che vạch khỏi mắt ai |
 | Bấc đèn khô trong vỏ đao kẻ chặn bến, lưỡi mẻ bên trái | Người em nhận ra đao thì lời nói dối vỡ | Bấc ấy của đèn nào |
 | Cổ tay áo đệ tử khâu hai lần chỉ, sờ hơi cộm | Người chơi nay có áo thật trong túi | Chưa rạch ra xem được |
 | Vảy bên cọc, mỗi mùa nước một cái, đúng một chỗ | Diệp Tảo kể có ai tựa vào đó nhìn lên bến | Ai, có thể nối với con của yêu |
@@ -128,6 +138,6 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 ## Việc kế
 
 1. Vẽ lại cảnh nền cho hợp với nhân vật mới.
-2. Các kỹ năng còn lại trong bộ 12.
+2. Chỉnh số của mười một chiêu mới sau khi Kolf thử. Chưa ai đánh thử bằng tay.
 3. Trả tiếp các mồi còn mở. Kolf muốn cốt truyện đa dạng, có cài cắm.
 4. Sửa tiếp theo nhận xét của Kolf.

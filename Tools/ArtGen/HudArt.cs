@@ -179,6 +179,8 @@ static partial class ArtGen
             Sweep(g, A(200, C(140, 74, 30)), 3, 0, 0, 12, 12, 20, 130);
         });
 
+        ArtIcons();
+
         Ui("slot_plate", 192, g =>
         {
             using (GraphicsPath p = Square(49, 8)) using (var b = new LinearGradientBrush(new RectangleF(-50, -51, 100, 102), C(214, 176, 112), C(112, 84, 52), 90f)) g.FillPath(b, p);
@@ -226,7 +228,7 @@ static partial class ArtGen
     {
         HudArt();
         ItemArt();
-        using (var sheet = new Bitmap(1500, 800))
+        using (var sheet = new Bitmap(1500, 1010))
         using (Graphics g = Graphics.FromImage(sheet))
         {
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
@@ -252,7 +254,118 @@ static partial class ArtGen
                 Put("globe_glass", x + 11, y + 11, 128);
             }
             ItemSheet(g, Put);
+            i = 0;
+            foreach (string n in new[] { "hidden_edge", "shadow_swap", "three_stars", "water", "lightning", "ice_mirror", "reverse", "sink_mountain", "break_gate", "quake_step", "mend_blood" })
+            {
+                Put("slot_plate", 20 + i * 130, 816, 120); Put("icon_" + n, 28 + i * 130, 824, 104);
+                Put("slot_plate", 20 + i * 130, 944, 56); Put("icon_" + n, 24 + i * 130, 948, 48);
+                i++;
+            }
             sheet.Save(file, ImageFormat.Png);
         }
+    }
+
+    /// <summary>One picture for each learned art. Swords are steel and jade, talismans carry a paper strip or its element, the body is earth and red.</summary>
+    static void ArtIcons()
+    {
+        Color deep = C(60, 120, 190), frost = C(206, 238, 252), violet = C(186, 164, 250), clay = C(176, 92, 58), skin = C(228, 176, 138);
+        void Slip(Graphics g, float x, float y, float turn, float size, Action marks)
+        {
+            GraphicsState st = g.Save();
+            g.TranslateTransform(x, y); g.RotateTransform(turn); g.ScaleTransform(size, size);
+            Poly(g, Ink, P(-15, -31), P(15, -31), P(15, 31), P(-15, 31));
+            Poly(g, C(240, 214, 140), P(-12.5f, -28.5f), P(12.5f, -28.5f), P(12.5f, 28.5f), P(-12.5f, 28.5f));
+            marks();
+            g.Restore(st);
+        }
+        Icon("hidden_edge", C(96, 130, 170), g =>
+        {
+            Halo(g, A(210, Sun), 4, -4, 24);
+            Blade(g, 8, -8, -45, 0.9f);
+            Poly(g, Ink, P(-42, 34), P(-34, 42), P(12, -4), P(4, -12)); // the scabbard keeps most of it
+            Poly(g, C(70, 54, 60), P(-38, 34), P(-34, 38), P(9, -4), P(4, -8));
+            Stroke(g, Gold, 3.4f, P(-26, 18), P(-18, 26)); Stroke(g, Gold, 3.4f, P(-6, -2), P(2, 6));
+            Stroke(g, C(255, 246, 216), 3, P(-12, -30), P(6, -12)); Stroke(g, C(255, 246, 216), 3, P(18, 26), P(12, 6));
+        });
+        Icon("shadow_swap", C(84, 150, 170), g =>
+        {
+            foreach (int m in new[] { -1, 1 })
+            {
+                Color c = m < 0 ? Pale : A(130, C(130, 200, 214));
+                Oval(g, c, m * 25, -18, 6.6f, 7); Stroke(g, c, 14, P(m * 25, -8), P(m * 25, 8)); Stroke(g, c, 6, P(m * 25 - 4, 10), P(m * 25 - 7, 28)); Stroke(g, c, 6, P(m * 25 + 4, 10), P(m * 25 + 7, 28));
+            }
+            Sweep(g, Jade, 5, 0, -14, 22, 24, 200, 340); Poly(g, Jade, P(14, -26), P(28, -28), P(24, -14));
+            Sweep(g, Jade, 5, 0, 18, 22, 22, 20, 160); Poly(g, Jade, P(-14, 32), P(-28, 34), P(-24, 20));
+        });
+        Icon("three_stars", C(190, 150, 70), g =>
+        {
+            Poly(g, A(70, Sun), P(0, -30), P(34, 28), P(-34, 28));
+            Stroke(g, Sun, 3.4f, P(0, -26), P(34, 32), P(-34, 32), P(0, -26));
+            Blade(g, 0, -28, 90, 0.62f); Blade(g, -32, 20, 90, 0.62f); Blade(g, 32, 20, 90, 0.62f);
+        });
+        Icon("water", deep, g =>
+        {
+            for (int k = 0; k < 3; k++)
+            {
+                Color c = k == 0 ? C(120, 190, 232) : k == 1 ? C(84, 156, 212) : C(196, 232, 250);
+                Stroke(g, c, 11 - 3 * k, P(-46, 26 - k * 11), P(-24, 14 - k * 11), P(-2, 26 - k * 11), P(20, 14 - k * 11), P(46, 24 - k * 11));
+            }
+            Slip(g, 4, -14, 14, 0.78f, () => { Stroke(g, deep, 4, P(0, -22), P(-6, -8), P(6, 4), P(0, 22)); Stroke(g, deep, 3, P(-8, -18), P(8, -18)); });
+        });
+        Icon("lightning", C(116, 96, 200), g =>
+        {
+            Sweep(g, A(200, C(70, 66, 110)), 20, 0, -36, 36, 8, 180, 360); Sweep(g, A(200, C(94, 90, 140)), 12, 6, -28, 30, 6, 160, 380);
+            Poly(g, Ink, P(6, -32), P(-20, 8), P(-3, 6), P(-12, 42), P(24, -4), P(6, -2), P(20, -32));
+            Poly(g, C(252, 244, 206), P(8, -28), P(-13, 4), P(3, 2), P(-6, 32), P(16, -1), P(1, 1), P(16, -28));
+            Sweep(g, violet, 3.4f, -8, 40, 30, 6, 0, 360);
+        });
+        Icon("ice_mirror", C(120, 180, 214), g =>
+        {
+            for (int k = 0; k < 5; k++)
+            {
+                float x = -32 + k * 16, top = k % 2 == 0 ? -20 : -36;
+                Poly(g, Ink, P(x - 9.5f, 36), P(x - 8, top + 8), P(x, top - 3), P(x + 8, top + 8), P(x + 9.5f, 36));
+                Poly(g, frost, P(x - 7, 34), P(x - 6, top + 9), P(x, top), P(x, 34));
+                Poly(g, C(136, 192, 226), P(x, 34), P(x, top), P(x + 6, top + 9), P(x + 7, 34));
+            }
+            Stroke(g, A(220, Color.White), 3, P(-30, 20), P(-8, -6)); Stroke(g, A(220, Color.White), 2.4f, P(8, 18), P(24, 0));
+        });
+        Icon("reverse", C(128, 96, 176), g =>
+        {
+            Slip(g, 0, 2, 180, 0.86f, () => { Stroke(g, C(178, 48, 44), 4, P(-6, -20), P(6, -10), P(-6, 0), P(6, 10), P(0, 22)); Stroke(g, C(178, 48, 44), 3, P(-8, -23), P(8, -23)); });
+            Sweep(g, violet, 5.6f, 0, 0, 38, 38, -60, 200); Poly(g, violet, P(-42, -26), P(-46, -4), P(-26, -14));
+        });
+        Icon("sink_mountain", clay, g =>
+        {
+            Poly(g, C(70, 52, 54), P(-48, 38), P(-20, -26), P(-4, -6), P(14, -40), P(48, 38));
+            Poly(g, C(118, 88, 78), P(-48, 38), P(-20, -26), P(-12, 38)); Poly(g, C(118, 88, 78), P(-4, 38), P(14, -40), P(18, 38));
+            Halo(g, A(170, Ember), 0, 24, 30);
+            Oval(g, skin, 0, 0, 7, 7.6f); Stroke(g, skin, 15, P(0, 11), P(0, 20));
+            Stroke(g, skin, 7, P(-5, 24), P(-18, 28), P(-18, 40)); Stroke(g, skin, 7, P(5, 24), P(18, 28), P(18, 40));
+            Stroke(g, skin, 6, P(-6, 10), P(-20, 14), P(-14, 2)); Stroke(g, skin, 6, P(6, 10), P(20, 14), P(14, 2));
+        });
+        Icon("break_gate", C(196, 84, 50), g =>
+        {
+            for (int k = 0; k < 7; k++) { double a = (-80 + k * 27) * Math.PI / 180; Stroke(g, k % 2 == 0 ? Sun : Ember, 5, P(16 + (float)Math.Cos(a) * 14, (float)Math.Sin(a) * 14), P(16 + (float)Math.Cos(a) * 34, (float)Math.Sin(a) * 38)); }
+            Stroke(g, Ink, 25, P(-48, 12), P(-18, 5)); Stroke(g, C(120, 60, 50), 20, P(-48, 12), P(-20, 5));
+            Poly(g, Ink, P(-20, -18), P(12, -19), P(20, -10), P(20, 14), P(10, 22), P(-18, 22));
+            Poly(g, skin, P(-17, -15), P(11, -16), P(17, -9), P(17, 13), P(9, 19), P(-15, 19));
+            for (int k = 0; k < 3; k++) Stroke(g, C(150, 92, 72), 2.4f, P(2, -7 + k * 8.5f), P(16, -7 + k * 8.5f));
+        });
+        Icon("quake_step", C(150, 104, 60), g =>
+        {
+            foreach (float r in new[] { 45f, 32f, 19f }) Sweep(g, A((int)(250 - r * 3), Sun), 4, 0, 27, r, r * 0.38f, 0, 360);
+            Stroke(g, C(60, 36, 28), 4, P(0, 28), P(-14, 34), P(-22, 46)); Stroke(g, C(60, 36, 28), 4, P(4, 28), P(18, 34), P(24, 46)); Stroke(g, C(60, 36, 28), 3, P(8, 26), P(30, 22), P(44, 26));
+            Poly(g, Ink, P(-15, -46), P(11, -46), P(10, 2), P(30, 12), P(31, 27), P(-16, 27));
+            Poly(g, C(92, 74, 88), P(-12, -46), P(8, -46), P(7, -4), P(-12, -4)); Poly(g, skin, P(-12, -4), P(7, -4), P(8, 5), P(27, 14), P(28, 24), P(-13, 24));
+            Stroke(g, Gold, 3, P(-12, -5), P(7, -5));
+        });
+        Icon("mend_blood", C(176, 48, 52), g =>
+        {
+            Halo(g, A(230, C(236, 96, 84)), 0, 10, 34);
+            Sitter(g, C(248, 176, 152));
+            Poly(g, C(255, 214, 190), P(0, 0), P(7, 12), P(4, 20), P(-4, 20), P(-7, 12)); Poly(g, C(214, 44, 48), P(0, 5), P(4.6f, 13), P(2.6f, 18), P(-2.6f, 18), P(-4.6f, 13));
+            Sweep(g, C(240, 96, 84), 4.6f, 0, 4, 42, 40, 120, 250); Sweep(g, C(240, 96, 84), 4.6f, 0, 4, 42, 40, -70, 60);
+        });
     }
 }

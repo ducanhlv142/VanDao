@@ -164,6 +164,28 @@ namespace VanDao
             Flow.Autopilot = Dodge;
             for (int i = 0; i < 6000 && World.InTrial; i++) yield return null;
             Check(!World.InTrial, "sparring ends");
+            // Every art once against one's own shadow, so every effect is drawn and every sound is asked for.
+            var used = new System.Collections.Generic.HashSet<string>();
+            void Note() { foreach (GameEvent e in World.Events) if (e.Kind == EventKind.ArtReleased || e.Kind == EventKind.BraceHeld || e.Kind == EventKind.ArtStarted && e.Tag == "body.sink_mountain") used.Add(e.Kind == EventKind.BraceHeld ? "braced" : e.Tag); }
+            Flow.AfterTick += Note;
+            var order = new[] { Command.HiddenEdge, Command.HiddenEdge, Command.ShadowSwap, Command.ShadowSwap, Command.ThreeStars, Command.ThreeStars, Command.ThreeStars, Command.Water, Command.Reverse, Command.IceMirror, Command.Water, Command.Lightning, Command.SinkMountain, Command.BreakGate, Command.QuakeStep, Command.MendBlood };
+            int turn = 0;
+            Flow.Autopilot = w =>
+            {
+                var side = new Core.Vec2(w.TimeMs / 400 % 3 - 1, w.TimeMs / 700 % 3 - 1);
+                return new PlayerInput { AimPoint = w.ShadePos + side * 0.7f, Press = w.TimeMs % 800 == 0 ? order[turn++ % order.Length] : Command.None };
+            };
+            for (int i = 0; i < 12000 && !Array.TrueForAll(ArtCatalog.Ids, used.Contains); i++)
+            {
+                if (!World.InTrial) World.Spar();
+                World.RehearseArts();
+                yield return null;
+            }
+            Flow.AfterTick -= Note;
+            Check(Array.TrueForAll(ArtCatalog.Ids, used.Contains) && used.Contains("braced"), "arts used: " + string.Join(", ", used));
+            Flow.Autopilot = Dodge;
+            for (int i = 0; i < 6000 && World.InTrial; i++) yield return null;
+            Check(!World.InTrial, "the second sparring ends");
             Flow.Autopilot = Still;
             for (int i = 0; i < 20; i++) yield return null; // nobody steps on a sword in the middle of a blow
             World.Rehearse(true);
@@ -183,6 +205,7 @@ namespace VanDao
             Flow.Press(GameAction.Choice9);
             yield return null;
             Check(Flow.Bar[8] == SkillBook.Slash, "the board of skills");
+            Check(root.hud.SkillsProblem() == null, "the board fits: " + root.hud.SkillsProblem());
             Check(root.hud.LowestTalk > 70 && root.hud.LowestTalk < 160 && root.hud.TallestTalk < 420, $"talk boxes from {root.hud.LowestTalk:0} to {root.hud.TallestTalk:0} high out of 900");
             Check(root.hud.BarProblem() == null, "the bar fits: " + root.hud.BarProblem());
             Flow.Press(GameAction.Skills);

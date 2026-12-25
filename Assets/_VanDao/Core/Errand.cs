@@ -62,6 +62,7 @@ namespace VanDao.Core
         List<TalkOption> OptionsFor(string id)
         {
             List<TalkOption> list = topic == null ? ErrandOptions(id) : new List<TalkOption>();
+            if (topic == "lessons") { LessonOptions(id, list); return list; }
             if (InItemTopic) { ItemOptions(id, list); return list; }
             StoryOptions(id, list);
             if (InStoryTopic) return list;
@@ -70,6 +71,7 @@ namespace VanDao.Core
             if (World.Shuns(id) && TradeOf(id) != "porter") return list;
             WayOptions(id, list);
             PathOptions(id, list);
+            LessonOptions(id, list);
             return list;
         }
 
@@ -130,7 +132,7 @@ namespace VanDao.Core
                 case EventKind.SisterFled: Say("ui.search.fled", 3); break;
                 case EventKind.SisterAnswered: Say("ui.search.answered", 4); break;
                 case EventKind.SisterMet: Say("ui.search." + e.Tag, 5); break;
-                default: SayFromRiver(e); SayFromStorm(e); SayFromGear(e); break;
+                default: SayFromRiver(e); SayFromStorm(e); SayFromGear(e); SayFromArts(e); break;
             }
         }
     }

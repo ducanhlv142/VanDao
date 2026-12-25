@@ -29,7 +29,10 @@
     {"id": "charm.coin", "slot": "Charm", "price": 0, "effects": {"LastStand": 1}, "knownBy": []},
     {"id": "charm.cup", "slot": "Charm", "price": 0, "effects": {"DrawQi": 10}, "knownBy": []},
     {"id": "heal.powder", "slot": null, "price": 5, "heal": 35, "effects": {}, "knownBy": []},
-    {"id": "heal.rice", "slot": null, "price": 2, "heal": 15, "effects": {}, "knownBy": []}
+    {"id": "heal.rice", "slot": null, "price": 2, "heal": 15, "effects": {}, "knownBy": []},
+    {"id": "book.swap", "slot": null, "price": 0, "teaches": "sword.shadow_swap", "effects": {}, "knownBy": []},
+    {"id": "book.lightning", "slot": null, "price": 0, "teaches": "talisman.lightning", "effects": {}, "knownBy": []},
+    {"id": "book.reverse", "slot": null, "price": 20, "teaches": "talisman.reverse", "effects": {}, "knownBy": []}
   ],
   "start": ["weapon.plain", "robe.road", "feet.straw"],
   "spots": [
@@ -46,7 +49,10 @@
     {"id": "reeds.stump", "place": "Reeds", "x": 13.2, "y": 6.5, "ownerId": null, "need": null, "prop": "loot_wreck", "coins": 0, "items": ["charm.burnt"]},
     {"id": "reeds.sand", "place": "Reeds", "x": 5.4, "y": 7.0, "ownerId": null, "need": null, "prop": "loot_chest", "coins": 4, "items": ["weapon.tide"]},
     {"id": "temple.shelf", "place": "Temple", "x": 11.3, "y": 7.7, "ownerId": "npc.tho_dang.abbot", "need": null, "prop": "loot_chest", "coins": 6, "items": ["belt.keys", "feet.felt"]},
-    {"id": "temple.well", "place": "Temple", "x": 16.8, "y": 1.2, "ownerId": null, "need": null, "prop": "loot_basket", "coins": 0, "items": ["weapon.willow", "ring.copper"]}
+    {"id": "temple.well", "place": "Temple", "x": 16.8, "y": 1.2, "ownerId": null, "need": null, "prop": "loot_basket", "coins": 0, "items": ["weapon.willow", "ring.copper"]},
+    {"id": "reeds.sleeve", "place": "Reeds", "x": 7.2, "y": 0.8, "ownerId": null, "need": null, "prop": "loot_bundle", "coins": 0, "items": ["book.swap"]},
+    {"id": "reeds.scorch", "place": "Reeds", "x": 10.0, "y": 5.2, "ownerId": null, "need": "realm.1", "prop": "loot_wreck", "coins": 0, "items": ["book.lightning"]},
+    {"id": "temple.sutra", "place": "Temple", "x": 7.0, "y": 0.9, "ownerId": "npc.tho_dang.abbot", "need": null, "prop": "loot_chest", "coins": 0, "items": ["book.reverse"]}
   ],
   "gifts": [
     {"itemId": "head.band", "fromId": "npc.tho_dang.novice", "need": "watches.2"},

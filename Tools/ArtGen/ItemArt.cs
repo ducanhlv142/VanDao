@@ -217,6 +217,31 @@ static partial class ArtGen
             Stroke(g, C(56, 100, 62), 1.8f, P(-28, 22), P(0, 18), P(28, 22));
         });
 
+        // read once
+        Item("book_swap", g =>
+        {
+            for (int k = 0; k < 3; k++) Turned(g, -16 + k * 12, () => { Form(g, k == 2 ? C(232, 220, 188) : C(204, 190, 156), "M -26 -34 L 26 -34 L 28 30 L 14 34 L -26 34 Z"); });
+            Turned(g, 8, () =>
+            {
+                foreach (float x in new[] { -21f, -17f }) for (int i = 0; i < 7; i++) Oval(g, Ink, x, -28 + i * 9, 1.3f, 1.3f);
+                Stroke(g, C(56, 50, 60), 3, P(-6, -18), P(8, -4), P(-4, 10)); Stroke(g, C(56, 50, 60), 3, P(8, -4), P(16, 18));
+                for (int i = 0; i < 4; i++) Stroke(g, C(120, 104, 92), 1.8f, P(20, -26 + i * 8), P(23, -21 + i * 8));
+            });
+        });
+        Item("book_lightning", g =>
+        {
+            Form(g, C(110, 78, 56), "M -36 -22 L -10 -30 L 34 -24 L 38 18 L 12 30 L -34 24 Z");
+            Stroke(g, C(36, 26, 26), 6, P(-22, -26), P(-6, -8), P(-14, 2), P(8, 12), P(4, 28)); Stroke(g, C(36, 26, 26), 4, P(-6, -8), P(16, -14), P(30, -4)); Stroke(g, C(36, 26, 26), 3.4f, P(8, 12), P(26, 14));
+            Stroke(g, C(232, 196, 120), 1.8f, P(-22, -26), P(-6, -8), P(-14, 2), P(8, 12), P(4, 28));
+        });
+        Item("book_reverse", g => Turned(g, -8, () =>
+        {
+            Form(g, C(228, 212, 170), "M -30 -32 L 30 -32 L 30 34 L -30 34 Z");
+            Form(g, C(92, 70, 112), "M 30 -36 L 36 -30 L 36 36 L -24 36 L -30 32 L 28 32 Z");
+            for (int k = 0; k < 3; k++) { float x = -18 + k * 16; Stroke(g, C(166, 46, 44), 3, P(x + 5, -22), P(x - 5, -10), P(x + 5, 0), P(x - 4, 12)); }
+            Stroke(g, C(56, 50, 60), 2.4f, P(-22, 24), P(-6, 24));
+        }));
+
         // empty slots: white, the game makes them faint
         void Empty(string slot, string shape, float turn = 0) => Ui("slot_" + slot, 96, g => Turned(g, turn, () => { using (GraphicsPath p = Shape(shape)) using (var b = new SolidBrush(Color.White)) g.FillPath(b, p); }));
         Empty("weapon", "M -20 -4 L 30 -4 L 42 0 L 30 4 L -20 4 L -20 12 L -26 12 L -26 4 L -42 4 L -42 -4 L -26 -4 L -26 -12 L -20 -12 Z", -45);
@@ -292,7 +317,7 @@ static partial class ArtGen
             i++;
         }
         i = 0;
-        foreach (string s in new[] { "weapon", "head", "robe", "hands", "belt", "feet", "ring", "charm" }) { put("slot_plate", 20 + i * 70, 640, 60); put("slot_" + s, 34 + i++ * 70, 654, 32); }
+        foreach (string s in new[] { "weapon", "head", "robe", "hands", "belt", "feet", "ring", "charm" }) { put("slot_plate", 20 + i * 70, 740, 60); put("slot_" + s, 34 + i++ * 70, 754, 32); }
         i = 0;
         foreach (string s in new[] { "loot_chest", "loot_basket", "loot_bundle", "loot_shrine", "loot_wreck" }) { Bitmap b = pieces[s].Picture; g.DrawImage(b, 640 + i++ * 160, 640, b.Width * 0.75f, b.Height * 0.75f); }
     }

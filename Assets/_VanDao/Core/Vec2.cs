@@ -45,6 +45,20 @@ namespace VanDao.Core
             return Vec2.Dot(d * (1f / dist), facing) >= Math.Cos(half) - 1e-5;
         }
 
+        static float Side(Vec2 a, Vec2 b, Vec2 p) => (b.X - a.X) * (p.Y - a.Y) - (b.Y - a.Y) * (p.X - a.X);
+
+        /// <summary>True when the two segments cut through each other.</summary>
+        public static bool Cross(Vec2 a, Vec2 b, Vec2 c, Vec2 d) => Side(a, b, c) > 0 != Side(a, b, d) > 0 && Side(c, d, a) > 0 != Side(c, d, b) > 0;
+
+        public static bool InTriangle(Vec2 p, Vec2 a, Vec2 b, Vec2 c)
+        {
+            bool one = Side(a, b, p) > 0;
+            return one == Side(b, c, p) > 0 && one == Side(c, a, p) > 0;
+        }
+
+        public static float DistanceSegments(Vec2 a, Vec2 b, Vec2 c, Vec2 d) => Cross(a, b, c, d) ? 0
+            : Math.Min(Math.Min(DistancePointSegment(a, c, d), DistancePointSegment(b, c, d)), Math.Min(DistancePointSegment(c, a, b), DistancePointSegment(d, a, b)));
+
         public static float DistancePointSegment(Vec2 p, Vec2 a, Vec2 b)
         {
             Vec2 ab = b - a;

@@ -136,12 +136,13 @@ namespace VanDao
             dangerEdge = Lines.Make("Danger edge", fx, bank.flat, DangerEdgeOrder + 1, true);
             castRing = Lines.Make("Cast ring", fx, bank.flat, ShadowOrder + 1, true);
             tendRing = Lines.Make("Tend ring", fx, bank.flat, DangerEdgeOrder - 1, false);
-            shapes = new LineRenderer[7 + Mathf.Max(tuning.Columns.Count, search.Snags.Count, paths.Columns.Count)];
+            shapes = new LineRenderer[7 + Mathf.Max(tuning.Columns.Count, search.Snags.Count, paths.Columns.Count) + World.IceBlocks];
             for (int i = 0; i < shapes.Length; i++) shapes[i] = Lines.Make("Shape", fx, bank.flat, ShapeOrder, true);
             sword = bank.Make("flying_sword", fx, SwordOrder, false);
             for (int i = 0; i < Ripples; i++) ripples[i] = bank.Make("ripple", fx, RippleOrder, false);
             for (int i = 0; i < MaxStains; i++) { stains[i].View = bank.Make("blood_" + i % 4, fx, StainOrder); stains[i].View.enabled = false; }
             MakeQi(people, fx);
+            MakeArts(people, fx);
             rainBlock = new MaterialPropertyBlock();
 
             flow.BeforeTick += () => { World w = flow.World; prevPlayer = w.PlayerPos; prevDuelist = w.DuelistPos; prevSword = w.SwordPos; prevSister = w.SisterBody.Position; for (int i = 0; i < locals.Count; i++) locals[i].Before = PersonAt(w, i).Position; };
@@ -265,12 +266,12 @@ namespace VanDao
                 Vector2 at = e.Position.ToUnity();
                 switch (e.Kind)
                 {
-                    case EventKind.PlayerHit: playerFlash = 0.09f; if (e.Tag == "storm" || e.Tag == "shade") bits.Burst(Bit.Spark, 14, at + Vector2.up * Body, 2.6f, 0.4f, 0.1f); else Bleed(at, 14, (at - w.DuelistPos.ToUnity()).normalized); Hit(0.07f, 0.13f); break;
+                    case EventKind.PlayerHit: playerFlash = 0.09f; if (e.Tag == "storm" || e.Tag == "shade" || e.Tag.StartsWith("art.")) bits.Burst(Bit.Spark, 14, at + Vector2.up * Body, 2.6f, 0.4f, 0.1f); else Bleed(at, 14, (at - w.DuelistPos.ToUnity()).normalized); Hit(0.07f, 0.13f); break;
                     case EventKind.DuelistHit:
                         duelistFlash = 0.08f;
                         Bleed(at, 12, (at - w.PlayerPos.ToUnity()).normalized);
                         Hit(0.045f, 0.06f);
-                        if (e.Tag != "slash") Impact(at + Vector2.up * Body);
+                        if (e.Tag != "slash" && !e.Tag.StartsWith("art.")) Impact(at + Vector2.up * Body);
                         break;
                     case EventKind.DuelistDied: AddStain(at, 1.3f); Hit(0.12f, 0.10f); break;
                     case EventKind.PlayerDied: AddStain(at, 1.3f); Hit(0.12f, 0.16f); break;
@@ -285,6 +286,7 @@ namespace VanDao
                     case EventKind.LampLit: bits.Burst(Bit.Spark, 7, at + new Vector2(0.28f, 0.95f), 0.8f, 0.6f, 0.1f); break;
                 }
                 ReadQi(e, at);
+                ReadArt(e, at);
                 string line = flow.BarkFor(e);
                 if (line != null) { Bark = line; barkLeft = e.Kind == EventKind.DuelistMadePeace ? 6 : 2.6f; }
             }
@@ -363,6 +365,7 @@ namespace VanDao
             ShowBlades(w, alpha, dt);
             ShowStains(dt);
             ShowQi(w, dt);
+            ShowArts(w, dt);
             ShowPlace(dt);
             bits.Update(dt);
             ShowHitShapes(w);
@@ -397,7 +400,8 @@ namespace VanDao
                 Facing = FigureRig.FacingOf(w.PlayerFacing.ToUnity()), Stride = stridePlayer, Moving = w.PlayerMoving && w.PlayerAlive, Time = time, Flash = playerFlash > 0, Wounds = w.Wounds.Count,
                 Fallen = Ease(fallenPlayer), HasBlade = w.Sword == SwordLeg.None && w.PlayerAlive && w.Action != PlayerAction.TendLamp && w.Action != PlayerAction.RaiseLamp && !w.Drawing && flight <= 0, Tending = w.Drawing || w.Action == PlayerAction.TendLamp || w.Action == PlayerAction.RaiseLamp
             };
-            Swing.Pose(ref p, aim, w.Action == PlayerAction.SlashWindup ? w.ActionElapsedMs / (float)w.SlashWindupMs : -1, w.Action == PlayerAction.SlashRecovery ? slashAge / 0.12f : -1);
+            Swing.Pose(ref p, aim, w.Action == PlayerAction.SlashWindup ? w.ActionElapsedMs / (float)w.SlashWindupMs : -1, w.Action == PlayerAction.SlashRecovery || w.Action == PlayerAction.ArtRecovery && w.Casting.Command == Command.HiddenEdge ? slashAge / 0.12f : -1);
+            PoseArt(w, ref p, aim);
             if (w.Action == PlayerAction.CastWindup || w.Action == PlayerAction.CastRecovery) { p.Reaching = true; p.BladeAngle = aim; p.Twist = w.Action == PlayerAction.CastWindup ? -0.7f : 0.8f; }
             if (w.Action == PlayerAction.Dash) p.Lean = Mathf.Sign(w.PlayerPos.X - prevPlayer.X) * 10;
             player.Show(playerAt + new Vector2(0, Aloft), OrderAt(w.PlayerAlive ? playerAt.y : playerAt.y + 0.6f), p);
@@ -602,7 +606,7 @@ namespace VanDao
 
         void ShowBlades(World w, float alpha, float dt)
         {
-            Crescent(slash, slashAge, 0.2f, playerAt, slashAngle, w.SlashRange, w.SlashArc, new Color(0.45f, 0.72f, 0.80f), new Color(0.94f, 1, 1));
+            Crescent(slash, slashAge, 0.2f, playerAt, slashAngle, slashRange, slashArc, new Color(0.45f, 0.72f, 0.80f), new Color(0.94f, 1, 1));
             Crescent(strike, strikeAge, 0.22f, w.ShadeHere ? w.ShadePos.ToUnity() : duelistAt, strikeAngle, w.ShadeHere ? w.Way.ShadeRange : tuning.DuelistRange, w.ShadeHere ? w.Way.ShadeArc : tuning.DuelistArc, new Color(0.75f, 0.20f, 0.10f), new Color(1, 0.80f, 0.56f));
 
             if (w.Action == PlayerAction.CastWindup)

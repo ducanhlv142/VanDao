@@ -1,15 +1,18 @@
 # Runs the Unity project setup and player build without opening the editor.
 # Usage: Tools\unity.ps1 -Setup   settings, sprites and scene
 #        Tools\unity.ps1 -Build   Windows player into Build\Windows
+#        Tools\unity.ps1 -Build -Aside   the same into Build\Next, for while somebody is playing the last one
 #        Tools\unity.ps1 -Check   plays the built game by itself and writes screenshots to Build\Check
 #        Tools\unity.ps1 -Bench   frame times of the built game into Build\Bench, about seven minutes
-param([switch]$Setup, [switch]$Build, [switch]$Check, [switch]$Bench)
+param([switch]$Setup, [switch]$Build, [switch]$Aside, [switch]$Check, [switch]$Bench)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $version = (@(Get-Content (Join-Path $root 'ProjectSettings\ProjectVersion.txt'))[0] -split ' ')[1]
 $unity = "C:\Program Files\Unity\Hub\Editor\$version\Editor\Unity.exe"
 $game = Join-Path $root 'Build\Windows\VanDao.exe'
 $logs = Join-Path $root 'Build\Logs'
+$env:VANDAO_BUILD = if ($Aside) { 'Next' } else { 'Windows' }
+if ($Aside) { $game = Join-Path $root 'Build\Next\VanDao.exe' }
 New-Item -ItemType Directory -Force $logs | Out-Null
 
 function Invoke-Editor([string]$method, [string]$name) {

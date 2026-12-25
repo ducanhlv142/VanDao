@@ -11,5 +11,29 @@
       "counterplay": ["sidestep_return", "interrupt_windup"],
       "presentationId": "fx.returning_wind"
     }
+  ],
+  "arts": [
+    {"id": "sword.hidden_edge", "qi": 8, "recoveryMs": 340, "cooldownMs": 1500, "damage": 14, "gain": 26, "range": 2.2, "arcDegrees": 60, "lastMs": 3000, "holdMs": 1200},
+    {"id": "sword.shadow_swap", "qi": 5, "windupMs": 120, "recoveryMs": 120, "cooldownMs": 3500, "range": 5, "radius": 1.5, "lastMs": 6000},
+    {"id": "sword.three_stars", "qi": 5, "windupMs": 160, "recoveryMs": 160, "cooldownMs": 9000, "damage": 12, "range": 4.5, "lastMs": 5000, "holdMs": 1200},
+    {"id": "talisman.water", "qi": 8, "windupMs": 240, "recoveryMs": 200, "cooldownMs": 5000, "range": 5, "radius": 0.55, "lastMs": 8500, "holdMs": 1500},
+    {"id": "talisman.lightning", "qi": 14, "windupMs": 300, "recoveryMs": 260, "cooldownMs": 6000, "damage": 22, "gain": 12, "range": 6, "radius": 0.9, "lastMs": 500, "holdMs": 700},
+    {"id": "talisman.ice_mirror", "qi": 12, "windupMs": 260, "recoveryMs": 220, "cooldownMs": 7000, "damage": 10, "range": 4, "radius": 1.6, "lastMs": 5000, "holdMs": 900},
+    {"id": "talisman.reverse", "qi": 10, "windupMs": 600, "recoveryMs": 200, "cooldownMs": 9000, "radius": 2.5, "lastMs": 3000, "moveFactor": 0},
+    {"id": "body.sink_mountain", "cooldownMs": 1500, "damage": 70, "gain": 2, "arcDegrees": 120, "lastMs": 900},
+    {"id": "body.break_gate", "windupMs": 260, "recoveryMs": 700, "cooldownMs": 1000, "damage": 10, "gain": 9, "range": 1.5, "arcDegrees": 70, "holdMs": 1200},
+    {"id": "body.quake_step", "qi": 10, "windupMs": 200, "recoveryMs": 300, "cooldownMs": 5000, "damage": 8, "radius": 1.7, "holdMs": 900},
+    {"id": "body.mend_blood", "windupMs": 500, "recoveryMs": 200, "cooldownMs": 1000, "gain": 7, "moveFactor": 0}
+  ],
+  "lessons": [
+    {"artId": "sword.hidden_edge", "fromId": "npc.ben_tro.duelist", "need": null, "coins": 0, "merit": 0, "days": 1},
+    {"artId": "sword.three_stars", "fromId": "npc.tho_dang.wanderer", "need": null, "coins": 8, "merit": 0, "days": 3},
+    {"artId": "talisman.water", "fromId": "npc.ben_tro.luc_nghi", "need": "heard.lamp_night", "coins": 0, "merit": 0, "days": 1},
+    {"artId": "talisman.ice_mirror", "fromId": "npc.tho_dang.abbot", "need": null, "coins": 16, "merit": 8, "days": 2},
+    {"artId": "talisman.reverse", "fromId": "npc.tho_dang.abbot", "need": null, "coins": 24, "merit": 14, "days": 3},
+    {"artId": "body.sink_mountain", "fromId": "npc.ben_tro.porter", "need": "hauls.1", "coins": 0, "merit": 0, "days": 1},
+    {"artId": "body.break_gate", "fromId": "npc.ben_tro.porter", "need": "hauls.4", "coins": 4, "merit": 0, "days": 1},
+    {"artId": "body.quake_step", "fromId": "npc.ben_tro.herbalist", "need": null, "coins": 5, "merit": 0, "days": 1},
+    {"artId": "body.mend_blood", "fromId": "npc.ben_tro.diep_tao", "need": null, "coins": 10, "merit": 0, "days": 1}
   ]
 }
