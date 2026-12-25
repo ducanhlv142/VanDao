@@ -114,6 +114,24 @@ namespace VanDao.Core
             return Register(q, surname, PickGiven(q, family, surname), "generated");
         }
 
+        /// <summary>
+        /// Somebody born into the family of a person already in the book: a child one generation on, or a brother or sister with 0.
+        /// A person whose family did not matter until now founds one with the surname they already have.
+        /// </summary>
+        public PersonNames GenerateKin(NameRequest q, string relativeId, int generations)
+        {
+            PersonNames p = Of(relativeId);
+            if (p.FamilyId == "")
+            {
+                p.FamilyId = "family.of." + relativeId;
+                Kin(p.FamilyId).Add(p);
+            }
+            if (!lineages.ContainsKey(p.FamilyId)) lineages[p.FamilyId] = new Lineage { Id = p.FamilyId, RegionId = q.RegionId, Surname = p.Surname, Style = StyleOf(q.RegionId, p.FamilyId) };
+            q.FamilyId = p.FamilyId;
+            q.Generation = p.Generation + generations;
+            return Generate(q);
+        }
+
         PersonNames Register(NameRequest q, string surname, string given, string origin)
         {
             if (people.ContainsKey(q.PersonId)) throw new ArgumentException("already named: " + q.PersonId);

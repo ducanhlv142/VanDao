@@ -220,7 +220,9 @@ namespace VanDao
             river.gameObject.SetActive(w.OnRiver);
             boat.gameObject.SetActive(!w.OnRiver);
             foreach (Transform r in reeds) r.gameObject.SetActive(!w.OnRiver);
-            duelist.gameObject.SetActive(w.AtLanding);
+            duelist.gameObject.SetActive(w.AtLanding && w.DuelistInSight);
+            ferryman.Dress(Wardrobe.Person(w, World.FerrymanId));
+            for (int i = 0; i < locals.Count; i++) locals[i].Rig.Dress(Wardrobe.Person(w, PersonAt(w, i).Def.Id));
             ResetWilds(w);
             prevSister = w.SisterBody.Position;
             Light();
@@ -236,7 +238,7 @@ namespace VanDao
             for (int i = 0; i < locals.Count; i++) locals[i].Before = PersonAt(w, i).Position; // same people in every session, in the same order
             fallenPlayer = w.PlayerAlive ? 0 : 1;
             fallenDuelist = w.DuelistAlive ? 0 : 1;
-            if (!w.DuelistAlive && w.AtLanding) AddStain(w.DuelistPos.ToUnity(), 1.3f);
+            if (!w.DuelistAlive && w.DuelistInSight && w.AtLanding) AddStain(w.DuelistPos.ToUnity(), 1.3f);
         }
 
         void Light() => sky.color = BaseSky();
@@ -450,7 +452,7 @@ namespace VanDao
                 p.Facing = FigureRig.FacingOf(tuning.Lamp.ToUnity() - duelistAt); // the habit Luc Nghi talks about
                 p.BladeAngle = FigureRig.RestAngle(p.Facing);
             }
-            duelist.Show(duelistAt, OrderAt(w.DuelistAlive ? duelistAt.y : duelistAt.y + 0.6f), p);
+            if (w.DuelistInSight) duelist.Show(duelistAt, OrderAt(w.DuelistAlive ? duelistAt.y : duelistAt.y + 0.6f), p);
 
             ferryman.Show(tuning.FerrymanSpot.ToUnity(), OrderAt(tuning.FerrymanSpot.Y), new Pose { Facing = Facing.Front, Time = time + 0.6f });
         }

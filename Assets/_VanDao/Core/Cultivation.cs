@@ -121,7 +121,7 @@ namespace VanDao.Core
 
         int GradeQi { get { int sum = 0; if (Way != null) foreach (Grade g in Grades) sum += g > Grade.Flawed ? (g - Grade.Flawed) * Way.GradeQi : 0; return sum; } }
         public int MaxHp => Tuning.PlayerMaxHp + Fx(Effect.MaxHp) + (Way == null ? 0 : Way.Realms[(int)Realm].HpBonus);
-        public int MaxQi => Tuning.MaxQi + Fx(Effect.MaxQi) + (Way == null ? 0 : Way.Realms[(int)Realm].QiBonus + GradeQi);
+        public int MaxQi => Tuning.MaxQi + Fx(Effect.MaxQi) + (Way == null ? 0 : Way.Realms[(int)Realm].QiBonus + GradeQi) + RetreatQi;
 
         // ---- first realm: qi comes from outside ----
 
@@ -256,7 +256,7 @@ namespace VanDao.Core
 
         TrialDef Trial => rifting ? Wilds.Storm : Way.Trials[(int)Realm];
         /// <summary>Who stands guard: a student first, then the house one belongs to, then a friend who owes somebody a night's watch.</summary>
-        public string GuardId => Paths == null ? null : StudentId ?? (Disciple ? Paths.NoviceId : Heard.Contains("shard_writer") ? Paths.WandererId : Heard.Contains("seeker_in") ? Wilds.SeekerId : null);
+        public string GuardId => Paths == null ? null : StudentId ?? (Disciple ? Paths.NoviceId : Heard.Contains("shard_writer") && !IsHeir(Paths.WandererId) ? Paths.WandererId : Heard.Contains("seeker_in") ? Wilds.SeekerId : null);
 
         bool QuietAtVein => AtVein && Free && Way != null && Sister != SisterState.Fleeing && Sister != SisterState.Coming && Sister != SisterState.Following;
         public bool CanBreakThrough => QuietAtVein && ReadyToAscend;
@@ -441,7 +441,7 @@ namespace VanDao.Core
         public long ShadePhaseMs { get; private set; }
         public long ShadeElapsedMs => TimeMs - ShadePhaseMs;
         /// <summary>Whose shape it wears: the man the player killed, the one whose name they did not write, or their own.</summary>
-        public string ShadeOf => !DuelistAlive ? "duelist" : Heard.Contains("named_self") ? "lender" : "self";
+        public string ShadeOf => DuelistKilled ? "duelist" : Heard.Contains("named_self") ? "lender" : "self";
 
         /// <summary>What stands in the shade's place right now, and all its numbers.</summary>
         public FoeDef Foe => beast ?? Way.Shade;
@@ -687,9 +687,10 @@ namespace VanDao.Core
             if (w.Way == null || w.OnRiver || w.Paths == null || topic != null && topic != "talk") return;
             void Do(string text, Func<string> act) { if (list.Count < MaxOptions) list.Add(new TalkOption { Text = text, Pick = () => SetLine(act()) }); }
             void Once(string after, string done, string key, string reply) { if (w.Heard.Contains(after) && !w.Heard.Contains(done)) Do(T(key), () => { w.Hear(done); return T(reply); }); }
-            if (id == VanDao.Core.World.FerrymanId) { if (w.AtLanding) Once("shard", "storm_seen", "talk.ask.storm", "talk.luc_nghi.storm"); return; }
+            if (id == VanDao.Core.World.FerrymanId) { if (w.AtLanding && !w.IsHeir(id)) Once("shard", "storm_seen", "talk.ask.storm", "talk.luc_nghi.storm"); return; }
             if (id == Him || id == Her) return;
-            if (w.PersonOf(id).Def.Trade == "healer" && w.CanBuyPill) Do(Fill(T("talk.ask.pill"), w.Way.PillCoins), () => { w.BuyPill(); return T("talk.healer.pill"); });
+            if (w.PersonOf(id).Def.Trade == "healer" && w.CanBuyPill) Do(Fill(T("talk.ask.pill"), w.Way.PillCoins), () => { w.BuyPill(); return T(w.IsHeir(id) ? "talk.heir.pill" : "talk.healer.pill"); });
+            if (w.IsHeir(id)) return;
             if (id == w.Paths.WandererId) Once("shard", "shard_writer", "talk.ask.shard", "talk.wanderer.shard");
             if (id == w.Paths.AbbotId && topic == "talk" && w.Heard.Contains("shard_writer") && !w.Heard.Contains("shard_abbot"))
                 Do(T("talk.ask.shard_abbot"), () => { w.Hear("shard_abbot"); if (w.Realm < Realm.Core) w.HasPill = true; return T(w.Realm < Realm.Core ? "talk.abbot.shard" : "talk.abbot.shard_late"); });

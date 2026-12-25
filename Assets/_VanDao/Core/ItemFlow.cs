@@ -104,7 +104,7 @@ namespace VanDao.Core
         {
             string s = i.Def.Slot is GearSlot slot ? T("slot." + slot) : T("slot.none");
             if (World.IsWorn(i)) s += "   " + T("ui.bag.worn");
-            s += "\n\n" + string.Join("\n", EffectsOf(i.Def)) + "\n\n" + T("item." + i.Def.Id + ".story") + "\n\n" + Fill(T("item.how." + i.How), i.FromId == null ? "" : LabelOf(i.FromId));
+            s += "\n\n" + string.Join("\n", EffectsOf(i.Def)) + "\n\n" + T("item." + i.Def.Id + ".story") + "\n\n" + Fill(T("item.how." + i.How), i.FromId == null ? "" : PersonLabel(i.FromId));
             if (i.Def.Price > 0) s += "\n" + Fill(T("ui.bag.price"), i.Def.Price);
             if (i.Def.Slot is GearSlot place && !World.IsWorn(i) && World.Worn(place) is Item now) s += "\n\n" + T("ui.bag.compare") + NameOf(now.Def) + "\n" + string.Join("\n", EffectsOf(now.Def));
             return s;

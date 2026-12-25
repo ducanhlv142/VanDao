@@ -248,6 +248,20 @@ namespace VanDao
                     if (thing == "heart") break;
                     Flow.Press(GameAction.Back);
                     yield return null;
+                    if (thing != "seat" || World.Retreats > 0) continue;
+                    // Ten years behind the door, then the boards that tell what they did.
+                    Flow.Press(GameAction.Interact);
+                    void Answer(string key) { foreach (TalkOption o in Flow.TalkOptions) if (o.Text.StartsWith(Flow.T(key).Split('{')[0])) { o.Pick(); return; } Check(false, "an answer: " + key); }
+                    Answer("ui.seat.seclude");
+                    yield return null;
+                    Check(Flow.TalkOptions.Count > 1, "the board before the door closes");
+                    if (Flow.TalkOptions.Count > 2) Flow.TalkOptions[1].Pick();
+                    yield return null;
+                    Answer("ui.seclude.shut");
+                    for (int i = 0; i < 6; i++) yield return null;
+                    Check(World.Retreats == 1 && Flow.Screen == GameScreen.Talk, "the door opens again");
+                    Flow.Press(GameAction.Back);
+                    yield return null;
                 }
             }
             Flow.Press(GameAction.Choice1);

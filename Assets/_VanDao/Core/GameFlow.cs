@@ -285,7 +285,10 @@ namespace VanDao.Core
             : T("role." + World.PersonOf(id).Def.Trade);
 
         /// <summary>What the player would call this person.</summary>
-        public string LabelOf(string id) => Session.Names.CallBy(VanDao.Core.World.PlayerId, id, RoleOf(id));
+        public string LabelOf(string id) => Session.Names.CallBy(VanDao.Core.World.PlayerId, World.HolderOf(id), RoleOf(id));
+
+        /// <summary>The same for one particular person, who may no longer be the one at that trade.</summary>
+        public string PersonLabel(string person) => Session.Names.CallBy(VanDao.Core.World.PlayerId, person, RoleOf(VanDao.Core.World.PostOf(person)));
 
         public string TitleOf(string id)
         {
@@ -298,7 +301,9 @@ namespace VanDao.Core
             TalkingTo = id;
             Villager v = id == VanDao.Core.World.FerrymanId || id == VanDao.Core.World.DuelistId ? null : World.PersonOf(id);
             string line;
-            if (id == VanDao.Core.World.FerrymanId) line = World.OnRiver ? RiverLine() : T(FerrymanLine());
+            if (World.IsHeir(id)) line = HeirLine(id);
+            else if (AfterLine(id) is string after) line = after;
+            else if (id == VanDao.Core.World.FerrymanId) line = World.OnRiver ? RiverLine() : T(FerrymanLine());
             else if (id == VanDao.Core.World.DuelistId) line = T(DuelistLine());
             else if (id == VanDao.Core.World.SisterId) line = T(SisterLine());
             else
@@ -307,7 +312,7 @@ namespace VanDao.Core
                 bool keepsName = v.Memories.Exists(m => v.Def.KeepsNameAfter.Contains(m.Kind));
                 if (!Session.Names.Knows(VanDao.Core.World.PlayerId, id)) line = T("talk." + v.Def.Trade + (keepsName ? ".no_name" : ".name")) + " " + line;
             }
-            SetLine(ItemLine(id) ?? line);
+            SetLine((World.IsHeir(id) ? null : ItemLine(id)) ?? line);
             Open(GameScreen.Talk);
         }
 
@@ -321,7 +326,7 @@ namespace VanDao.Core
         string Speak(string line, string id)
         {
             // The player learns exactly the names that were said, and from whom.
-            foreach (var (mark, who) in new[] { ("{self}", id), ("{duelist}", VanDao.Core.World.DuelistId), ("{sibling}", VanDao.Core.World.DuelistId + ".sibling"), ("{student}", World.StudentId), ("{lender}", World.Origin?.LenderId) })
+            foreach (var (mark, who) in new[] { ("{self}", World.HolderOf(id)), ("{duelist}", VanDao.Core.World.DuelistId), ("{sibling}", VanDao.Core.World.DuelistId + ".sibling"), ("{student}", World.HolderOf(World.StudentId)), ("{lender}", World.Origin?.LenderId) })
             {
                 if (who == null || !line.Contains(mark)) continue;
                 string name = Session.Names.Of(who).BirthName;
@@ -330,6 +335,7 @@ namespace VanDao.Core
             }
             if (PlayerName != null) line = line.Replace("{me}", PlayerName);
             if (World.Sect != null) line = line.Replace("{sect}", World.Sect.Name);
+            if (World.Paths != null && World.TempleRenamed) line = line.Replace(World.Paths.TempleName, World.TempleName);
             return line;
         }
 

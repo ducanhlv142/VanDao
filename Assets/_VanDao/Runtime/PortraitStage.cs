@@ -89,8 +89,8 @@ namespace VanDao
             if (!talkers.TryGetValue(id, out FigureRig who))
             {
                 talkers[id] = who = FigureRig.Create(bank, "Portrait " + id, transform);
-                who.Dress(Wardrobe.Person(world, id));
             }
+            who.Dress(Wardrobe.Person(world, id)); // somebody else may hold the trade by now
             foreach (FigureRig r in talkers.Values) r.gameObject.SetActive(r == who);
             who.Show(Vector2.zero, 10, new Pose { Facing = Facing.Front, Time = time });
         }

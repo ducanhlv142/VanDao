@@ -15,7 +15,7 @@ namespace VanDao.Core
 
         bool SheHeard(string kind) => VanDao.Core.World.Remembers(World.SisterBody.Memories, kind);
         bool HeHeard(string kind) => VanDao.Core.World.Remembers(World.DuelistMemories, kind);
-        bool SheIsAnswered => World.DuelistAlive ? SheHeard("promised_silence") || SheHeard("must_tell") || World.Sister == SisterState.Following : SheHeard("confessed") || SheHeard("lied_death");
+        bool SheIsAnswered => !World.DuelistKilled ? SheHeard("promised_silence") || SheHeard("must_tell") || World.Sister == SisterState.Following : SheHeard("confessed") || SheHeard("lied_death");
 
         /// <summary>What to do next, in one line, or null.</summary>
         public string ErrandLine
@@ -42,7 +42,7 @@ namespace VanDao.Core
         }
 
         string DuelistLine() =>
-            HeHeard("saw_return") ? "talk.duelist.home" : HeHeard("told_truth") ? "talk.duelist.truth" : HeHeard("told_not_found") ? "talk.duelist.not_found"
+            HeHeard("saw_return") ? "talk.duelist.home" : World.Sister == SisterState.Gone && World.Retreats > 0 ? "talk.duelist.gave_up" : HeHeard("told_truth") ? "talk.duelist.truth" : HeHeard("told_not_found") ? "talk.duelist.not_found"
             : World.HasStrip ? "talk.duelist.waiting" : "talk.duelist.peace";
 
         /// <summary>From her own memories only, the heaviest first.</summary>
@@ -65,9 +65,10 @@ namespace VanDao.Core
             List<TalkOption> list = topic == null ? ErrandOptions(id) : new List<TalkOption>();
             if (topic == "lessons") { LessonOptions(id, list); return list; }
             if (InItemTopic) { ItemOptions(id, list); return list; }
-            StoryOptions(id, list);
+            if (!World.IsHeir(id)) StoryOptions(id, list);
             if (InStoryTopic) return list;
             ItemOptions(id, list);
+            if (World.IsHeir(id)) SeclusionOptions(id, list);
             // Whoever was robbed does no favours. Carrying is not a favour, and it is how the debt gets paid.
             if (World.Shuns(id) && TradeOf(id) != "porter") return list;
             WildOptions(id, list);
@@ -75,6 +76,7 @@ namespace VanDao.Core
             WayOptions(id, list);
             PathOptions(id, list);
             LessonOptions(id, list);
+            if (!World.IsHeir(id)) SeclusionOptions(id, list);
             return list;
         }
 
@@ -83,17 +85,29 @@ namespace VanDao.Core
             var list = new List<TalkOption>();
             // Each answer changes the world first and then hears what the other person makes of it.
             void Offer(string key, Action does, Func<string> reply) => list.Add(new TalkOption { Text = Speak(T(key), null), Pick = () => { does(); SetLine(reply()); } });
-            void Row(string key, Place to) { if (World.CanTravelTo(to)) list.Add(new TalkOption { Text = T(key), Pick = () => { World.TravelTo(to); Open(GameScreen.Play); if (World.DetourDays > 0) Say("ui.pier.detour", 4); } }); }
+            void Row(string key, Place to)
+            {
+                if (!World.CanTravelTo(to)) return;
+                int fare = World.FareTo(to);
+                list.Add(new TalkOption { Text = Speak(T(key), null) + (fare > 0 ? " " + Fill(T("talk.ask.fare"), fare) : ""), Pick = () =>
+                {
+                    if (World.Coins < fare) { SetLine(T("talk.heir.no_fare")); return; }
+                    World.TravelTo(to);
+                    Open(GameScreen.Play);
+                    if (World.DetourDays > 0) Say("ui.pier.detour", 4);
+                } });
+            }
 
             if (id == VanDao.Core.World.FerrymanId)
             {
-                if (World.AtLanding && World.HasStrip) Offer("talk.ask.night", () => World.HearClue("ferryman"), () => T("talk.luc_nghi.night"));
+                if (World.AtLanding && World.HasStrip && !World.IsHeir(id) && World.Sister != SisterState.Gone) Offer("talk.ask.night", () => World.HearClue("ferryman"), () => T("talk.luc_nghi.night"));
                 Row("talk.ask.landing", Place.Landing);
                 Row("talk.ask.reeds", Place.Reeds);
                 Row("talk.ask.to_temple", Place.Temple);
             }
             else if (id == Him)
             {
+                if (World.Sister == SisterState.Gone) return list;
                 if (!World.HasStrip) Offer("talk.ask.accept", World.AcceptSearch, () => T("talk.duelist.strip"));
                 else if (World.Sister == SisterState.Met && !HeHeard("told_truth"))
                 {
@@ -110,7 +124,7 @@ namespace VanDao.Core
                 Say("promised_silence");
                 Say("must_tell");
             }
-            else if (World.HasStrip && World.Sister < SisterState.Met && World.Villagers.Exists(x => x.Def.Id == id))
+            else if (!World.IsHeir(id) && World.HasStrip && World.Sister < SisterState.Met && World.Villagers.Exists(x => x.Def.Id == id))
             {
                 Villager v = World.PersonOf(id);
                 string trade = v.Def.Trade;

@@ -163,6 +163,15 @@ static partial class CoreTests
             ("Bến cũ: lối không cần đánh", WardenFreed),
             ("Bến cũ: mọi câu đều có chữ, dữ liệu sai bị báo", WardenWords),
             ("Bến cũ: lưu và nạp, bản lưu thật của phiên bản trước vẫn mở", WardenSaved),
+            ("Bế quan: bảng chọn nói đủ điều kiện và cái giá", SeclusionOffered),
+            ("Bế quan: 100 năm trên 12 thế giới, người chết không ở lại, không ai trùng, của cải không tự mất", SeclusionCentury),
+            ("Bế quan: cùng thế giới khác quyết định thì để lại khác nhau", SeclusionBranches),
+            ("Bế quan: có chuyện thì cửa mở đúng lúc, dặn đừng gõ thì không", SeclusionWoken),
+            ("Bế quan: môn phái sống qua người lập, sổ khớp từng đồng", SeclusionSect),
+            ("Bế quan: thanh đao cũ có chủ mới", SeclusionSabre),
+            ("Bế quan: nói chuyện với mọi người sau 1, 10 và 100 năm, câu nào cũng đủ chữ", SeclusionTalk),
+            ("Bế quan: mọi chuyện trong sổ có chữ, dữ liệu sai bị báo", SeclusionWords),
+            ("Bế quan: lưu và nạp, bản lưu thật của phiên bản trước vẫn mở", SeclusionSaved),
             ("Thanh chiêu: lưu và nạp, bản lưu cũ vẫn mở, tên nút nhớ riêng", BarSaved),
             ("Tên thế lực: 10 seed, mỗi seed 30 nhà, không trùng, không lặp chữ", FactionNames),
             ("Tên: cùng seed cùng tên, đổi thứ tự tạo không đổi tên", NamesStable),
@@ -845,7 +854,7 @@ static partial class CoreTests
     /// <summary>Saves before the ninth kind only knew hair and clothes.</summary>
     static void Bodiless(Dictionary<string, object> map)
     {
-        map.Remove("wilds");
+        map.Remove("wilds"); map.Remove("seclusion");
         Check(map.Remove("items") && map.Remove("arts"), "no things to take out");
         var a = (Dictionary<string, object>)map["appearance"];
         foreach (string k in new[] { "sexId", "faceId", "skinId", "buildId" }) Check(a.Remove(k), "no " + k + " to take out");
@@ -863,7 +872,7 @@ static partial class CoreTests
         map.Remove("paths");
         map.Remove("origin");
         map.Remove("cultivation");
-        map.Remove("bar"); map.Remove("wilds");
+        map.Remove("bar"); map.Remove("wilds"); map.Remove("seclusion");
         ((Dictionary<string, object>)map["duelist"]).Remove("warned");
         string old = Json.Write(map);
         Check(!old.Contains("warned") && old.Contains("\"schema\": 1"), "not an old save");

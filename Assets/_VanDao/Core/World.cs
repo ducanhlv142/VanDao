@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace VanDao.Core
 {
     public enum PlayerAction { None, SlashWindup, SlashRecovery, Dash, CastWindup, CastRecovery, TendLamp, Dead, RaiseLamp, ArtWindup, ArtRecovery, Sheathed, Braced }
-    public enum DuelistState { Idle, Chase, Search, Telegraph, Recover, ToLamp, TendLamp, Peace, Dead }
+    public enum DuelistState { Idle, Chase, Search, Telegraph, Recover, ToLamp, TendLamp, Peace, Dead, /* of age, long after the peace */ Gone }
     public enum SwordLeg { None, Out, Back }
     public enum Command { None, Slash, Dash, Skill, Tend, Circuit, Core,
         // the arts, in the order of ArtCatalog.Ids
@@ -149,13 +149,13 @@ namespace VanDao.Core
         public void Settle(IEnumerable<VillagerDef> people) { foreach (VillagerDef d in people) Villagers.Add(new Villager(d)); }
 
         public bool PlayerAlive => Action != PlayerAction.Dead;
-        public bool DuelistAlive => Duelist != DuelistState.Dead;
+        public bool DuelistAlive => Duelist < DuelistState.Dead;
         public long ActionElapsedMs => TimeMs - ActionStartMs;
         public long DuelistElapsedMs => TimeMs - DuelistStateMs;
         public bool PlayerInvulnerable => Action == PlayerAction.Dash && ActionElapsedMs >= Tuning.DashSafeFromMs && ActionElapsedMs < Tuning.DashSafeUntilMs;
 
         /// <summary>No fight and no unfinished action, so a save holds everything that matters.</summary>
-        public bool IsSafePoint => !Watching && !InTrial && Action == PlayerAction.None && Sword == SwordLeg.None && (Duelist == DuelistState.Dead || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
+        public bool IsSafePoint => !Watching && !InTrial && Action == PlayerAction.None && Sword == SwordLeg.None && (!DuelistAlive || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
 
         public bool CanTendLamp => AtLanding && PlayerAlive && !LampLit && Vec2.Distance(PlayerPos, Tuning.Lamp) <= Tuning.LampReach;
 

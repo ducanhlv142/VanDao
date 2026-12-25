@@ -237,7 +237,7 @@ namespace VanDao.Core
         public bool CanCopyPage => Free && Disciple && Pages < FullPages && Merit >= Paths.PageMerit && !PageIsKeptBack;
         public void CopyPage() { if (CanCopyPage) { Merit -= Paths.PageMerit; Pages++; } }
 
-        public bool CanSellYear => Free && Years > Paths.LeastYears;
+        public bool CanSellYear => Free && !TempleRenamed && Years > Paths.LeastYears;
         public void SellYear()
         {
             if (!CanSellYear) return;
@@ -379,7 +379,7 @@ namespace VanDao.Core
             TempleRemembers("joined");
         }
 
-        public bool CanLeave(bool withYears) => Free && Disciple && (withYears ? Years - Paths.LeaveYears >= Paths.LeastYears : Coins >= Paths.LeaveCoins);
+        public bool CanLeave(bool withYears) => Free && Disciple && (withYears ? !TempleRenamed && Years - Paths.LeaveYears >= Paths.LeastYears : Coins >= Paths.LeaveCoins);
 
         /// <summary>What was learned stays learned. Merit is the house's own money and stays with the house.</summary>
         public void Leave(bool withYears)
@@ -415,7 +415,7 @@ namespace VanDao.Core
 
         public bool CanTakeStudent => Free && KnowsFounding && Pages >= FullPages && !Disciple && StudentId == null && (Sect == null || LeadsSect);
         /// <summary>Nobody follows a person they saw strike a turned back, or one who let them go hungry.</summary>
-        public bool WouldFollow(string id) => !Shuns(id) && !PersonOf(id).Memories.Exists(m => (m.Kind == "saw_struck_unready" || m.Kind == "went_unpaid") && m.SubjectId == PlayerId);
+        public bool WouldFollow(string id) => !Shuns(id) && !PersonOf(id).Memories.Exists(m => (m.Kind == "saw_struck_unready" || m.Kind == "tale_saw_struck_unready" || m.Kind == "went_unpaid") && m.SubjectId == PlayerId);
 
         public bool TakeStudent(string id)
         {

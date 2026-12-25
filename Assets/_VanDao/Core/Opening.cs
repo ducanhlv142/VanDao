@@ -153,7 +153,7 @@ namespace VanDao.Core
 
         // ---- the person at the landing who is tied to where the player comes from ----
 
-        public bool KinPending => Origin != null && !Heard.Contains("kin_yes") && !Heard.Contains("kin_no");
+        public bool KinPending => Origin != null && !IsHeir(Origin.KinId) && !Heard.Contains("kin_yes") && !Heard.Contains("kin_no");
         public bool CanSayYes => KinPending && Coins >= Origin.YesCoins && PlayerHp > Origin.YesHp;
 
         public void AnswerKin(bool yes)
@@ -170,7 +170,7 @@ namespace VanDao.Core
         }
 
         /// <summary>Told at once to someone who said yes; to the other, only once there is a lamp to ask about.</summary>
-        public bool CanHearOfLender => Origin != null && !KinPending && !Heard.Contains("lender") && (Heard.Contains("kin_yes") || Heard.Contains("nameless_lamp"));
+        public bool CanHearOfLender => Origin != null && !IsHeir(Origin.KinId) && !KinPending && !Heard.Contains("lender") && (Heard.Contains("kin_yes") || Heard.Contains("nameless_lamp"));
 
         // ---- the lamp without a name ----
 
@@ -269,7 +269,7 @@ namespace VanDao.Core
                 if (!w.PlayerAlive) return null;
                 if (w.Origin == null) return WildTodo;
                 if (w.KinPending) return T("ui.story.kin." + w.Origin.Id);
-                return w.CanNameLamp ? T(w.Heard.Contains("lender") ? "ui.story.lamp" : "ui.story.lender") : WildTodo;
+                return w.CanNameLamp ? T(w.Heard.Contains("lender") || w.IsHeir(w.Origin.KinId) ? "ui.story.lamp" : "ui.story.lender") : WildTodo;
             }
         }
 

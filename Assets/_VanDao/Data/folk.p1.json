@@ -148,5 +148,22 @@
       "seatDensity": 7, "seatDays": 3, "rootProgress": 30, "subPowder": 2, "subDays": 3, "downDays": 3, "downCoins": 3,
       "riftPeriod": 5, "riftOpenDays": 2, "riftDownDays": 6, "riftYears": 8, "riftProgress": 25
     }
+  },
+  "seclusion": {
+    "density": 1, "foodCoins": 12, "heirLeast": 22, "heirMost": 38, "shortLeast": 2, "shortMost": 5, "treasuryKept": 120, "helpCoins": 15, "sabreCoins": 30, "qiTen": 10, "qiHundred": 25,
+    "newTempleName": "Trường Minh Quán", "fares": {"brother": 1, "hired": 2, "temple": 4},
+    "lives": [
+      {"id": "npc.ben_tro.luc_nghi", "regionId": "region.ben_tro", "gender": "f", "least": 9, "most": 24, "heirs": true},
+      {"id": "npc.ben_tro.duelist", "regionId": "region.ben_tro", "gender": "m", "least": 20, "most": 34, "heirs": false},
+      {"id": "npc.ben_tro.duelist.sibling", "regionId": "region.ben_tro", "gender": "f", "least": 42, "most": 60, "heirs": false},
+      {"id": "npc.ben_tro.fisher", "regionId": "region.ben_tro", "gender": "f", "least": 18, "most": 36, "heirs": true},
+      {"id": "npc.ben_tro.herbalist", "regionId": "region.van_tan", "gender": "m", "least": 4, "most": 9, "heirs": true},
+      {"id": "npc.ben_tro.porter", "regionId": "region.cuu_do", "gender": "m", "least": 24, "most": 40, "heirs": true},
+      {"id": "npc.ben_tro.diep_tao", "regionId": "region.ben_tro", "gender": "f", "least": 22, "most": 40, "heirs": true},
+      {"id": "npc.tho_dang.novice", "regionId": "region.cuu_do", "gender": "f", "least": 8, "most": 20, "heirs": true},
+      {"id": "npc.tho_dang.wanderer", "regionId": "region.van_tan", "gender": "m", "least": 12, "most": 28, "heirs": true},
+      {"id": "npc.van_tan.collier", "regionId": "region.van_tan", "gender": "m", "least": 12, "most": 30, "heirs": true},
+      {"id": "npc.van_tan.seeker", "regionId": "region.cuu_do", "gender": "m", "least": 30, "most": 55, "heirs": false}
+    ]
   }
 }

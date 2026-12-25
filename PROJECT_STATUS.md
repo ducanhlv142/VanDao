@@ -21,9 +21,10 @@ Mốc hiện tại: P0 xong trên Unity 6.3 LTS (6000.3.31f1), đang ở bước
 | P1 mười một chiêu mới, học trong thế giới: kiếm 3, phù 4, thể 4 | Đạt | Đã build. Lượt `-vdstart` không hình đạt: dùng đủ mười một chiêu trong trận so kiếm, bảng chiêu ba cột vừa cửa sổ hẹp nhất, lưu và nạp. Hình chiêu chỉ xem trên bảng ghép (`Tools\art.ps1 -Hud`), hiệu ứng, tiếng và độ mạnh yếu chưa ai thử trong game | Chờ Kolf |
 | P1 rừng, sườn núi, động phủ, bí cảnh; bốn kiểu địch; mỗi đời mới một thế giới riêng | Đạt | Đã build. Lượt `-vdstart` không hình đạt 92/92: đi bộ qua cả bốn nơi, đánh thắng, mở mọi bảng. Hình, tiếng và độ khó chưa ai xem, kể cả bảng ghép | Chờ Kolf |
 | P1 boss mẫu ở bến cũ, nhiều lối qua | Đạt | Đã build. Lượt `-vdstart` không hình đạt 104/104: tới nơi, mở bảng, mọi đòn chạy một lần, đánh gục. Hình, tiếng và độ khó chưa ai xem | Chờ Kolf |
+| P1 bế quan 1, 10, 100 năm và hệ quả lên thế giới | Đạt | Đã build. Lượt `-vdstart` không hình đạt 106/106: đóng cửa mười năm, mở bảng chuyện đã qua, đi tiếp các nơi sau đó. Bảng và người mới trong cảnh chưa ai nhìn | Chờ Kolf |
 | P0.4 cảnh sạch và cảnh nhiều hiệu ứng ở 900p | | Cùng nhật ký đòn, có ảnh cả hai | Chờ Kolf |
 
-- Test logic: 139/139. Chạy một nhóm: `Tools\test.ps1 only "Bến cũ"`. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi.
+- Test logic: 148/148. Chạy một nhóm: `Tools\test.ps1 only "Bến cũ"`. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi.
 - Hình nhân vật mới đã xem trên bảng ghép (`Tools\art.ps1 -Sheet`), chưa xem trong cảnh game.
 - Kolf đã chơi tay bản Unity ngày 25/12/2026 và nói "ok r". Chưa có nhận xét riêng cho tủ đồ, chân dung Lục Nghi, lưu và nạp.
 - Khung hình trên máy của Kolf, đọc từ màn F3 khi chơi thật, 1600×900, cảnh nhiều hiệu ứng: trung bình 143,9 FPS, 1% low 132,8, p95 7,0 ms, p99 7,0 ms, chậm nhất 13,9 ms trên 3600 khung. Đây là một lần chụp, **chưa đo theo cách của đặc tả** (làm nóng 30 giây, ba lượt 60 giây). Lệnh đo có sẵn: `Tools\unity.ps1 -Bench`.
@@ -113,6 +114,16 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
   - Thua mất một đêm, không mất đồ. Máy biết né thắng trong 25 đến 42 giây ở Trúc Cơ, người thật sẽ lâu hơn nhiều. Chưa ai đánh tay.
   - Bản lưu schema 13, `save-v12.json` do bản ba9ac2c ghi ra thật.
 
+- **Bế quan** (`Core/Seclusion.cs`, số ở `folk.p1.json` mục `seclusion`, chữ `ui.seclude.*`, `ui.out.*`, `chron.*`, `talk.after.*`, `talk.heir.*`). Ngồi bồ đoàn trong động phủ, chọn 1, 10 hoặc 100 năm. Luyện Khí chỉ ngồi được 1 năm và phải mua lương khô. Trước khi đóng cửa bảng nhắc việc còn bỏ ngỏ, rồi hỏi: có chuyện thì gõ, hay đừng gõ.
+  - **Nghề và người là hai thứ.** Mã `npc.*` là chỗ đứng, `Holdings` cho biết ai đang đứng đó (`<mã>.heirN`). Người mới có tên riêng, ký ức trống, chỉ biết điều người trước kể lại (`tale_*`), từ đời thứ hai thành truyền thuyết. Món nợ trộm đồ thì truyền theo nghề, đồ được tặng thì nhớ đúng người.
+  - Mỗi chuyện xảy ra được suy từ tình trạng thế giới lúc đó, không có hàng đợi phải lưu. Cùng thế giới, cùng quyết định thì cùng kết quả. Người chỉ già và mất trong lúc người chơi bế quan.
+  - Ai cầm chèo thay Lục Nghi (em trai, người mướn, người của quán) tùy việc cứu người và món nợ; giá đò theo đó. Lục Nghi còn thì không lấy tiền. Chiều về luôn không mất tiền.
+  - Quán chủ biết chuyện câu bị gạch thì mời tán tu vào, quán về tên Trường Minh Quán, thôi mua năm. Quán chủ không chết, là nhân chứng còn lại.
+  - Động có gã đeo găng canh thì không ai phá cửa, không thì có thứ vào: dặn gõ thì tỉnh ra đánh, dặn đừng gõ thì khí bị cắt ngang và không được mài phẩm chất.
+  - Môn phái: chưa dạy học trò thì cạn quỹ, dạy rồi thì có người tới đòi chỗ, tám năm vắng mặt thì học trò đứng đầu. Sổ quỹ xem được và cộng đúng từng đồng.
+  - Được gì: đầy khí; từ 10 năm yên ổn mài phẩm chất một bậc, 100 năm mài hết; linh lực thêm theo lần ngồi lâu nhất, không cộng dồn.
+  - Bản lưu schema 14, `save-v13.json` do bản 1d1088e ghi ra thật.
+
 ### Mồi đã gieo và chỗ trả
 
 | Gieo | Trả | Còn mở |
@@ -139,6 +150,10 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 | Vảy bên cọc, mỗi mùa nước một cái, đúng một chỗ | Diệp Tảo kể có ai tựa vào đó nhìn lên bến | Ai, có thể nối với con của yêu |
 | Gỗ sét đánh | Tán tu và quán chủ mỗi người nhớ một phần của đêm sấm | |
 | Đèn ngoài bến cúi về phía phòng bế quan | | Nối với ngọn đèn không tên |
+| Thanh đao của kẻ chặn bến | Sau khi gã mất, đao có người giữ. Ai giữ và có đưa cho người chơi không là tùy chuyện cũ | |
+| Ngọn đèn hai mươi năm của người em | Trả đèn thì cô sống tới già, không trả thì cô mất sớm | |
+| Hai người lập Trường Minh Quán | Gặp mặt trong lúc người chơi bế quan | Chưa có cảnh nào người chơi đứng xem |
+| Bài vị để trống trong môn phái | | Chưa có cảnh trả |
 
 ## Giả thuyết đang thử
 
@@ -152,7 +167,7 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 
 ## Việc kế
 
-0. Bế quan 1/10/100 năm chưa làm (luồng riêng). Kolf thử độ khó của boss và bốn kiểu địch.
+0. Kolf thử bế quan, độ khó của boss và bốn kiểu địch.
 1. Vẽ lại cảnh nền cho hợp với nhân vật mới.
 2. Chỉnh số của mười một chiêu mới sau khi Kolf thử. Chưa ai đánh thử bằng tay.
 3. Trả tiếp các mồi còn mở. Kolf muốn cốt truyện đa dạng, có cài cắm.

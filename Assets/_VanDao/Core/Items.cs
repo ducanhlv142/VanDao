@@ -220,7 +220,7 @@ namespace VanDao.Core
 
         internal Item Gain(string defId, string how, string from)
         {
-            var i = new Item { Id = "item." + ++ItemsMade, Def = Goods.Find(defId), How = how, FromId = from, Day = Day };
+            var i = new Item { Id = "item." + ++ItemsMade, Def = Goods.Find(defId), How = how, FromId = how == "stolen" ? from : HolderOf(from), Day = Day }; // robbing is a matter with a trade, giving is one with a person
             Bag.Add(i);
             return i;
         }
@@ -375,7 +375,7 @@ namespace VanDao.Core
                 case "hauls": return Hauls >= int.Parse(what, System.Globalization.CultureInfo.InvariantCulture);
                 case "watches": return Watches >= int.Parse(what, System.Globalization.CultureInfo.InvariantCulture);
                 case "realm": return (int)Realm >= int.Parse(what, System.Globalization.CultureInfo.InvariantCulture);
-                case "duelist_dead": return !DuelistAlive;
+                case "duelist_dead": return DuelistKilled && !DuelistBuried;
                 default: throw new DataException("items: no such need " + need);
             }
         }
@@ -584,7 +584,7 @@ namespace VanDao.Core
             return true;
         }
 
-        public GiftDef GiftFrom(string id) => Goods == null || !Free || Shuns(id) ? null : Goods.Gifts.Find(g => g.FromId == id && !Given.Contains(g.ItemId) && Meets(g.Need, id));
+        public GiftDef GiftFrom(string id) => Goods == null || !Free || Shuns(id) || IsHeir(id) ? null : Goods.Gifts.Find(g => g.FromId == id && !Given.Contains(g.ItemId) && Meets(g.Need, id));
         public void AcceptGift(GiftDef g) { if (GiftFrom(g.FromId) == g) { Given.Add(g.ItemId); Gain(g.ItemId, "given", g.FromId); } }
 
         void LendRobe() { if (Goods != null && !Bag.Exists(i => i.Def.Id == ItemCatalog.DisciplesRobe)) Gain(ItemCatalog.DisciplesRobe, "lent", Paths.AbbotId); }

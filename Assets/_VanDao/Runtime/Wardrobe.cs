@@ -74,7 +74,18 @@ namespace VanDao
         }
 
         public static Look Person(World world, string id) =>
-            id == World.FerrymanId ? Ferryman : id == World.DuelistId ? Duelist : Of(world.PersonOf(id).Def.Trade).Look;
+            Heir(id == World.FerrymanId ? Ferryman : id == World.DuelistId ? Duelist : Of(world.PersonOf(id).Def.Trade).Look, world.IsHeir(id) ? world.Holdings[id].Nth : 0);
+
+        /// <summary>Whoever takes over a trade wears its clothes on a body of their own.</summary>
+        static Look Heir(Look look, int nth)
+        {
+            if (nth == 0) return look;
+            bool odd = nth % 2 == 1;
+            look.Tall *= odd ? 1.06f : 0.95f;
+            look.Broad *= odd ? 0.93f : 1.06f;
+            if (!FromPaintings) look.Skin = odd ? new Tone(0.864f, 0.759f, 0.66f) : new Tone(0.96f, 0.929f, 0.893f);
+            return look;
+        }
 
         public static SkillSkin SkinOf(CosmeticCatalog catalog, AppearanceRecipe a) => catalog.Skins.Find(s => s.Id == a.ReturningWindSkinId) ?? catalog.Skins[0];
     }

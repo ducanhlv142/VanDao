@@ -26,7 +26,7 @@ namespace VanDao.Core
                 if (w.Paths == null || !w.KnowsTemple && w.Day == 0) return null;
                 if (w.Watching) return Fill(T("ui.path.watch"), (w.WatchLeftMs + 999) / 1000, w.LampsLit, w.TempleLamps.Count);
                 string s = RealmName(w.Realm) + (w.Realm > Realm.Qi ? ", " + T("grade." + w.Grades[(int)w.Realm - 1].ToString().ToLowerInvariant()) : "") + "\n" + Fill(T("ui.path.standing"), w.Day + 1, w.Coins, w.Years, w.Progress / 1000, w.Pages, VanDao.Core.World.FullPages);
-                if (w.Disciple) s += "\n" + Fill(T("ui.path.disciple"), w.Paths.TempleName, w.Merit);
+                if (w.Disciple) s += "\n" + Fill(T("ui.path.disciple"), w.TempleName, w.Merit);
                 if (w.Sect != null) s += "\n" + Fill(T(w.LeadsSect ? "ui.path.sect" : "ui.path.founder"), w.Sect.Name, w.Sect.Treasury, w.Sect.Trust);
                 string hint = PathHint;
                 return hint == null ? s : s + "\n" + hint;
@@ -58,6 +58,7 @@ namespace VanDao.Core
             if (w.Paths == null) return null;
             if (id == w.StudentId)
                 return T(w.Sect == null ? "talk.student.waiting" : !w.LeadsSect ? "talk.student.leader" : w.Sect.Trust < w.Paths.WarnTrust ? "talk.student.unhappy" : !w.Sect.Taught ? "talk.student.untaught" : "talk.student.steady");
+            if (id == w.Paths.AbbotId && w.TempleRenamed && !w.ReadyToAscend) return T(w.IsHeir(w.Paths.WandererId) ? "talk.abbot.alone" : "talk.abbot.renamed");
             if (id == w.Paths.AbbotId)
                 return T(w.Disciple ? (w.ReadyToAscend ? "talk.abbot.ready" : "talk.abbot.disciple") : w.LeadsSect ? "talk.abbot.founder" : Recalls(id, "left") ? "talk.abbot.left" : w.TrialPassed ? "talk.abbot.passed" : Recalls(id, "sold_years") ? "talk.abbot.seller" : w.Heard.Contains("red_saw") && !w.RulesRead ? "talk.abbot.expected" : "talk.abbot.waiting");
             if (id == w.Paths.NoviceId) return T(Recalls(id, "went_unpaid") ? "talk.novice.unpaid" : w.Disciple ? "talk.novice.fellow" : "talk.novice.waiting");
@@ -73,11 +74,12 @@ namespace VanDao.Core
             PathsDef p = w.Paths;
             if (p == null || w.OnRiver) return;
             void Do(string label, Func<string> act) { if (list.Count < MaxOptions) list.Add(new TalkOption { Text = label, Pick = () => SetLine(act()) }); }
+            bool heir = w.IsHeir(id);
             void Ask(string key, Action does, string reply) => Do(T(key), () => { does(); return T(reply); });
             void Turn(string key, string to, string line) { if (list.Count < MaxOptions) list.Add(new TalkOption { Text = T(key), Pick = () => SetLine(T(line), to) }); }
 
             if (id == Her) { if (w.HasHerLamp) Ask("talk.ask.give_lamp", w.GiveHerLamp, "talk.sister.given_lamp"); return; }
-            void Matter(string after, string done, string key, string reply) { if (w.Heard.Contains(after) && !w.Heard.Contains(done)) Ask(key, () => w.Hear(done), reply); }
+            void Matter(string after, string done, string key, string reply) { if (!heir && w.Heard.Contains(after) && !w.Heard.Contains(done)) Ask(key, () => w.Hear(done), reply); }
             if (id == VanDao.Core.World.FerrymanId)
             {
                 Matter("nameless_lamp", "lamp_night", "talk.ask.that_night", "talk.luc_nghi.that_night");
@@ -87,20 +89,20 @@ namespace VanDao.Core
             if (id == Him) return;
 
             string trade = w.PersonOf(id).Def.Trade;
-            if (trade == "herbalist" && !w.KnowsTemple) Ask("talk.ask.temple", w.LearnOfTemple, "talk.herbalist.temple");
+            if (trade == "herbalist" && !w.KnowsTemple) Ask("talk.ask.temple", w.LearnOfTemple, heir ? "talk.heir.temple" : "talk.herbalist.temple");
             if (id == p.AbbotId) AbbotOptions();
             if (id == p.WandererId)
             {
-                if (w.CanBuyPage) Do(Fill(T("talk.ask.buy_page"), p.PageCoins), () => { w.BuyPage(); if (w.Pages >= 2) w.Hear("crossed_line"); return T("talk.wanderer.page_" + w.Pages); });
-                if (!w.KnowsVein) Ask("talk.ask.vein", w.LearnOfVein, "talk.wanderer.vein");
-                Do(T("talk.ask.founding"), () => { w.LearnOfFounding(); return Fill(T("talk.wanderer.founding"), p.FoundCoins); });
+                if (w.CanBuyPage) Do(Fill(T("talk.ask.buy_page"), p.PageCoins), () => { w.BuyPage(); if (w.Pages >= 2) w.Hear("crossed_line"); return T(heir ? "talk.heir.page" : "talk.wanderer.page_" + w.Pages); });
+                if (!w.KnowsVein) Ask("talk.ask.vein", w.LearnOfVein, heir ? "talk.heir.vein" : "talk.wanderer.vein");
+                Do(T("talk.ask.founding"), () => { w.LearnOfFounding(); return Fill(T(heir ? "talk.heir.founding" : "talk.wanderer.founding"), p.FoundCoins); });
                 Matter("crossed_line", "line_writer", "talk.ask.crossed_line", "talk.wanderer.crossed_line");
             }
-            if (id == p.NoviceId && id != w.StudentId) Ask("talk.ask.novice_age", () => w.Hear("nameless_lamp"), "talk.novice.age");
+            if (id == p.NoviceId && !heir && id != w.StudentId) Ask("talk.ask.novice_age", () => w.Hear("nameless_lamp"), "talk.novice.age");
             if (id == p.NoviceId) Matter("first_redeemer", "half_paid", "talk.ask.first_redeemer", "talk.novice.first_redeemer");
-            if (trade == "porter") Do(T("talk.ask.haul"), () => Fill(T("talk.porter.haul"), w.Haul()));
+            if (trade == "porter") Do(T("talk.ask.haul"), () => Fill(T(heir ? "talk.heir.haul" : "talk.porter.haul"), w.Haul()));
             if ((trade == "porter" || id == p.NoviceId) && w.CanTakeStudent)
-                Do(T("talk.ask.recruit"), () => T(w.TakeStudent(id) ? "talk." + trade + ".follows" : "talk." + trade + ".refuses"));
+                Do(T("talk.ask.recruit"), () => T(w.TakeStudent(id) ? (heir ? "talk.heir.follows" : "talk." + trade + ".follows") : heir ? "talk.heir.refuses" : "talk." + trade + ".refuses"));
             if (id == w.StudentId) StudentOptions();
 
             void AbbotOptions()
@@ -150,13 +152,14 @@ namespace VanDao.Core
                     Ask("talk.ask.release", w.ReleaseStudent, "talk.student.released");
                     return;
                 }
+                if (list.Count < MaxOptions) list.Add(new TalkOption { Text = T("talk.ask.ledger"), Pick = OpenLedger });
                 if (!w.LeadsSect) return;
+                if (w.CanHelpSect) Do(Fill(T("talk.ask.help_sect"), w.Seclusion.HelpCoins), () => { w.HelpSect(); return T("talk.student.helped"); });
                 string Told(PeriodResult r, string paid) => Fill(T(r == PeriodResult.Paid ? paid : r == PeriodResult.Unpaid ? "talk.student.unpaid" : "talk.student.gone"), w.Sect.Treasury, w.Progress / 1000);
                 if (w.CanTeach) Ask("talk.ask.teach", w.Teach, "talk.student.taught");
-                if (w.CanDeposit) Do(Fill(T("talk.ask.deposit"), p.DepositCoins), () => { w.Deposit(); return Fill(T("talk.student.deposit"), w.Sect.Treasury); });
                 Do(Fill(T("talk.ask.period"), p.PeriodDays), () => Told(w.RunPeriod(), "talk.student.paid"));
                 if (w.CanRetreat) Do(T("talk.ask.retreat"), () => { PeriodResult r = w.Retreat(out int days); return Fill(T("talk.student.after"), days) + " " + Told(r, "talk.student.kept"); });
-                if (w.Sect.Taught) Ask("talk.ask.hand_over", w.HandOver, "talk.student.leads");
+                if (w.Sect.Taught) Do(Speak(T("talk.ask.hand_over"), null), () => { w.HandOver(); return T("talk.student.leads"); });
             }
         }
 
@@ -176,7 +179,7 @@ namespace VanDao.Core
         public IReadOnlyList<FactionName> Suggestions { get; private set; } = new FactionName[0];
         int round;
 
-        IEnumerable<string> TakenNames => new[] { World.Paths.TempleName };
+        IEnumerable<string> TakenNames => new[] { World.Paths.TempleName, World.Seclusion.NewTempleName };
 
         void BeginNaming()
         {

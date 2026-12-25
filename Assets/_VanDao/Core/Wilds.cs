@@ -601,7 +601,8 @@ namespace VanDao.Core
             if (w.CanBrew) Do(Fill(T("ui.seat.brew"), d.SubPowder, d.SubDays), () => { w.Brew(); Say("ui.seat.brewed", 6); });
             if (w.CanSitInCave) Do(Fill(T("ui.seat.sit"), d.SeatDays), () => { bool turned = w.SitInCave(); Say(turned ? "ui.path.backlash" : "ui.seat.sat", 4, " " + Fill(T("ui.path.progress"), w.Progress / 1000)); });
             if (w.CanSpar) Do(T("ui.vein.spar"), w.Spar);
-            Do(T("ui.seat.rest"), () => { w.RestInCave(); Say("ui.seat.rested", 4); });
+            if (w.Seclusion != null && list.Count < MaxOptions - 1) list.Add(new TalkOption { Text = T("ui.seat.seclude"), Pick = OpenSeclusion });
+            if (list.Count < MaxOptions - 1) Do(T("ui.seat.rest"), () => { w.RestInCave(); Say("ui.seat.rested", 4); });
             Do(T("ui.vein.leave"), () => { });
             string text = T("ui.seat.text") + " " + T(w.Heard.Contains("seeker_in") ? "ui.seat.guarded" : "ui.seat.alone");
             if (w.KnowsSubstitute && !w.CanBrew) text += "\n" + Fill(T("ui.seat.need"), d.SubPowder);
@@ -656,7 +657,7 @@ namespace VanDao.Core
 
             if (id == VanDao.Core.World.FerrymanId)
             {
-                if (!w.AtLanding) return;
+                if (!w.AtLanding || w.IsHeir(id)) return;
                 bool told = w.Heard.Contains("brother_well") || w.Heard.Contains("brother_weak") || w.Heard.Contains("brother_dead");
                 string how = w.Patient.ToString().ToLowerInvariant();
                 if (w.Heard.Contains("patient_told") && !told)
@@ -669,6 +670,12 @@ namespace VanDao.Core
             }
             if (id == Him || id == Her) return;
             string trade = w.PersonOf(id).Def.Trade;
+            if (w.IsHeir(id))
+            {
+                // Somebody new does the same work. What was between the player and the old one ended with the old one.
+                if (id == d.CollierId) Do(Fill(T("talk.ask.kiln"), d.KilnCoins), () => { w.Kiln(); return T("talk.heir.kiln"); });
+                return;
+            }
             if (trade == "healer")
             {
                 if (!w.Heard.Contains("root_asked") && w.Patient == PatientState.Waiting) Do(T("talk.ask.patient"), () => { w.HearOfRoot(); w.Hear("root_asked"); return Fill(T("talk.healer.patient"), Math.Max(1, w.PatientDay - w.Day)); });

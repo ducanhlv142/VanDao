@@ -716,7 +716,7 @@ namespace VanDao.Core
                         {
                             bool done = w.Learn(l);
                             if (done) Learned(l.Art.Id);
-                            SetLine(T(done ? "talk.lesson." + l.Art.Id : "talk.lesson.poor"), done ? null : "lessons");
+                            SetLine(T(done ? w.IsHeir(id) ? "talk.heir.lesson" : "talk.lesson." + l.Art.Id : "talk.lesson.poor"), done ? null : "lessons");
                         }
                     });
                 }
@@ -725,7 +725,7 @@ namespace VanDao.Core
             }
             // The abbot keeps such things for when somebody asks about more than a bed.
             if (lessons.Count == 0 || list.Count >= MaxOptions || topic != (id == w.Paths?.AbbotId ? "talk" : null)) return;
-            string line = T("talk.lessons." + TradeOf(id));
+            string line = T(w.IsHeir(id) ? "talk.heir.lessons" : "talk.lessons." + TradeOf(id));
             foreach (LessonDef l in lessons) line += "\n" + T("ability." + l.Art.Id) + ": " + NoteOf(SkillBook.Find(l.Art.Id));
             list.Add(new TalkOption { Text = T("talk.ask.lessons"), Pick = () => SetLine(line, "lessons") });
         }

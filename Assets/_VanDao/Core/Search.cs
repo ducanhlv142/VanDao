@@ -76,7 +76,7 @@ namespace VanDao.Core
         public bool SisterInSight => SisterBody != null && (AtLanding ? Sister == SisterState.Home : Place == Place.Reeds && Sister != SisterState.Hiding && Sister != SisterState.Home && Sister != SisterState.Gone);
         public bool SisterTalks => SisterInSight && Sister != SisterState.Fleeing && Sister != SisterState.Coming;
 
-        public bool CanTakeStrip => Search != null && !HasStrip && AtLanding && !DuelistAlive && PlayerAlive && IsSafePoint && Vec2.Distance(PlayerPos, DuelistPos) <= Tuning.TalkRange;
+        public bool CanTakeStrip => Search != null && !HasStrip && AtLanding && DuelistKilled && !DuelistBuried && PlayerAlive && IsSafePoint && Vec2.Distance(PlayerPos, DuelistPos) <= Tuning.TalkRange;
         public bool CanRaiseLamp => Place == Place.Reeds && HasStrip && !InTrial && Action == PlayerAction.None;
         /// <summary>Two people saw where the red lamp stopped. Either is enough.</summary>
         public bool KnowsWhereToLook => Clues.Contains("fisher") || Clues.Contains("healer");
@@ -98,6 +98,7 @@ namespace VanDao.Core
             SettleWilds(folk.Wilds);
             Arts = folk.Arts;
             SettleItems(folk.Goods);
+            Seclusion = folk.Seclusion;
         }
 
         public static bool Remembers(List<NpcMemory> memories, string kind) => memories.Exists(m => m.Kind == kind);
@@ -110,7 +111,7 @@ namespace VanDao.Core
 
         // ---- what talking changes ----
 
-        public void AcceptSearch() { if (Search != null && Duelist == DuelistState.Peace) HasStrip = true; }
+        public void AcceptSearch() { if (Search != null && Duelist == DuelistState.Peace && Sister != SisterState.Gone) HasStrip = true; }
         public void TakeStrip() { if (CanTakeStrip) HasStrip = true; }
         public void HearClue(string trade)
         {
@@ -135,9 +136,13 @@ namespace VanDao.Core
         /// <summary>Luc Nghi's boat: back to the landing, or from there to the reeds.</summary>
         public void Travel() => TravelTo(AtLanding ? Place.Reeds : Place.Landing);
 
+        public int FareTo(Place to) => AtLanding && to != Place.Landing ? Fare : 0;
+
         public void TravelTo(Place to, bool byBoat = true)
         {
             if (!CanTravelTo(to)) return;
+            if (byBoat && Coins < FareTo(to)) return;
+            if (byBoat) Coins -= FareTo(to);
             if (byBoat && DetourDays > 0) PassDays(DetourDays);
             Place = to;
             Flew = false;

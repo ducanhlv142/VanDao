@@ -552,7 +552,7 @@ namespace VanDao.Core
         void PierOptions(string id, List<TalkOption> list)
         {
             World w = World;
-            if (w.Pier == null || w.OnRiver || !w.Heard.Contains("pier_seen")) return;
+            if (w.Pier == null || w.OnRiver || w.IsHeir(id) || !w.Heard.Contains("pier_seen")) return;
             bool abbot = id == w.Paths?.AbbotId;
             if (topic != (abbot ? "talk" : null)) return;
             void Do(string key, Func<string> act) { if (list.Count < MaxOptions) list.Add(new TalkOption { Text = T(key), Pick = () => SetLine(T(act())) }); }

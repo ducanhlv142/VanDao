@@ -22,7 +22,7 @@ namespace VanDao.Core
 
     public static class SaveCodec
     {
-        public const int Schema = 13; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier
+        public const int Schema = 14; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier, 14 added seclusion and the history of the world
         public const string Content = "p0";
         const long MaxTime = 1L << 50;
 
@@ -51,8 +51,8 @@ namespace VanDao.Core
                 },
                 ["duelist"] = new Dictionary<string, object>
                 {
-                    ["id"] = World.DuelistId, ["position"] = Point(w.DuelistPos), ["facing"] = Point(w.DuelistFacing), ["hp"] = w.DuelistHp, ["dead"] = !w.DuelistAlive,
-                    ["peace"] = w.Duelist == DuelistState.Peace, ["betrayed"] = w.DuelistBetrayed, ["warned"] = w.DuelistWarned
+                    ["id"] = World.DuelistId, ["position"] = Point(w.DuelistPos), ["facing"] = Point(w.DuelistFacing), ["hp"] = w.DuelistHp, ["dead"] = w.DuelistKilled,
+                    ["peace"] = w.Duelist == DuelistState.Peace || w.Duelist == DuelistState.Gone, ["betrayed"] = w.DuelistBetrayed, ["warned"] = w.DuelistWarned
                 },
                 ["lampLit"] = w.LampLit,
                 ["ferryman"] = new Dictionary<string, object> { ["id"] = World.FerrymanId, ["memories"] = Memories(w.FerrymanMemories) },
@@ -65,6 +65,7 @@ namespace VanDao.Core
                 ["items"] = ItemsOf(w),
                 ["arts"] = ArtsOf(w),
                 ["wilds"] = WildsOf(w),
+                ["seclusion"] = SeclusionOf(w),
                 ["bar"] = s.Bar.Write(),
                 ["lastFight"] = w.LastFight == null ? null : new Dictionary<string, object>
                 {
@@ -149,6 +150,61 @@ namespace VanDao.Core
                 w.WardenHasRing = p.Bool("hasRing");
                 if (w.PierDay < 0 && (w.Warden != WardenState.Standing || w.GuideLampBroken || w.WardenHasRing)) throw new DataException(p.Where + ".day: nobody has been there");
                 if (w.WardenHasRing && (w.Warden > WardenState.Kneeling || w.Goods != null && (w.Bag.Exists(i => i.Def.Id == World.BoatRing) || w.Spots.Exists(s => s.Items.Contains(World.BoatRing))))) throw new DataException(p.Where + ".hasRing: it is somewhere else");
+                p.Done();
+            }
+            o.Done();
+        }
+
+        static Dictionary<string, object> SeclusionOf(World w)
+        {
+            if (w.Seclusion == null) return null;
+            List<object> chronicle = new List<object>(), holders = new List<object>();
+            foreach (Happening h in w.Chronicle) chronicle.Add(new Dictionary<string, object> { ["day"] = h.Day, ["kind"] = h.Kind, ["personId"] = h.PersonId, ["otherId"] = h.OtherId });
+            foreach (var kv in w.Holdings) holders.Add(new Dictionary<string, object> { ["postId"] = kv.Key, ["personId"] = kv.Value.PersonId, ["nth"] = kv.Value.Nth, ["since"] = kv.Value.Since });
+            return new Dictionary<string, object>
+            {
+                ["longest"] = w.LongestRetreat, ["count"] = w.Retreats, ["fare"] = w.Fare, ["sabreWith"] = w.SabreWith, ["duelistGone"] = w.Duelist == DuelistState.Gone, ["duelistBuried"] = w.DuelistBuried,
+                ["holders"] = holders, ["chronicle"] = chronicle
+            };
+        }
+
+        static void ReadSeclusion(JsonObject o, World w, NameBook names)
+        {
+            const int Many = 1000000000;
+            string Person(JsonObject p, string key)
+            {
+                string id = p.StringOrNull(key);
+                if (id != null && id != World.PlayerId && names != null && !names.Has(id)) throw new DataException(p.Where + "." + key + ": nobody is called " + id);
+                return id;
+            }
+            w.LongestRetreat = o.Int("longest", 0, Many);
+            w.Retreats = o.Int("count", 0, Many);
+            w.Fare = o.Int("fare", 0, Many);
+            w.SabreWith = o.StringOrNull("sabreWith");
+            if (w.SabreWith != null && w.SabreWith != World.SisterId && !w.Villagers.Exists(v => v.Def.Id == w.SabreWith)) throw new DataException(o.Where + ".sabreWith: " + w.SabreWith + " is not here");
+            if (w.SabreWith != null && w.Goods != null && (w.Bag.Exists(i => i.Def.Id == World.Sabre) || w.Spots.Exists(s => s.Items.Contains(World.Sabre)))) throw new DataException(o.Where + ".sabreWith: it is somewhere else");
+            if (o.Bool("duelistGone")) w.Duelist = w.Duelist == DuelistState.Peace ? DuelistState.Gone : throw new DataException(o.Where + ".duelistGone: he did not make peace");
+            w.DuelistBuried = o.Bool("duelistBuried");
+            if (w.DuelistBuried && !w.DuelistKilled) throw new DataException(o.Where + ".duelistBuried: nobody killed him");
+            int n = 0;
+            foreach (object raw in o.List("holders"))
+            {
+                var p = new JsonObject(raw, o.Where + ".holders[" + n++ + "]");
+                string post = p.String("postId");
+                var h = new Holding { PersonId = Person(p, "personId"), Nth = p.Int("nth", 0, 1000), Since = p.Int("since", 0, w.Day) };
+                if (w.Seclusion.Life(post)?.Heirs != true || w.Holdings.ContainsKey(post) || h.PersonId != (h.Nth == 0 ? post : post + ".heir" + h.Nth)) throw new DataException(p.Where + ".personId: " + h.PersonId + " cannot stand there");
+                w.Holdings[post] = h;
+                p.Done();
+            }
+            n = 0;
+            int before = 0;
+            foreach (object raw in o.List("chronicle"))
+            {
+                var p = new JsonObject(raw, o.Where + ".chronicle[" + n++ + "]");
+                var h = new Happening { Day = p.Int("day", before, w.Day), Kind = p.String("kind"), PersonId = Person(p, "personId"), OtherId = Person(p, "otherId") };
+                if (Array.IndexOf(World.HappeningKinds, h.Kind) < 0) throw new DataException(p.Where + ".kind: unknown value " + h.Kind);
+                before = h.Day;
+                w.Chronicle.Add(h);
                 p.Done();
             }
             o.Done();
@@ -497,6 +553,11 @@ namespace VanDao.Core
             {
                 if (w.Wilds != null && raw.TryGetValue("wilds", out object woods) && woods != null) ReadWilds(root.Object("wilds"), w, ids, schema);
                 else root.Ignore("wilds");
+            }
+            if (schema >= 14)
+            {
+                if (w.Seclusion != null && raw.TryGetValue("seclusion", out object shut) && shut != null) ReadSeclusion(root.Object("seclusion"), w, names);
+                else root.Ignore("seclusion");
             }
             w.PlayerHp = hp; // only now is it known how much this body can hold
             w.QiMilli = qi;
