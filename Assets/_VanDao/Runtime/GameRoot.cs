@@ -101,6 +101,9 @@ namespace VanDao
             {
                 Flow.AimPoint = stage.AimAt(m.position.ReadValue()).ToCore();
                 if (m.leftButton.wasPressedThisFrame) Flow.Press(GameAction.Slash);
+                float wheel = m.scroll.ReadValue().y;
+                if (Flow.Screen == GameScreen.Play && wheel != 0) stage.ZoomBy(Mathf.Sign(wheel) * Mathf.Clamp(Mathf.Abs(wheel), 1, 3)); // some mice report 120 a notch, some 1
+                if (m.middleButton.wasPressedThisFrame) stage.ZoomReset();
                 if (m.rightButton.wasPressedThisFrame) Flow.Press(GameAction.Skill);
             }
         }

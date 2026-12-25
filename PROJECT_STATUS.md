@@ -8,10 +8,11 @@ Mốc hiện tại: P0 xong trên Unity 6.3 LTS (6000.3.31f1), đang ở bước
 | P0.2 hai áo, hai tóc, Kiếm Hồi Phong hai diện mạo, máu có giới hạn | Đạt | Đạt, đổi đồ liên tục cho cùng nhật ký đòn | Chờ Kolf |
 | P0.3 Lục Nghi, ký ức, lưu có dự phòng, số đo khung hình | Đạt | Đạt, kể cả thoát rồi mở tiến trình mới để nạp | Chờ Kolf |
 | P1 bước đầu: ba người dân ba nghề, bộ sinh tên, nói chuyện mới biết tên | Đạt | Chưa chạy | Chờ Kolf |
-| Nhân vật vẽ lại theo kiểu mới | | Chưa chạy | Đã gửi hình cho Kolf xem |
+| Nhân vật vẽ lại theo kiểu mới | | Chưa chạy | Kolf chê gỗ, tay như hai khúc ghép lại |
+| Tay chân liền một hình uốn cong, tóc áo đung đưa, dáng và vóc riêng, chớp mắt, zoom bằng con lăn | Đạt (thân hình, đòn vung) | Đã build, chưa chạy | Chờ Kolf |
 | P0.4 cảnh sạch và cảnh nhiều hiệu ứng ở 900p | | Cùng nhật ký đòn, có ảnh cả hai | Chờ Kolf |
 
-- Test logic: 65/65. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi.
+- Test logic: 68/68. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi.
 - Hình nhân vật mới đã xem trên bảng ghép (`Tools\art.ps1 -Sheet`), chưa xem trong cảnh game.
 - Kolf đã chơi tay bản Unity ngày 25/12/2026 và nói "ok r". Chưa có nhận xét riêng cho tủ đồ, chân dung Lục Nghi, lưu và nạp.
 - Khung hình trên máy của Kolf, đọc từ màn F3 khi chơi thật, 1600×900, cảnh nhiều hiệu ứng: trung bình 143,9 FPS, 1% low 132,8, p95 7,0 ms, p99 7,0 ms, chậm nhất 13,9 ms trên 3600 khung. Đây là một lần chụp, **chưa đo theo cách của đặc tả** (làm nóng 30 giây, ba lượt 60 giây). Lệnh đo có sẵn: `Tools\unity.ps1 -Bench`.
@@ -39,6 +40,8 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 ## Kiểu nhân vật (Kolf dặn ngày 25/12/2026)
 
 - Đầu theo tỉ lệ người bình thường, không đầu to thân nhỏ. Mặt đủ mắt mũi miệng, cằm ngắn. Tóc nhiều lọn, áo nhiều lớp, mỗi người một dáng riêng, đúng khí chất của họ.
+- Mọi cử động nằm trong `Runtime/Puppet.cs`, không dùng UnityEngine, nên bảng hình của `art.ps1 -Sheet` tạo dáng đúng như trong game. Tay và chân là một hình liền được uốn, không cắt ở khuỷu và gối.
+- Kolf muốn vóc dáng đa dạng (vòng 1, 2, 3 và chiều cao) và dùng ChatGPT Plus vẽ nhân vật. Tranh nguồn nằm ở `TestModel/` trên máy Kolf, chưa đưa lên GitHub. Lãng khách góc ngang đã lắp thử vào khung (`Tools/ArtGen/Painted.cs`), chờ góc chính diện và sau lưng rồi mới vào game.
 - Ảnh Kolf gửi chỉ để mượn phong cách. Mọi hình trong repo tự vẽ bằng `Tools/ArtGen`.
 
 ## Tự sáng tác

@@ -6,7 +6,7 @@ if (-not $csc) { throw 'Khong tim thay csc.exe cua Visual Studio Build Tools.' }
 $out = Join-Path $root 'Build\Tests'
 New-Item -ItemType Directory -Force $out | Out-Null
 $core = Get-ChildItem (Join-Path $root 'Assets\_VanDao\Core\*.cs') | ForEach-Object FullName
-& $csc.FullName -nologo -langversion:9 -optimize+ -warnaserror+ -utf8output -codepage:65001 -target:exe "-out:$out\VanDao.Tests.exe" $core (Join-Path $root 'Tests\*.cs')
+& $csc.FullName -nologo -langversion:9 -optimize+ -warnaserror+ -utf8output -codepage:65001 -target:exe "-out:$out\VanDao.Tests.exe" $core (Join-Path $root 'Assets\_VanDao\Runtime\Puppet.cs') (Join-Path $root 'Assets\_VanDao\Runtime\Wardrobe.cs') (Join-Path $root 'Tests\*.cs')
 if ($LASTEXITCODE) { throw 'Bien dich that bai.' }
 & "$out\VanDao.Tests.exe" (Join-Path $root 'Assets\_VanDao\Data') @args
 exit $LASTEXITCODE

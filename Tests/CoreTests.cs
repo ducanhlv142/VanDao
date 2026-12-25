@@ -38,6 +38,9 @@ static partial class CoreTests
 
         var tests = new (string, Action)[]
         {
+            ("Tay chân, tóc, áo liền một mạch ở mọi thế", LimbsStayWhole),
+            ("Tóc bay về sau khi chạy", ClothFollowsTheRun),
+            ("Đòn vung từ trên xuống ở cả hai phía", SwingComesFromAbove),
             ("Đứng yên: bốn lần trúng hạ người chơi", StandStill),
             ("Bốn nhát hợp lệ hạ địch", FourSlashes),
             ("Một nhát chỉ trúng một lần", OneHitPerSlash),

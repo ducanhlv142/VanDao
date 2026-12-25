@@ -54,7 +54,7 @@ namespace VanDao
         /// <summary>The person being spoken to, in the clothes they wear on the landing.</summary>
         public void ShowTalker(World world, string id, float time)
         {
-            Frame(640, 640, 0.4f, new Vector2(0.02f, 1.24f));
+            Frame(640, 640, 0.4f, new Vector2(0.02f, 1.24f + (Wardrobe.Person(world, id).Tall - 1) * 1.06f));
             foreach (FigureRig r in rigs) r.gameObject.SetActive(false);
             if (!talkers.TryGetValue(id, out FigureRig who))
             {

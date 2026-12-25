@@ -3,118 +3,189 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
-using System.IO;
+using System.Runtime.InteropServices;
+using VanDao;
+using VanDao.Core;
 
-/// <summary>
-/// Puts finished parts together the way FigureRig does at rest, so a character can be judged without opening Unity.
-/// Joint positions here repeat FigureRig.Show for a standing pose.
-/// </summary>
+/// <summary>The cast and its movements for a person to look at, posed by the same Puppet the game uses.</summary>
 static partial class ArtGen
 {
-    sealed class Piece { public Bitmap Picture; public float PivotX, PivotY, Ppu; }
+    sealed class Piece { public Bitmap Picture; public float PivotX, PivotY, Ppu; public byte[] Raw; }
     static readonly Dictionary<string, Piece> pieces = new Dictionary<string, Piece>();
 
-    sealed class Outfit { public string Body, Hair, Weapon, Pack; public bool Hat, Scabbard; public float Stance = 8, Broad = 1; }
-
-    static void Place(Graphics g, string name, float x, float y, float degrees = 0, float stretch = 1, bool flip = false, float widen = 1)
+    static void Stiff(Graphics g, Piece p, Placed at, bool flip)
     {
-        if (!pieces.TryGetValue(name, out Piece p)) return;
         GraphicsState st = g.Save();
-        g.TranslateTransform(x, y);
-        g.RotateTransform(-degrees);
-        g.ScaleTransform(flip ? -widen : widen, stretch);
+        g.TranslateTransform(at.X, at.Y);
+        g.RotateTransform(-at.Degrees);
+        g.ScaleTransform(flip ? -at.ScaleX : at.ScaleX, at.ScaleY);
         float k = FigurePpu / p.Ppu;
         g.DrawImage(p.Picture, new RectangleF(-p.PivotX * k, -p.PivotY * k, p.Picture.Width * k, p.Picture.Height * k), new RectangleF(0, 0, p.Picture.Width, p.Picture.Height), GraphicsUnit.Pixel);
         g.Restore(st);
     }
 
-    static void Hang(Graphics g, string name, PointF a, PointF b, float length)
+    /// <summary>Software version of the bent strip: every pixel is looked up in the straight picture, so there are no seams.</summary>
+    static void Bent(Graphics g, Piece p, Puppet puppet, Slot slot, bool flip)
     {
-        float dx = b.X - a.X, dy = b.Y - a.Y;
-        Place(g, name, a.X, a.Y, (float)(Math.Atan2(dx, dy) * 180 / Math.PI), Math.Max(0.35f, (float)Math.Sqrt(dx * dx + dy * dy) / length));
+        const int Rings = 18, Fine = 8, W = 150 * Fine, H = 190 * Fine;
+        int sw = p.Picture.Width, sh = p.Picture.Height;
+        if (p.Raw == null)
+        {
+            BitmapData s = p.Picture.LockBits(new Rectangle(0, 0, sw, sh), ImageLockMode.ReadOnly, PixelFormat.Format32bppPArgb);
+            p.Raw = new byte[sw * sh * 4];
+            Marshal.Copy(s.Scan0, p.Raw, 0, p.Raw.Length);
+            p.Picture.UnlockBits(s);
+        }
+        float k = FigurePpu / p.Ppu, ox = 75, oy = 150;
+        var o = new byte[W * H * 4];
+        PointF Point(float u, float v)
+        {
+            Vec2 q = puppet.Bend(slot, (u - p.PivotX) * k * (flip ? -1 : 1), (v - p.PivotY) * k);
+            return P((q.X + ox) * Fine, (q.Y + oy) * Fine);
+        }
+        void Triangle(PointF a, PointF b, PointF c, PointF ta, PointF tb, PointF tc)
+        {
+            float area = (b.X - a.X) * (c.Y - a.Y) - (c.X - a.X) * (b.Y - a.Y);
+            if (Math.Abs(area) < 1e-4f) return;
+            int x0 = Math.Max(0, (int)Math.Min(a.X, Math.Min(b.X, c.X))), x1 = Math.Min(W - 1, (int)Math.Max(a.X, Math.Max(b.X, c.X)) + 1);
+            int y0 = Math.Max(0, (int)Math.Min(a.Y, Math.Min(b.Y, c.Y))), y1 = Math.Min(H - 1, (int)Math.Max(a.Y, Math.Max(b.Y, c.Y)) + 1);
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    float px = x + 0.5f, py = y + 0.5f;
+                    float wb = ((px - a.X) * (c.Y - a.Y) - (c.X - a.X) * (py - a.Y)) / area, wc = ((b.X - a.X) * (py - a.Y) - (px - a.X) * (b.Y - a.Y)) / area, wa = 1 - wb - wc;
+                    if (wa < -1e-3f || wb < -1e-3f || wc < -1e-3f) continue;
+                    float u = wa * ta.X + wb * tb.X + wc * tc.X - 0.5f, v = wa * ta.Y + wb * tb.Y + wc * tc.Y - 0.5f;
+                    int iu = (int)Math.Floor(u), iv = (int)Math.Floor(v), at = (y * W + x) * 4;
+                    float fu = u - iu, fv = v - iv;
+                    if (iu < 0 || iv < 0 || iu + 1 >= sw || iv + 1 >= sh) continue;
+                    int i = (iv * sw + iu) * 4;
+                    for (int ch = 0; ch < 4; ch++)
+                        o[at + ch] = (byte)((p.Raw[i + ch] * (1 - fu) + p.Raw[i + 4 + ch] * fu) * (1 - fv) + (p.Raw[i + sw * 4 + ch] * (1 - fu) + p.Raw[i + sw * 4 + 4 + ch] * fu) * fv + 0.5f);
+                }
+        }
+        for (int r = 0; r + 1 < Rings; r++)
+        {
+            float v0 = sh * r / (Rings - 1f), v1 = sh * (r + 1) / (Rings - 1f);
+            PointF a = Point(0, v0), b = Point(sw, v0), c = Point(0, v1), d = Point(sw, v1);
+            Triangle(a, b, c, P(0, v0), P(sw, v0), P(0, v1));
+            Triangle(c, b, d, P(0, v1), P(sw, v0), P(sw, v1));
+        }
+        using (var bmp = new Bitmap(W, H, PixelFormat.Format32bppPArgb))
+        {
+            BitmapData t = bmp.LockBits(new Rectangle(0, 0, W, H), ImageLockMode.WriteOnly, PixelFormat.Format32bppPArgb);
+            Marshal.Copy(o, 0, t.Scan0, o.Length);
+            bmp.UnlockBits(t);
+            g.DrawImage(bmp, new RectangleF(-ox, -oy, 150, 190), new RectangleF(0, 0, W, H), GraphicsUnit.Pixel);
+        }
     }
 
-    /// <summary>view: 0 front, 1 facing right, 2 back. Feet at (0,0).</summary>
-    static void Stand(Graphics g, Outfit o, int view)
+    static void Person(Graphics g, Puppet puppet, in Look look, in Pose p, bool shut = false)
     {
-        bool side = view == 1;
-        string b = o.Body + "_", v = side ? "side" : view == 2 ? "back" : "front";
-        PointF hip = P(0, -56), head = P(side ? 2 : 0, -111);
-        float rx = (view == 0 ? -10.4f : 10.4f) * o.Broad;
-        PointF sr = P(side ? -1 : rx, -92), sl = P(side ? 2 : -rx, -92), hr = side ? P(8, -54) : P(rx * 1.42f, -53), hl = side ? P(5, -53) : P(-rx * 1.36f, -53);
-        float blade = side ? -0.7f : view == 2 ? -0.95f : -2.1f;
-
-        void Arm(PointF s, PointF h)
+        foreach (Slot s in Puppet.Order(p.Facing))
         {
-            PointF e = P((s.X + h.X) / 2 + (side ? -3 : Math.Sign(s.X) * 3.5f), (s.Y + h.Y) / 2 + 2);
-            Hang(g, b + "upperarm", s, e, 19);
-            Place(g, b + "drape", e.X + (h.X - e.X) * 0.72f, e.Y + (h.Y - e.Y) * 0.72f);
-            Hang(g, b + "forearm", e, h, 20);
-            Place(g, b + "hand", h.X, h.Y, (float)(Math.Atan2(h.X - e.X, h.Y - e.Y) * 180 / Math.PI));
+            if (s == Slot.Weapon && !p.HasBlade || s >= Slot.Wound0 && s <= Slot.Wound2) continue;
+            string name = Puppet.SpriteOf(s, look, p.Facing);
+            if (shut && s == Slot.Head) name += "_shut";
+            if (name == null || !pieces.TryGetValue(name, out Piece piece)) { if (name != null && !Puppet.Optional(s)) throw new KeyNotFoundException(name); continue; }
+            if (Puppet.Bends(s)) Bent(g, piece, puppet, s, Puppet.Flipped(s, p.Facing)); else Stiff(g, piece, puppet.At[(int)s], Puppet.Flipped(s, p.Facing));
         }
-        void Leg(int i)
-        {
-            PointF foot = P(side ? i * 2.5f : i * o.Stance, -4), top = P(side ? 0 : i * 4.2f, -56), knee = P((top.X + foot.X) / 2 + (side ? 2 : i), (top.Y + foot.Y) / 2 - 1);
-            Hang(g, b + "thigh", top, knee, 26);
-            Hang(g, b + "shin", knee, foot, 26);
-            Place(g, b + (side ? "boot_side" : "boot_front"), foot.X, foot.Y);
-        }
-        void Weapon() { if (o.Weapon != null) Place(g, o.Weapon, hr.X, hr.Y, blade * 180 / (float)Math.PI); }
-        void Long()
-        {
-            Place(g, "hair_" + o.Hair + "_long", head.X - (side ? 7 : 0), head.Y - 2, side ? -4 : 0, 1, false, side ? 0.6f : 1);
-            Place(g, "hair_" + o.Hair + "_tail", head.X - (side ? 6 : 0), head.Y - 14, 0, 1, view == 0);
-        }
-        void Pack() { if (o.Pack != null) Place(g, o.Pack, side ? -13 : 0, -84, 0, 1, false, side ? 0.7f : 1); }
-        void Scabbard() { if (o.Scabbard) Place(g, "scabbard", side ? -3 : -rx * 0.62f, hip.Y - 1, side ? -38 : rx > 0 ? -28 : 28); }
-        void Trunk() { Leg(-1); Leg(1); Place(g, b + "skirt_" + v, hip.X, hip.Y); Place(g, b + "torso_" + v, hip.X, hip.Y); }
-        void Face() { Place(g, b + "head_" + v, head.X, head.Y); Place(g, "hair_" + o.Hair + "_" + (view == 2 ? "cap" : v), head.X, head.Y); }
-        void Top() { Place(g, o.Hat ? "hat" : "hair_" + o.Hair + "_knot", head.X - (side ? 2 : 0), head.Y - (o.Hat ? 11 : 16)); }
-
-        if (view == 0) { Pack(); Long(); Trunk(); Scabbard(); Arm(sl, hl); Weapon(); Arm(sr, hr); Face(); Top(); }
-        else if (view == 1) { Arm(sl, hl); Scabbard(); Pack(); Trunk(); Long(); Face(); Top(); Weapon(); Arm(sr, hr); }
-        else { Weapon(); Arm(sr, hr); Arm(sl, hl); Trunk(); Scabbard(); Place(g, b + "head_back", head.X, head.Y); Long(); Place(g, "hair_" + o.Hair + "_cap", head.X, head.Y); Pack(); Top(); }
     }
 
-    static readonly Outfit[] Cast =
+    static Look[] Cast()
     {
-        new Outfit { Body = "player_short", Hair = "loose", Weapon = "sword", Scabbard = true }, new Outfit { Body = "player_wide", Hair = "topknot", Weapon = "sword", Scabbard = true },
-        new Outfit { Body = "duelist", Hair = "duelist", Weapon = "dao", Stance = 11, Broad = 1.12f }, new Outfit { Body = "ferryman", Hair = "ferryman", Hat = true, Stance = 7 },
-        new Outfit { Body = "fisher", Hair = "fisher", Stance = 7 }, new Outfit { Body = "herbalist", Hair = "herbalist", Pack = "pack_basket" }, new Outfit { Body = "porter", Hair = "porter", Stance = 10, Broad = 1.16f }
-    };
+        var a = Wardrobe.Self(false, false);
+        var b = Wardrobe.Self(true, true);
+        return new[] { a, b, Wardrobe.Duelist, Wardrobe.Ferryman, Wardrobe.Of("fisher").Look, Wardrobe.Of("herbalist").Look, Wardrobe.Of("porter").Look };
+    }
 
-    /// <summary>Everybody from the front, from the side and from behind, with a close-up of each face.</summary>
-    static void Sheet(string file)
+    static void Canvas(string file, int w, int h, Action<Graphics> draw)
     {
-        const int step = 300;
-        using (var bmp = new Bitmap(step * Cast.Length, 1500, PixelFormat.Format32bppArgb))
+        using (var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb))
         using (Graphics g = Graphics.FromImage(bmp))
         {
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
             g.PixelOffsetMode = PixelOffsetMode.HighQuality;
             g.Clear(C(214, 210, 202));
-            for (int i = 0; i < Cast.Length; i++)
+            draw(g);
+            bmp.Save(file, ImageFormat.Png);
+        }
+    }
+
+    static void Stand(Graphics g, float x, float y, float scale)
+    {
+        g.ResetTransform();
+        g.TranslateTransform(x, y);
+        g.ScaleTransform(scale, scale);
+        Oval(g, Color.FromArgb(60, 30, 26, 40), 0, 1, 17, 4.4f);
+    }
+
+    /// <summary>Everybody from the front, from the side and from behind, with a close-up of each face; next to it a second sheet with the movements.</summary>
+    static void Sheet(string file)
+    {
+        const int step = 300;
+        Look[] cast = Cast();
+        Canvas(file, step * cast.Length, 1500, g =>
+        {
+            for (int i = 0; i < cast.Length; i++)
             {
-                void At(float x, float y, float scale, int view)
+                void At(float x, float y, float scale, Facing f, bool blade)
                 {
-                    g.ResetTransform();
-                    g.TranslateTransform(i * step + x, y);
-                    g.ScaleTransform(scale, scale);
-                    Oval(g, Color.FromArgb(60, 30, 26, 40), 0, 1, 17, 4.4f);
-                    Stand(g, Cast[i], view);
+                    var p = new Pose { Facing = f, Time = 1 + i, HasBlade = blade && cast[i].Weapon != null, BladeAngle = Puppet.RestAngle(f) };
+                    var puppet = new Puppet();
+                    puppet.Solve(p, cast[i], 0);
+                    Stand(g, x, y, scale);
+                    Person(g, puppet, cast[i], p);
                 }
-                At(150, 740, 5, 0);
-                At(80, 1130, 2.5f, 1);
-                At(222, 1130, 2.5f, 2);
+                At(i * step + 150, 740, 5, Facing.Front, true);
+                At(i * step + 80, 1130, 2.5f, Facing.Right, true);
+                At(i * step + 222, 1130, 2.5f, Facing.Back, true);
                 var frame = new Rectangle(i * step + 10, 1185, step - 20, 300);
                 g.ResetTransform();
                 using (var b = new SolidBrush(C(58, 66, 86))) g.FillRectangle(b, frame);
                 g.SetClip(frame);
-                At(150, 1335 + 6.4f * 108, 6.4f, 0);
+                At(i * step + 150, 1335 + 6.4f * (52 + 56 * cast[i].Tall), 6.4f, Facing.Front, false);
                 g.ResetClip();
             }
-            bmp.Save(file, ImageFormat.Png);
-        }
+        });
+
+        // Each row is one movement, played at the speed of the game.
+        var rows = new (Look Look, Facing Facing, bool Slash)[]
+        {
+            (cast[0], Facing.Right, false), (cast[1], Facing.Left, false), (cast[0], Facing.Front, false), (cast[2], Facing.Back, false), (cast[0], Facing.Right, true), (cast[2], Facing.Left, true), (cast[2], Facing.Front, true)
+        };
+        Canvas(System.IO.Path.ChangeExtension(file, null) + "-cu-dong.png", 2160, 330 * rows.Length, g =>
+        {
+            for (int r = 0; r < rows.Length; r++)
+            {
+                (Look look, Facing f, bool slash) = rows[r];
+                var puppet = new Puppet();
+                float dir = f == Facing.Left ? -1 : f == Facing.Right ? 1 : 0, speed = 4;
+                int shown = 0;
+                for (int tick = 0; tick < 400 && shown < 8; tick++)
+                {
+                    float t = tick / 120f;
+                    var p = new Pose { Facing = f, Time = t, HasBlade = true, BladeAngle = Puppet.RestAngle(f) };
+                    bool show;
+                    if (slash)
+                    {
+                        float s = t - 0.5f, aim = f == Facing.Front ? -(float)Math.PI / 2 : f == Facing.Left ? (float)Math.PI : 0;
+                        if (s >= 0 && s < 0.6f) Swing.Pose(ref p, aim, s < 0.12f ? s / 0.12f : -1, s >= 0.12f ? (s - 0.12f) / 0.12f : -1);
+                        show = tick == 54 || tick == 62 || tick == 70 || tick == 75 || tick == 79 || tick == 84 || tick == 94 || tick == 140;
+                    }
+                    else
+                    {
+                        p.Moving = true;
+                        p.Stride = t * speed * 4.2f;
+                        show = tick >= 120 && (tick - 120) % 6 == 0;
+                    }
+                    puppet.Solve(p, look, slash ? 0 : dir * speed * t);
+                    if (!show) continue;
+                    Stand(g, 135 + 270 * shown++, 330 * r + 300, 2.1f);
+                    Person(g, puppet, look, p, r == 2 && shown > 4);
+                }
+            }
+        });
     }
 }

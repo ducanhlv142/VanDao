@@ -76,7 +76,7 @@
   "ui.key.dash": "Space",
   "ui.title": "Vạn Đạo – Nợ Trần",
   "ui.help.note": "Bản thử P0. Hình và tiếng đều là tạm.",
-  "ui.help": "WASD   Di chuyển        Chuột   Ngắm\nTrái   Chém\nPhải   Kiếm Hồi Phong. Đổi chỗ để đường về cắt qua địch\nSpace   Lướt. Né ngay trước khi đòn rơi xuống\nE   Tương tác        I   Tủ đồ        Tab   Đổi bộ đồ thử\nF5   Lưu        F9   Nạp        Esc   Tạm dừng\nF2   Vùng chạm   F3   Số đo   F4   Cảnh sạch hoặc nhiều hiệu ứng   M   Tiếng\n\nHình quạt cam là đòn sắp tới. Viền chuyển trắng nghĩa là hướng đòn đã khóa.\nCột chặn được đòn đánh và tầm nhìn. Chỗ khuyết sau cột là chỗ an toàn.",
+  "ui.help": "WASD   Di chuyển        Chuột   Ngắm\nTrái   Chém\nPhải   Kiếm Hồi Phong. Đổi chỗ để đường về cắt qua địch\nCon lăn   Nhìn gần hoặc xa. Bấm con lăn để về mức thường\nSpace   Lướt. Né ngay trước khi đòn rơi xuống\nE   Tương tác        I   Tủ đồ        Tab   Đổi bộ đồ thử\nF5   Lưu        F9   Nạp        Esc   Tạm dừng\nF2   Vùng chạm   F3   Số đo   F4   Cảnh sạch hoặc nhiều hiệu ứng   M   Tiếng\n\nHình quạt cam là đòn sắp tới. Viền chuyển trắng nghĩa là hướng đòn đã khóa.\nCột chặn được đòn đánh và tầm nhìn. Chỗ khuyết sau cột là chỗ an toàn.",
   "ui.help.start": "Bấm phím bất kỳ để vào bến",
   "ui.pause": "Tạm dừng",
   "ui.pause.keys": "Esc   Chơi tiếp\nR   Chơi lại từ đầu\nF5   Lưu        F9   Nạp\nF1   Hướng dẫn\nQ   Thoát",

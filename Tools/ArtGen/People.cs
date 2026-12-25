@@ -29,7 +29,10 @@ static partial class ArtGen
         const float hi = FacePpu;
         Color skin = f.Skin, line = Mix(Ink, skin, 0.12f), blush = Mix(skin, C(214, 104, 92), 0.34f);
         float j = f.Jaw;
-        Part(f.Name + "_head_front", -13, -15, 13, 21, g =>
+        foreach (string shut in new[] { "", "_shut" })
+        {
+        bool closed = shut != "";
+        Part(f.Name + "_head_front" + shut, -13, -15, 13, 21, g =>
         {
             Neck(g, skin, 0);
             foreach (bool m in new[] { false, true })
@@ -41,7 +44,7 @@ static partial class ArtGen
             foreach (int s in new[] { -1, 1 })
             {
                 Oval(g, Color.FromArgb(64, blush), s * 5, 4.9f, 1.5f, 0.7f);
-                EyeFront(g, f, s, line);
+                if (closed) Lid(g, f, line, P(s * 1.6f, 2.3f), P(s * 3.6f, 3.1f), P(s * 5.2f, 2.9f), P(s * 6.8f, 1.9f)); else EyeFront(g, f, s, line);
                 float inner = -1.9f + f.BrowIn;
                 Stroke(g, f.Brow, f.BrowW * 1.25f, P(s * 1.5f, inner), P(s * 3.9f, -2.9f - f.Tilt * 0.4f + f.BrowIn * 0.3f), P(s * 6.9f, -2.1f - f.Tilt * 0.7f));
             }
@@ -54,23 +57,28 @@ static partial class ArtGen
             if (f.Stubble) for (int i = 0; i < 26; i++) { float a = (i / 25f - 0.5f) * 2.5f; Line(g, Color.FromArgb(120, 60, 48, 52), 0.35f, P((float)Math.Sin(a) * (6.2f + i % 3 * 0.5f), 3 + (float)Math.Cos(a) * (4.4f + i % 3 * 0.7f)), P((float)Math.Sin(a) * (6.4f + i % 3 * 0.5f), 3.8f + (float)Math.Cos(a) * (4.4f + i % 3 * 0.7f))); }
         }, Edge, hi, 0.3f);
 
-        Part(f.Name + "_head_side", -13, -15, 13, 21, g =>
+        Part(f.Name + "_head_side" + shut, -13, -15, 13, 21, g =>
         {
             Neck(g, skin, -1.6f);
             Cel(g, "M 0 -13 C 5.2 -13 8.2 -9.8 8.4 -5.2 C 8.5 -3.4 7.9 -2.2 8.3 -1 C 8.8 0.6 10.3 2.4 10.5 3.3 C 10.5 4 9.4 4.1 9 4.3 C 9.4 5 9.5 5.6 9 6 C 9.3 6.6 8.8 7 8.6 7.3 C 8.8 8.6 7.6 9.8 5.8 9.6 C 2.6 9.2 -0.8 7.6 -2.6 5 C -6.4 5 -9.2 1.6 -9.3 -3.2 C -9.2 -9.4 -5.2 -13 0 -13 Z", skin,
                 "M -12 -14 L 12 -14 L 9 -4 C 6 -6 3 -5 1 -3 C 0 1 -1 3 1.6 5.6 C 4 8 5.6 8 6.6 11 L -12 12 Z");
             Oval(g, Color.FromArgb(64, blush), 5.4f, 4.6f, 1.8f, 0.9f);
             float h = 1.75f * f.Open;
+            if (closed) Lid(g, f, line, P(3.4f, 1.9f), P(5, 2.8f), P(6.6f, 2.7f), P(7.9f, 2)); else
+            {
             Cel(g, F("M 4 1.7 C 4.6 {0} 6.6 {0} 7.7 1.2 C 7.6 2.8 6.6 3.4 5.2 3.2 C 4.6 3 4.2 2.4 4 1.7 Z", 1.5f - h), C(250, 248, 246), null, null, 0);
             Oval(g, f.Iris, 6.6f, 1.7f, 0.95f, 1.3f * f.Open);
             Oval(g, C(22, 18, 28), 6.75f, 1.7f, 0.5f, 0.8f * f.Open);
             Oval(g, Color.White, 6.9f, 1.05f, 0.34f, 0.36f);
             Stroke(g, line, 1.15f, P(3.1f, 1.7f - f.Tilt), P(4.6f, 0.9f - h * 0.4f), P(6.4f, 0.55f - h * 0.35f), P(8, 1.3f));
+            }
             Stroke(g, f.Brow, f.BrowW * 1.25f, P(3, -2.4f - f.Tilt * 0.5f), P(5.4f, -3.2f), P(8.3f, -2 + f.BrowIn * 0.7f));
             Stroke(g, C(132, 70, 68), 0.65f, P(6.6f, 6.4f - f.Smile * 0.3f), P(8, 6.4f), P(9, 6.1f));
             if (f.Stubble) for (int i = 0; i < 14; i++) Line(g, Color.FromArgb(120, 60, 48, 52), 0.35f, P(-0.6f + i * 0.62f, 5.4f + i * 0.2f + i % 3 * 0.7f), P(-0.4f + i * 0.62f, 6.2f + i * 0.2f + i % 3 * 0.7f));
             Cel(g, "M -2.4 -0.6 C -0.4 -2 0.8 0 0.2 2 C -0.2 3.8 -1.4 5 -2.4 4 C -3 2.6 -3.2 0.6 -2.4 -0.6 Z", skin, "M -1.6 0.2 C -0.4 0 -0.4 2 -1.4 3 Z", null, 0.7f);
         }, Edge, hi, 0.3f);
+
+        }
 
         Part(f.Name + "_head_back", -13, -15, 13, 21, g =>
         {
@@ -78,6 +86,12 @@ static partial class ArtGen
             foreach (bool m in new[] { false, true }) Cel(g, "M 7.9 -0.8 C 9.8 -2 10.8 -0.4 10.3 1.6 C 10 3.4 9 4.8 7.6 4 Z", skin, null, null, 0.7f, m);
             Cel(g, "M 0 -13 C 5.4 -13 9 -9.6 9.1 -3.6 C 9.2 2 7 8 0 8.6 C -7 8 -9.2 2 -9.1 -3.6 C -9 -9.6 -5.4 -13 0 -13 Z", Shadow(skin));
         }, Edge, hi, 0.3f);
+    }
+
+    static void Lid(Graphics g, FaceLook f, Color line, params PointF[] pts)
+    {
+        Stroke(g, line, 1.05f, pts);
+        Stroke(g, Shadow(f.Skin), 0.4f, Array.ConvertAll(pts, p => P(p.X, p.Y - 1.9f)));
     }
 
     static void EyeFront(Graphics g, FaceLook f, int s, Color line)
@@ -174,6 +188,7 @@ static partial class ArtGen
         public string Name;
         public Color Skin = C(240, 208, 184), Coat, Hem, Under, Shirt, Trim, Cord, Sash, Leather, Trousers;
         public float Length = 1, Broad = 1;
+        public float Bust = 1, Waist = 1, Hip = 1; // widths next to the shoulders, 1 for a plain build. From the side they push the outline forward and back.
         public bool Wide, Rolled, Bare, Token, Tassel, Waves; // Rolled: sleeves to the elbow. Bare: no sleeves.
         public Action<Graphics> Chest, Back, Flank, Front, Behind, Shoulder; // drawn last on the torso (three views), on the skirt (front, back) and on the upper arm
     }
@@ -183,6 +198,16 @@ static partial class ArtGen
         string n = d.Name;
         Color coat = d.Coat, hem = d.Hem, under = d.Under, shirt = d.Shirt, trim = d.Trim, cord = d.Cord, sash = d.Sash, leather = d.Leather, brass = C(204, 160, 88), trousers = d.Trousers, skin = d.Skin;
         float broad = d.Broad, tail = 1.1f * d.Length;
+        // Heights on the torso: shoulders -37, bust -27, waist -12, hips 2 and below. The skirt starts at the hips and carries the same width on.
+        float Along(float y, float bust, float waist, float hip)
+        {
+            float S(float a, float b) { float t = Math.Max(0, Math.Min(1, (y - a) / (b - a))); return t * t * (3 - 2 * t); }
+            float v = 1 + (bust - 1) * S(-37, -27);
+            v += (waist - v) * S(-26, -12);
+            return v + (hip - v) * S(-11, 3);
+        }
+        Func<float, float, float> girth = (x, y) => Along(y, d.Bust, d.Waist, d.Hip);
+        Func<float, float, float> depth = (x, y) => x > 0 ? Along(y, 1 + (d.Bust - 1) * 1.9f, d.Waist, 1 + (d.Hip - 1) * 0.3f) : Along(y, 1, d.Waist, 1 + (d.Hip - 1) * 1.5f);
         const string body = "M -4.6 -40 C -8 -38.4 -12.4 -37.6 -14.2 -33.6 C -15 -31 -14.4 -27 -13 -23 C -11 -16 -10 -9 -9.8 3 L 9.8 3 C 10 -9 11 -16 13 -23 C 14.4 -27 15 -31 14.2 -33.6 C 12.4 -37.6 8 -38.4 4.6 -40 Z";
         Part(n + "_torso_front", -13.9f * broad, -45.1f, 13.9f * broad, 8.4f, g =>
         {
@@ -209,7 +234,7 @@ static partial class ArtGen
                 Oval(g, sash, 5.6f, -0.9f, 0.7f, 0.7f);
             }
             d.Chest?.Invoke(g);
-        }, Edge, 504, 0.35f);
+        }, Edge, 504, 0.35f, warp: girth);
 
         Part(n + "_torso_back", -13.9f * broad, -45.1f, 13.9f * broad, 8.4f, g =>
         {
@@ -222,7 +247,7 @@ static partial class ArtGen
             Cel(g, "M -10.2 -7.6 C -4 -5.6 4 -5.6 10.2 -7.6 L 10.6 2.6 C 4 4.6 -4 4.6 -10.6 2.6 Z", sash, "M -11 -0.4 C -4 1.6 4 1.6 11 -0.4 L 11 6 L -11 6 Z", null, 0.7f);
             Stroke(g, cord, 1.9f, P(-11, -2.6f), P(-4, -0.8f), P(4, -0.8f), P(11, -2.6f));
             d.Back?.Invoke(g);
-        }, Edge, 504, 0.35f);
+        }, Edge, 504, 0.35f, warp: girth);
 
         Part(n + "_torso_side", -11.8f * broad, -45.1f, 11.8f * broad, 8.4f, g =>
         {
@@ -234,7 +259,7 @@ static partial class ArtGen
             Cel(g, "M -8.4 -7 C -3 -5.6 3 -5.6 8.4 -7 L 8.6 2.6 C 3 4 -3 4 -8.6 2.6 Z", sash, "M -9 -0.4 C -3 1.2 3 1.2 9 -0.4 L 9 6 L -9 6 Z", null, 0.7f);
             Stroke(g, cord, 1.9f, P(-9, -2.4f), P(0, -0.8f), P(9, -2.4f));
             d.Flank?.Invoke(g);
-        }, Edge, 504, 0.35f);
+        }, Edge, 504, 0.35f, warp: depth);
 
         // Coat tails: a darker lining behind, two front panels that part over the legs.
         Part(n + "_skirt_front", -17.6f * broad, -4.4f, 17.6f * broad, 41.8f * d.Length, g =>
@@ -256,7 +281,7 @@ static partial class ArtGen
             Stroke(g, cord, 1.5f, P(5, 0), P(3.4f, 7), P(4, 12));
             if (d.Tassel) Cel(g, "M 4.8 15.6 L 7.6 15.6 L 8.4 23 C 7 24 5.4 24 4.2 23 Z", cord, "M 6.4 15 L 9 15 L 9 25 L 6.6 25 Z", null, 0.6f);
             d.Front?.Invoke(g);
-        }, Edge, 504, 0.35f);
+        }, Edge, 504, 0.35f, warp: girth);
         Part(n + "_skirt_back", -17.6f * broad, -4.4f, 17.6f * broad, 46.2f * d.Length, g =>
         {
             g.ScaleTransform(0.84f * broad, tail);
@@ -268,7 +293,7 @@ static partial class ArtGen
             Stroke(g, Shadow(Shadow(coat)), 0.7f, P(5, 3), P(7.4f, 16), P(8.6f, 29));
             Stroke(g, Shadow(Shadow(coat)), 0.7f, P(-5, 3), P(-8, 16), P(-9.6f, 29));
             d.Behind?.Invoke(g);
-        }, Edge, 504, 0.35f);
+        }, Edge, 504, 0.35f, warp: girth);
         Part(n + "_skirt_side", -17.2f * broad, -4.4f, 15.6f * broad, 46.2f * d.Length, g =>
         {
             g.ScaleTransform(0.82f * broad, tail);
@@ -277,39 +302,44 @@ static partial class ArtGen
             Cel(g, "M 7.8 -1 C 9.6 9 11.6 18 13.4 29 C 10 31.4 6 32 2.6 31 C 2.6 20 1.6 10 -0.6 -1 Z", coat, "M 0 0 C 3 10 4 20 4 34 L 6 34 C 6 20 5 10 3 0 Z", "M 6 2 C 8 12 10 20 11.4 29 L 12.6 28.4 C 11 19 9 10 7.4 2 Z", 0.75f, false, hem);
             Cel(g, "M -18 32 C -13 35.6 -7 36.4 -2 35 L -1.8 32.4 C -7 33.8 -12.6 32.8 -17.2 29.6 Z", trim, null, null, 0.5f);
             Cel(g, "M 13.4 29 C 10 31.4 6 32 2.6 31 L 2.6 28.6 C 6 29.6 9.8 28.8 13 26.6 Z", trim, null, null, 0.5f);
-        }, Edge, 504, 0.35f);
+        }, Edge, 504, 0.35f, warp: depth);
 
-        Part(n + "_upperarm", -8 * broad, -8, 8 * broad, 25.5f, g =>
+        // One picture from shoulder to wrist, drawn hanging straight: elbow at 19, wrist at 39. The rig bends it, so there is nothing to join.
+        Part(n + "_arm", -8 * broad, -7, 8 * broad, 43, g =>
         {
-            g.ScaleTransform(0.74f * broad, 1.16f);
-            if (d.Bare || d.Rolled) Cel(g, "M -4 -3 C -2 -5 2 -5 4 -3 C 5.6 2 5.4 7 4.8 12 L 4.4 20 C 2 21 -2 21 -4.4 20 L -4.8 12 C -5.4 7 -5.6 2 -4 -3 Z", skin, "M 2 -4 C 3.4 4 2 12 1.6 22 L 8 22 L 8 -4 Z");
-            if (!d.Bare)
+            g.ScaleTransform(0.86f * broad, 1);
+            bool bareFore = d.Bare || d.Rolled;
+            const string limb = "M -3.2 -3.4 C -1.6 -5 1.6 -5 3.2 -3.4 C 4.8 0 4.9 6 4.4 11 C 4.1 15 3.7 17 3.7 19.4 C 4.3 23 4.1 27 3.5 31 C 3.1 34 2.7 37 2.6 40.4 C 1.4 41.4 -1.4 41.4 -2.6 40.4 C -2.7 36 -3.3 32 -3.7 28 C -4.1 24 -4 21.6 -3.6 19 C -4 15 -4.6 11 -4.8 6 C -4.8 2 -4.2 -1.4 -3.2 -3.4 Z";
+            if (bareFore)
             {
-                GraphicsState st = g.Save();
-                if (d.Rolled) g.ScaleTransform(1.04f, 0.72f);
-                Cel(g, "M -4.6 -3 C -2 -5.6 2 -5.6 4.6 -3 C 6.4 2 6.6 9 6.8 15 C 3 17 -3 17 -6.8 15 C -6.6 9 -6.4 2 -4.6 -3 Z", coat, "M 2.6 -1 C 4 4 3 10 3 20 L 9 20 L 9 -1 Z", "M -4.4 1 C -5.4 5 -5.6 9 -5.8 13 L -4.4 13.4 C -4.2 9 -4 5 -3.2 1 Z", 0);
-                foreach (int e in new[] { -1, 1 }) Stroke(g, Ink, 1.25f, P(e * 4.8f, -2), P(e * 6.2f, 3.4f), P(e * 6.7f, 9), P(e * 6.9f, 15.4f));
-                Cel(g, "M -6.8 15 C -3 17 3 17 6.8 15 L 6.6 12.6 C 3 14.4 -3 14.4 -6.6 12.6 Z", trim, "M 2 12 L 8 12 L 8 18 L 2 18 Z", null, 0.5f);
-                g.Restore(st);
-                if (!d.Rolled) Cel(g, "M -5 15.8 C -2 17 2 17 5 15.8 L 4.6 20 C 2 21 -2 21 -4.6 20 Z", shirt, "M 1 15 L 6 15 L 6 22 L 1 22 Z", null, 0.6f);
+                Cel(g, limb, skin, "M 1.8 -5 C 2.6 4 1.6 12 1.2 19 C 2.2 26 1.4 34 0.8 43 L 8 43 L 8 -5 Z", "M -4 2 C -4.4 6 -4 10 -3.6 14 L -2.6 14 C -2.8 9 -2.8 5 -2.6 1 Z");
+                Stroke(g, Shadow(Shadow(skin)), 0.45f, P(-2.8f, 19), P(-1, 20), P(0.8f, 19.4f));
+                foreach (float y in new[] { 32.4f, 34.6f, 36.8f }) Stroke(g, shirt, 1.9f, P(-3.4f, y), P(0, y + 1), P(3.4f, y));
+                if (d.Rolled)
+                {
+                    Cel(g, "M -3.6 -4 C -1.8 -5.8 1.8 -5.8 3.6 -4 C 5.4 0 5.8 6 5.6 12.6 C 2 14.4 -2 14.4 -5.6 12.6 C -5.8 6 -5.4 0 -3.6 -4 Z", coat, "M 2 -6 C 3.4 2 2.4 8 2.6 15 L 8 15 L 8 -6 Z", null, 0.7f);
+                    Cel(g, "M -5.8 11 C -2 13 2 13 5.8 11 L 5.4 15 C 2 16.8 -2 16.8 -5.4 15 Z", trim, "M 1.6 10 L 7 10 L 7 18 L 1.6 18 Z", null, 0.6f);
+                    Stroke(g, Shadow(Shadow(coat)), 0.55f, P(-3.6f, 5), P(-1, 7), P(1.4f, 10));
+                }
             }
+            else if (d.Wide)
+            {
+                Cel(g, "M -3.6 -4 C -1.8 -5.8 1.8 -5.8 3.6 -4 C 5.4 1 5.6 9 5.8 17 C 6.2 25 7 32 7.6 38 C 3 40.6 -3 40.6 -7.6 38 C -7 31 -6 24 -5.6 17 C -5.6 9 -5.4 1 -3.6 -4 Z", coat, "M 2 -6 C 3.2 6 1.6 14 2 21 C 2.4 28 3 34 2.6 42 L 10 42 L 10 -6 Z", "M -4.4 1 C -5 6 -5 11 -4.8 15 L -3.4 15 C -3.4 10 -3.2 5 -2.6 0 Z", 0.75f, false, hem);
+                Cel(g, "M -7.6 38 C -3 40.6 3 40.6 7.6 38 L 7.3 35.6 C 3 38 -3 38 -7.3 35.6 Z", trim, null, null, 0.5f);
+                Folds(g, Shadow(Shadow(coat)));
+            }
+            else
+            {
+                // a narrow bracer comes out of a sleeve that covers the elbow
+                Cel(g, limb, leather, "M 0.8 20 L 8 20 L 8 43 L 0.8 43 Z");
+                foreach (float y in new[] { 29.6f, 32.6f, 35.6f }) Stroke(g, Light(leather, 0.36f), 0.8f, P(-3.6f, y), P(0, y + 1), P(3.4f, y));
+                Stroke(g, cord, 1.4f, P(-3, 38.6f), P(0, 39.4f), P(3, 38.6f));
+                Cel(g, "M -3.6 -4 C -1.8 -5.8 1.8 -5.8 3.6 -4 C 5.4 0 5.5 7 5 13 C 4.6 17 5.2 21 5.6 25.4 C 2 27.6 -2 27.6 -5.6 25.4 C -5 21 -4.6 17 -5 13 C -5.5 7 -5.4 0 -3.6 -4 Z", coat, "M 2 -6 C 3.4 3 1.8 10 1.6 17 C 2 21 2.4 24 2 29 L 8 29 L 8 -6 Z", "M -4.4 1 C -5 5 -4.8 9 -4.4 12 L -3.2 12 C -3.4 8 -3.2 4 -2.6 0 Z");
+                Cel(g, "M -5.7 25.6 C -2 27.8 2 27.8 5.7 25.6 L 5.3 23 C 2 25 -2 25 -5.3 23 Z", trim, "M 1.8 22 L 7 22 L 7 29 L 1.8 29 Z", null, 0.5f);
+                Folds(g, Shadow(Shadow(coat)));
+            }
+            g.ScaleTransform(0.88f, 1);
             d.Shoulder?.Invoke(g);
-        }, 0, 504, 0.35f);
-        Part(n + "_forearm", -8.5f * broad, -6.8f, 8.5f * broad, 23.7f, g =>
-        {
-            g.ScaleTransform(0.78f * broad, 1.13f);
-            if (d.Wide)
-            {
-                Cel(g, "M -4.6 -3 C -2 -5 2 -5 4.6 -3 C 6.4 3 7.6 10 8.4 16 C 4 18 -4 18 -8.4 16 C -7.6 10 -6.4 3 -4.6 -3 Z", coat, "M 2 -6 C 3 4 3 12 3 20 L 10 20 L 10 -6 Z", null, 0.75f, false, hem);
-                Cel(g, "M -8.4 16 C -4 18 4 18 8.4 16 L 8.1 13.6 C 4 15.4 -4 15.4 -8.1 13.6 Z", trim, null, null, 0.5f);
-                return;
-            }
-            bool skinny = d.Bare || d.Rolled;
-            Cel(g, "M -4.6 -3 C -2 -5 2 -5 4.6 -3 C 5.6 0 5.4 4 4.2 6.6 L -4.2 6.6 C -5.4 4 -5.6 0 -4.6 -3 Z", skinny ? skin : shirt, "M 1 -6 L 7 -6 L 7 8 L 1 8 Z", null, 0.7f);
-            Cel(g, "M -4.4 5.4 C -2 6.4 2 6.4 4.4 5.4 C 4.4 10 4 14 3.4 18 C 1 18.8 -1 18.8 -3.4 18 C -4 14 -4.4 10 -4.4 5.4 Z", skinny ? skin : leather, "M 1 5 L 6 5 L 6 20 L 1 20 Z", null, skinny ? 0 : 0.7f);
-            if (skinny) foreach (int e in new[] { -1, 1 }) Stroke(g, Ink, 0.9f, P(e * 4.6f, 3), P(e * 4.4f, 9), P(e * 3.5f, 18));
-            foreach (float y in skinny ? new[] { 12.6f, 14.8f, 17 } : new[] { 8f, 11.4f, 14.8f }) Stroke(g, skinny ? shirt : Light(leather, 0.36f), skinny ? 1.9f : 0.8f, P(-4.2f, y), P(0, y + 1), P(4, y));
-            if (!skinny) Stroke(g, cord, 1.3f, P(-3.8f, 17.4f), P(0, 18.2f), P(3.8f, 17.4f));
         }, Edge, 504, 0.35f);
         if (d.Wide)
             // The open cuff always falls with gravity, whatever the arm does.
@@ -320,19 +350,17 @@ static partial class ArtGen
                 Cel(g, "M 11 23 C 6 25.6 -3 26 -10.4 22.6 L -10.3 20 C -3 23.2 6 22.8 10.8 20.4 Z", trim, null, null, 0.5f);
             }, Edge, 504, 0.35f);
         Part(n + "_hand", -5, -5, 6, 7, g => { g.ScaleTransform(0.82f, 0.86f); Fist(g, skin); }, Edge, 504, 0.3f);
-        Part(n + "_thigh", -6.7f, -6.1f, 6.7f, 34.2f, g =>
+        // Hip to ankle in one picture: knee at 26, ankle at 52. Trousers are tucked into the boots below the knee.
+        Part(n + "_leg", -7, -6, 7, 56, g =>
         {
-            g.ScaleTransform(0.84f, 1.22f);
-            Cel(g, "M -5 -3 C -2 -4.6 2 -4.6 5 -3 C 6.6 4 6 14 5.4 25 L -5.4 25 C -6 14 -6.6 4 -5 -3 Z", trousers, "M 1 -5 C 2 6 1 16 1 28 L 8 28 L 8 -5 Z");
-            Stroke(g, Shadow(Shadow(trousers)), 0.6f, P(-3, 14), P(0, 18), P(1, 23));
-        }, Edge, 504, 0.35f);
-        Part(n + "_shin", -6.7f, -6.0f, 6.7f, 31.2f, g =>
-        {
-            g.ScaleTransform(0.84f, 1.2f);
-            Cel(g, "M -5 -3 C -2 -4 2 -4 5 -3 C 5.8 0 5.4 4 4.6 7 L -4.6 7 C -5.4 4 -5.8 0 -5 -3 Z", trousers, "M 1 -5 L 8 -5 L 8 9 L 1 9 Z");
-            Cel(g, "M -5 5.4 C -2 6.8 2 6.8 5 5.4 C 5 11 4.2 17 3.6 23 L -3.6 23 C -4.2 17 -5 11 -5 5.4 Z", leather, "M 1 4 L 8 4 L 8 26 L 1 26 Z", null, 0.7f);
-            Cel(g, "M -5.4 4.4 C -2 6 2 6 5.4 4.4 L 5.2 8 C 2 9.4 -2 9.4 -5.2 8 Z", Light(leather, 0.22f), "M 1 4 L 7 4 L 7 10 L 1 10 Z", null, 0.6f);
-            foreach (float y in new[] { 12f, 16f, 20f }) Stroke(g, Dark(leather, 0.42f), 0.7f, P(-4.4f, y + 0.6f), P(0, y + 1.4f), P(4.2f, y - 0.6f));
+            g.ScaleTransform(0.92f * (0.5f + 0.5f * broad), 1);
+            Cel(g, "M -4 30 L 4 30 C 4.4 36 4 41 3 47 L 2.9 53.6 C 1 54.6 -1 54.6 -2.9 53.6 L -3 47 C -4.2 41 -4.6 36 -4 30 Z", leather, "M 0.8 28 L 7 28 L 7 56 L 0.8 56 Z", null, 0.7f);
+            foreach (float y in new[] { 40f, 44.4f, 48.6f }) Stroke(g, Dark(leather, 0.42f), 0.7f, P(-3.8f, y + 0.6f), P(0, y + 1.6f), P(3.6f, y - 0.6f));
+            Cel(g, "M -4.4 -4 C -2 -5.4 2 -5.4 4.4 -4 C 5.8 4 5.4 13 4.7 21 C 4.3 26 5 30 5.1 34 C 3 36.4 -3 36.4 -5.1 34 C -5 30 -4.4 26 -4.8 21 C -5.4 13 -5.8 4 -4.4 -4 Z", trousers, "M 1.4 -6 C 2.4 8 1 16 1 24 C 1.6 30 1.6 33 1 38 L 8 38 L 8 -6 Z");
+            Cel(g, "M -4.6 34 C -2 36 2 36 4.6 34 L 4.3 37.4 C 2 39 -2 39 -4.3 37.4 Z", Light(leather, 0.22f), "M 1 33 L 7 33 L 7 40 L 1 40 Z", null, 0.6f);
+            Stroke(g, Shadow(Shadow(trousers)), 0.55f, P(-3.4f, 23), P(-0.8f, 25), P(1.6f, 24.4f));
+            Stroke(g, Shadow(Shadow(trousers)), 0.5f, P(3.6f, 27), P(1.4f, 29), P(-0.6f, 32.6f));
+            Stroke(g, Shadow(Shadow(trousers)), 0.5f, P(-3.8f, 30), P(-2, 32), P(-1.2f, 34));
         }, Edge, 504, 0.35f);
         Part(n + "_boot_front", -7, -5, 7, 7, g => Cel(g, "M -3 -4 L 3 -4 C 3.2 -1 4.2 1.6 4.2 3.2 C 3.4 5 -3.4 5 -4.2 3.2 C -4.2 1.6 -3.2 -1 -3 -4 Z", Dark(leather, 0.12f), "M 1 -5 L 7 -5 L 7 7 L 1 7 Z M -6 3 L 6 3 L 6 7 L -6 7 Z"), Edge, 504, 0.35f);
         Part(n + "_boot_side", -7, -5, 13, 7, g => Cel(g, "M -3.1 -4 L 3 -4 C 3.2 -1.6 5 0 7.6 1.4 C 9.6 2.4 9.8 3.8 8.8 4.6 L -3.4 4.6 C -4 2 -3.4 -1 -3.1 -4 Z", Dark(leather, 0.12f), "M -6 2.6 L 13 3 L 13 7 L -6 7 Z"), Edge, 504, 0.35f);
@@ -438,12 +466,12 @@ static partial class ArtGen
         foreach (string body in new[] { "player_short", "player_wide" }) { self.Name = body; Head(self); }
         Dress(new Garb
         {
-            Name = "player_short", Coat = C(74, 104, 134), Hem = C(38, 48, 82), Under = C(52, 56, 80), Shirt = C(236, 232, 222), Trim = C(222, 202, 156), Cord = RedCord, Sash = C(58, 48, 62), Leather = C(104, 74, 58), Trousers = C(66, 70, 92),
+            Name = "player_short", Waist = 0.92f, Hip = 0.96f, Coat = C(74, 104, 134), Hem = C(38, 48, 82), Under = C(52, 56, 80), Shirt = C(236, 232, 222), Trim = C(222, 202, 156), Cord = RedCord, Sash = C(58, 48, 62), Leather = C(104, 74, 58), Trousers = C(66, 70, 92),
             Token = true, Tassel = true, Waves = true
         });
         Dress(new Garb
         {
-            Name = "player_wide", Coat = C(222, 228, 228), Hem = C(104, 150, 158), Under = C(66, 106, 116), Shirt = C(244, 242, 236), Trim = C(58, 96, 106), Cord = RedCord, Sash = C(52, 78, 92), Leather = C(84, 78, 84), Trousers = C(112, 124, 138),
+            Name = "player_wide", Waist = 0.92f, Hip = 0.96f, Coat = C(222, 228, 228), Hem = C(104, 150, 158), Under = C(66, 106, 116), Shirt = C(244, 242, 236), Trim = C(58, 96, 106), Cord = RedCord, Sash = C(52, 78, 92), Leather = C(84, 78, 84), Trousers = C(112, 124, 138),
             Length = 1.24f, Wide = true, Token = true, Tassel = true, Waves = true
         });
         LooseHair("loose", HairDeep, RedCord);
@@ -465,8 +493,8 @@ static partial class ArtGen
         void Pelt(Graphics g, float[] xs) { foreach (float x in xs) Lock(g, pelt, 4.4f, P(x * 0.45f, -40), P(x * 0.85f, -38.4f), P(x * 1.12f, -34 + Math.Abs(x) * 0.14f), P(x * 1.2f, -29.6f + Math.Abs(x) * 0.1f)); }
         Dress(new Garb
         {
-            Name = "duelist", Skin = C(218, 174, 142), Coat = C(128, 50, 46), Hem = C(50, 26, 40), Under = C(44, 38, 50), Shirt = C(86, 72, 72), Trim = C(66, 54, 60), Cord = white, Sash = C(48, 40, 46), Leather = C(74, 54, 48), Trousers = C(58, 50, 62),
-            Length = 1.06f, Broad = 1.12f,
+            Name = "duelist", Skin = C(218, 174, 142), Bust = 1.03f, Waist = 1.08f, Hip = 1, Coat = C(128, 50, 46), Hem = C(50, 26, 40), Under = C(44, 38, 50), Shirt = C(86, 72, 72), Trim = C(66, 54, 60), Cord = white, Sash = C(48, 40, 46), Leather = C(74, 54, 48), Trousers = C(58, 50, 62),
+            Length = 1.06f, Broad = 1.14f,
             Chest = g =>
             {
                 Cel(g, "M -12.6 -33 L -9.4 -36 C -4 -26 4 -16 10.4 -9.6 L 9.6 -5.6 C 1 -13 -8 -23 -12.6 -33 Z", C(84, 60, 48), "M -11 -31 C -6 -22 2 -13 10 -6.6 L 9 -4 L -13 -30 Z", null, 0.7f);
@@ -495,8 +523,8 @@ static partial class ArtGen
         Head(new FaceLook { Name = "ferryman", Skin = C(226, 186, 154), Iris = C(86, 112, 84), Brow = C(70, 64, 72), Open = 0.72f, Tilt = 0.3f, BrowW = 0.95f, Smile = 1.1f, Jaw = -0.2f, Tired = true });
         Dress(new Garb
         {
-            Name = "ferryman", Skin = C(226, 186, 154), Coat = C(116, 134, 108), Hem = C(62, 82, 80), Under = C(88, 78, 70), Shirt = C(228, 218, 194), Trim = C(198, 176, 124), Cord = C(150, 108, 62), Sash = C(94, 78, 60), Leather = C(112, 86, 62), Trousers = C(92, 84, 78),
-            Length = 1.16f,
+            Name = "ferryman", Skin = C(226, 186, 154), Bust = 1.03f, Waist = 0.9f, Hip = 1.06f, Coat = C(116, 134, 108), Hem = C(62, 82, 80), Under = C(88, 78, 70), Shirt = C(228, 218, 194), Trim = C(198, 176, 124), Cord = C(150, 108, 62), Sash = C(94, 78, 60), Leather = C(112, 86, 62), Trousers = C(92, 84, 78),
+            Length = 1.16f, Broad = 0.9f,
             Chest = g => { Straw(g, straw, -13, 13, -33, 15, 4, 25); Straw(g, straw, -9, 9, -38.6f, 12, 6, 19); Stroke(g, C(120, 84, 52), 1.6f, P(-6.6f, -38), P(0, -34.6f), P(6.6f, -38)); },
             Back = g => { Straw(g, straw, -13, 13, -28, 24, 4, 27); Straw(g, straw, -13, 13, -35, 20, 4, 25); Straw(g, straw, -9, 9, -40, 16, 6, 19); },
             Flank = g => { Straw(g, straw, -9, 8, -31, 20, 3, 17); Straw(g, straw, -7, 6.6f, -38.6f, 16, 4, 15); },
@@ -523,8 +551,8 @@ static partial class ArtGen
         Head(new FaceLook { Name = "fisher", Skin = C(226, 182, 148), Iris = C(92, 74, 56), Brow = dark, Open = 1, Tilt = 0.2f, BrowW = 0.9f, BrowIn = 0.3f, Smile = 0.1f, Freckles = true });
         Dress(new Garb
         {
-            Name = "fisher", Skin = C(226, 182, 148), Coat = C(88, 124, 126), Hem = C(54, 80, 96), Under = C(140, 86, 70), Shirt = C(230, 220, 202), Trim = C(212, 164, 122), Cord = C(202, 168, 110), Sash = C(118, 82, 66), Leather = C(120, 96, 74), Trousers = C(98, 90, 92),
-            Length = 0.94f, Rolled = true,
+            Name = "fisher", Skin = C(226, 182, 148), Bust = 1.06f, Waist = 0.84f, Hip = 1.2f, Coat = C(88, 124, 126), Hem = C(54, 80, 96), Under = C(140, 86, 70), Shirt = C(230, 220, 202), Trim = C(212, 164, 122), Cord = C(202, 168, 110), Sash = C(118, 82, 66), Leather = C(120, 96, 74), Trousers = C(98, 90, 92),
+            Length = 0.94f, Broad = 0.88f, Rolled = true,
             Chest = g => { const string over = "M 14 -35 C 10 -39 7 -39.6 5 -39 C 2 -28 -4 -16 -10 -8 L -9.6 -1 C -2 -8 9 -22 14 -35 Z"; Cel(g, over, C(128, 122, 104), "M 14 -34 C 8 -20 0 -8 -10 0 L -10 -3 C 0 -12 8 -24 12 -36 Z", null, 0.8f); Mesh(g, net, over, 3.4f); },
             Back = g => { const string over = "M -14 -35 C -10 -39 -7 -39.6 -5 -39 C -2 -28 4 -16 10 -8 L 9.6 -1 C 2 -8 -9 -22 -14 -35 Z"; Cel(g, over, C(128, 122, 104), null, null, 0.8f); Mesh(g, net, over, 3.4f); },
             Front = g =>
@@ -565,8 +593,8 @@ static partial class ArtGen
         Head(new FaceLook { Name = "herbalist", Skin = C(238, 204, 178), Iris = C(82, 118, 92), Brow = C(76, 54, 46), Open = 0.95f, Tilt = 0.15f, BrowW = 1, BrowIn = -0.3f, Smile = 0.7f });
         Dress(new Garb
         {
-            Name = "herbalist", Skin = C(238, 204, 178), Coat = C(78, 108, 84), Hem = C(36, 56, 62), Under = C(204, 192, 154), Shirt = C(240, 236, 222), Trim = C(180, 152, 92), Cord = C(128, 90, 58), Sash = C(70, 60, 50), Leather = C(98, 78, 58), Trousers = C(84, 88, 78),
-            Length = 1.2f,
+            Name = "herbalist", Skin = C(238, 204, 178), Bust = 0.96f, Waist = 0.86f, Hip = 0.92f, Coat = C(78, 108, 84), Hem = C(36, 56, 62), Under = C(204, 192, 154), Shirt = C(240, 236, 222), Trim = C(180, 152, 92), Cord = C(128, 90, 58), Sash = C(70, 60, 50), Leather = C(98, 78, 58), Trousers = C(84, 88, 78),
+            Length = 1.2f, Broad = 0.92f,
             Chest = g => { foreach (bool m in new[] { false, true }) Cel(g, "M 7.4 -38 L 10.6 -36.6 C 10 -26 9.6 -16 9.4 -7 L 6.6 -7 C 6.8 -18 7.4 -28 7.4 -38 Z", C(122, 86, 56), "M 9 -38 L 12 -38 L 12 -6 L 8.6 -6 Z", null, 0.7f, m); },
             Front = g =>
             {
@@ -584,8 +612,8 @@ static partial class ArtGen
         Head(new FaceLook { Name = "porter", Skin = tan, Iris = C(84, 56, 44), Brow = black, Open = 1.12f, Tilt = 0.1f, BrowW = 1.8f, BrowIn = -0.4f, Smile = 1.8f, Jaw = 1.1f });
         Dress(new Garb
         {
-            Name = "porter", Skin = tan, Coat = C(180, 118, 66), Hem = C(110, 62, 54), Under = C(98, 70, 60), Shirt = towel, Trim = C(96, 66, 54), Cord = C(218, 198, 150), Sash = C(88, 62, 54), Leather = C(110, 88, 72), Trousers = C(104, 98, 96),
-            Length = 0.62f, Broad = 1.16f, Bare = true,
+            Name = "porter", Skin = tan, Bust = 1.05f, Waist = 1.18f, Hip = 1.08f, Coat = C(180, 118, 66), Hem = C(110, 62, 54), Under = C(98, 70, 60), Shirt = towel, Trim = C(96, 66, 54), Cord = C(218, 198, 150), Sash = C(88, 62, 54), Leather = C(110, 88, 72), Trousers = C(104, 98, 96),
+            Length = 0.62f, Broad = 1.2f, Bare = true,
             Chest = g =>
             {
                 Cel(g, "M -4.8 -40.6 L 4.8 -40.6 L 5 -36 L 0.6 -16 L -5.6 -33 Z", tan, "M -5 -41 L 6 -41 L 4 -35 C 1 -34 -2 -35 -5 -37 Z M 1.4 -30 L 6 -36 L 2 -14 Z", null, 0.6f);
@@ -642,6 +670,14 @@ static partial class ArtGen
             Stroke(g, c, 0.6f, P(x - w, y), P(x - w * 0.2f, y - w * 1.3f), P(x + w * 0.7f, y - w * 0.9f), P(x + w * 0.3f, y - w * 0.2f));
             Stroke(g, c, 0.45f, P(x - w * 0.5f, y), P(x, y - w * 0.6f), P(x + w * 0.4f, y - w * 0.5f));
         }
+    }
+
+    /// <summary>Creases where a sleeve bends.</summary>
+    static void Folds(Graphics g, Color c)
+    {
+        Stroke(g, c, 0.55f, P(-4, 16.6f), P(-1.4f, 18.2f), P(1, 17.6f));
+        Stroke(g, c, 0.55f, P(3.8f, 18.6f), P(1.6f, 20.4f), P(-1, 20.6f));
+        Stroke(g, c, 0.5f, P(-3.6f, 7), P(-1.6f, 10), P(0.6f, 11.4f));
     }
 
     static void Fist(Graphics g, Color skin)

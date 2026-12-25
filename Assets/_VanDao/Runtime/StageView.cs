@@ -14,7 +14,7 @@ namespace VanDao
     {
         public const int GroundOrder = -1000, RippleOrder = -900, StainOrder = -600, ShadowOrder = -500, DangerFillOrder = -400,
             ArcOrder = 600, ParticleOrder = 650, SwordOrder = 700, WeatherOrder = 800, DangerEdgeOrder = 1000, ShapeOrder = 1100;
-        public const float HalfHeight = 900f / 84 / 2, MarginX = 6;
+        public const float HalfHeight = 900f / 84 / 2, MarginX = 6, Nearest = 0.5f, Farthest = 1.3f;
         const int MaxStains = 32, Ripples = 46;
         const float StainLife = 25, Body = 0.66f;
         public static readonly Color DuskSky = new Color(0.58f, 0.62f, 0.76f);
@@ -60,7 +60,7 @@ namespace VanDao
         Core.Vec2 prevPlayer, prevDuelist, prevSword;
         Vector2 playerAt, duelistAt, lastPlayer, lastDuelist, focus, boatAt;
         float time, stridePlayer, strideDuelist, playerFlash, duelistFlash, slashAge = 9, strikeAge = 9, slashAngle, strikeAngle;
-        float fallenPlayer, fallenDuelist, trail, splash, barkLeft, shake, lampGlow = 1;
+        float fallenPlayer, fallenDuelist, trail, splash, barkLeft, shake, lampGlow = 1, zoom = 1, zoomWanted = 1;
         bool snap = true;
 
         static Vector2 Turn(float a) => new Vector2(Mathf.Cos(a), Mathf.Sin(a));
@@ -88,7 +88,7 @@ namespace VanDao
                 one.Rig.Dress(one.Work.Look);
                 if (one.Work.Prop != null)
                 {
-                    Vector2 at = v.Def.Work.ToUnity() + one.Work.PropAt;
+                    Vector2 at = v.Def.Work.ToUnity() + one.Work.PropAt.ToUnity();
                     one.Prop = bank.Make(one.Work.Prop, people, OrderAt(at.y));
                     one.Prop.transform.localPosition = at;
                 }
@@ -261,9 +261,14 @@ namespace VanDao
             snap = false;
         }
 
+        /// <summary>Notches of the wheel: positive looks closer. The rules never see it.</summary>
+        public void ZoomBy(float notches) => zoomWanted = Mathf.Clamp(zoomWanted * Mathf.Pow(0.88f, notches), Nearest, Farthest);
+        public void ZoomReset() => zoomWanted = 1;
+
         void MoveCamera(World w, float dt)
         {
-            float halfH = view.orthographicSize = HalfHeight, halfW = halfH * view.aspect;
+            zoom = snap ? zoomWanted : Mathf.Lerp(zoom, zoomWanted, 1 - Mathf.Exp(-12 * Time.unscaledDeltaTime));
+            float halfH = view.orthographicSize = HalfHeight * zoom, halfW = halfH * view.aspect;
             Vector2 want = playerAt + w.PlayerFacing.ToUnity() * 0.6f + new Vector2(0, 0.6f);
             want.x = Within(want.x, halfW - MarginX, tuning.Width + MarginX - halfW);
             want.y = Within(want.y, halfH - 1, tuning.Height + 1.8f - halfH);
@@ -284,8 +289,8 @@ namespace VanDao
                 Facing = FigureRig.FacingOf(w.PlayerFacing.ToUnity()), Stride = stridePlayer, Moving = w.PlayerMoving && w.PlayerAlive, Time = time, Flash = playerFlash > 0, Wounds = w.Wounds.Count,
                 Fallen = Ease(fallenPlayer), HasBlade = w.Sword == SwordLeg.None && w.PlayerAlive && w.Action != PlayerAction.TendLamp, Tending = w.Action == PlayerAction.TendLamp
             };
-            Blade(ref p, aim, w.Action == PlayerAction.SlashWindup ? w.ActionElapsedMs / (float)tuning.SlashWindupMs : -1, w.Action == PlayerAction.SlashRecovery ? slashAge / 0.12f : -1);
-            if (w.Action == PlayerAction.CastWindup || w.Action == PlayerAction.CastRecovery) { p.Reaching = true; p.BladeAngle = aim; }
+            Swing.Pose(ref p, aim, w.Action == PlayerAction.SlashWindup ? w.ActionElapsedMs / (float)tuning.SlashWindupMs : -1, w.Action == PlayerAction.SlashRecovery ? slashAge / 0.12f : -1);
+            if (w.Action == PlayerAction.CastWindup || w.Action == PlayerAction.CastRecovery) { p.Reaching = true; p.BladeAngle = aim; p.Twist = w.Action == PlayerAction.CastWindup ? -0.7f : 0.8f; }
             if (w.Action == PlayerAction.Dash) p.Lean = Mathf.Sign(w.PlayerPos.X - prevPlayer.X) * 10;
             player.Show(playerAt, OrderAt(w.PlayerAlive ? playerAt.y : playerAt.y + 0.6f), p);
 
@@ -296,7 +301,7 @@ namespace VanDao
                 Wounds = (tuning.DuelistMaxHp - w.DuelistHp) / 20, Fallen = Ease(fallenDuelist), Tending = w.Duelist == DuelistState.TendLamp,
                 HasBlade = w.DuelistAlive && w.Duelist != DuelistState.TendLamp && w.Duelist != DuelistState.Peace
             };
-            Blade(ref p, aim, w.Duelist == DuelistState.Telegraph ? Mathf.Min(1, w.DuelistElapsedMs / 300f) : -1, w.Duelist == DuelistState.Recover && strikeAge < 0.5f ? strikeAge / 0.14f : -1);
+            Swing.Pose(ref p, aim, w.Duelist == DuelistState.Telegraph ? Mathf.Min(1, w.DuelistElapsedMs / 300f) : -1, w.Duelist == DuelistState.Recover && strikeAge < 0.5f ? strikeAge / 0.14f : -1);
             if (w.Duelist == DuelistState.Idle && time % 5 > 3.4f)
             {
                 p.Facing = FigureRig.FacingOf(tuning.Lamp.ToUnity() - duelistAt); // the habit Luc Nghi talks about
@@ -334,14 +339,6 @@ namespace VanDao
         }
 
         static float Ease(float k) => k * k * (3 - 2 * k);
-
-        /// <summary>Blade raised to one side during the windup, swept across the arc after release, low at rest.</summary>
-        static void Blade(ref Pose p, float aim, float windup, float sweep)
-        {
-            if (windup >= 0) { p.Reaching = true; p.BladeAngle = aim + 1.9f * Ease(windup); }
-            else if (sweep >= 0) { p.Reaching = true; p.BladeAngle = aim + 1.0f - 2.0f * Ease(Mathf.Min(1, sweep)); }
-            else p.BladeAngle = FigureRig.RestAngle(p.Facing);
-        }
 
         void ShowLamp(World w, float dt)
         {

@@ -135,6 +135,7 @@ namespace VanDao.EditorTools
             if (bank == null) { bank = ScriptableObject.CreateInstance<SpriteBank>(); AssetDatabase.CreateAsset(bank, BankPath); }
             bank.sprites = sprites;
             bank.lit = Paint("SpriteLit", "Universal Render Pipeline/2D/Sprite-Lit-Default");
+            bank.limb = Paint("LimbLit", "VanDao/LimbLit");
             bank.unlit = Paint("SpriteUnlit", "Universal Render Pipeline/2D/Sprite-Unlit-Default");
             bank.flat = Paint("Flat", "VanDao/Flat");
             bank.flash = Paint("Flash", "VanDao/Flat");

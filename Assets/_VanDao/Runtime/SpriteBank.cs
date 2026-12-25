@@ -8,7 +8,7 @@ namespace VanDao
     public sealed class SpriteBank : ScriptableObject
     {
         public Sprite[] sprites = Array.Empty<Sprite>();
-        public Material lit, unlit, flat, flash, rain;
+        public Material lit, limb, unlit, flat, flash, rain;
         Dictionary<string, Sprite> byName;
 
         public Sprite Get(string spriteName) => Find(spriteName) ?? throw new KeyNotFoundException("SpriteBank has no sprite named " + spriteName);

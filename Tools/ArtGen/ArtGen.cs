@@ -31,6 +31,7 @@ static partial class ArtGen
             Sheet(args_sheet);
             return 0;
         }
+        if (args.Length > 2 && args[0] == "painted") { PaintedSheet(args[1], args[2]); return 0; }
         root = args[0];
         Directory.CreateDirectory(root);
         People();
@@ -68,9 +69,9 @@ static partial class ArtGen
     }
 
     /// <summary>One sprite whose joint sits at (0,0). Bounds are in figure pixels.</summary>
-    static void Part(string name, float left, float top, float right, float bottom, Action<Graphics> draw, float ink = 1.15f, float ppu = 336, float shade = 1, string shader = "lit")
+    static void Part(string name, float left, float top, float right, float bottom, Action<Graphics> draw, float ink = 1.15f, float ppu = 336, float shade = 1, string shader = "lit", Func<float, float, float> warp = null)
     {
-        float s = ppu / FigurePpu, pad = 3;
+        float s = ppu / FigurePpu, pad = warp == null ? 3 : 8;
         int w = (int)Math.Ceiling((right - left + 2 * pad) * s), h = (int)Math.Ceiling((bottom - top + 2 * pad) * s);
         using (var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb))
         {
@@ -81,12 +82,40 @@ static partial class ArtGen
                 g.TranslateTransform(pad - left, pad - top);
                 draw(g);
             }
+            if (warp != null) Warp(bmp, (pad - left) * s, (x, y) => warp(x, y / s + top - pad));
             Finish(bmp, ink * s, shade, name.GetHashCodeStable());
             Save(bmp, name, (pad - left) * s / w, 1 - (pad - top) * s / h, ppu, shader);
         }
     }
 
     static int GetHashCodeStable(this string s) { int h = 17; foreach (char c in s) h = unchecked(h * 31 + c); return h & 0xffff; }
+
+    /// <summary>Widens or narrows a picture row by row around the joint, separately to the left and to the right.</summary>
+    static void Warp(Bitmap bmp, float middle, Func<float, float, float> scale)
+    {
+        int w = bmp.Width, h = bmp.Height;
+        BitmapData d = bmp.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadWrite, PixelFormat.Format32bppArgb);
+        byte[] src = new byte[w * h * 4], dst = new byte[w * h * 4];
+        Marshal.Copy(d.Scan0, src, 0, src.Length);
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                float at = middle + (x + 0.5f - middle) / scale(x + 0.5f - middle, y) - 0.5f;
+                int a = (int)Math.Floor(at), o = (y * w + x) * 4;
+                float t = at - a, alpha = 0, b = 0, g = 0, r = 0;
+                for (int k = 0; k < 2; k++)
+                {
+                    if (a + k < 0 || a + k >= w) continue;
+                    int i = (y * w + a + k) * 4;
+                    float q = src[i + 3] * (k == 0 ? 1 - t : t);
+                    alpha += q; b += src[i] * q; g += src[i + 1] * q; r += src[i + 2] * q;
+                }
+                if (alpha <= 0) continue;
+                dst[o] = (byte)(b / alpha + 0.5f); dst[o + 1] = (byte)(g / alpha + 0.5f); dst[o + 2] = (byte)(r / alpha + 0.5f); dst[o + 3] = (byte)(alpha + 0.5f);
+            }
+        Marshal.Copy(dst, 0, d.Scan0, dst.Length);
+        bmp.UnlockBits(d);
+    }
 
     static void Save(Bitmap bmp, string name, float px, float py, float ppu, string shader)
     {
