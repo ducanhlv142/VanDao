@@ -12,6 +12,9 @@ static partial class ArtGen
         public Color Skin = C(240, 208, 184), Iris = C(74, 92, 118), Brow = C(40, 34, 46);
         public float Open = 1, Tilt = 0.5f, BrowW = 1.1f, BrowIn = 0, Smile = 0.4f, Jaw = 0; // Tilt lifts the outer corner, BrowIn lowers the inner end
         public bool Woman, Beard, Tired, Stubble, Scar, Freckles, Lashes;
+        public bool Bare; // drawn in the palest skin and tinted in the game, with the eyes as a layer of their own
+        public float Lip = 1;
+        public Color Lips = C(132, 70, 68);
     }
 
     static void Neck(Graphics g, Color skin, float x, bool behind = false)
@@ -51,7 +54,7 @@ static partial class ArtGen
                 Stroke(g, f.Brow, f.BrowW * 1.25f, P(s * 1.5f, inner), P(s * 3.9f, -2.9f - f.Tilt * 0.4f + f.BrowIn * 0.3f), P(s * 6.9f, -2.1f - f.Tilt * 0.7f));
             }
             Stroke(g, Shadow(Shadow(skin)), 0.45f, P(0.5f, 3.2f), P(0.9f, 4.4f), P(-0.1f, 4.9f));
-            Stroke(g, C(132, 70, 68), 0.6f, P(-1.6f, 6.8f - f.Smile * 0.4f), P(0, 7 + f.Smile * 0.2f), P(1.7f, 6.7f - f.Smile * 0.5f));
+            Stroke(g, f.Lips, 0.6f * f.Lip, P(-1.6f, 6.8f - f.Smile * 0.4f), P(0, 7 + f.Smile * 0.2f), P(1.7f, 6.7f - f.Smile * 0.5f));
             Stroke(g, Shadow(skin), 0.5f, P(-0.8f, 8.1f), P(0, 8.3f), P(0.8f, 8.1f));
             if (f.Tired) foreach (int s in new[] { -1, 1 }) { Stroke(g, Shadow(skin), 0.5f, P(s * 2.6f, 4), P(s * 4.4f, 4.5f), P(s * 6, 4)); Stroke(g, Shadow(skin), 0.5f, P(s * 2.2f, 5.2f), P(s * 3.1f, 6.4f), P(s * 3.2f, 7.4f)); }
             if (f.Scar) { Stroke(g, C(164, 92, 84), 0.9f, P(5.2f, -4.4f), P(5.9f, -1), P(5.4f, 4.8f)); }
@@ -65,21 +68,19 @@ static partial class ArtGen
             Cel(g, "M 0 -13 C 5.2 -13 8.2 -9.8 8.4 -5.2 C 8.5 -3.4 7.9 -2.2 8.3 -1 C 8.8 0.6 10.3 2.4 10.5 3.3 C 10.5 4 9.4 4.1 9 4.3 C 9.4 5 9.5 5.6 9 6 C 9.3 6.6 8.8 7 8.6 7.3 C 8.8 8.6 7.6 9.8 5.8 9.6 C 2.6 9.2 -0.8 7.6 -2.6 5 C -6.4 5 -9.2 1.6 -9.3 -3.2 C -9.2 -9.4 -5.2 -13 0 -13 Z", skin,
                 "M -12 -14 L 12 -14 L 9 -4 C 6 -6 3 -5 1 -3 C 0 1 -1 3 1.6 5.6 C 4 8 5.6 8 6.6 11 L -12 12 Z");
             Oval(g, Color.FromArgb(64, blush), 5.4f, 4.6f, 1.8f, 0.9f);
-            float h = 1.75f * f.Open;
-            if (closed) Lid(g, f, line, P(3.4f, 1.9f), P(5, 2.8f), P(6.6f, 2.7f), P(7.9f, 2)); else
-            {
-            Cel(g, F("M 4 1.7 C 4.6 {0} 6.6 {0} 7.7 1.2 C 7.6 2.8 6.6 3.4 5.2 3.2 C 4.6 3 4.2 2.4 4 1.7 Z", 1.5f - h), C(250, 248, 246), null, null, 0);
-            Oval(g, f.Iris, 6.6f, 1.7f, 0.95f, 1.3f * f.Open);
-            Oval(g, C(22, 18, 28), 6.75f, 1.7f, 0.5f, 0.8f * f.Open);
-            Oval(g, Color.White, 6.9f, 1.05f, 0.34f, 0.36f);
-            Stroke(g, line, 1.15f, P(3.1f, 1.7f - f.Tilt), P(4.6f, 0.9f - h * 0.4f), P(6.4f, 0.55f - h * 0.35f), P(8, 1.3f));
-            }
+            if (closed) Lid(g, f, line, P(3.4f, 1.9f), P(5, 2.8f), P(6.6f, 2.7f), P(7.9f, 2)); else EyeSide(g, f, line);
             Stroke(g, f.Brow, f.BrowW * 1.25f, P(3, -2.4f - f.Tilt * 0.5f), P(5.4f, -3.2f), P(8.3f, -2 + f.BrowIn * 0.7f));
-            Stroke(g, C(132, 70, 68), 0.65f, P(6.6f, 6.4f - f.Smile * 0.3f), P(8, 6.4f), P(9, 6.1f));
+            Stroke(g, f.Lips, 0.65f * f.Lip, P(6.6f, 6.4f - f.Smile * 0.3f), P(8, 6.4f), P(9, 6.1f));
             if (f.Stubble) for (int i = 0; i < 14; i++) Line(g, Color.FromArgb(120, 60, 48, 52), 0.35f, P(-0.6f + i * 0.62f, 5.4f + i * 0.2f + i % 3 * 0.7f), P(-0.4f + i * 0.62f, 6.2f + i * 0.2f + i % 3 * 0.7f));
             Cel(g, "M -2.4 -0.6 C -0.4 -2 0.8 0 0.2 2 C -0.2 3.8 -1.4 5 -2.4 4 C -3 2.6 -3.2 0.6 -2.4 -0.6 Z", skin, "M -1.6 0.2 C -0.4 0 -0.4 2 -1.4 3 Z", null, 0.7f);
         }, Edge, hi, 0.3f);
 
+        }
+
+        if (f.Bare)
+        {
+            Part(f.Name + "_eyes_front", -9, -4, 9, 6, g => { foreach (int s in new[] { -1, 1 }) EyeFront(g, f, s, line, true); }, 0, hi, 0);
+            Part(f.Name + "_eyes_side", 1, -4, 10, 6, g => EyeSide(g, f, line), 0, hi, 0);
         }
 
         Part(f.Name + "_head_back", -13, -15, 13, 21, g =>
@@ -90,13 +91,24 @@ static partial class ArtGen
         }, Edge, hi, 0.3f);
     }
 
+    static void EyeSide(Graphics g, FaceLook f, Color line)
+    {
+        float h = 1.75f * f.Open;
+        Cel(g, F("M 4 1.7 C 4.6 {0} 6.6 {0} 7.7 1.2 C 7.6 2.8 6.6 3.4 5.2 3.2 C 4.6 3 4.2 2.4 4 1.7 Z", 1.5f - h), C(250, 248, 246), null, null, 0);
+        Oval(g, f.Iris, 6.6f, 1.7f, 0.95f, 1.3f * f.Open);
+        Oval(g, C(22, 18, 28), 6.75f, 1.7f, 0.5f, 0.8f * f.Open);
+        Oval(g, Color.White, 6.9f, 1.05f, 0.34f, 0.36f);
+        Stroke(g, line, 1.15f, P(3.1f, 1.7f - f.Tilt), P(4.6f, 0.9f - h * 0.4f), P(6.4f, 0.55f - h * 0.35f), P(8, 1.3f));
+        if (f.Lashes) Stroke(g, line, 0.6f, P(6.8f, 0.5f - h * 0.35f), P(8.1f, -0.4f - h * 0.35f), P(8.9f, -0.7f - h * 0.35f));
+    }
+
     static void Lid(Graphics g, FaceLook f, Color line, params PointF[] pts)
     {
         Stroke(g, line, 1.05f, pts);
         Stroke(g, Shadow(f.Skin), 0.4f, Array.ConvertAll(pts, p => P(p.X, p.Y - 1.9f)));
     }
 
-    static void EyeFront(Graphics g, FaceLook f, int s, Color line)
+    static void EyeFront(Graphics g, FaceLook f, int s, Color line, bool alone = false)
     {
         float h = 1.3f * f.Open, x = 4.2f, up = f.Tilt * 0.8f;
         GraphicsState whole = g.Save();
@@ -116,6 +128,7 @@ static partial class ArtGen
         Oval(g, Color.White, s * x - 0.5f, 1.05f, 0.42f, 0.44f);
         Stroke(g, line, 0.95f, P(s * 1.7f, 2.2f), P(s * 2.9f, 1.75f - h * 0.72f), P(s * 4.9f, 1.4f - h * 0.8f - up * 0.2f), P(s * 6.7f, 1.6f - up), P(s * 7.2f, 1.5f - up * 1.2f));
         if (f.Lashes) Stroke(g, line, 0.6f, P(s * 6.2f, 1.2f - up), P(s * 7.4f, 0.2f - up), P(s * 7.9f, -0.6f - up));
+        if (alone) { g.Restore(whole); return; } // what is skin stays on the head
         Stroke(g, Mix(line, f.Skin, 0.6f), 0.35f, P(s * 3.6f, 3.6f), P(s * 4.8f, 3.6f), P(s * 6, 2.9f));
         Stroke(g, Shadow(f.Skin), 0.35f, P(s * 3, -0.1f - h * 0.5f), P(s * 4.6f, -0.7f - h * 0.5f), P(s * 6.2f, -0.2f - up));
         g.Restore(whole);
@@ -126,15 +139,15 @@ static partial class ArtGen
     static readonly Color HairDeep = C(46, 44, 62);
 
     /// <summary>Long hair, partly tied up behind. Fringe parted to one side, two strands in front of the ears.</summary>
-    static void LooseHair(string n, Color c, Color tie, bool mirror = false)
+    static void LooseHair(string n, Color c, Color tie, bool mirror = false, bool cropped = false)
     {
         const float hi = FacePpu;
         const string crown = "M 0.6 -17.4 C 8 -17.8 12.4 -12 12 -4.6 C 11.9 -1.6 11.4 1 10.4 3.4 C 10 0 9.4 -3 8 -6 C 5 -13 -5 -13 -8 -6 C -9.4 -3 -10 0 -10.4 3.4 C -11.4 1 -11.9 -1.6 -12 -4.6 C -12.2 -12 -7.4 -17.2 0.6 -17.4 Z";
         Part("hair_" + n + "_front", -17, -21, 17, 22, g =>
         {
             if (mirror) g.ScaleTransform(-1, 1);
-            Lock(g, c, 3.4f, P(-9.2f, -7), P(-11.6f, 2), P(-10.2f, 10), P(-12.6f, 19));
-            Lock(g, c, 3, P(9.2f, -7), P(11.6f, 1), P(10.4f, 8), P(12, 15));
+            if (cropped) foreach (int e in new[] { -1, 1 }) { Lock(g, c, 3.4f, P(e * 9.2f, -7), P(e * 11, -1), P(e * 10.4f, 3), P(e * 12, 7.4f)); Lock(g, c, 2.6f, P(e * 9.6f, -8), P(e * 12, -4), P(e * 13, 0), P(e * 15, 3)); }
+            else { Lock(g, c, 3.4f, P(-9.2f, -7), P(-11.6f, 2), P(-10.2f, 10), P(-12.6f, 19)); Lock(g, c, 3, P(9.2f, -7), P(11.6f, 1), P(10.4f, 8), P(12, 15)); }
             Cel(g, crown, c, "M 13 -14 C 10 -10 11 -4 9 -3 L 13 6 Z M -13 -6 C -10 -8 -9 -4 -8 -5 L -11 6 Z");
             Lock(g, c, 2.6f, P(2.2f, -16.8f), P(2.2f, -12.6f), P(0.2f, -8.8f), P(1.2f, -4.8f));
             Lock(g, c, 5, P(2, -16.8f), P(-0.6f, -13.4f), P(-3.6f, -9), P(-3.2f, -3.4f));
@@ -150,7 +163,7 @@ static partial class ArtGen
         Part("hair_" + n + "_side", -18, -21, 16, 22, g =>
         {
             Cel(g, "M 1 -17.4 C 7 -17.4 10 -12.6 9.6 -7 C 6 -9 3 -7 2 -3.4 C 1.4 -1 0.8 1 -0.4 -1.4 C -2.6 -2.6 -3.4 1.4 -2.6 5 C -4 9 -8 10.6 -10.6 6 C -13 1 -13.4 -6 -11 -11 C -8.6 -15.4 -4 -17.6 1 -17.4 Z", c, "M -14 -4 C -10 -2 -8 3 -3 1 L -2 12 L -14 12 Z");
-            Lock(g, c, 3.2f, P(1.4f, -9), P(2.8f, -2), P(1, 6), P(2.6f, 16));
+            Lock(g, c, 3.2f, P(1.4f, -9), P(2.8f, -2), P(1, cropped ? 2 : 6), P(2.6f, cropped ? 6 : 16));
             Lock(g, c, 4, P(0, -16.6f), P(6, -14), P(9.4f, -9.6f), P(9.2f, -4.4f));
             Lock(g, c, 3.6f, P(0, -16.8f), P(4, -13), P(5.4f, -8.4f), P(4.2f, -3.4f));
             Lock(g, c, 4.4f, P(-1, -16.8f), P(-6, -12), P(-8.4f, -5), P(-7, 3));
@@ -165,11 +178,13 @@ static partial class ArtGen
             Lock(g, c, 5, P(1, -16.6f), P(8, -11), P(9.8f, -3), P(7.4f, 9));
             Lock(g, c, 5, P(-0.4f, -16.6f), P(-4, -10), P(-4.4f, -4), P(-1, 2.6f));
             Lock(g, c, 5, P(0.4f, -16.6f), P(4, -10), P(4.4f, -4), P(1, 2.6f));
+            if (cropped) { foreach (float x in new[] { -6f, -2, 2, 6 }) Lock(g, c, 3, P(x, 6), P(x * 1.1f, 10), P(x * 1.3f, 14)); return; }
             // the tie: a cord with two short ends
             Cel(g, "M -3.4 1 C -1 0 1 0 3.4 1 L 3 4 C 1 5 -1 5 -3 4 Z", tie, "M 0 0 L 4 0 L 4 5 L 1 5 Z");
             Stroke(g, tie, 1.5f, P(1, 3.6f), P(4, 7), P(3.6f, 12));
             Stroke(g, tie, 1.5f, P(-1, 3.6f), P(-3, 8), P(-5, 11));
         }, Edge, hi, 0.35f);
+        if (cropped) return;
         Part("hair_" + n + "_long", -22, -8, 22, 62, g =>
         {
             g.ScaleTransform(0.9f, 1.04f);
@@ -187,6 +202,8 @@ static partial class ArtGen
     /// <summary>What someone wears. The cut is shared; colours, length and the extra layers make the person.</summary>
     sealed class Garb
     {
+        public Garb Copy() => (Garb)MemberwiseClone();
+        public bool TrunkOnly; // another cut of the same clothes: arms and legs are shared
         public string Name;
         public Color Skin = C(240, 208, 184), Coat, Hem, Under, Shirt, Trim, Cord, Sash, Leather, Trousers;
         public float Length = 1, Broad = 1;
@@ -307,6 +324,7 @@ static partial class ArtGen
             Cel(g, "M 13.4 29 C 10 31.4 6 32 2.6 31 L 2.6 28.6 C 6 29.6 9.8 28.8 13 26.6 Z", trim, null, null, 0.5f);
         }, Edge, 504, 0.35f, warp: depth);
 
+        if (d.TrunkOnly) return;
         // One picture from shoulder to wrist, drawn hanging straight: elbow at 19, wrist at 39. The rig bends it, so there is nothing to join.
         Part(n + "_arm", -8 * broad, -7, 8 * broad, 43, g =>
         {
@@ -370,7 +388,7 @@ static partial class ArtGen
     }
 
     /// <summary>Hair swept up from the forehead. The knot sprite sits on top; the tail, if any, streams to one side.</summary>
-    static void TiedHair(string n, Color c, int strands, Color? band = null)
+    static void TiedHair(string n, Color c, int strands, Color? band = null, Action<Graphics> aside = null)
     {
         const float hi = FacePpu;
         Color shine = Mix(c, C(168, 178, 214), 0.5f), deep = Shadow(Shadow(c));
@@ -388,7 +406,7 @@ static partial class ArtGen
                 Lock(g, c, 3.2f, P(1.4f, -14.6f), P(5, -12.4f), P(7.2f, -8), P(6.6f, -2.6f));
             }
         }, Edge, hi, 0.35f);
-        Part("hair_" + n + "_side", -18, -21, 16, 22, g =>
+        Part("hair_" + n + "_side", -18, -21, 16, aside == null ? 22 : 50, g =>
         {
             Cel(g, "M 1 -16.6 C 6.4 -16.6 9 -12.4 8.6 -7.6 C 6 -9 4 -7.6 3 -5 C 2 -3 1.4 -1 0 -1.6 C -2 -2.4 -3.4 1 -2.8 4.4 C -5 7.6 -8.4 7 -10 3 C -12 -1 -12.4 -6 -10.4 -10.6 C -8 -15 -4 -16.8 1 -16.6 Z", c, "M -14 -4 C -10 -2 -8 3 -3 1 L -2 12 L -14 12 Z");
             Stroke(g, deep, 0.55f, P(6.6f, -8.4f), P(3, -13), P(-2, -16.2f));
@@ -397,6 +415,7 @@ static partial class ArtGen
             Stroke(g, shine, 0.9f, P(-7.6f, -4), P(-7.6f, -9), P(-5, -13.6f));
             if (strands > 0) Lock(g, c, 2.8f, P(1.8f, -7), P(2.6f, 0), P(1, 7), P(2.2f, 13));
             if (band is Color b) Cel(g, "M 9 -7.6 C 4 -9.4 -5 -8.6 -11.4 -5 L -11.6 -2 C -5 -5.6 4 -6.4 8.8 -5 Z", b, "M -12 -4 C -8 -6 -4 -7 0 -7.4 L 0 -4 L -12 0 Z", null, 0.6f);
+            aside?.Invoke(g);
             if (strands > 1) { Lock(g, c, 3, P(1, -14.6f), P(6, -13), P(8.8f, -9), P(8.6f, -3.6f)); Lock(g, c, 2.6f, P(1, -14.6f), P(4, -12), P(5.4f, -8), P(4.4f, -3)); }
         }, Edge, hi, 0.35f);
         Part("hair_" + n + "_cap", -17, -21, 17, 16, g =>
@@ -466,19 +485,80 @@ static partial class ArtGen
     static void People()
     {
         // The player: two coats and two ways to wear the hair, mixed freely in the wardrobe.
-        var self = new FaceLook();
-        foreach (string body in new[] { "player_short", "player_wide" }) { self.Name = body; Head(self); }
-        Dress(new Garb
+        foreach (string body in new[] { "player_short", "player_wide" }) faces[body] = new FaceLook { Name = body }; // for the paintings
+        Color bare = C(250, 224, 206), rouge = C(178, 78, 80);
+        void Self(string name, float open, float tilt, float brow, float browIn, float smile, float jaw, Color iris, bool stubble = false)
+        {
+            bool woman = name.StartsWith("f_");
+            Head(new FaceLook { Name = "face_" + name, Bare = true, Skin = bare, Woman = woman, Lashes = woman, Lips = woman ? rouge : C(142, 78, 74), Lip = woman ? 1.6f : 1, Open = open, Tilt = tilt, BrowW = brow, BrowIn = browIn, Smile = smile, Jaw = jaw, Iris = iris, Stubble = stubble });
+        }
+        Self("m_calm", 1, 0.5f, 1.1f, 0, 0.4f, 0, C(74, 92, 118));
+        Self("m_sharp", 0.8f, 1.05f, 1.35f, 0.8f, 0, 0.1f, C(104, 72, 46));
+        Self("m_gentle", 1.15f, 0, 1, -0.5f, 1.1f, 0.35f, C(92, 74, 56));
+        Self("m_bold", 0.95f, 0.4f, 1.9f, 0.3f, 1.7f, 1, C(70, 98, 82), true);
+        Self("f_calm", 1.08f, 0.45f, 0.8f, 0, 0.4f, -0.5f, C(80, 96, 122));
+        Self("f_sharp", 0.86f, 1.1f, 0.95f, 0.6f, 0.1f, -0.7f, C(112, 74, 48));
+        Self("f_gentle", 1.24f, 0.05f, 0.75f, -0.6f, 1.2f, -0.2f, C(96, 76, 58));
+        Self("f_bold", 1, 0.7f, 1.25f, 0.1f, 1.9f, -0.1f, C(72, 104, 84));
+        void Wear(Garb d)
+        {
+            d.Skin = bare;
+            Dress(d);
+            Garb her = d.Copy();
+            her.Name += "_f"; her.TrunkOnly = true; her.Broad *= 0.9f; her.Bust *= 1.06f; her.Waist *= 0.88f; her.Hip *= 1.14f;
+            Dress(her);
+        }
+        Wear(new Garb
         {
             Name = "player_short", Waist = 0.96f, Hip = 0.98f, Leather = C(72, 68, 72), Trousers = C(84, 80, 86), Coat = C(84, 98, 136), Hem = C(66, 74, 100), Under = C(52, 56, 80), Shirt = C(236, 232, 222), Trim = C(222, 202, 156), Cord = RedCord, Sash = C(58, 48, 62),
             Token = true, Tassel = true, Waves = true
         });
-        Dress(new Garb
+        Wear(new Garb
         {
             Name = "player_wide", Waist = 0.92f, Hip = 0.96f, Coat = C(222, 228, 228), Hem = C(104, 150, 158), Under = C(66, 106, 116), Shirt = C(244, 242, 236), Trim = C(58, 96, 106), Cord = RedCord, Sash = C(52, 78, 92), Leather = C(84, 78, 84), Trousers = C(112, 124, 138),
             Length = 1.24f, Wide = true, Token = true, Tassel = true, Waves = true
         });
+        Wear(new Garb
+        {
+            Name = "player_hemp", Waist = 0.98f, Hip = 1, Coat = C(156, 134, 102), Hem = C(116, 96, 74), Under = C(98, 86, 74), Shirt = C(234, 226, 206), Trim = C(104, 84, 66), Cord = C(150, 160, 116), Sash = C(84, 98, 84), Leather = C(98, 78, 62), Trousers = C(106, 100, 92),
+            Length = 1.06f, Front = g =>
+            {
+                Cel(g, "M 5 13 L 11.6 12 L 12.4 20 L 5.6 21 Z", C(122, 130, 104), "M 9 11 L 14 11 L 14 22 L 10 22 Z", null, 0.6f);
+                foreach (float y in new[] { 14.4f, 17f, 19.6f }) Stroke(g, C(234, 226, 206), 0.6f, P(4.2f, y), P(6.2f, y - 0.4f));
+            }
+        });
+        Wear(new Garb
+        {
+            Name = "player_night", Waist = 0.94f, Hip = 0.97f, Coat = C(52, 60, 94), Hem = C(36, 38, 64), Under = C(98, 40, 46), Shirt = C(230, 226, 218), Trim = C(170, 54, 50), Cord = C(208, 164, 92), Sash = C(98, 38, 44), Leather = C(58, 48, 56), Trousers = C(60, 60, 78),
+            Length = 1.16f, Tassel = true, Waves = true
+        });
         LooseHair("loose", HairDeep, RedCord);
+        Color jade = C(126, 188, 166);
+        LooseHair("half_up", HairDeep, RedCord, true);
+        Knot("half_up", g => { Bun(g, HairDeep, 4.2f, 5); Line(g, Ink, 2, P(-9, 1), P(9, -2.4f)); Line(g, jade, 1.2f, P(-8.6f, 0.9f), P(8.6f, -2.3f)); });
+        LooseHair("short", HairDeep, RedCord, false, true);
+        TiedHair("bun", HairDeep, 0);
+        Knot("bun", g => { Bun(g, HairDeep, 5.4f, 6.4f); Cel(g, "M -4.6 2 C -1.6 3.2 1.6 3.2 4.6 2 L 4.4 5 C 1.6 6.2 -1.6 6.2 -4.4 5 Z", C(84, 98, 128), "M 1 1 L 6 1 L 6 7 L 1 7 Z", null, 0.6f); });
+        TiedHair("twin_buns", HairDeep, 2);
+        Knot("twin_buns", g => { foreach (int e in new[] { -1, 1 }) { GraphicsState st = g.Save(); g.TranslateTransform(e * 7.6f, 4); g.RotateTransform(e * 24); Bun(g, HairDeep, 4.4f, 6); Stroke(g, RedCord, 1.5f, P(-3.6f, 3), P(0, 4), P(3.6f, 3)); g.Restore(st); } });
+        void Plait(Graphics g, float x0, float y0, int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                float y = y0 + i * 3.5f, x = x0 - (float)Math.Sin(i * 0.36f) * 1.8f, w = 2.5f - i * 0.1f;
+                foreach (int e in new[] { -1, 1 }) Lock(g, HairDeep, w * 1.5f, P(x + e * w * 0.9f, y - 2.4f), P(x + e * w, y + 1), P(x - e * w * 0.3f, y + 4.6f));
+            }
+            float end = y0 + count * 3.5f, at = x0 - (float)Math.Sin(count * 0.36f) * 1.8f;
+            Lock(g, HairDeep, 2.6f, P(at, end + 1), P(at + 0.4f, end + 4), P(at - 0.6f, end + 8));
+            Cel(g, F("M {0} {1} L {2} {1} L {2} {3} L {0} {3} Z", at - 1.6f, end - 0.4f, at + 1.6f, end + 2), RedCord, null, null, 0.6f);
+        }
+        TiedHair("braid", HairDeep, 1, null, g => Plait(g, 0.6f, 6, 10));
+        Part("hair_braid_front", -17, -21, 17, 50, g =>
+        {
+            Plait(g, 9.4f, 4.4f, 10);
+            foreach (int e in new[] { -1, 1 }) { Lock(g, HairDeep, 6, P(0, -16), P(e * 6, -13), P(e * 9.6f, -6), P(e * 9.2f, 2)); Lock(g, HairDeep, 4.8f, P(0, -16), P(e * 4, -13), P(e * 7, -8.6f), P(e * 7.6f, -3)); }
+            Lock(g, HairDeep, 2.4f, P(-9, -5), P(-10.4f, 1), P(-9.4f, 7), P(-10.6f, 12));
+        }, Edge, FacePpu, 0.35f);
         TiedHair("topknot", HairDeep, 2);
         HighTail("topknot", HairDeep, 1);
         Knot("topknot", g =>

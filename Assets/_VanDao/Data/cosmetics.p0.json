@@ -21,6 +21,27 @@
     {"id": "outer.ferry_short", "slot": "outer", "rigId": "rig.human.base", "nameKey": "part.outer.ferry_short", "status": "placeholder"},
     {"id": "outer.wide_sleeve", "slot": "outer", "rigId": "rig.human.base", "nameKey": "part.outer.wide_sleeve", "status": "placeholder"},
     {"id": "hair.loose_long", "slot": "hair", "rigId": "rig.human.base", "nameKey": "part.hair.loose_long", "status": "placeholder"},
-    {"id": "hair.topknot", "slot": "hair", "rigId": "rig.human.base", "nameKey": "part.hair.topknot", "status": "placeholder"}
+    {"id": "hair.topknot", "slot": "hair", "rigId": "rig.human.base", "nameKey": "part.hair.topknot", "status": "placeholder"},
+    {"id": "sex.male", "slot": "sex", "rigId": "rig.human.base", "nameKey": "part.sex.male", "status": "placeholder"},
+    {"id": "sex.female", "slot": "sex", "rigId": "rig.human.base", "nameKey": "part.sex.female", "status": "placeholder"},
+    {"id": "face.calm", "slot": "face", "rigId": "rig.human.base", "nameKey": "part.face.calm", "status": "placeholder"},
+    {"id": "face.sharp", "slot": "face", "rigId": "rig.human.base", "nameKey": "part.face.sharp", "status": "placeholder"},
+    {"id": "face.gentle", "slot": "face", "rigId": "rig.human.base", "nameKey": "part.face.gentle", "status": "placeholder"},
+    {"id": "face.bold", "slot": "face", "rigId": "rig.human.base", "nameKey": "part.face.bold", "status": "placeholder"},
+    {"id": "skin_tone.fair", "slot": "skin", "rigId": "rig.human.base", "nameKey": "part.skin_tone.fair", "status": "placeholder"},
+    {"id": "skin_tone.ivory", "slot": "skin", "rigId": "rig.human.base", "nameKey": "part.skin_tone.ivory", "status": "placeholder"},
+    {"id": "skin_tone.honey", "slot": "skin", "rigId": "rig.human.base", "nameKey": "part.skin_tone.honey", "status": "placeholder"},
+    {"id": "skin_tone.brown", "slot": "skin", "rigId": "rig.human.base", "nameKey": "part.skin_tone.brown", "status": "placeholder"},
+    {"id": "build.slim", "slot": "build", "rigId": "rig.human.base", "nameKey": "part.build.slim", "status": "placeholder"},
+    {"id": "build.even", "slot": "build", "rigId": "rig.human.base", "nameKey": "part.build.even", "status": "placeholder"},
+    {"id": "build.sturdy", "slot": "build", "rigId": "rig.human.base", "nameKey": "part.build.sturdy", "status": "placeholder"},
+    {"id": "build.tall", "slot": "build", "rigId": "rig.human.base", "nameKey": "part.build.tall", "status": "placeholder"},
+    {"id": "outer.hemp", "slot": "outer", "rigId": "rig.human.base", "nameKey": "part.outer.hemp", "status": "placeholder"},
+    {"id": "outer.night", "slot": "outer", "rigId": "rig.human.base", "nameKey": "part.outer.night", "status": "placeholder"},
+    {"id": "hair.half_up", "slot": "hair", "rigId": "rig.human.base", "nameKey": "part.hair.half_up", "status": "placeholder"},
+    {"id": "hair.bun", "slot": "hair", "rigId": "rig.human.base", "nameKey": "part.hair.bun", "status": "placeholder"},
+    {"id": "hair.braid", "slot": "hair", "rigId": "rig.human.base", "nameKey": "part.hair.braid", "status": "placeholder"},
+    {"id": "hair.twin_buns", "slot": "hair", "rigId": "rig.human.base", "nameKey": "part.hair.twin_buns", "status": "placeholder"},
+    {"id": "hair.short", "slot": "hair", "rigId": "rig.human.base", "nameKey": "part.hair.short", "status": "placeholder"}
   ]
 }

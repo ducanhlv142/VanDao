@@ -154,7 +154,7 @@ static partial class CoreTests
 
         // A save from before the landing had people opens, and the people are there.
         var map = (Dictionary<string, object>)Json.Parse(File.ReadAllText(store.MainPath));
-        map["schema"] = 2.0;
+        map["schema"] = 2.0; Bodiless(map);
         map.Remove("villagers");
         map.Remove("names");
         map.Remove("search");

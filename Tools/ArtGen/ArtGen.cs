@@ -32,7 +32,7 @@ static partial class ArtGen
             Gear();
             People();
             if (Wardrobe.FromPaintings) Paint(args[2]);
-            Sheet(args_sheet);
+            if (args.Length > 3) SelfSheet(args_sheet); else Sheet(args_sheet);
             return 0;
         }
         if (args.Length > 1 && args[0] == "bar") // only the globes and icons, into the game's sprites: seconds instead of the whole repaint

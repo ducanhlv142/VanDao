@@ -65,8 +65,24 @@ namespace VanDao
         IEnumerator StartRun()
         {
             FixedStep = 0.05f;
-            Flow.BeginStory();
+            Flow.NewLife();
             Flow.Press(GameAction.Back);
+            yield return null;
+            // Letters go in through the keyboard device, as Unikey sends them: some taken back, then the finished ones.
+            Keyboard board = Keyboard.current ?? InputSystem.AddDevice<Keyboard>("start keyboard");
+            yield return null;
+            foreach (char c in "Nguye\bên\b\bễn Van\b\bạn D\bĐao\b\bạo") { InputSystem.QueueTextEvent(board, c); yield return null; }
+            yield return null;
+            Check(Flow.TypedName == "Nguyễn Vạn Đạo", "typed through the keyboard: " + Flow.TypedName);
+            for (int row = 1; row < GameFlow.MakerRows; row++)
+                for (int i = 0; i < 9; i++) { Flow.Turn(row, 1); yield return null; if (root.hud.MakerProblem() is string wrong) Check(false, "the maker: " + wrong); }
+            Flow.Type(new string('\b', 30) + new string('M', 20));
+            yield return null;
+            Check(root.hud.MakerProblem() == null, "the widest name fits: " + root.hud.MakerProblem());
+            Flow.Type(new string('\b', 30) + "Nguyễn Vạn Đạo");
+            Flow.Press(GameAction.Interact);
+            yield return null;
+            Check(Flow.Screen == GameScreen.Play && World.OnRiver && Flow.PlayerName == "Nguyễn Vạn Đạo", "a new life");
             Flow.Autopilot = w => new PlayerInput { AimPoint = w.PlayerPos + w.PlayerFacing, Move = Toward(w, w.CanLand ? w.Opening.Bow : w.FerrymanAt, 0.6f) };
             for (int i = 0; i < 60; i++) yield return null;
             Flow.Press(GameAction.Interact);

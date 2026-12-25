@@ -196,9 +196,27 @@ namespace VanDao.Core
     /// <summary>What the character looks like. Nothing in World can see this type.</summary>
     public sealed class AppearanceRecipe
     {
+        public string SexId = "sex.male", FaceId = "face.calm", SkinId = "skin_tone.ivory", BuildId = "build.even";
         public string OuterId = "outer.ferry_short";
         public string HairId = "hair.loose_long";
         public string ReturningWindSkinId = "skin.returning_wind.ink_tide";
+        public string this[string slot]
+        {
+            get => slot == "sex" ? SexId : slot == "face" ? FaceId : slot == "skin" ? SkinId : slot == "build" ? BuildId : slot == "outer" ? OuterId : slot == "hair" ? HairId : throw new ArgumentException("no such slot: " + slot);
+            set
+            {
+                switch (slot)
+                {
+                    case "sex": SexId = value; break;
+                    case "face": FaceId = value; break;
+                    case "skin": SkinId = value; break;
+                    case "build": BuildId = value; break;
+                    case "outer": OuterId = value; break;
+                    case "hair": HairId = value; break;
+                    default: throw new ArgumentException("no such slot: " + slot);
+                }
+            }
+        }
         public AppearanceRecipe Clone() => (AppearanceRecipe)MemberwiseClone();
     }
 
@@ -207,6 +225,8 @@ namespace VanDao.Core
     {
         public readonly List<SkillSkin> Skins = new List<SkillSkin>();
         public readonly List<AppearancePart> Parts = new List<AppearancePart>();
+        /// <summary>Everything a person can choose about a body, in the order it is asked.</summary>
+        public static readonly string[] Slots = { "sex", "face", "skin", "hair", "build", "outer" };
 
         public static CosmeticCatalog Parse(string json, IDictionary<string, AbilityDef> abilities)
         {
@@ -234,12 +254,12 @@ namespace VanDao.Core
                 var p = new AppearancePart { Id = o.String("id"), Slot = o.String("slot"), RigId = o.String("rigId"), NameKey = o.String("nameKey"), Status = o.String("status") };
                 o.Done();
                 if (!ids.Add(p.Id)) throw new DataException(o.Where + ".id: duplicate " + p.Id);
-                if (p.Slot != "outer" && p.Slot != "hair") throw new DataException(o.Where + ".slot: unknown slot " + p.Slot);
+                if (Array.IndexOf(Slots, p.Slot) < 0) throw new DataException(o.Where + ".slot: unknown slot " + p.Slot);
                 if (p.RigId != "rig.human.base") throw new DataException(o.Where + ".rigId: unknown rig " + p.RigId);
                 cat.Parts.Add(p);
             }
             root.Done();
-            foreach (string slot in new[] { "outer", "hair" })
+            foreach (string slot in Slots)
                 if (!cat.Parts.Exists(p => p.Slot == slot)) throw new DataException("cosmetics.parts: slot " + slot + " is empty");
             return cat;
         }
@@ -247,10 +267,10 @@ namespace VanDao.Core
         /// <summary>Unknown ids keep their value in the save and only draw as the first part of the slot.</summary>
         public string ResolvePart(string slot, string id) => (Parts.Find(p => p.Slot == slot && p.Id == id) ?? Parts.Find(p => p.Slot == slot)).Id;
 
-        public string NextPart(string slot, string id)
+        public string NextPart(string slot, string id, int step = 1)
         {
             List<AppearancePart> all = Parts.FindAll(p => p.Slot == slot);
-            return all[(all.FindIndex(p => p.Id == id) + 1) % all.Count].Id;
+            return all[(all.FindIndex(p => p.Id == ResolvePart(slot, id)) + step + all.Count) % all.Count].Id;
         }
 
         public string NextSkin(string id) => Skins[(Skins.FindIndex(s => s.Id == id) + 1) % Skins.Count].Id;

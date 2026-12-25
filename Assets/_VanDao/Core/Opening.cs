@@ -3,13 +3,11 @@ using System.Collections.Generic;
 
 namespace VanDao.Core
 {
-    /// <summary>Where the player comes from. Each one opens something, costs something, and has one person at the landing tied to it.</summary>
+    /// <summary>Where the player comes from: a reason to be here and one person at the landing tied to it. Everybody starts with the same means.</summary>
     public sealed class OriginDef
     {
         public string Id, KinId, LenderId;
         public Vec2 Start;
-        public int Coins, Years, Pages, RoomPercent, VeinPercent;
-        public bool KnowsVein;
         /// <summary>What saying yes to that person costs, and what they hand over for it.</summary>
         public int YesCoins, YesHp, YesGain;
     }
@@ -52,8 +50,6 @@ namespace VanDao.Core
                 var x = new OriginDef
                 {
                     Id = p.String("id"), KinId = p.String("kinId"), LenderId = p.String("lenderId"), Start = Spot(p, "start"),
-                    Coins = p.Int("coins", -1000, 1000), Years = p.Int("years", -1000, 1000), Pages = p.Int("pages", 0, World.FullPages), KnowsVein = p.Bool("knowsVein"),
-                    RoomPercent = p.Int("roomPercent", 1, 1000), VeinPercent = p.Int("veinPercent", 1, 1000),
                     YesCoins = p.Int("yesCoins", 0, 1000), YesHp = p.Int("yesHp", 0, tuning.PlayerMaxHp - 1), YesGain = p.Int("yesGain", 0, 1000)
                 };
                 p.Done();
@@ -97,15 +93,10 @@ namespace VanDao.Core
             PlayerFacing = new Vec2(1, 0);
         }
 
-        /// <summary>Always on top of what the world gives everybody, so it does not matter when the player tells it.</summary>
         internal void BecomeOrigin(string id)
         {
             if (Origin != null || Opening == null) return;
             Origin = Opening.Origin(id) ?? throw new ArgumentException("no origin " + id);
-            Coins = Math.Max(0, Coins + Origin.Coins);
-            Years = Math.Max(1, Years + Origin.Years);
-            Pages = Math.Min(FullPages, Pages + Origin.Pages);
-            KnowsVein |= Origin.KnowsVein;
             if (OnRiver) redFromMs = TimeMs + Opening.RedAfterMs;
         }
 
@@ -210,7 +201,7 @@ namespace VanDao.Core
         {
             storyMode = true;
             GameScreen before = Screen;
-            GameSession s = NewSession(Session.Appearance, Bar);
+            GameSession s = NewSession(Session.Appearance, Bar, PlayerName);
             s.World.Embark();
             Replace(s);
             if (before == GameScreen.Help) Screen = before;
@@ -280,7 +271,7 @@ namespace VanDao.Core
             }
         }
 
-        string RiverLine() => T(World.Origin == null ? "talk.river.who" : World.RedInSight ? "talk.river.red" : World.CanLand ? "talk.river.near" : "talk.river.quiet");
+        string RiverLine() => T(World.Origin == null ? "talk.river.who" : World.RedInSight ? "talk.river.red" : World.CanLand ? SheKnowsMe ? "talk.river.near.name" : "talk.river.near" : "talk.river.quiet");
 
         /// <summary>The first words of someone who has been waiting for the player, unless they have seen something that matters more.</summary>
         string KinLine(string id) => World.KinPending && World.Origin.KinId == id && World.PersonOf(id).Memories.Count == 0 ? T("talk.kin." + World.Origin.Id + ".meet") : null;
@@ -292,6 +283,7 @@ namespace VanDao.Core
             World w = World;
             if (w.Opening == null) return;
             void Do(string key, Func<string> act, string next = null) { if (list.Count < MaxOptions) list.Add(new TalkOption { Text = Speak(T(key), null), Pick = () => SetLine(act(), next) }); }
+            void TellName() { if (PlayerName != null && !SheKnowsMe) Do("talk.ask.my_name", () => { Introduce(id); return T("talk.luc_nghi.my_name"); }); }
             string Become(string origin) { w.BecomeOrigin(origin); return T((w.OnRiver ? "talk.river.told." : "talk.luc_nghi.recall.") + origin); }
             void Origins() { foreach (OriginDef o in w.Opening.Origins) Do("talk.ask.origin." + o.Id, () => Become(o.Id)); }
 
@@ -302,9 +294,11 @@ namespace VanDao.Core
                 {
                     if (w.Origin == null) { Origins(); Do("talk.ask.origin.silent", () => T("talk.river.told.silent") + " " + Become(w.OriginByChance())); }
                     else if (w.Heard.Contains("saw_mark") && !w.Heard.Contains("asked_mark")) Do("talk.ask.mark", () => { w.Hear("asked_mark"); return T("talk.river.mark"); });
+                    if (w.Origin != null) TellName();
                     return;
                 }
                 if (!w.AtLanding) return;
+                TellName();
                 if (w.Origin == null) Do("talk.ask.recall", () => T("talk.luc_nghi.recall"), "recall");
                 if (w.Heard.Contains("red_saw") && !w.KnowsTemple) Do("talk.ask.red_paper", () => { w.LearnOfTemple(); return T("talk.luc_nghi.red_paper"); });
                 if (w.Heard.Contains("lamp_named") && !w.Heard.Contains("boat_now"))
@@ -330,7 +324,7 @@ namespace VanDao.Core
                 if (topic == "wick")
                 {
                     if (w.CanNameLender) Do("talk.ask.name_lender", () => { w.NameLamp(true); return T("talk.abbot.named_lender"); });
-                    Do("talk.ask.name_self", () => { w.NameLamp(false); return Fill(T("talk.abbot.named_self"), w.Years); });
+                    Do("talk.ask.name_self", () => { w.NameLamp(false); Introduce(id); return Fill(T(PlayerName == null ? "talk.abbot.named_self" : "talk.abbot.named_self.name"), w.Years); });
                     Do("talk.ask.name_later", () => T("talk.abbot.name_later"));
                 }
                 else if (topic == "talk" && w.CanNameLamp) Do("talk.ask.wick", () => T(w.CanNameLender ? "talk.abbot.wick" : "talk.abbot.wick_unknown"), "wick");

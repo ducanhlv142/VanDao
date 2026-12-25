@@ -35,13 +35,32 @@ namespace VanDao
             (Key.Enter, GameAction.Interact), (Key.NumpadEnter, GameAction.Interact), (Key.Escape, GameAction.Back), (Key.Tab, GameAction.SwapOutfit), (Key.Digit1, GameAction.Choice1), (Key.Digit2, GameAction.Choice2), (Key.Digit3, GameAction.Choice3)
         };
 
+        /// <summary>While somebody is being made: arrows for the rows, letters for the name. No digits, a VNI typist needs them.</summary>
+        static readonly (Key, GameAction)[] MakerKeys =
+        {
+            (Key.UpArrow, GameAction.Up), (Key.DownArrow, GameAction.Down), (Key.LeftArrow, GameAction.Prev), (Key.RightArrow, GameAction.Next), (Key.Tab, GameAction.SwapOutfit),
+            (Key.Enter, GameAction.Interact), (Key.NumpadEnter, GameAction.Interact), (Key.Escape, GameAction.Back), (Key.F9, GameAction.Load)
+        };
+
+        /// <summary>Letters an input method of Windows is still holding. Unikey never holds any: it sends backspaces and finished letters.</summary>
+        string composing = "";
+        bool writing;
+        void OnComposing(UnityEngine.InputSystem.LowLevel.IMECompositionString s) => composing = s.ToString();
+        void Write(Keyboard k, bool on)
+        {
+            if (writing == on) return;
+            writing = on;
+            composing = "";
+            k.SetIMEEnabled(on); // off in play, so that W, A, S and D stay keys
+        }
+
         Keyboard listening;
         void OnLetter(char c) => Flow?.Type(c.ToString()); // what an input method sends arrives here too
         void Listen(Keyboard k)
         {
             if (listening == k) return;
-            if (listening != null) listening.onTextInput -= OnLetter;
-            if (k != null) k.onTextInput += OnLetter;
+            if (listening != null) { listening.onTextInput -= OnLetter; listening.onIMECompositionChange -= OnComposing; }
+            if (k != null) { k.onTextInput += OnLetter; k.onIMECompositionChange += OnComposing; }
             listening = k;
         }
         void OnDestroy() => Listen(null);
@@ -95,7 +114,7 @@ namespace VanDao
 #if VANDAO_DEV
             if (!DevRun.Wanted)
 #endif
-            Flow.BeginStory(); // the automatic runs start at the landing, or ask for the boat themselves
+            { Flow.Luck = Environment.TickCount; Flow.NewLife(); } // the automatic runs start at the landing, or ask for the boat themselves
             stage.Begin(Flow);
             portraits.Begin();
             hud.Begin(Flow, stage, portraits, Meter);
@@ -135,11 +154,22 @@ namespace VanDao
             Mouse m = Mouse.current;
             Listen(k);
             Flow.HeldSlots = 0;
-            if (k != null && Flow.Screen == GameScreen.Naming)
+            bool making = Flow.Screen == GameScreen.Maker;
+            if (k != null) Write(k, making || Flow.Screen == GameScreen.Naming);
+            hud.Composing = composing;
+            if (k != null && writing)
             {
                 Flow.Move = Core.Vec2.Zero;
                 Flow.Draw = false;
-                foreach ((Key key, GameAction action) in WritingKeys)
+                if (making && m != null)
+                {
+                    hud.Pointer = m.position.ReadValue();
+                    if (m.leftButton.wasPressedThisFrame && hud.HitMaker(out int row, out int step)) Flow.Turn(row, step);
+                    else if (m.leftButton.wasPressedThisFrame && hud.HitMakerEnd()) Flow.Press(GameAction.Interact);
+                }
+                if (k.f11Key.wasPressedThisFrame) ToggleFullScreen();
+                if (composing != "") return; // Enter and the arrows belong to the unfinished word
+                foreach ((Key key, GameAction action) in making ? MakerKeys : WritingKeys)
                     if (k[key].wasPressedThisFrame && !(k.leftAltKey.isPressed || k.rightAltKey.isPressed)) { Flow.Press(action); break; }
                 return;
             }

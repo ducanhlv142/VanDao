@@ -169,7 +169,9 @@ namespace VanDao.Core
         // ---- naming a sect ----
 
         static readonly string[] NamingKinds = { "dao", "sword", "river" };
-        public string TypedName { get; private set; } = "";
+        string typedRaw = "";
+        /// <summary>What has been written so far, on the naming board or in the first line of the maker.</summary>
+        public string TypedName { get => typedRaw.Normalize(System.Text.NormalizationForm.FormC); private set => typedRaw = value; }
         public string NamingProblem { get; private set; }
         public IReadOnlyList<FactionName> Suggestions { get; private set; } = new FactionName[0];
         int round;
@@ -204,12 +206,17 @@ namespace VanDao.Core
         /// <summary>Characters as the keyboard or an input method sends them. '\b' takes one back.</summary>
         public void Type(string typed)
         {
-            if (Screen != GameScreen.Naming) return;
+            if (Screen != GameScreen.Naming && Screen != GameScreen.Maker) return;
             foreach (char c in typed)
             {
-                if (c == '\b') { if (TypedName.Length > 0) TypedName = TypedName.Substring(0, TypedName.Length - 1); }
-                else if ((char.IsLetter(c) || c == ' ' || char.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.NonSpacingMark) && TypedName.Length < FactionCatalog.MaxLetters)
-                    TypedName = (TypedName + c).Normalize(System.Text.NormalizationForm.FormC);
+                // Kept exactly as sent: Unikey counts its own characters when it takes some back to put a tone on them.
+                bool mark = char.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.NonSpacingMark;
+                if (c == '\b') { if (typedRaw.Length > 0) typedRaw = typedRaw.Substring(0, typedRaw.Length - 1); }
+                else if (char.IsLetter(c) || c == ' ' || mark && typedRaw.Length > 0 && typedRaw[typedRaw.Length - 1] != ' ')
+                {
+                    string next = typedRaw + c;
+                    if (next.Normalize(System.Text.NormalizationForm.FormC).Length <= (Screen == GameScreen.Maker ? MaxNameLetters : FactionCatalog.MaxLetters)) typedRaw = next;
+                }
                 NamingProblem = null;
             }
         }
@@ -221,6 +228,9 @@ namespace VanDao.Core
             else if (a >= GameAction.Choice1 && a <= GameAction.Choice3)
             {
                 int i = a - GameAction.Choice1;
+                bool offered = TypedName == "";
+                foreach (FactionName f in Suggestions) offered |= f.Name == TypedName;
+                if (!offered) return; // in the middle of a word a digit may be a VNI tone
                 if (i < Suggestions.Count) { TypedName = Suggestions[i].Name; NamingProblem = null; }
             }
             else if (a == GameAction.Interact)

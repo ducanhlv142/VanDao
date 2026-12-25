@@ -250,7 +250,7 @@ static partial class CoreTests
             late.World.LearnOfVein();
             late.World.Pages = World.FullPages; late.World.Progress = World.FullProgress;
             var map = (Dictionary<string, object>)Json.Parse(SaveCodec.Write(late.Session));
-            map["schema"] = 6.0;
+            map["schema"] = 6.0; Bodiless(map);
             Check(map.Remove("cultivation") && map.Remove("bar"), "nothing to take out");
             World before = SaveCodec.Read(Json.Write(map), tuning, wind, Folk(), Words()).World;
             Check(before.Realm == Realm.Qi && before.ReadyToAscend && before.Progress == World.FullProgress && before.MaxHp == tuning.PlayerMaxHp, "a save from before the realms");

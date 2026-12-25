@@ -208,7 +208,7 @@ namespace VanDao.Core
             backlash = false;
             if (!CanSitAtVein) return false;
             backlash = Chance("vein").Next(100) < Paths.BacklashPercent && !Watched;
-            Practise(Paths.VeinDensity, Paths.VeinDays, (backlash ? 50 : 100) * (Origin?.VeinPercent ?? 100) / 100);
+            Practise(Paths.VeinDensity, Paths.VeinDays, backlash ? 50 : 100);
             PassDays(Paths.VeinDays);
             if (backlash) PlayerHp = Math.Max(1, PlayerHp - Paths.BacklashHp);
             return true;
@@ -219,7 +219,7 @@ namespace VanDao.Core
         {
             if (!CanUseRoom) return;
             if (Disciple) Merit -= Paths.RoomMerit; else Coins -= Paths.RoomCoins;
-            Practise(Paths.RoomDensity, 1, Origin?.RoomPercent ?? 100);
+            Practise(Paths.RoomDensity, 1);
             PassDays(1);
         }
 

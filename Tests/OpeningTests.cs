@@ -112,8 +112,8 @@ static partial class CoreTests
                 GameFlow f = Ashore(origin, yes);
                 World w = f.World;
                 OriginDef o = w.Origin;
-                Equal(w.Paths.StartCoins + o.Coins + (yes ? w.Opening.HiddenCoins : 0), w.Coins, origin + " coins");
-                Equal(w.Paths.StartYears + o.Years, w.Years, origin + " years");
+                Equal(w.Paths.StartCoins + (yes ? w.Opening.HiddenCoins : 0), w.Coins, origin + " coins");
+                Equal(w.Paths.StartYears, w.Years, origin + " years");
                 Equal(f.T("ui.story.kin." + origin), f.ErrandLine, "what to do");
                 Frames(f, 120);
                 Equal(DuelistState.Idle, w.Duelist, "attacked while standing where the story put them");
@@ -171,24 +171,35 @@ static partial class CoreTests
     static void OpeningGivesAndTakes()
     {
         World As(string origin) { World w = Settled(); w.BecomeOrigin(origin); return w; }
-        Check(As("boat_child").KnowsVein && !As("river_blood").KnowsVein, "who knows the river");
+        foreach (string origin in Origins)
+        {
+            World a = As(origin), b = Settled();
+            Check(a.Coins == b.Coins && a.Years == b.Years && a.Pages == b.Pages && a.KnowsVein == b.KnowsVein && a.KnowsTemple == b.KnowsTemple && a.MaxHp == b.MaxHp && a.PlayerHp == b.PlayerHp && a.MaxQi == b.MaxQi && a.QiMilli == b.QiMilli && a.Realm == b.Realm && a.Progress == b.Progress, origin + " starts with more or less than others");
+        }
         World twice = As("boat_child");
         int had = twice.Coins;
         twice.BecomeOrigin("river_blood");
         Check(twice.Origin.Id == "boat_child" && twice.Coins == had, "two pasts");
 
-        int Room(string origin) { World w = As(origin); w.Coins = 100; w.UseRoom(); return w.Progress; }
-        Check(Room("river_blood") * 2 == Room("boat_child"), "the lamps treat everybody alike");
+        int Sat(string origin, bool room)
+        {
+            World w = As(origin);
+            w.Coins = 100;
+            if (room) { w.UseRoom(); return w.Progress; }
+            w.LearnOfVein(); w.TravelTo(Place.Reeds); w.PlayerPos = w.Paths.Vein;
+            w.SitAtVein(out bool _);
+            return w.Progress;
+        }
+        foreach (bool room in new[] { true, false }) Check(Sat("river_blood", room) > 0 && Origins.Select(o => Sat(o, room)).Distinct().Count() == 1, "blood changes how fast somebody learns");
         World d = As("fallen_disciple");
-        Equal(1, d.Pages, "pages");
         d.ReadRules(); d.TrialPassed = true; d.Join();
-        Equal(2, d.Pages, "the first page is still given");
+        Equal(1, d.Pages, "the first page is still given");
 
         int Turned(bool named)
         {
             World w = As("boat_child");
             w.Heard.Add("lamp_paid"); w.Heard.Add("lender");
-            if (named) w.NameLamp(true);
+            if (named) w.NameLamp(true); w.LearnOfVein();
             w.TravelTo(Place.Reeds);
             w.PlayerPos = w.Paths.Vein;
             int n = 0;
@@ -223,7 +234,7 @@ static partial class CoreTests
         Check(w.Origin == null && w.AtLanding && w.HasStrip && w.KnowsTemple && w.KnowsVein && w.RulesRead && w.Day == 1 && old.Message == old.T("ui.load.done"), "the old save: " + old.Message);
         int coins = w.Coins;
         Choose(old, World.FerrymanId, "talk.ask.recall", "talk.ask.origin.fallen_disciple");
-        Check(w.Origin.Id == "fallen_disciple" && w.Pages == 1 && w.Coins == coins, "remembering");
+        Check(w.Origin.Id == "fallen_disciple" && w.Pages == 0 && w.Coins == coins, "remembering");
         Choose(old, Porter, "talk.kin.fallen_disciple.open", "talk.kin.fallen_disciple.say_no");
         old.Press(GameAction.Save);
         old.Press(GameAction.Load);

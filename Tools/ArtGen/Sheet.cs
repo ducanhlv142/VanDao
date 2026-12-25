@@ -13,14 +13,20 @@ static partial class ArtGen
     sealed class Piece { public Bitmap Picture; public float PivotX, PivotY, Ppu; public byte[] Raw; }
     static Dictionary<string, Piece> pieces = new Dictionary<string, Piece>();
 
-    static void Stiff(Graphics g, Piece p, Placed at, bool flip)
+    static void Stiff(Graphics g, Piece p, Placed at, bool flip, Tone? tone = null)
     {
         GraphicsState st = g.Save();
         g.TranslateTransform(at.X, at.Y);
         g.RotateTransform(-at.Degrees);
         g.ScaleTransform(flip ? -at.ScaleX : at.ScaleX, at.ScaleY);
         float k = FigurePpu / p.Ppu;
-        g.DrawImage(p.Picture, new RectangleF(-p.PivotX * k, -p.PivotY * k, p.Picture.Width * k, p.Picture.Height * k), new RectangleF(0, 0, p.Picture.Width, p.Picture.Height), GraphicsUnit.Pixel);
+        float w = p.Picture.Width * k, h = p.Picture.Height * k;
+        using (var how = new ImageAttributes())
+        {
+            Tone t = tone ?? new Tone(1, 1, 1);
+            how.SetColorMatrix(new ColorMatrix { Matrix00 = t.R, Matrix11 = t.G, Matrix22 = t.B });
+            g.DrawImage(p.Picture, new[] { P(-p.PivotX * k, -p.PivotY * k), P(w - p.PivotX * k, -p.PivotY * k), P(-p.PivotX * k, h - p.PivotY * k) }, new RectangleF(0, 0, p.Picture.Width, p.Picture.Height), GraphicsUnit.Pixel, how);
+        }
         g.Restore(st);
     }
 
@@ -85,10 +91,11 @@ static partial class ArtGen
         foreach (Slot s in Puppet.Order(p.Facing))
         {
             if (s == Slot.Weapon && !p.HasBlade || s >= Slot.Wound0 && s <= Slot.Wound2) continue;
+            if (shut && s == Slot.Eyes) continue;
             string name = Puppet.SpriteOf(s, look, p.Facing);
             if (shut && s == Slot.Head) name += "_shut";
             if (name == null || !pieces.TryGetValue(name, out Piece piece)) { if (name != null && !Puppet.Optional(s)) throw new KeyNotFoundException(name); continue; }
-            if (Puppet.Bends(s)) Bent(g, piece, puppet, s, Puppet.Flipped(s, look, p.Facing)); else Stiff(g, piece, puppet.At[(int)s], Puppet.Flipped(s, look, p.Facing));
+            if (Puppet.Bends(s)) Bent(g, piece, puppet, s, Puppet.Flipped(s, look, p.Facing)); else Stiff(g, piece, puppet.At[(int)s], Puppet.Flipped(s, look, p.Facing), s == Slot.Head || s == Slot.HandL || s == Slot.HandR ? look.Skin : null);
         }
     }
 
@@ -119,6 +126,38 @@ static partial class ArtGen
         g.TranslateTransform(x, y);
         g.ScaleTransform(scale, scale);
         Oval(g, Color.FromArgb(60, 30, 26, 40), 0, 1, 17, 4.4f);
+    }
+
+    /// <summary>What the player can choose: every face, coat, hair, skin and build at least once.</summary>
+    static void SelfSheet(string file)
+    {
+        string[] faces = { "face.calm", "face.sharp", "face.gentle", "face.bold" }, skins = { "skin_tone.fair", "skin_tone.ivory", "skin_tone.honey", "skin_tone.brown" }, builds = { "build.slim", "build.even", "build.sturdy", "build.tall" };
+        string[] coats = { "outer.ferry_short", "outer.wide_sleeve", "outer.hemp", "outer.night" }, hairs = { "hair.loose_long", "hair.topknot", "hair.half_up", "hair.bun", "hair.braid", "hair.twin_buns", "hair.short" };
+        Canvas(file, 2000, 1500, g =>
+        {
+            for (int i = 0; i < 8; i++)
+            {
+                Look k = Wardrobe.Self(i < 4 ? "sex.male" : "sex.female", faces[i % 4], skins[(i + i / 4) % 4], hairs[(i * 3 + 1) % 7], builds[i % 4], coats[(i + i / 4) % 4]), h = Wardrobe.Self(i < 4 ? "sex.male" : "sex.female", faces[0], skins[1], hairs[i % 7], builds[1], coats[i / 2]);
+                void At(Look who, float x, float y, float scale, Facing f, bool shut = false)
+                {
+                    var p = new Pose { Facing = f, Time = 1 + i, HasBlade = scale < 5, BladeAngle = Puppet.RestAngle(f) };
+                    var puppet = new Puppet();
+                    puppet.Solve(p, who, 0);
+                    Stand(g, x, y, scale);
+                    Person(g, puppet, who, p, shut);
+                }
+                var frame = new Rectangle(i * 250 + 5, 5, 240, 290);
+                g.ResetTransform();
+                g.SetClip(frame);
+                At(k, i * 250 + 125, 160 + 7 * (46 + 56 * k.Tall), 7, Facing.Front);
+                g.ResetClip();
+                At(k, i * 250 + 125, 780, 3.6f, Facing.Front);
+                At(h, i * 250 + 65, 1130, 2.4f, Facing.Right);
+                At(h, i * 250 + 185, 1130, 2.4f, Facing.Back);
+                At(h, i * 250 + 65, 1470, 2.4f, Facing.Front, i == 7);
+                At(k, i * 250 + 185, 1470, 2.4f, Facing.Left);
+            }
+        });
     }
 
     /// <summary>Everybody from the front, from the side and from behind, with a close-up of each face; next to it a second sheet with the movements.</summary>

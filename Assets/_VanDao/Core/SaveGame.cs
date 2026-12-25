@@ -22,7 +22,7 @@ namespace VanDao.Core
 
     public static class SaveCodec
     {
-        public const int Schema = 8; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar
+        public const int Schema = 9; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body
         public const string Content = "p0";
         const long MaxTime = 1L << 50;
 
@@ -69,6 +69,7 @@ namespace VanDao.Core
                 },
                 ["appearance"] = new Dictionary<string, object>
                 {
+                    ["sexId"] = s.Appearance.SexId, ["faceId"] = s.Appearance.FaceId, ["skinId"] = s.Appearance.SkinId, ["buildId"] = s.Appearance.BuildId,
                     ["outerId"] = s.Appearance.OuterId, ["hairId"] = s.Appearance.HairId, ["returningWindSkinId"] = s.Appearance.ReturningWindSkinId
                 }
             });
@@ -364,6 +365,7 @@ namespace VanDao.Core
             }
             JsonObject a = root.Object("appearance");
             var look = new AppearanceRecipe { OuterId = a.String("outerId"), HairId = a.String("hairId"), ReturningWindSkinId = a.String("returningWindSkinId") };
+            if (schema >= 9) { look.SexId = a.String("sexId"); look.FaceId = a.String("faceId"); look.SkinId = a.String("skinId"); look.BuildId = a.String("buildId"); } // an older save keeps the one body there was
             a.Done();
             if (fight == null) root.Ignore("lastFight");
             root.Done();

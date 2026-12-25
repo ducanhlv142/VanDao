@@ -161,8 +161,15 @@ namespace VanDao
                 r.flipX = Puppet.Flipped(s, look, f);
                 r.sortingOrder = i;
             }
+            Paint();
             face = parts[(int)Slot.Head].sprite;
             faceShut = f == Facing.Back ? face : bank.Get(Puppet.SpriteOf(Slot.Head, look, f) + "_shut");
+        }
+
+        void Paint()
+        {
+            foreach (SpriteRenderer r in parts) if (r != null) r.color = tint;
+            if (look.Skin is Tone skin) foreach (Slot s in new[] { Slot.Head, Slot.HandL, Slot.HandR }) parts[(int)s].color = tint * new Color(skin.R, skin.G, skin.B);
         }
 
         /// <summary>For somebody who is not really there. </summary>
@@ -170,7 +177,7 @@ namespace VanDao
         {
             if (c == tint) return;
             tint = c;
-            foreach (SpriteRenderer r in parts) if (r != null) r.color = c;
+            Paint();
             foreach (Strip s in strips) s?.Tint(c);
         }
 
@@ -200,7 +207,9 @@ namespace VanDao
             parts[(int)Slot.Weapon].enabled = p.HasBlade;
             for (int i = 0; i < 3; i++) parts[(int)Slot.Wound0 + i].enabled = i < p.Wounds && p.Facing != Facing.Back;
             float beat = Mathf.Repeat(p.Time, 7.3f);
-            parts[(int)Slot.Head].sprite = p.Fallen > 0.5f || beat < 0.12f || beat > 3.1f && beat < 3.21f || beat > 3.4f && beat < 3.5f ? faceShut : face;
+            bool shut = p.Fallen > 0.5f || beat < 0.12f || beat > 3.1f && beat < 3.21f || beat > 3.4f && beat < 3.5f;
+            parts[(int)Slot.Head].sprite = shut ? faceShut : face;
+            parts[(int)Slot.Eyes].enabled = !shut;
 
             body.localRotation = Quaternion.Euler(0, 0, -86 * p.Fallen);
             body.localPosition = new Vector3(-56 * p.Fallen, 6 * p.Fallen, 0) * Px;

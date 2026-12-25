@@ -244,7 +244,7 @@ static partial class CoreTests
 
         f.Press(GameAction.Save);
         var map = (Dictionary<string, object>)Json.Parse(File.ReadAllText(store.MainPath));
-        map["schema"] = 3.0;
+        map["schema"] = 3.0; Bodiless(map);
         map.Remove("search");
         map.Remove("paths");
         map.Remove("origin");

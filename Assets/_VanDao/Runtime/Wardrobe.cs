@@ -20,12 +20,32 @@ namespace VanDao
         public static readonly bool FromPaintings = false;
 
         public static Look Player(CosmeticCatalog catalog, AppearanceRecipe a) =>
-            Self(catalog.ResolvePart("outer", a.OuterId) == "outer.wide_sleeve", catalog.ResolvePart("hair", a.HairId) == "hair.topknot");
+            Self(catalog.ResolvePart("sex", a.SexId), catalog.ResolvePart("face", a.FaceId), catalog.ResolvePart("skin", a.SkinId), catalog.ResolvePart("hair", a.HairId), catalog.ResolvePart("build", a.BuildId), catalog.ResolvePart("outer", a.OuterId));
 
-        public static Look Self(bool wideSleeves, bool topknot) => new Look
+        public static Look Self(bool wideSleeves, bool topknot) =>
+            Self("sex.male", "face.calm", "skin_tone.ivory", topknot ? "hair.topknot" : "hair.loose_long", "build.even", wideSleeves ? "outer.wide_sleeve" : "outer.ferry_short");
+
+        static string Tail(string id) => id.Substring(id.IndexOf('.') + 1);
+
+        /// <summary>The player. Everything here is only how they look: reach and speed are the same for every build.</summary>
+        public static Look Self(string sex, string face, string skin, string hair, string build, string outer)
         {
-            Painted = FromPaintings, Body = wideSleeves ? "player_wide" : "player_short", Hair = topknot ? "topknot" : "loose", Scabbard = true, Weapon = "sword", Stance = 8, Broad = 1, Tall = 1.02f, Habit = Habit.Scabbard
-        };
+            bool woman = sex == "sex.female";
+            float wide = build == "build.slim" ? 0.9f : build == "build.sturdy" ? 1.15f : build == "build.tall" ? 0.94f : 1;
+            float tall = build == "build.slim" ? 0.99f : build == "build.sturdy" ? 1.03f : build == "build.tall" ? 1.1f : 1.02f;
+            var look = new Look
+            {
+                Painted = FromPaintings, Body = outer == "outer.wide_sleeve" ? "player_wide" : outer == "outer.ferry_short" ? "player_short" : "player_" + Tail(outer),
+                Hair = hair == "hair.loose_long" ? "loose" : Tail(hair), Scabbard = true, Weapon = "sword", Stance = (woman ? 7 : 8) * wide, Broad = wide * (woman ? 0.9f : 1), Tall = tall * (woman ? 0.96f : 1), Habit = Habit.Scabbard
+            };
+            if (FromPaintings) return look; // there is one painted body
+            look.Face = (woman ? "face_f_" : "face_m_") + Tail(face);
+            look.Cut = woman ? "_f" : null;
+            look.Girth = wide;
+            look.Limbs = (woman ? 0.9f : 1) * (0.4f + 0.6f * wide);
+            look.Skin = skin == "skin_tone.fair" ? new Tone(1, 1, 1) : skin == "skin_tone.honey" ? new Tone(0.864f, 0.759f, 0.66f) : skin == "skin_tone.brown" ? new Tone(0.712f, 0.58f, 0.476f) : new Tone(0.96f, 0.929f, 0.893f);
+            return look;
+        }
 
         public static readonly Look Duelist = new Look { Painted = FromPaintings, Body = "duelist", Hair = "duelist", Weapon = "dao", Stance = 12, Broad = 1.14f, Tall = 1.06f, Habit = Habit.Looming };
         public static readonly Look Ferryman = new Look { Painted = FromPaintings, Body = "ferryman", Hair = "ferryman", Hat = true, Pole = true, Stance = 6, Broad = 0.9f, Tall = 0.95f, Habit = Habit.Pole };

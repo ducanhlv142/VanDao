@@ -64,9 +64,9 @@
     "lantern": {"x": 10.8, "y": 5.6}, "bow": {"x": 4.8, "y": 5.0},
     "reach": 1.0, "redAfterMs": 9000, "redPassMs": 14000, "hiddenCoins": 2, "lampYears": 12,
     "origins": [
-      {"id": "boat_child", "kinId": "npc.ben_tro.fisher", "lenderId": "npc.lender.father", "start": {"x": 3.6, "y": 6.6}, "coins": -2, "years": 0, "pages": 0, "knowsVein": true, "roomPercent": 100, "veinPercent": 100, "yesCoins": 4, "yesHp": 0, "yesGain": 0},
-      {"id": "fallen_disciple", "kinId": "npc.ben_tro.porter", "lenderId": "npc.lender.master", "start": {"x": 3.4, "y": 3.2}, "coins": 0, "years": -6, "pages": 1, "knowsVein": false, "roomPercent": 100, "veinPercent": 100, "yesCoins": 4, "yesHp": 0, "yesGain": 0},
-      {"id": "river_blood", "kinId": "npc.ben_tro.diep_tao", "lenderId": "npc.lender.mother", "start": {"x": 2.6, "y": 2.2}, "coins": -3, "years": 30, "pages": 0, "knowsVein": false, "roomPercent": 50, "veinPercent": 160, "yesCoins": 0, "yesHp": 30, "yesGain": 6}
+      {"id": "boat_child", "kinId": "npc.ben_tro.fisher", "lenderId": "npc.lender.father", "start": {"x": 3.6, "y": 6.6}, "yesCoins": 4, "yesHp": 0, "yesGain": 0},
+      {"id": "fallen_disciple", "kinId": "npc.ben_tro.porter", "lenderId": "npc.lender.master", "start": {"x": 3.4, "y": 3.2}, "yesCoins": 4, "yesHp": 0, "yesGain": 0},
+      {"id": "river_blood", "kinId": "npc.ben_tro.diep_tao", "lenderId": "npc.lender.mother", "start": {"x": 2.6, "y": 2.2}, "yesCoins": 0, "yesHp": 30, "yesGain": 6}
     ]
   },
   "search": {

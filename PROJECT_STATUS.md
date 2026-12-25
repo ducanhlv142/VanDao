@@ -16,9 +16,10 @@ Mốc hiện tại: P0 xong trên Unity 6.3 LTS (6000.3.31f1), đang ở bước
 | P1 đoạn mở đầu: đò đêm, ba thân phận, người chờ ở bến | Đạt | Đã build. Lượt `-vdstart` đạt cả đoạn trên đò và các vùng cũ. Hình trong game chưa ai nhìn, chỉ xem riêng tấm nền thuyền | Chờ Kolf |
 | P1 tu luyện: Luyện Khí, Trúc Cơ, Kim Đan, hai lần lôi kiếp, đạp kiếm qua sông | Đạt | Đã build. Lượt `-vdstart` đi qua cả hai lần đột phá, so kiếm, bay, lưu và nạp. Hình và tiếng chưa ai xem trong game | Chờ Kolf |
 | P1 giao diện chiến đấu: hai quả cầu, 13 ô chiêu xếp lại được, khung nói chuyện vừa chữ | Đạt | Đã build. Lượt `-vdstart` mở bảng chiêu, xếp chiêu, lưu và nạp, khung nói chuyện cao 130 đến 236 trên 900. Hình chỉ xem trên bảng ghép (`Tools\art.ps1 -Hud`), chưa ai nhìn trong game. Kéo thả bằng chuột và tự chỉnh cỡ cửa sổ chưa ai thử | Chờ Kolf |
+| P1 tạo nhân vật: tên, giới tính, gương mặt, màu da, tóc, vóc dáng, y phục | Đạt | Đã build. Lượt `-vdstart` đạt hết: gõ "Nguyễn Vạn Đạo" qua bàn phím giả lập theo cách Unikey gửi, đổi mọi dòng, tên dài nhất vừa khung, vào đò. Hình các lựa chọn chỉ xem trên bảng ghép (`Tools\art.ps1 -Self`), bảng trong game chưa ai nhìn, Unikey thật và chuột chưa thử | Chờ Kolf |
 | P0.4 cảnh sạch và cảnh nhiều hiệu ứng ở 900p | | Cùng nhật ký đòn, có ảnh cả hai | Chờ Kolf |
 
-- Test logic: 98/98. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi.
+- Test logic: 102/102. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi.
 - Hình nhân vật mới đã xem trên bảng ghép (`Tools\art.ps1 -Sheet`), chưa xem trong cảnh game.
 - Kolf đã chơi tay bản Unity ngày 25/12/2026 và nói "ok r". Chưa có nhận xét riêng cho tủ đồ, chân dung Lục Nghi, lưu và nạp.
 - Khung hình trên máy của Kolf, đọc từ màn F3 khi chơi thật, 1600×900, cảnh nhiều hiệu ứng: trung bình 143,9 FPS, 1% low 132,8, p95 7,0 ms, p99 7,0 ms, chậm nhất 13,9 ms trên 3600 khung. Đây là một lần chụp, **chưa đo theo cách của đặc tả** (làm nóng 30 giây, ba lượt 60 giây). Lệnh đo có sẵn: `Tools\unity.ps1 -Bench`.
@@ -67,7 +68,9 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 - **Ba con đường, một công thức.** Ngồi đâu và có mấy trang công pháp quyết định tốc độ, danh phận thì không. Trung vị 200 thế giới tới lúc khí đầy: đệ tử 23 ngày, tán tu 32, tán tu bán năm năm thọ 23, khai phái 44. Khí đầy rồi thì ra mạch hoang đột phá.
 - **Đêm canh đèn.** 40 giây, sáu ngọn, gió tăng dần về sáng. Đứng yên thì trượt, máy chạy đều qua 20/20 đêm.
 - **Đò đêm.** Người chơi mới bắt đầu trên thuyền Lục Nghi. Nói mình là ai (hoặc không nói, sông chọn), nhìn quanh khoang, rồi thuyền đèn đỏ đi qua: che đèn hay để sáng. Lên bến là chiều hôm sau. Không lưu được giữa sông. `GameFlow.BeginStory()` mở đoạn này, không gọi thì phiên bắt đầu ở bến như cũ.
-- **Ba thân phận** (`folk.p1.json`, mục `opening`): con nhà đò biết mạch Bãi Lau nhưng ít tiền, người chờ là người vá lưới; đệ tử thất thế có sẵn một trang nhưng bị theo dõi và ít thọ hơn, người chờ là phu khuân vác; con của yêu nhiều thọ, hợp mạch hoang, kém hợp tĩnh thất, người chờ là Diệp Tảo.
+- **Tạo nhân vật** (`Core/Maker.cs`, hiển thị ở `Runtime/HudMaker.cs`): mở sau màn hướng dẫn, trước khi lên đò. Chỉ chọn tên và dung mạo, không điểm, không thiên phú, không chọn phái: phái và thiên hướng đến từ lúc chơi (Kolf dặn ngày 25/12/2026, thay mục 5.1 của đặc tả). Thêm lựa chọn: một dòng trong `cosmetics.p0.json`, chữ `part.*`, hình trong `Tools/ArtGen/People.cs`; `art.ps1 -Self <tệp.png>` vẽ bảng xem thử. R trong Tạm dừng mở lại bảng này với người đang chơi.
+- **Tên người chơi** nằm trong sổ tên như mọi người khác, nên ai được nghe mới gọi. Hiện chỉ nói được với Lục Nghi. Gõ tên giữ nguyên từng ký tự nhận được, vì Unikey đếm số lần xóa lùi theo ký tự; chỉ so và lưu bằng dạng NFC. Ở bảng đặt tên môn phái, phím 1 đến 3 chỉ chọn gợi ý khi ô trống hoặc đang là gợi ý, vì kiểu VNI cần chữ số.
+- **Ba thân phận** (`folk.p1.json`, mục `opening`) chỉ là lý do vào truyện, xuất phát ngang nhau về tiền, thọ, trang sách, mạch và tốc độ tu luyện. Người chờ ở bến: con nhà đò gặp người vá lưới, đệ tử thất thế gặp phu khuân vác (và vẫn bị theo dõi), con của yêu gặp Diệp Tảo.
 - **Món nợ chung.** Cả ba đều suýt chết lúc lọt lòng, và có người gửi phần đời mình vào ngọn đèn không bấc. Sợi chỉ se đôi người chơi mang theo là bấc. Tên người gửi khác nhau theo thân phận.
 - **Điền tên vào đèn.** Viết tên người gửi thì họ còn ở bên, ngồi ở mạch hoang không bị khí nghịch. Viết tên mình thì thêm 12 năm và họ đi hẳn.
 - **Bản lưu cũ** không có thân phận. Hỏi Lục Nghi "nhắc lại chuyện đêm trên đò" để chọn. `Tests/Fixtures/save-v5.json` do phiên bản 1aa1442 ghi ra thật.
@@ -78,6 +81,7 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 - Đan phẩm mới có hạ, trung, thượng. Giả đan, cực phẩm và tuyệt đỉnh chưa làm. Trận pháp, thời điểm và rút lui giữa chừng cũng chưa.
 - Bản lưu trước schema 7 được coi là Luyện Khí. Không lưu được giữa lôi kiếp.
 - **Thanh chiêu** (`Core/SkillBar.cs`, hiển thị ở `Runtime/HudBar.cs`): 10 ô số, hai nút chuột, phím lướt. Mỗi chiêu chỉ nằm một ô, chiêu mới học tự vào ô trống một lần, bỏ ra rồi thì không tự quay lại. F, X, C luôn dùng được dù chiêu nằm đâu. Thêm chiêu mới: một dòng trong `SkillBook.All`, chữ `ui.skill.<mã>`, một hình trong `Tools/ArtGen/HudArt.cs`, rồi `art.ps1 -Bar` và `unity.ps1 -Setup`.
+- Dung mạo nằm trong bản lưu (schema 9). Bản cũ giữ đúng hình cũ, không có tên, đặt tên và sửa dung mạo ở tủ đồ bằng phím 4. `save-v8.json` do bản b18bfe1 ghi ra thật.
 - Cách xếp chiêu nằm trong bản lưu (schema 8, bản cũ nhận cách xếp mặc định, `save-v7.json` do bản d5aee6a ghi ra thật). Tắt tên nút là cài đặt của máy, nằm ở `settings.json` cạnh bản lưu.
 - Kolf chê khung to mất thẩm mỹ (25/12/2026): khung nào cũng cao vừa chữ, nói chuyện nằm sát đáy, cảnh phía sau chỉ tối nhẹ.
 - Cửa sổ lớn hơn màn hình thì tự thu lại lúc mở, F11 là toàn màn hình.
@@ -112,6 +116,6 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 ## Việc kế
 
 1. Vẽ lại cảnh nền cho hợp với nhân vật mới.
-2. Trang bị và túi đồ (tách khỏi thời trang, không nâng cấp), tạo nhân vật, rồi các kỹ năng còn lại trong bộ 12.
+2. Trang bị và túi đồ (tách khỏi thời trang, không nâng cấp), rồi các kỹ năng còn lại trong bộ 12.
 3. Trả tiếp các mồi còn mở. Kolf muốn cốt truyện đa dạng, có cài cắm.
 4. Sửa tiếp theo nhận xét của Kolf.

@@ -183,6 +183,8 @@ namespace VanDao
             offers = Write("", board, TopLeft, TopLeft, new Vector2(30, -20), new Vector2(800, 200), 21, Paper);
             Write(flow.T("ui.naming.keys"), board, BottomLeft, BottomLeft, new Vector2(30, 16), new Vector2(800, 60), 18, Bronze, TextAnchor.LowerLeft);
 
+            BuildMaker();
+
             RectTransform dark = Box("Crossing", root, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, new Color(0.02f, 0.03f, 0.055f, 1));
             Stretch(dark, 0);
             cover = dark.GetComponent<Image>();
@@ -270,7 +272,7 @@ namespace VanDao
             }
 
             Say(notePanel, note, flow.MessageLeft > 0 ? flow.Message : flow.InteractPrompt);
-            ((RectTransform)notePanel.transform).anchoredPosition = new Vector2(0, flow.Screen == GameScreen.Talk || flow.Screen == GameScreen.Wardrobe || flow.Screen == GameScreen.Skills ? root.rect.height - 60 : 182); // clear of the boards and the globes
+            ((RectTransform)notePanel.transform).anchoredPosition = new Vector2(0, flow.Screen == GameScreen.Talk || flow.Screen == GameScreen.Wardrobe || flow.Screen == GameScreen.Skills || flow.Screen == GameScreen.Maker ? root.rect.height - 60 : 182); // clear of the boards and the globes
             Say(endPanel, end, flow.EndBanner);
             Say(barkPanel, bark, flow.Screen == GameScreen.Play ? stage.Bark : null);
             if (barkPanel.activeSelf)
@@ -294,17 +296,18 @@ namespace VanDao
 
             GameScreen screen = flow.Screen;
             Show(dim, screen != GameScreen.Play);
-            dimmer.color = new Color(0.02f, 0.03f, 0.055f, screen == GameScreen.Talk ? 0.18f : 0.62f); // the people talking stay in sight
+            dimmer.color = new Color(0.02f, 0.03f, 0.055f, screen == GameScreen.Talk ? 0.18f : screen == GameScreen.Maker ? 0.4f : 0.62f); // the people talking stay in sight
             RenderBar(dt);
             Show(help, screen == GameScreen.Help);
             Show(pause, screen == GameScreen.Pause);
             Show(wardrobe, screen == GameScreen.Wardrobe);
             Show(talk, screen == GameScreen.Talk);
             Show(naming, screen == GameScreen.Naming);
+            Show(maker, screen == GameScreen.Maker);
             if (screen == GameScreen.Pause && pauseText.text != flow.PauseKeys) { pauseText.text = flow.PauseKeys; Fit(pauseBoard, pauseText); }
             if (screen == GameScreen.Naming)
             {
-                string shown = flow.TypedName + (time % 1 < 0.5f ? "|" : " ");
+                string shown = flow.TypedName + Composing + (time % 1 < 0.5f ? "|" : " ");
                 if (typed.text != shown) typed.text = shown;
                 string wrong = flow.NamingProblem == null ? "" : flow.T("ui.naming." + flow.NamingProblem), list = "";
                 if (problem.text != wrong) problem.text = wrong;
@@ -316,10 +319,11 @@ namespace VanDao
                 portraits.ShowWardrobe(flow, time);
                 fitting.texture = portraits.Picture;
                 AppearanceRecipe a = flow.Session.Appearance;
-                string s = flow.T("ui.wardrobe.outer") + flow.T("part." + flow.Catalog.ResolvePart("outer", a.OuterId)) + "\n" + flow.T("ui.wardrobe.hair") + flow.T("part." + flow.Catalog.ResolvePart("hair", a.HairId))
-                    + "\n" + flow.T("ui.wardrobe.skin") + flow.T(Wardrobe.SkinOf(flow.Catalog, a).Id) + "\n\n" + flow.T("ui.wardrobe.note");
+                string s = (flow.PlayerName == null ? "" : flow.T("ui.wardrobe.name") + flow.PlayerName + "\n") + flow.T("ui.wardrobe.outer") + flow.T("part." + flow.Catalog.ResolvePart("outer", a.OuterId)) + "\n" + flow.T("ui.wardrobe.hair") + flow.T("part." + flow.Catalog.ResolvePart("hair", a.HairId))
+                    + "\n" + flow.T("ui.wardrobe.skin") + flow.T(Wardrobe.SkinOf(flow.Catalog, a).Id) + (flow.PlayerName == null ? "\n" + flow.T("ui.wardrobe.nameless") : "") + "\n\n" + flow.T("ui.wardrobe.note");
                 if (wardrobeText.text != s) { wardrobeText.text = s; Fit(wardrobeBoard, wardrobeText); }
             }
+            else if (screen == GameScreen.Maker) RenderMaker();
             else if (screen == GameScreen.Talk)
             {
                 Show(face, flow.TalkingTo != null); // things that are only looked at have no face

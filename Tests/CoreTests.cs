@@ -109,9 +109,13 @@ static partial class CoreTests
             ("Ba con đường: 200 thế giới, tán tu lâu hơn đệ tử nhưng không kẹt", PathsBalance),
             ("Mở đầu: trên đò đêm không rơi xuống nước, không lưu, nhìn được mọi thứ", OpeningBoat),
             ("Mở đầu: ba thân phận, hai cách trả lời, đi hết tới ngọn đèn", OpeningOrigins),
-            ("Mở đầu: mỗi thân phận được gì, mất gì", OpeningGivesAndTakes),
+            ("Mở đầu: ba thân phận xuất phát ngang nhau, chỉ khác câu chuyện", OpeningGivesAndTakes),
             ("Mở đầu: lưu và nạp, bản lưu thật của phiên bản trước vẫn mở", OpeningSaved),
             ("Mở đầu: đủ lời thoại", OpeningText),
+            ("Tạo nhân vật: đặt tên, đổi dung mạo, xuống đò, tên chỉ người được nghe mới biết", MakerNewLife),
+            ("Tạo nhân vật: gõ tên bằng bộ gõ tiếng Việt, Telex, VNI, dựng sẵn và tổ hợp", MakerTyping),
+            ("Tạo nhân vật: lưu, nạp, bản lưu cũ giữ nguyên người và đặt tên sau được", MakerSaved),
+            ("Tạo nhân vật: chọn gì cũng không đổi trận đánh, chọn gì cũng có hình", MakerOnlyLooks),
             ("Cảnh giới: nạp khí phải đứng yên, dòng khí cho nhiều hơn", RealmsBreath),
             ("Cảnh giới: vòng khí công ra kiếm khí, vòng khí thủ đỡ thay thân", RealmsCircuit),
             ("Cảnh giới: đan khí đầy theo nhịp đánh, che thân hoặc xả ra", RealmsCore),
@@ -798,12 +802,19 @@ static partial class CoreTests
         Equal(future, File.ReadAllText(store.MainPath), "newer save changed");
     });
 
+    /// <summary>Saves before the ninth kind only knew hair and clothes.</summary>
+    static void Bodiless(Dictionary<string, object> map)
+    {
+        var a = (Dictionary<string, object>)map["appearance"];
+        foreach (string k in new[] { "sexId", "faceId", "skinId", "buildId" }) Check(a.Remove(k), "no " + k + " to take out");
+    }
+
     static void OldSaveStillLoads() => WithStore(store =>
     {
         World w = Peace();
         string now = SaveCodec.Write(new GameSession { World = w });
         var map = (Dictionary<string, object>)Json.Parse(now);
-        map["schema"] = 1.0;
+        map["schema"] = 1.0; Bodiless(map);
         map.Remove("villagers");
         map.Remove("names");
         map.Remove("search");

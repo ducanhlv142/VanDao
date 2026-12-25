@@ -51,6 +51,37 @@ namespace VanDao
             foreach (FigureRig r in talkers.Values) r.gameObject.SetActive(false);
         }
 
+        /// <summary>Somebody being made: from the front, turning away, from behind. Sharp enough to cut the face out of the same picture.</summary>
+        public void ShowMaker(GameFlow flow, float time)
+        {
+            Frame(MakerWide, MakerTall, MakerHalf, new Vector2(0, 0.8f));
+            Look look = Wardrobe.Player(flow.Catalog, flow.Draft);
+            foreach (FigureRig r in talkers.Values) r.gameObject.SetActive(false);
+            for (int i = 0; i < 4; i++)
+            {
+                rigs[i].gameObject.SetActive(i < 3);
+                if (i == 3) break;
+                Facing f = i == 0 ? Facing.Front : i == 1 ? Facing.Right : Facing.Back;
+                rigs[i].Dress(look);
+                rigs[i].Show(new Vector2(MakerX(i), 0), 10 + i, new Pose { Facing = f, Time = time });
+            }
+            headY = 1.24f + (look.Tall - 1) * 1.06f;
+        }
+
+        const int MakerWide = 1800, MakerTall = 1200;
+        const float MakerHalf = 0.94f;
+        float headY;
+        static float MakerX(int i) => -0.88f + 0.88f * i;
+        /// <summary>Where the face is on the picture ShowMaker draws, as a square share of it.</summary>
+        public Rect MakerFace
+        {
+            get
+            {
+                const float Half = 0.26f, Wide = MakerHalf * MakerWide / MakerTall;
+                return new Rect((MakerX(0) - Half + Wide) / (2 * Wide), (headY - Half - 0.8f + MakerHalf) / (2 * MakerHalf), Half / Wide, Half / MakerHalf);
+            }
+        }
+
         /// <summary>The person being spoken to, in the clothes they wear on the landing.</summary>
         public void ShowTalker(World world, string id, float time)
         {

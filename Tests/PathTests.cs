@@ -276,7 +276,7 @@ static partial class CoreTests
             }
 
             var map = (Dictionary<string, object>)Json.Parse(good);
-            map["schema"] = 4.0;
+            map["schema"] = 4.0; Bodiless(map);
             map.Remove("paths");
             map.Remove("origin");
             map.Remove("cultivation");

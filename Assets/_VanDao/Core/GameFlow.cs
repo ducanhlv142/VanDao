@@ -4,10 +4,10 @@ using System.IO;
 
 namespace VanDao.Core
 {
-    public enum GameScreen { Help, Play, Pause, Wardrobe, Talk, Naming, Skills }
+    public enum GameScreen { Help, Play, Pause, Wardrobe, Talk, Naming, Skills, Maker }
 
     /// <summary>Things a player can ask for, whatever key they are bound to.</summary>
-    public enum GameAction { SlotLeft, SlotRight, SlotSwift, Interact, Inventory, SwapOutfit, Retry, Save, Load, Help, Back, Quit, Choice1, Choice2, Choice3, Choice4, Choice5, Choice6, Choice7, Choice8, Choice9, Choice10, Circuit, Core, Skills }
+    public enum GameAction { SlotLeft, SlotRight, SlotSwift, Interact, Inventory, SwapOutfit, Retry, Save, Load, Help, Back, Quit, Choice1, Choice2, Choice3, Choice4, Choice5, Choice6, Choice7, Choice8, Choice9, Choice10, Circuit, Core, Skills, Up, Down, Prev, Next }
 
     /// <summary>Text of the data files, however the host loads them.</summary>
     public sealed class GameData
@@ -76,11 +76,12 @@ namespace VanDao.Core
             ReadSettings(savePath);
         }
 
-        GameSession NewSession(AppearanceRecipe look, SkillBar bar)
+        GameSession NewSession(AppearanceRecipe look, SkillBar bar, string name = null)
         {
             var s = new GameSession { World = new World(Tuning, Skill), Appearance = look, Bar = bar, Names = NewNames() };
             s.World.Settle(people);
             s.World.Seed = worldSeed;
+            if (name != null) CallPlayer(s.Names, name);
             return s;
         }
 
@@ -101,8 +102,9 @@ namespace VanDao.Core
         /// <summary>A retry is the same landing with the same people and clothes, before anything happened.</summary>
         public void Restart()
         {
-            GameSession s = NewSession(Session.Appearance, Bar);
+            GameSession s = NewSession(Session.Appearance, Bar, PlayerName);
             CarryOver(World, s.World);
+            if (SheKnowsMe) LearnMe(s.Names, VanDao.Core.World.FerrymanId);
             Replace(s);
         }
 
@@ -165,7 +167,10 @@ namespace VanDao.Core
             switch (Screen)
             {
                 case GameScreen.Help:
-                    Open(GameScreen.Play);
+                    if (asksWho && World.OnRiver && PlayerName == null) OpenMaker(); else Open(GameScreen.Play);
+                    break;
+                case GameScreen.Maker:
+                    PressMaker(a);
                     break;
                 case GameScreen.Play:
                     if (a >= GameAction.Choice1 && a <= GameAction.Choice10) { UseSlot(a - GameAction.Choice1); break; }
@@ -202,7 +207,7 @@ namespace VanDao.Core
                     break;
                 case GameScreen.Pause:
                     if (a == GameAction.Back) Open(GameScreen.Play);
-                    else if (a == GameAction.Retry) { if (storyMode) BeginStory(); else Restart(); }
+                    else if (a == GameAction.Retry) { if (asksWho) OpenMaker(); else if (storyMode) BeginStory(); else Restart(); }
                     else if (a == GameAction.Help) Open(GameScreen.Help);
                     else if (a == GameAction.Quit) QuitRequested = true;
                     else if (a == GameAction.Choice1) ToggleKeys();
@@ -211,6 +216,7 @@ namespace VanDao.Core
                     if (a == GameAction.Choice1) look.OuterId = Catalog.NextPart("outer", look.OuterId);
                     else if (a == GameAction.Choice2) look.HairId = Catalog.NextPart("hair", look.HairId);
                     else if (a == GameAction.Choice3) look.ReturningWindSkinId = Catalog.NextSkin(look.ReturningWindSkinId);
+                    else if (a == GameAction.Choice4 && PlayerName == null) OpenMaker();
                     else if (a == GameAction.Inventory || a == GameAction.Back) Open(GameScreen.Play);
                     break;
                 case GameScreen.Talk:
@@ -310,6 +316,7 @@ namespace VanDao.Core
                 line = line.Replace(mark, name);
                 Session.Names.Learn(VanDao.Core.World.PlayerId, who, NameKind.Birth, name, id, 0);
             }
+            if (PlayerName != null) line = line.Replace("{me}", PlayerName);
             if (World.Sect != null) line = line.Replace("{sect}", World.Sect.Name);
             return line;
         }
