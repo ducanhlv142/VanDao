@@ -22,7 +22,7 @@ namespace VanDao.Core
 
     public static class SaveCodec
     {
-        public const int Schema = 9; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body
+        public const int Schema = 10; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things
         public const string Content = "p0";
         const long MaxTime = 1L << 50;
 
@@ -62,6 +62,7 @@ namespace VanDao.Core
                 ["paths"] = PathsOf(w),
                 ["origin"] = w.Origin?.Id,
                 ["cultivation"] = CultivationOf(w),
+                ["items"] = ItemsOf(w),
                 ["bar"] = s.Bar.Write(),
                 ["lastFight"] = w.LastFight == null ? null : new Dictionary<string, object>
                 {
@@ -128,6 +129,70 @@ namespace VanDao.Core
             foreach (object item in o.List("grades"))
                 w.Grades[n < w.Grades.Length ? n++ : throw new DataException(o.Where + ".grades: too many")] = item is string s && Enum.TryParse(s, out Grade g) && g.ToString() == s && g != Grade.None ? g : throw new DataException(o.Where + ".grades: unknown value " + item);
             if (n != (int)w.Realm) throw new DataException(o.Where + ".grades: do not match the realm");
+            o.Done();
+        }
+
+        static Dictionary<string, object> ItemsOf(World w)
+        {
+            if (w.Goods == null) return null;
+            List<object> bag = new List<object>(), spots = new List<object>(), owed = new List<object>();
+            foreach (Item i in w.Bag) bag.Add(new Dictionary<string, object> { ["id"] = i.Id, ["defId"] = i.Def.Id, ["how"] = i.How, ["fromId"] = i.FromId, ["day"] = i.Day, ["worn"] = w.IsWorn(i) });
+            foreach (SpotState s in w.Spots) spots.Add(new Dictionary<string, object> { ["id"] = s.Def.Id, ["coins"] = s.Coins, ["items"] = new List<object>(s.Items) });
+            foreach (var kv in w.Owed) owed.Add(new Dictionary<string, object> { ["ownerId"] = kv.Key, ["coins"] = kv.Value });
+            return new Dictionary<string, object> { ["made"] = w.ItemsMade, ["hauls"] = w.Hauls, ["stoodDay"] = w.StoodDay, ["bag"] = bag, ["spots"] = spots, ["owed"] = owed, ["given"] = new List<object>(w.Given) };
+        }
+
+        /// <summary>Places the save has never heard of keep what they start with. A thing there is one of can only be in one place.</summary>
+        static void ReadItems(JsonObject o, World w, HashSet<string> ids)
+        {
+            const int Many = 1000000000;
+            var seen = new HashSet<string>();
+            ItemDef Known(string id, string where)
+            {
+                ItemDef d = w.Goods.Find(id) ?? throw new DataException(where + ": no such item " + id);
+                return d.Slot == null || seen.Add(id) ? d : throw new DataException(where + ": " + id + " is in two places");
+            }
+            w.ForgetItems();
+            w.ItemsMade = o.Int("made", 0, Many);
+            w.Hauls = o.Int("hauls", 0, Many);
+            w.StoodDay = o.Int("stoodDay", -1, w.Day);
+            int n = 0;
+            foreach (object raw in o.List("bag"))
+            {
+                var p = new JsonObject(raw, o.Where + ".bag[" + n++ + "]");
+                var i = new Item { Id = p.String("id"), Def = Known(p.String("defId"), p.Where), How = p.String("how"), FromId = p.StringOrNull("fromId"), Day = p.Int("day", 0, w.Day) };
+                if (!ids.Add(i.Id)) throw new DataException(p.Where + ".id: duplicate " + i.Id);
+                if (Array.IndexOf(World.WaysToGet, i.How) < 0) throw new DataException(p.Where + ".how: unknown value " + i.How);
+                w.Bag.Add(i);
+                if (p.Bool("worn"))
+                {
+                    if (!(i.Def.Slot is GearSlot slot) || w.Worn(slot) != null) throw new DataException(p.Where + ".worn: there is no room for it");
+                    w.PutOn(i);
+                }
+                p.Done();
+            }
+            if (w.Worn(GearSlot.Weapon) == null) throw new DataException(o.Where + ".bag: nothing in hand");
+            n = 0;
+            foreach (object raw in o.List("spots"))
+            {
+                var p = new JsonObject(raw, o.Where + ".spots[" + n++ + "]");
+                string id = p.String("id");
+                SpotState s = w.Spots.Find(x => x.Def.Id == id) ?? throw new DataException(p.Where + ".id: no such place " + id);
+                s.Coins = p.Int("coins", 0, Many);
+                s.Items.Clear();
+                foreach (object item in p.List("items")) s.Items.Add(Known(item as string, p.Where + ".items").Id);
+                p.Done();
+            }
+            n = 0;
+            foreach (object raw in o.List("owed"))
+            {
+                var p = new JsonObject(raw, o.Where + ".owed[" + n++ + "]");
+                string owner = p.String("ownerId");
+                if (w.SpotOf(owner) == null || w.Owed.ContainsKey(owner)) throw new DataException(p.Where + ".ownerId: " + owner + " cannot be owed anything");
+                w.Owed[owner] = p.Int("coins", 1, Many);
+                p.Done();
+            }
+            foreach (object raw in o.List("given")) w.Given.Add(raw as string ?? throw new DataException(o.Where + ".given: must hold text"));
             o.Done();
         }
 
@@ -279,8 +344,8 @@ namespace VanDao.Core
             SameId(p, World.PlayerId);
             w.PlayerPos = ReadPoint(p, "position", 0, 1000);
             w.PlayerFacing = ReadDirection(p, "facing");
-            w.PlayerHp = p.Int("hp", 1, int.MaxValue);
-            w.QiMilli = p.Int("qiMilli", 0, int.MaxValue);
+            int hp = p.Int("hp", 1, int.MaxValue);
+            int qi = p.Int("qiMilli", 0, int.MaxValue);
             w.QiRegenFromMs = p.Long("qiRegenFromMs", 0, MaxTime);
             w.DashReadyMs = p.Long("dashReadyMs", 0, MaxTime);
             w.SkillReadyMs = p.Long("skillReadyMs", 0, MaxTime);
@@ -353,6 +418,10 @@ namespace VanDao.Core
                 if (w.Way != null && raw.TryGetValue("cultivation", out object grown) && grown != null) ReadCultivation(root.Object("cultivation"), w);
                 else root.Ignore("cultivation");
             }
+            if (schema >= 10 && w.Goods != null && raw.TryGetValue("items", out object things) && things != null) ReadItems(root.Object("items"), w, ids);
+            else { if (schema >= 10) root.Ignore("items"); w.CatchUp(); }
+            w.PlayerHp = hp; // only now is it known how much this body can hold
+            w.QiMilli = qi;
             SkillBar bar = schema >= 8 ? SkillBar.Read(root.Object("bar")) : new SkillBar(); // an older save gets every known skill in its usual place
             if (w.PlayerHp > w.MaxHp || w.QiMilli > w.MaxQi * 1000) throw new DataException("save.player: more health or qi than this realm holds");
             if (w.Place == Place.Temple && !w.KnowsTemple || w.Place == Place.Reeds && !w.HasStrip && !w.KnowsVein) throw new DataException("save.search.place: nobody would have rowed there");

@@ -32,6 +32,8 @@ namespace VanDao.Core
         public PathsDef Paths;
         public OpeningDef Opening;
         public CultivationDef Way;
+        /// <summary>Things to find, or null in a world without any. Read after the people, because things belong to them.</summary>
+        public ItemCatalog Goods;
         public readonly List<VillagerDef> Villagers = new List<VillagerDef>();
         readonly List<(NameRequest who, string surname, string given)> authored = new List<(NameRequest, string, string)>();
         readonly List<NameRequest> kin = new List<NameRequest>();

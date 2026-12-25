@@ -145,6 +145,7 @@ static partial class CoreTests
         Check(old.PlayerName == null && a.OuterId == "outer.wide_sleeve" && a.HairId == "hair.topknot" && w.Origin.Id == "fallen_disciple" && w.Pages == 1 && w.Years == w.Paths.StartYears - 6, "the old save lost something it had");
         Check(Wardrobe.Player(old.Catalog, a).Equals(Wardrobe.Self(true, true)), "the old save looks like somebody else");
         old.Press(GameAction.Inventory);
+        old.Press(GameAction.SwapOutfit);
         old.Press(GameAction.Choice4);
         Check(old.Screen == GameScreen.Maker && !old.MakesNewLife, "no way to get a name");
         old.Type("Lê Vô Danh");

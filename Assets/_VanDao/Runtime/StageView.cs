@@ -57,6 +57,7 @@ namespace VanDao
         Vector2 lastSister;
         float strideSister;
         readonly List<Local> locals = new List<Local>();
+        readonly List<SpriteRenderer> finds = new List<SpriteRenderer>(); // what things lie in, in the order of World.Spots
         ParticlePool bits;
         FanMesh dangerArea, dangerFill, slash, strike;
         LineRenderer dangerShade, dangerEdge, castRing, tendRing;
@@ -113,6 +114,12 @@ namespace VanDao
                     one.Prop.transform.localPosition = at;
                 }
                 locals.Add(one);
+            }
+            foreach (SpotState spot in flow.World.Spots)
+            {
+                SpriteRenderer prop = spot.Def.Prop == null ? null : bank.Make(spot.Def.Prop, people, OrderAt(spot.Def.Position.Y));
+                if (prop != null) { prop.transform.localPosition = spot.Def.Position.ToUnity(); prop.transform.localScale = Vector3.one * 1.4f; }
+                finds.Add(prop);
             }
             banner = bank.Make("banner", people, OrderAt(BannerAt.y));
             banner.transform.localPosition = BannerAt;
@@ -271,7 +278,7 @@ namespace VanDao
                     case EventKind.DuelistStruck: strikeAge = 0; strikeAngle = AngleOf(w.DuelistFacing); shake = Mathf.Max(shake, 0.03f); break;
                     case EventKind.DashStarted: bits.Burst(Bit.Mist, 9, at + Vector2.up * 0.15f, 0.7f, 0.45f, 0.16f); break;
                     case EventKind.PlayerEvaded: bits.Burst(Bit.Mist, 8, at + Vector2.up * Body, 1.4f, 0.4f, 0.13f); break;
-                    case EventKind.PlayerSlashBlocked: Sparks(w.PlayerPos.ToUnity(), slashAngle, tuning.SlashRange); break;
+                    case EventKind.PlayerSlashBlocked: Sparks(w.PlayerPos.ToUnity(), slashAngle, w.SlashRange); break;
                     case EventKind.StrikeBlockedByColumn: Sparks(w.DuelistPos.ToUnity(), strikeAngle, tuning.DuelistRange); shake = Mathf.Max(shake, 0.06f); break;
                     case EventKind.DuelistCaughtBlow: bits.Burst(Bit.Spark, 12, at + Vector2.up * Body, 2.2f, 0.3f, 0.09f); Hit(0.06f, 0.06f); break;
                     case EventKind.LampOut: bits.Burst(Bit.Spark, 10, at + new Vector2(0.28f, 0.95f), 1.4f, 0.4f, 0.12f); break;
@@ -390,7 +397,7 @@ namespace VanDao
                 Facing = FigureRig.FacingOf(w.PlayerFacing.ToUnity()), Stride = stridePlayer, Moving = w.PlayerMoving && w.PlayerAlive, Time = time, Flash = playerFlash > 0, Wounds = w.Wounds.Count,
                 Fallen = Ease(fallenPlayer), HasBlade = w.Sword == SwordLeg.None && w.PlayerAlive && w.Action != PlayerAction.TendLamp && w.Action != PlayerAction.RaiseLamp && !w.Drawing && flight <= 0, Tending = w.Drawing || w.Action == PlayerAction.TendLamp || w.Action == PlayerAction.RaiseLamp
             };
-            Swing.Pose(ref p, aim, w.Action == PlayerAction.SlashWindup ? w.ActionElapsedMs / (float)tuning.SlashWindupMs : -1, w.Action == PlayerAction.SlashRecovery ? slashAge / 0.12f : -1);
+            Swing.Pose(ref p, aim, w.Action == PlayerAction.SlashWindup ? w.ActionElapsedMs / (float)w.SlashWindupMs : -1, w.Action == PlayerAction.SlashRecovery ? slashAge / 0.12f : -1);
             if (w.Action == PlayerAction.CastWindup || w.Action == PlayerAction.CastRecovery) { p.Reaching = true; p.BladeAngle = aim; p.Twist = w.Action == PlayerAction.CastWindup ? -0.7f : 0.8f; }
             if (w.Action == PlayerAction.Dash) p.Lean = Mathf.Sign(w.PlayerPos.X - prevPlayer.X) * 10;
             player.Show(playerAt + new Vector2(0, Aloft), OrderAt(w.PlayerAlive ? playerAt.y : playerAt.y + 0.6f), p);
@@ -485,6 +492,12 @@ namespace VanDao
         void ShowCover(World w)
         {
             if (w.OnRiver) return;
+            for (int i = 0; i < finds.Count; i++)
+            {
+                if (finds[i] == null) continue;
+                finds[i].enabled = w.Spots[i].Def.Place == w.Place;
+                finds[i].color = w.Spots[i].Empty ? new Color(0.58f, 0.58f, 0.64f) : Color.white;
+            }
             SpriteRenderer[] columns = w.AtLanding ? this.columns : w.Place == Place.Temple ? pillars : snags;
             for (int i = 0; i < columns.Length; i++)
             {
@@ -507,7 +520,7 @@ namespace VanDao
         {
             bool byPlayer = w.Action == PlayerAction.TendLamp, byDuelist = w.Duelist == DuelistState.TendLamp;
             bool temple = w.Place == Place.Temple;
-            float done = byPlayer ? w.ActionElapsedMs / (float)(temple ? Mathf.Max(1, w.TendingLampMs) : tuning.PlayerTendMs) : byDuelist ? w.DuelistElapsedMs / (float)tuning.DuelistTendMs : 0;
+            float done = byPlayer ? w.ActionElapsedMs / (float)(temple ? Mathf.Max(1, w.TendingLampMs) : w.PlayerTendMs) : byDuelist ? w.DuelistElapsedMs / (float)tuning.DuelistTendMs : 0;
             float sway = Mathf.Sin(time * 1.6f) * 4;
             lamp.transform.parent.localPosition = tuning.Lamp.ToUnity();
             lamp.sprite = bank.Get(w.LampLit ? "lantern_lit" : "lantern_dark");
@@ -589,7 +602,7 @@ namespace VanDao
 
         void ShowBlades(World w, float alpha, float dt)
         {
-            Crescent(slash, slashAge, 0.2f, playerAt, slashAngle, tuning.SlashRange, tuning.SlashArc, new Color(0.45f, 0.72f, 0.80f), new Color(0.94f, 1, 1));
+            Crescent(slash, slashAge, 0.2f, playerAt, slashAngle, w.SlashRange, w.SlashArc, new Color(0.45f, 0.72f, 0.80f), new Color(0.94f, 1, 1));
             Crescent(strike, strikeAge, 0.22f, w.ShadeHere ? w.ShadePos.ToUnity() : duelistAt, strikeAngle, w.ShadeHere ? w.Way.ShadeRange : tuning.DuelistRange, w.ShadeHere ? w.Way.ShadeArc : tuning.DuelistArc, new Color(0.75f, 0.20f, 0.10f), new Color(1, 0.80f, 0.56f));
 
             if (w.Action == PlayerAction.CastWindup)
@@ -688,9 +701,9 @@ namespace VanDao
             foreach (Column c in w.Columns) Circle(c.Position, c.Radius, green);
             if (w.Sword != SwordLeg.None) Circle(w.SwordPos, w.Skill.Radius, cyan);
             LineRenderer sector = shapes[n++], yard = shapes[n++];
-            float aim = AngleOf(w.PlayerFacing), half = tuning.SlashArc * Mathf.Deg2Rad / 2;
+            float aim = AngleOf(w.PlayerFacing), half = w.SlashArc * Mathf.Deg2Rad / 2;
             outline[0] = w.PlayerPos.ToUnity();
-            for (int i = 0; i < FanMesh.Rays; i++) { float a = FanMesh.Angle(aim - half, aim + half, i); outline[i + 1] = w.PlayerPos.ToUnity() + Turn(a) * Reach(w.PlayerPos.ToUnity(), a, tuning.SlashRange); }
+            for (int i = 0; i < FanMesh.Rays; i++) { float a = FanMesh.Angle(aim - half, aim + half, i); outline[i + 1] = w.PlayerPos.ToUnity() + Turn(a) * Reach(w.PlayerPos.ToUnity(), a, w.SlashRange); }
             sector.positionCount = outline.Length;
             sector.SetPositions(outline);
             yard.positionCount = 4;

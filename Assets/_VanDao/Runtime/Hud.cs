@@ -19,10 +19,10 @@ namespace VanDao
         sealed class Bar { public RectTransform Fill; public float Width; }
 
         Bar foe;
-        GameObject face, foePanel, dim, help, pause, wardrobe, talk, naming, stats, endPanel, notePanel, barkPanel;
-        Text wounds, note, end, bark, statsText, wardrobeText, talkText, talkName, foeName;
-        RawImage fitting, portrait;
-        RectTransform talkBoard, pauseBoard, wardrobeBoard;
+        GameObject face, foePanel, dim, help, pause, talk, naming, stats, endPanel, notePanel, barkPanel;
+        Text wounds, note, end, bark, statsText, talkText, talkName, foeName;
+        RawImage portrait;
+        RectTransform talkBoard, pauseBoard;
         Text errand, pauseText, talkEnd, talkOptions, typed, offers, problem;
         Image cover, dimmer;
         Place placeShown;
@@ -156,13 +156,7 @@ namespace VanDao
             pauseBoard = Panel("Board", pause.transform, Centre, new Vector2(0.5f, 1), new Vector2(0, 120), new Vector2(430, 260));
             pauseText = Write("", pauseBoard, Centre, Centre, Vector2.zero, new Vector2(380, 224), 19, Paper);
 
-            wardrobe = Screen("Wardrobe");
-            Write(flow.T("ui.wardrobe"), wardrobe.transform, Centre, Centre, new Vector2(0, 372), new Vector2(560, 60), 44, Paper, TextAnchor.MiddleCenter, title);
-            fitting = Picture(wardrobe.transform, new Vector2(0, 100), new Vector2(1120, 480));
-            string[] sides = { "front", "back", "left", "right" };
-            for (int i = 0; i < 4; i++) Write(flow.T("ui.facing." + sides[i]), wardrobe.transform, Centre, Centre, new Vector2((i - 1.5f) * 266, -160), new Vector2(200, 26), 17, Bronze, TextAnchor.MiddleCenter);
-            wardrobeBoard = Panel("Board", wardrobe.transform, Centre, new Vector2(0.5f, 1), new Vector2(0, -196), new Vector2(700, 190));
-            wardrobeText = Write("", wardrobeBoard, Centre, Centre, Vector2.zero, new Vector2(650, 158), 19, Paper);
+            BuildBag();
 
             talk = Screen("Talk");
             RectTransform frame = Panel("Portrait", talk.transform, BottomMid, BottomLeft, new Vector2(-517, 24), new Vector2(196, 196));
@@ -272,7 +266,7 @@ namespace VanDao
             }
 
             Say(notePanel, note, flow.MessageLeft > 0 ? flow.Message : flow.InteractPrompt);
-            ((RectTransform)notePanel.transform).anchoredPosition = new Vector2(0, flow.Screen == GameScreen.Talk || flow.Screen == GameScreen.Wardrobe || flow.Screen == GameScreen.Skills || flow.Screen == GameScreen.Maker ? root.rect.height - 60 : 182); // clear of the boards and the globes
+            ((RectTransform)notePanel.transform).anchoredPosition = new Vector2(0, flow.Screen == GameScreen.Talk || flow.Screen == GameScreen.Bag || flow.Screen == GameScreen.Wardrobe || flow.Screen == GameScreen.Skills || flow.Screen == GameScreen.Maker ? root.rect.height - 60 : 182); // clear of the boards and the globes
             Say(endPanel, end, flow.EndBanner);
             Say(barkPanel, bark, flow.Screen == GameScreen.Play ? stage.Bark : null);
             if (barkPanel.activeSelf)
@@ -296,11 +290,11 @@ namespace VanDao
 
             GameScreen screen = flow.Screen;
             Show(dim, screen != GameScreen.Play);
-            dimmer.color = new Color(0.02f, 0.03f, 0.055f, screen == GameScreen.Talk ? 0.18f : screen == GameScreen.Maker ? 0.4f : 0.62f); // the people talking stay in sight
+            dimmer.color = new Color(0.02f, 0.03f, 0.055f, screen == GameScreen.Talk ? 0.18f : screen == GameScreen.Maker ? 0.4f : screen == GameScreen.Bag || screen == GameScreen.Wardrobe ? 0.28f : 0.62f); // the people talking stay in sight
             RenderBar(dt);
             Show(help, screen == GameScreen.Help);
             Show(pause, screen == GameScreen.Pause);
-            Show(wardrobe, screen == GameScreen.Wardrobe);
+            Show(bagScreen, screen == GameScreen.Bag || screen == GameScreen.Wardrobe);
             Show(talk, screen == GameScreen.Talk);
             Show(naming, screen == GameScreen.Naming);
             Show(maker, screen == GameScreen.Maker);
@@ -314,15 +308,7 @@ namespace VanDao
                 for (int i = 0; i < flow.Suggestions.Count; i++) list += (i > 0 ? "\n" : "") + (i + 1) + "   " + flow.Suggestions[i].Name + "\n      " + flow.Suggestions[i].Reason;
                 if (offers.text != list) offers.text = list;
             }
-            if (screen == GameScreen.Wardrobe)
-            {
-                portraits.ShowWardrobe(flow, time);
-                fitting.texture = portraits.Picture;
-                AppearanceRecipe a = flow.Session.Appearance;
-                string s = (flow.PlayerName == null ? "" : flow.T("ui.wardrobe.name") + flow.PlayerName + "\n") + flow.T("ui.wardrobe.outer") + flow.T("part." + flow.Catalog.ResolvePart("outer", a.OuterId)) + "\n" + flow.T("ui.wardrobe.hair") + flow.T("part." + flow.Catalog.ResolvePart("hair", a.HairId))
-                    + "\n" + flow.T("ui.wardrobe.skin") + flow.T(Wardrobe.SkinOf(flow.Catalog, a).Id) + (flow.PlayerName == null ? "\n" + flow.T("ui.wardrobe.nameless") : "") + "\n\n" + flow.T("ui.wardrobe.note");
-                if (wardrobeText.text != s) { wardrobeText.text = s; Fit(wardrobeBoard, wardrobeText); }
-            }
+            if (screen == GameScreen.Bag || screen == GameScreen.Wardrobe) RenderBag();
             else if (screen == GameScreen.Maker) RenderMaker();
             else if (screen == GameScreen.Talk)
             {

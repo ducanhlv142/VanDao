@@ -42,6 +42,7 @@ static partial class ArtGen
             string list = Path.Combine(root, "sprites.json");
             foreach (string line in File.ReadAllLines(list)) if (line.Contains("\"name\"")) manifest[line.Split('"')[3]] = line.TrimEnd(',');
             HudArt();
+            ItemArt();
             Manifest();
             return 0;
         }
@@ -55,6 +56,7 @@ static partial class ArtGen
         World();
         Fx();
         HudArt();
+        ItemArt();
         Manifest();
         return 0;
     }

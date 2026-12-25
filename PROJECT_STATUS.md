@@ -17,9 +17,10 @@ Mốc hiện tại: P0 xong trên Unity 6.3 LTS (6000.3.31f1), đang ở bước
 | P1 tu luyện: Luyện Khí, Trúc Cơ, Kim Đan, hai lần lôi kiếp, đạp kiếm qua sông | Đạt | Đã build. Lượt `-vdstart` đi qua cả hai lần đột phá, so kiếm, bay, lưu và nạp. Hình và tiếng chưa ai xem trong game | Chờ Kolf |
 | P1 giao diện chiến đấu: hai quả cầu, 13 ô chiêu xếp lại được, khung nói chuyện vừa chữ | Đạt | Đã build. Lượt `-vdstart` mở bảng chiêu, xếp chiêu, lưu và nạp, khung nói chuyện cao 130 đến 236 trên 900. Hình chỉ xem trên bảng ghép (`Tools\art.ps1 -Hud`), chưa ai nhìn trong game. Kéo thả bằng chuột và tự chỉnh cỡ cửa sổ chưa ai thử | Chờ Kolf |
 | P1 tạo nhân vật: tên, giới tính, gương mặt, màu da, tóc, vóc dáng, y phục | Đạt | Đã build. Lượt `-vdstart` đạt hết: gõ "Nguyễn Vạn Đạo" qua bàn phím giả lập theo cách Unikey gửi, đổi mọi dòng, tên dài nhất vừa khung, vào đò. Hình các lựa chọn chỉ xem trên bảng ghép (`Tools\art.ps1 -Self`), bảng trong game chưa ai nhìn, Unikey thật và chuột chưa thử | Chờ Kolf |
+| P1 trang bị và túi đồ: 27 món mặc được, 8 ô, rương, xác, trộm, mua, được cho; thời trang ở trang riêng | Đạt | Đã build. Lượt `-vdstart` mở một rương, mở túi, mặc lần lượt mọi món, bảng vừa cửa sổ hẹp nhất. Hình món đồ chỉ xem trên bảng ghép (`Tools\art.ps1 -Hud`), bảng và rương trong game chưa ai nhìn, chuột chưa thử | Chờ Kolf |
 | P0.4 cảnh sạch và cảnh nhiều hiệu ứng ở 900p | | Cùng nhật ký đòn, có ảnh cả hai | Chờ Kolf |
 
-- Test logic: 102/102. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi.
+- Test logic: 110/110. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi.
 - Hình nhân vật mới đã xem trên bảng ghép (`Tools\art.ps1 -Sheet`), chưa xem trong cảnh game.
 - Kolf đã chơi tay bản Unity ngày 25/12/2026 và nói "ok r". Chưa có nhận xét riêng cho tủ đồ, chân dung Lục Nghi, lưu và nạp.
 - Khung hình trên máy của Kolf, đọc từ màn F3 khi chơi thật, 1600×900, cảnh nhiều hiệu ứng: trung bình 143,9 FPS, 1% low 132,8, p95 7,0 ms, p99 7,0 ms, chậm nhất 13,9 ms trên 3600 khung. Đây là một lần chụp, **chưa đo theo cách của đặc tả** (làm nóng 30 giây, ba lượt 60 giây). Lệnh đo có sẵn: `Tools\unity.ps1 -Bench`.
@@ -81,6 +82,11 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 - Đan phẩm mới có hạ, trung, thượng. Giả đan, cực phẩm và tuyệt đỉnh chưa làm. Trận pháp, thời điểm và rút lui giữa chừng cũng chưa.
 - Bản lưu trước schema 7 được coi là Luyện Khí. Không lưu được giữa lôi kiếp.
 - **Thanh chiêu** (`Core/SkillBar.cs`, hiển thị ở `Runtime/HudBar.cs`): 10 ô số, hai nút chuột, phím lướt. Mỗi chiêu chỉ nằm một ô, chiêu mới học tự vào ô trống một lần, bỏ ra rồi thì không tự quay lại. F, X, C luôn dùng được dù chiêu nằm đâu. Thêm chiêu mới: một dòng trong `SkillBook.All`, chữ `ui.skill.<mã>`, một hình trong `Tools/ArtGen/HudArt.cs`, rồi `art.ps1 -Bar` và `unity.ps1 -Setup`.
+- **Trang bị** (`Core/Items.cs`, số ở `items.p1.json`, lời thoại và bảng ở `Core/ItemFlow.cs`, hiển thị ở `Runtime/HudBag.cs`). Kolf dặn ngày 25/12/2026: không nâng cấp, nhặt đồ kiểu Baldur's Gate, tách khỏi thời trang. Món nào đáng nói đều có tên, chuyện riêng và một cách đánh riêng. Mỗi món độc nhất, chỉ thuốc và cơm là dùng rồi hết. Không ô nào cộng dồn: hiệu ứng luôn tính lại từ những gì đang mặc. Đồ ban đầu không đổi một tick nào của trận đánh, có test giữ.
+- **Đồ của người ta.** Lấy trước mặt ai thì người đó nhớ, không thấy ai thì cuối ngày chủ mới biết là mất. Nhân chứng khác kể lại cho chủ. Trả đủ đồ hoặc đền tiền thì thôi giận mà không quên. Đeo món đã lấy trước mặt chủ thì lộ. Phu khuân vác vẫn cho khuân thuê, để luôn có đường kiếm tiền đền.
+- **NPC nhận ra trang bị thật**, không bao giờ nhận ra thời trang (đặc tả 3.3). Mặc đồ chưa đổi hình nhân vật trong cảnh.
+- Thêm món: một mục trong `items.p1.json`, chữ `item.<mã>` và `.story`, hình trong `Tools/ArtGen/ItemArt.cs`, rồi `art.ps1 -Bar` và `unity.ps1 -Setup`. Test báo món thiếu chữ, thiếu hình hoặc không có chỗ nhặt.
+- Đồ nằm trong bản lưu (schema 10). Bản cũ nhận đồ ban đầu, đệ tử nhận thêm áo quán. `save-v9.json` do bản 4c5438b ghi ra thật.
 - Dung mạo nằm trong bản lưu (schema 9). Bản cũ giữ đúng hình cũ, không có tên, đặt tên và sửa dung mạo ở tủ đồ bằng phím 4. `save-v8.json` do bản b18bfe1 ghi ra thật.
 - Cách xếp chiêu nằm trong bản lưu (schema 8, bản cũ nhận cách xếp mặc định, `save-v7.json` do bản d5aee6a ghi ra thật). Tắt tên nút là cài đặt của máy, nằm ở `settings.json` cạnh bản lưu.
 - Kolf chê khung to mất thẩm mỹ (25/12/2026): khung nào cũng cao vừa chữ, nói chuyện nằm sát đáy, cảnh phía sau chỉ tối nhẹ.
@@ -101,6 +107,12 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 | Áo đệ tử khâu hai lần chỉ, tán tu bảo lật cổ tay áo ra xem | Gợi ý: gáy kiếm phổ cũng khâu hai lần, trong đó là bấc đèn | Vậy bấc trong cổ tay áo đệ tử là của đèn ai |
 | Mạch hoang ấm giữa bãi bùn, "đừng mở nắp ở đây, sấm xuống sân thì tắt nhiều đèn" | Quán chủ vỡ đan ở đó vì tán tu bỏ chỗ hộ pháp đi vớt một đứa nhỏ. Mảnh kiếm lộ ra sau lần đột phá đầu | Đứa nhỏ ấy là ai. Lục Nghi kể mẹ mình nhớ đêm sấm ba mươi mốt năm trước |
 | Cái bóng ở lần hai mang mặt ai | Kẻ chặn bến nếu đã giết, người gửi đèn nếu đã viết tên mình, còn lại là chính mình | |
+| Nhẫn khắc hai vạch nước trong xác thuyền ở Bãi Lau, cỡ tay thiếu niên | Lục Nghi nhận ra vạch cô khắc cho em trai | Em trai đã ở Bãi Lau, đi đâu rồi. Thuyền ai |
+| Găng tay trái trong hốc lau, thêu ba nét của một chữ chưa xong | Phu khuân vác nhận ra: gã tìm kiếm phổ chỉ đeo chiếc bên phải | Gã đòi lại găng, chữ kia là gì |
+| Bấc đèn khô trong vỏ đao kẻ chặn bến, lưỡi mẻ bên trái | Người em nhận ra đao thì lời nói dối vỡ | Bấc ấy của đèn nào |
+| Cổ tay áo đệ tử khâu hai lần chỉ, sờ hơi cộm | Người chơi nay có áo thật trong túi | Chưa rạch ra xem được |
+| Vảy bên cọc, mỗi mùa nước một cái, đúng một chỗ | Diệp Tảo kể có ai tựa vào đó nhìn lên bến | Ai, có thể nối với con của yêu |
+| Gỗ sét đánh | Tán tu và quán chủ mỗi người nhớ một phần của đêm sấm | |
 | Đèn ngoài bến cúi về phía phòng bế quan | | Nối với ngọn đèn không tên |
 
 ## Giả thuyết đang thử
@@ -116,6 +128,6 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 ## Việc kế
 
 1. Vẽ lại cảnh nền cho hợp với nhân vật mới.
-2. Trang bị và túi đồ (tách khỏi thời trang, không nâng cấp), rồi các kỹ năng còn lại trong bộ 12.
+2. Các kỹ năng còn lại trong bộ 12.
 3. Trả tiếp các mồi còn mở. Kolf muốn cốt truyện đa dạng, có cài cắm.
 4. Sửa tiếp theo nhận xét của Kolf.

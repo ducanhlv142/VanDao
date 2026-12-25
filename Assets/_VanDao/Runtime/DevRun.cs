@@ -105,6 +105,34 @@ namespace VanDao
             Check(World.Duelist == DuelistState.Peace, "the landing");
             Flow.Autopilot = Still;
             for (int i = 0; i < 60; i++) yield return null;
+            // One chest opened by hand, then the bag with one of everything in it.
+            SpotState chest = World.Spots.Find(s => s.Def.Id == "landing.crate");
+            Flow.Autopilot = w => new PlayerInput { AimPoint = chest.Def.Position, Move = Toward(w, chest.Def.Position, 0.8f) };
+            for (int i = 0; i < 1200 && World.SpotInReach != chest; i++) yield return null;
+            Flow.Autopilot = Still;
+            Flow.Press(GameAction.Interact);
+            yield return null;
+            Check(Flow.Screen == GameScreen.Talk && Flow.TalkOptions.Count == 4, "a chest opens");
+            Flow.Press(GameAction.Choice1);
+            Check(chest.Empty && World.Bag.Count == 5, "what was in it");
+            World.RehearseBag(true);
+            Flow.Press(GameAction.Inventory);
+            yield return null;
+            Check(Flow.Screen == GameScreen.Bag, "the bag opens");
+            foreach (Item it in World.Bag.ToArray())
+            {
+                Flow.PointAt(it);
+                yield return null;
+                if (root.hud.BagProblem() is string wrong) Check(false, "the bag: " + wrong);
+                if (it.Def.Slot != null && !World.IsWorn(it)) { Flow.UsePicked(); yield return null; Check(World.IsWorn(it), "put on " + it.Def.Id); }
+            }
+            Flow.Press(GameAction.SwapOutfit);
+            for (int i = 0; i < 140; i++) yield return null; // once round
+            Check(Flow.Screen == GameScreen.Wardrobe && root.hud.BagProblem() == null, "the page of clothes: " + root.hud.BagProblem());
+            Flow.Press(GameAction.Inventory);
+            yield return null;
+            // The rest of the run is about something else: back to what the chest gave.
+            World.RehearseBag(false);
             World.LearnOfTemple();
             World.LearnOfVein();
             foreach (Place to in new[] { Place.Temple, Place.Landing, Place.Reeds, Place.Landing, Place.Temple })
@@ -281,6 +309,7 @@ namespace VanDao
             Tap(GameAction.Back);
             Flow.Restart(); // out of his sight again, or the wardrobe stays shut
             Tap(GameAction.Inventory);
+            Tap(GameAction.SwapOutfit);
             Tap(GameAction.SlotLeft);
             Tap(GameAction.Choice1);
             Tap(GameAction.Choice2);

@@ -62,8 +62,14 @@ namespace VanDao.Core
         List<TalkOption> OptionsFor(string id)
         {
             List<TalkOption> list = topic == null ? ErrandOptions(id) : new List<TalkOption>();
+            if (InItemTopic) { ItemOptions(id, list); return list; }
             StoryOptions(id, list);
-            if (!InStoryTopic) { WayOptions(id, list); PathOptions(id, list); }
+            if (InStoryTopic) return list;
+            ItemOptions(id, list);
+            // Whoever was robbed does no favours. Carrying is not a favour, and it is how the debt gets paid.
+            if (World.Shuns(id) && TradeOf(id) != "porter") return list;
+            WayOptions(id, list);
+            PathOptions(id, list);
             return list;
         }
 
@@ -94,7 +100,7 @@ namespace VanDao.Core
             {
                 if (World.Sister != SisterState.Met || SheIsAnswered) return list;
                 void Say(string kind) => Offer("talk.ask." + kind, () => World.TellSister(kind), () => T(kind == "asked_home" && World.Sister != SisterState.Following ? "talk.sister.refused" : "talk.sister." + kind));
-                if (!World.DuelistAlive) { Say("confessed"); Say("lied_death"); return list; }
+                if (!World.DuelistAlive) { Say("confessed"); if (!SheHeard("knows_sabre")) Say("lied_death"); return list; }
                 if (!SheHeard("asked_home")) Say("asked_home");
                 Say("promised_silence");
                 Say("must_tell");
@@ -124,7 +130,7 @@ namespace VanDao.Core
                 case EventKind.SisterFled: Say("ui.search.fled", 3); break;
                 case EventKind.SisterAnswered: Say("ui.search.answered", 4); break;
                 case EventKind.SisterMet: Say("ui.search." + e.Tag, 5); break;
-                default: SayFromRiver(e); SayFromStorm(e); break;
+                default: SayFromRiver(e); SayFromStorm(e); SayFromGear(e); break;
             }
         }
     }

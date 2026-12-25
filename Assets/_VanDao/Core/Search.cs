@@ -92,6 +92,7 @@ namespace VanDao.Core
             SettlePaths(folk.Paths);
             Opening = folk.Opening;
             Way = folk.Way;
+            SettleItems(folk.Goods);
         }
 
         public static bool Remembers(List<NpcMemory> memories, string kind) => memories.Exists(m => m.Kind == kind);
@@ -179,8 +180,8 @@ namespace VanDao.Core
                     if (!HasStrip) break; // to someone who is not looking for her she is only wind in the reeds
                     if (Action == PlayerAction.RaiseLamp) break; // a light held still is not a threat
                     bool drawn = Sword != SwordLeg.None || Action != PlayerAction.None && Action != PlayerAction.Dash;
-                    if (SisterFlights < Search.MaxFlights) { if (toPlayer.Length <= (drawn ? Search.CallRange : Search.AlarmRange)) Flee(); }
-                    else if (toPlayer.Length <= Search.AlarmRange) Meet("was_chased"); // nowhere left to run
+                    if (SisterFlights < Search.MaxFlights) { if (toPlayer.Length <= (drawn ? Search.CallRange : AlarmRange)) Flee(); }
+                    else if (toPlayer.Length <= AlarmRange) Meet("was_chased"); // nowhere left to run
                     break;
                 case SisterState.Fleeing:
                     Vec2 to = Search.Spots[SisterSpot] - she.Position;

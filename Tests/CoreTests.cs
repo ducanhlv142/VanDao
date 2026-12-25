@@ -126,6 +126,14 @@ static partial class CoreTests
             ("Thanh chiêu: chiêu mới học tự vào ô, bấm ô nào ra chiêu ô đó", BarLearnsAndFires),
             ("Thanh chiêu: xếp lại bằng phím và chuột, một chiêu không nằm hai ô", BarRearranged),
             ("Thanh chiêu: giữ phím nạp khí, phím còn giữ từ bảng khác thì không tính", BarHeldKey),
+            ("Đồ đạc: dữ liệu đủ chữ, đủ hình, đủ chỗ nhặt, món nào cũng khác món khác", ItemsWhole),
+            ("Đồ đạc: mặc vào cởi ra không cộng dồn, không đổi giữa trận, tay không bao giờ trống", ItemsWorn),
+            ("Đồ đạc: từng hiệu ứng làm đúng điều nó nói", ItemsWork),
+            ("Đồ đạc: rương, xác, mua, được cho", ItemsFound),
+            ("Đồ đạc: trộm có người thấy, người chỉ thấy mất, trả và đền", ItemsStolen),
+            ("Đồ đạc: có người nhận ra món thật, thời trang thì không ai nhận ra gì", ItemsRecognised),
+            ("Đồ đạc: túi mở bằng I, thời trang ở trang bên cạnh", ItemsBoard),
+            ("Đồ đạc: lưu và nạp không mất không nhân đôi, bản lưu cũ có đồ ban đầu", ItemsSaved),
             ("Thanh chiêu: lưu và nạp, bản lưu cũ vẫn mở, tên nút nhớ riêng", BarSaved),
             ("Tên thế lực: 10 seed, mỗi seed 30 nhà, không trùng, không lặp chữ", FactionNames),
             ("Tên: cùng seed cùng tên, đổi thứ tự tạo không đổi tên", NamesStable),
@@ -805,6 +813,7 @@ static partial class CoreTests
     /// <summary>Saves before the ninth kind only knew hair and clothes.</summary>
     static void Bodiless(Dictionary<string, object> map)
     {
+        Check(map.Remove("items"), "no things to take out");
         var a = (Dictionary<string, object>)map["appearance"];
         foreach (string k in new[] { "sexId", "faceId", "skinId", "buildId" }) Check(a.Remove(k), "no " + k + " to take out");
     }
@@ -853,7 +862,7 @@ static partial class CoreTests
 
     // ---- screens around the fight ----
 
-    static GameData Data() => new GameData { Combat = combatJson, Abilities = abilityJson, Cosmetics = cosmeticJson, Text = File.ReadAllText(Path.Combine(dataDir, "text.vi.json")), Names = NameJson, Folk = File.ReadAllText(Path.Combine(dataDir, "folk.p1.json")) };
+    static GameData Data() => new GameData { Combat = combatJson, Abilities = abilityJson, Cosmetics = cosmeticJson, Text = File.ReadAllText(Path.Combine(dataDir, "text.vi.json")), Names = NameJson, Folk = File.ReadAllText(Path.Combine(dataDir, "folk.p1.json")), Items = File.ReadAllText(Path.Combine(dataDir, "items.p1.json")) };
     static GameFlow Flow(string save = null) => new GameFlow(Data(), save ?? Path.Combine(Path.GetTempPath(), "vandao-no-such-save", "slot.json"));
     static void Frames(GameFlow f, int n, double fps = 60) { for (int i = 0; i < n; i++) f.Update(1 / fps); }
 
@@ -871,7 +880,7 @@ static partial class CoreTests
         Vec2 from = f.World.PlayerPos;
         Frames(f, 30);
         Check(Math.Abs(from.Y - f.World.PlayerPos.Y - 2) < 0.06f, "half a second moved " + (from.Y - f.World.PlayerPos.Y));
-        foreach (var (open, screen) in new[] { (GameAction.Back, GameScreen.Pause), (GameAction.Inventory, GameScreen.Wardrobe) })
+        foreach (var (open, screen) in new[] { (GameAction.Back, GameScreen.Pause), (GameAction.Inventory, GameScreen.Bag) })
         {
             f.Press(open);
             Equal(screen, f.Screen, "opened");

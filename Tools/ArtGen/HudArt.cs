@@ -225,7 +225,8 @@ static partial class ArtGen
     static void HudSheet(string file)
     {
         HudArt();
-        using (var sheet = new Bitmap(1500, 420))
+        ItemArt();
+        using (var sheet = new Bitmap(1500, 800))
         using (Graphics g = Graphics.FromImage(sheet))
         {
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
@@ -250,6 +251,7 @@ static partial class ArtGen
                 g.DrawImage(pieces["globe_line"].Picture, x + 75 - half, y + 75 - up - half * 0.1f, 2 * half, half * 0.2f);
                 Put("globe_glass", x + 11, y + 11, 128);
             }
+            ItemSheet(g, Put);
             sheet.Save(file, ImageFormat.Png);
         }
     }

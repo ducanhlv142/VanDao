@@ -16,7 +16,7 @@ namespace VanDao.Core
         }
 
         /// <summary>Someone with a life under way does not lose it to one key.</summary>
-        bool Settled => World.PlayerAlive && (OnErrand || World.KnowsTemple);
+        bool Settled => World.PlayerAlive && (OnErrand || World.KnowsTemple || World.CarriesFinds);
 
         public string StandingLine
         {
@@ -74,7 +74,7 @@ namespace VanDao.Core
             if (p == null || w.OnRiver) return;
             void Do(string label, Func<string> act) { if (list.Count < MaxOptions) list.Add(new TalkOption { Text = label, Pick = () => SetLine(act()) }); }
             void Ask(string key, Action does, string reply) => Do(T(key), () => { does(); return T(reply); });
-            void Turn(string key, string to, string line) => list.Add(new TalkOption { Text = T(key), Pick = () => SetLine(T(line), to) });
+            void Turn(string key, string to, string line) { if (list.Count < MaxOptions) list.Add(new TalkOption { Text = T(key), Pick = () => SetLine(T(line), to) }); }
 
             if (id == Her) { if (w.HasHerLamp) Ask("talk.ask.give_lamp", w.GiveHerLamp, "talk.sister.given_lamp"); return; }
             void Matter(string after, string done, string key, string reply) { if (w.Heard.Contains(after) && !w.Heard.Contains(done)) Ask(key, () => w.Hear(done), reply); }

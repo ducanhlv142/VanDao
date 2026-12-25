@@ -1,0 +1,562 @@
+using System;
+using System.Collections.Generic;
+
+namespace VanDao.Core
+{
+    public enum GearSlot { Weapon, Head, Robe, Hands, Belt, Feet, Ring, Charm }
+
+    /// <summary>Everything a worn thing can change about a fight. Lengths are in hundredths, times in ms. See World.Fx for who reads them.</summary>
+    public enum Effect
+    {
+        SlashDamage, SlashArc, SlashRangeCm, SlashWindupMs, SlashRecoveryMs, SlashQi, RiposteDamage, AfterDashDamage,
+        DashCm, DashCooldownMs, EvadeQi, EvadeFreesDash,
+        SkillQi, SkillRangeCm, SkillBackDamage, SkillBlood,
+        MaxHp, MaxQi, DrawQi, WaterQi, QiGuard, Poise, LastStand, SlowHeal,
+        Unseen, SoftStep, BoltWard, TendPercent
+    }
+
+    /// <summary>A real thing with an owner and a past. It has no look on the body: that belongs to AppearanceRecipe, which the world cannot see.</summary>
+    public sealed class ItemDef
+    {
+        public string Id;
+        /// <summary>Null for something that is used up instead of worn.</summary>
+        public GearSlot? Slot;
+        public int Price, Heal;
+        public readonly int[] Effects = new int[World.EffectCount];
+        /// <summary>Trades of the people who know this thing when they see it worn.</summary>
+        public readonly List<string> KnownBy = new List<string>();
+        public string Icon => "item_" + Id.Replace('.', '_');
+    }
+
+    /// <summary>A chest, a basket, a body: something that holds things. With an owner, taking from it is theft, and what is in it is also what they sell.</summary>
+    public sealed class SpotDef
+    {
+        public string Id, OwnerId, Need, Prop;
+        public Place Place;
+        public Vec2 Position;
+        public int Coins;
+        public readonly List<string> Items = new List<string>();
+    }
+
+    public sealed class GiftDef { public string ItemId, FromId, Need; }
+
+    public sealed class ItemCatalog
+    {
+        public const string DisciplesRobe = "robe.disciple", Body = "landing.body";
+        public readonly List<ItemDef> Items = new List<ItemDef>();
+        public readonly List<SpotDef> Spots = new List<SpotDef>();
+        public readonly List<GiftDef> Gifts = new List<GiftDef>();
+        public readonly List<string> Start = new List<string>();
+        public float Reach, TheftSight, TheftNear;
+        public string StockItem, StockSpot;
+        public int StockDays, StockMost;
+
+        public ItemDef Find(string id) => Items.Find(i => i.Id == id);
+        public SpotDef Spot(string id) => Spots.Find(s => s.Id == id);
+
+        public static ItemCatalog Parse(string json, CombatTuning tuning, FolkCatalog folk)
+        {
+            var cat = new ItemCatalog();
+            var root = new JsonObject(Json.Parse(json), "items");
+            root.Int("version", 1, 1);
+            var placed = new HashSet<string>();
+            string Known(object raw, string where) => raw is string s && cat.Find(s) != null ? s : throw new DataException(where + ": no such item " + raw);
+            string Once(object raw, string where) { string id = Known(raw, where); return cat.Find(id).Slot == null || placed.Add(id) ? id : throw new DataException(where + ": " + id + " is in two places"); }
+            string Person(string id, string where) => id == null || folk.Villagers.Exists(v => v.Id == id) || folk.Paths.People.Exists(v => v.Id == id) || id == World.FerrymanId || id == World.DuelistId ? id : throw new DataException(where + ": nobody is " + id);
+
+            int n = 0;
+            foreach (object raw in root.List("items"))
+            {
+                var o = new JsonObject(raw, "items.items[" + n++ + "]");
+                var d = new ItemDef { Id = o.String("id"), Price = o.Int("price", 0, 100000) };
+                if (cat.Find(d.Id) != null) throw new DataException(o.Where + ".id: duplicate " + d.Id);
+                string slot = o.StringOrNull("slot");
+                if (slot != null) d.Slot = Enum.TryParse(slot, out GearSlot g) && g.ToString() == slot ? g : throw new DataException(o.Where + ".slot: no slot " + slot);
+                else d.Heal = o.Int("heal", 1, 100000);
+                JsonObject e = o.Object("effects");
+                foreach (string key in e.Keys)
+                {
+                    if (!Enum.TryParse(key, out Effect kind) || kind.ToString() != key) throw new DataException(e.Where + ": no effect " + key);
+                    d.Effects[(int)kind] = e.Int(key, -1000, 1000);
+                    if (key.EndsWith("Ms") && d.Effects[(int)kind] % World.TickMs != 0) throw new DataException(e.Where + "." + key + ": must be a multiple of " + World.TickMs + " ms");
+                }
+                e.Done();
+                foreach (object who in o.List("knownBy")) d.KnownBy.Add(who as string ?? throw new DataException(o.Where + ".knownBy: must hold text"));
+                o.Done();
+                cat.Items.Add(d);
+            }
+            foreach (object raw in root.List("start")) cat.Start.Add(Once(raw, "items.start"));
+            if (!cat.Start.Exists(id => cat.Find(id).Slot == GearSlot.Weapon)) throw new DataException("items.start: nothing to hold");
+            n = 0;
+            foreach (object raw in root.List("spots"))
+            {
+                var o = new JsonObject(raw, "items.spots[" + n++ + "]");
+                var s = new SpotDef
+                {
+                    Id = o.String("id"), OwnerId = Person(o.StringOrNull("ownerId"), o.Where + ".ownerId"), Need = o.StringOrNull("need"), Prop = o.StringOrNull("prop"), Coins = o.Int("coins", 0, 1000),
+                    Position = new Vec2(o.Float("x", 0.3f, tuning.Width - 0.3f), o.Float("y", 0.3f, tuning.WaterEdgeY - 0.3f))
+                };
+                string place = o.String("place");
+                s.Place = Enum.TryParse(place, out Place p) && p.ToString() == place && p != Place.Crossing ? p : throw new DataException(o.Where + ".place: no place " + place);
+                if (cat.Spot(s.Id) != null) throw new DataException(o.Where + ".id: duplicate " + s.Id);
+                foreach (Column c in s.Place == Place.Landing ? tuning.Columns : s.Place == Place.Reeds ? folk.Search.Snags : folk.Paths.Columns)
+                    if (Vec2.Distance(c.Position, s.Position) < c.Radius + 0.4f) throw new DataException(o.Where + ": stands inside a column");
+                foreach (object item in o.List("items"))
+                {
+                    s.Items.Add(Once(item, o.Where + ".items"));
+                    if (s.OwnerId != null && cat.Find((string)item).Price == 0) throw new DataException(o.Where + ".items: " + item + " has an owner but no price, so it could never be paid back");
+                }
+                o.Done();
+                cat.Spots.Add(s);
+            }
+            if (cat.Spot(Body) == null) throw new DataException("items.spots: " + Body + " is missing");
+            n = 0;
+            foreach (object raw in root.List("gifts"))
+            {
+                var o = new JsonObject(raw, "items.gifts[" + n++ + "]");
+                cat.Gifts.Add(new GiftDef { ItemId = Once(o.String("itemId"), o.Where + ".itemId"), FromId = Person(o.String("fromId"), o.Where + ".fromId"), Need = o.String("need") });
+                o.Done();
+            }
+            Once(DisciplesRobe, "items: the robe of the house"); // handed out by the house, see World.Join
+            JsonObject t = root.Object("theft");
+            cat.Reach = t.Float("reach", 0.3f, 3); cat.TheftSight = t.Float("sight", 0, 50); cat.TheftNear = t.Float("near", 0, 10);
+            t.Done();
+            t = root.Object("stock");
+            cat.StockItem = Known(t.String("itemId"), t.Where + ".itemId"); cat.StockSpot = t.String("spotId"); cat.StockDays = t.Int("days", 1, 1000); cat.StockMost = t.Int("most", 0, 100);
+            t.Done();
+            if (cat.Spot(cat.StockSpot) == null) throw new DataException("items.stock.spotId: no spot " + cat.StockSpot);
+            foreach (ItemDef d in cat.Items) if (d.Slot != null && !placed.Contains(d.Id)) throw new DataException("items: " + d.Id + " cannot be found anywhere");
+            root.Done();
+            return cat;
+        }
+    }
+
+    /// <summary>One thing the player carries, and how it came to them.</summary>
+    public sealed class Item
+    {
+        public string Id, How, FromId;
+        public ItemDef Def;
+        public int Day;
+    }
+
+    /// <summary>What is left in a chest or a basket.</summary>
+    public sealed class SpotState { public SpotDef Def; public int Coins; public readonly List<string> Items = new List<string>(); public bool Empty => Items.Count == 0 && Coins == 0; }
+
+    /// <summary>Things that are owned, worn, taken and missed. What they do in a fight is read where the fight happens, through Fx.</summary>
+    public sealed partial class World
+    {
+        public static readonly int EffectCount = Enum.GetValues(typeof(Effect)).Length, SlotCount = Enum.GetValues(typeof(GearSlot)).Length;
+
+        /// <summary>Null in a bare fight.</summary>
+        public ItemCatalog Goods { get; private set; }
+        /// <summary>Everything carried, worn or not.</summary>
+        public readonly List<Item> Bag = new List<Item>();
+        readonly Item[] worn = new Item[SlotCount];
+        readonly int[] effects = new int[EffectCount];
+        public readonly List<SpotState> Spots = new List<SpotState>();
+        internal readonly SortedDictionary<string, int> Owed = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        internal readonly SortedSet<string> Given = new SortedSet<string>(StringComparer.Ordinal);
+        public static readonly string[] WaysToGet = { "own", "found", "body", "stolen", "bought", "given", "lent" };
+        public int Hauls { get; internal set; }
+        internal int StoodDay = -1, ItemsMade;
+
+        public Item Worn(GearSlot slot) => worn[(int)slot];
+        public bool IsWorn(Item i) => i.Def.Slot is GearSlot s && worn[(int)s] == i;
+        /// <summary>The sum of one effect over everything worn. 0 without any gear.</summary>
+        public int Fx(Effect e) => effects[(int)e];
+        /// <summary>More than what everybody starts with.</summary>
+        public bool CarriesFinds => Goods != null && Bag.Count > Goods.Start.Count;
+
+        void SettleItems(ItemCatalog goods)
+        {
+            if (goods == null) return;
+            Goods = goods;
+            foreach (SpotDef d in goods.Spots) { var s = new SpotState { Def = d, Coins = d.Coins }; s.Items.AddRange(d.Items); Spots.Add(s); }
+            foreach (string id in goods.Start) PutOn(Gain(id, "own", null));
+        }
+
+        /// <summary>Before what a save says takes its place.</summary>
+        internal void ForgetItems()
+        {
+            Bag.Clear();
+            Array.Clear(worn, 0, worn.Length);
+            Refresh();
+        }
+
+        internal Item Gain(string defId, string how, string from)
+        {
+            var i = new Item { Id = "item." + ++ItemsMade, Def = Goods.Find(defId), How = how, FromId = from, Day = Day };
+            Bag.Add(i);
+            return i;
+        }
+
+        void Lose(Item i)
+        {
+            Bag.Remove(i);
+            if (IsWorn(i)) worn[(int)i.Def.Slot.Value] = null;
+            if (worn[(int)GearSlot.Weapon] == null) worn[(int)GearSlot.Weapon] = Bag.Find(x => x.Def.Slot == GearSlot.Weapon);
+            Refresh();
+        }
+
+#if VANDAO_DEV
+        (List<Item> bag, Item[] worn) packed;
+        /// <summary>For the automatic runs: one of everything in the bag, then the bag as it was.</summary>
+        public void RehearseBag(bool all)
+        {
+            if (all)
+            {
+                packed = (new List<Item>(Bag), (Item[])worn.Clone());
+                foreach (ItemDef d in Goods.Items) if (!Bag.Exists(i => i.Def == d)) Gain(d.Id, "found", null);
+                return;
+            }
+            Bag.Clear();
+            Bag.AddRange(packed.bag);
+            packed.worn.CopyTo(worn, 0);
+            Refresh();
+        }
+#endif
+
+        internal void PutOn(Item i) { worn[(int)i.Def.Slot.Value] = i; Refresh(); }
+
+        void Refresh()
+        {
+            Array.Clear(effects, 0, effects.Length);
+            foreach (Item i in worn) if (i != null) for (int e = 0; e < effects.Length; e++) effects[e] += i.Def.Effects[e];
+            PlayerHp = Math.Min(PlayerHp, MaxHp);
+            QiMilli = Math.Min(QiMilli, MaxQi * 1000);
+        }
+
+        // ---- wearing and using ----
+
+        public bool CanChangeGear => Goods != null && PlayerAlive && IsSafePoint;
+
+        /// <summary>Whatever was in that place goes back into the bag.</summary>
+        public void Wear(Item i) { if (CanChangeGear && Bag.Contains(i) && i.Def.Slot != null) PutOn(i); }
+
+        /// <summary>A weapon is only ever changed for another one.</summary>
+        public void TakeOff(GearSlot slot) { if (CanChangeGear && slot != GearSlot.Weapon) { worn[(int)slot] = null; Refresh(); } }
+
+        public bool CanUse(Item i) => CanChangeGear && Bag.Contains(i) && i.Def.Heal > 0 && PlayerHp < MaxHp;
+        public void Use(Item i)
+        {
+            if (!CanUse(i)) return;
+            PlayerHp = Math.Min(MaxHp, PlayerHp + i.Def.Heal);
+            Lose(i);
+        }
+
+        // ---- what gear does in a fight ----
+
+        public int SlashWindupMs => Math.Max(0, Tuning.SlashWindupMs + Fx(Effect.SlashWindupMs));
+        public int SlashRecoveryMs => Math.Max(0, Tuning.SlashRecoveryMs + Fx(Effect.SlashRecoveryMs));
+        public int SlashDamage => Math.Max(0, Tuning.SlashDamage + Fx(Effect.SlashDamage));
+        public float SlashArc => Math.Min(360, Tuning.SlashArc + Fx(Effect.SlashArc));
+        public float SlashRange => Math.Max(0.5f, Tuning.SlashRange + Fx(Effect.SlashRangeCm) / 100f);
+        public float DashDistance => Math.Max(0, Tuning.DashDistance + Fx(Effect.DashCm) / 100f);
+        public int DashCooldownMs => Math.Max(Tuning.DashMs, Tuning.DashCooldownMs + Fx(Effect.DashCooldownMs));
+        public int SkillQi => Math.Max(0, Skill.QiCost + Fx(Effect.SkillQi));
+        public float SkillRange => Math.Max(0.5f, Skill.Range + Fx(Effect.SkillRangeCm) / 100f);
+        public int SkillBackDamage => Math.Max(0, Skill.DamagePerLeg + Fx(Effect.SkillBackDamage));
+        /// <summary>Short of qi, a body can pay instead, if it wears what lets it.</summary>
+        public bool PaysInBlood => QiMilli < SkillQi * 1000 && Fx(Effect.SkillBlood) > 0 && PlayerHp > Fx(Effect.SkillBlood);
+        public bool CanPaySkill => QiMilli >= SkillQi * 1000 || PaysInBlood;
+        public int PlayerTendMs => Quicker(Tuning.PlayerTendMs);
+        int Quicker(int ms) => Math.Max(TickMs, ms * (100 - Math.Min(90, Fx(Effect.TendPercent))) / 100 / TickMs * TickMs);
+        float DuelistSight => Tuning.DuelistSight * (100 - Math.Min(80, Fx(Effect.Unseen))) / 100;
+        float AlarmRange => Search.AlarmRange * (100 - Math.Min(80, Fx(Effect.SoftStep))) / 100;
+
+        const int RiposteMs = 2000, AfterDashMs = 600, HealEveryMs = 500;
+        long riposteUntilMs = -1, dashEndedMs = -AfterDashMs - 1;
+        bool wardSpent;
+
+        void Evaded()
+        {
+            Emit(EventKind.PlayerEvaded, PlayerPos);
+            GainCharge(2);
+            QiMilli = Math.Min(MaxQi * 1000, QiMilli + Fx(Effect.EvadeQi) * 1000);
+            if (Fx(Effect.EvadeFreesDash) > 0) DashReadyMs = TimeMs;
+            if (Fx(Effect.RiposteDamage) > 0) riposteUntilMs = TimeMs + RiposteMs;
+        }
+
+        /// <summary>What this one cut is worth. An answer to a dodge is given once.</summary>
+        int CutPower()
+        {
+            int power = SlashDamage;
+            if (TimeMs <= riposteUntilMs) { power += Fx(Effect.RiposteDamage); riposteUntilMs = -1; }
+            if (TimeMs - dashEndedMs <= AfterDashMs) power += Fx(Effect.AfterDashDamage);
+            return power;
+        }
+
+        void CutLanded() => QiMilli = Math.Min(MaxQi * 1000, QiMilli + Fx(Effect.SlashQi) * 1000);
+
+        int Guarded(int amount)
+        {
+            int kept = Math.Min(Math.Min(amount, Fx(Effect.QiGuard)), QiMilli / 1000);
+            if (kept <= 0) return amount;
+            QiMilli -= kept * 1000;
+            return amount - kept;
+        }
+
+        /// <summary>Once a day, the blow that would have ended it does not.</summary>
+        bool StandsAgain()
+        {
+            if (InTrial || Fx(Effect.LastStand) <= 0 || StoodDay == Day) return false;
+            StoodDay = Day;
+            PlayerHp = 1;
+            Emit(EventKind.LastStood, PlayerPos);
+            return true;
+        }
+
+        bool WardTakesBolt()
+        {
+            if (wardSpent || Fx(Effect.BoltWard) <= 0) return false;
+            wardSpent = true;
+            Emit(EventKind.WardSpent, PlayerPos);
+            return true;
+        }
+
+        void TickGear()
+        {
+            if (Goods == null || !PlayerAlive) return;
+            if (Fx(Effect.WaterQi) > 0 && !OnRiver && PlayerPos.Y >= Tuning.WaterEdgeY - 2) QiMilli = Math.Min(MaxQi * 1000, QiMilli + Fx(Effect.WaterQi) * TickMs);
+            if (Fx(Effect.SlowHeal) > 0 && TimeMs % HealEveryMs == 0 && IsSafePoint && PlayerHp < MaxHp * Fx(Effect.SlowHeal) / 100) PlayerHp++;
+        }
+
+        // ---- finding and taking ----
+
+        /// <summary>Conditions the data can name. An unknown word is a mistake in the data, and a test walks all of them.</summary>
+        internal bool Meets(string need, string who)
+        {
+            if (need == null) return true;
+            int dot = need.IndexOf('.');
+            string kind = dot < 0 ? need : need.Substring(0, dot), what = dot < 0 ? "" : need.Substring(dot + 1);
+            switch (kind)
+            {
+                case "heard": return Heard.Contains(what);
+                case "remembers": return Remembers(MemoriesOf(who), what);
+                case "hauls": return Hauls >= int.Parse(what, System.Globalization.CultureInfo.InvariantCulture);
+                case "watches": return Watches >= int.Parse(what, System.Globalization.CultureInfo.InvariantCulture);
+                case "duelist_dead": return !DuelistAlive;
+                default: throw new DataException("items: no such need " + need);
+            }
+        }
+
+        public List<NpcMemory> MemoriesOf(string id) => id == FerrymanId ? FerrymanMemories : id == DuelistId ? DuelistMemories : PersonOf(id).Memories;
+
+        public Vec2 SpotAt(SpotState s) => s.Def.Id == ItemCatalog.Body ? DuelistPos : s.Def.Position;
+        public bool IsOpen(SpotState s) => s.Def.Place == Place && Meets(s.Def.Need, s.Def.OwnerId);
+
+        /// <summary>The nearest thing with something left in it that a hand can reach, or null.</summary>
+        public SpotState SpotInReach
+        {
+            get
+            {
+                if (Goods == null || OnRiver || !CanChangeGear) return null;
+                SpotState near = null;
+                float best = Goods.Reach;
+                foreach (SpotState s in Spots)
+                {
+                    if (s.Empty || !IsOpen(s)) continue;
+                    float d = Vec2.Distance(PlayerPos, SpotAt(s));
+                    if (d <= best) { best = d; near = s; }
+                }
+                return near;
+            }
+        }
+
+        public Vec2 WhereIs(string id) => id == FerrymanId ? FerrymanAt : id == DuelistId ? DuelistPos : PersonOf(id).Position;
+        bool InReach(SpotState s) => Goods != null && CanChangeGear && IsOpen(s) && Vec2.Distance(PlayerPos, SpotAt(s)) <= Goods.Reach;
+
+        /// <summary>The sister sees her brother's own sabre in the hand of whoever tells her about him.</summary>
+        internal void SheSeesSabre()
+        {
+            Remember(SisterBody.Memories, SisterId, "knows_sabre", "saw", PlayerId);
+            if (Remembers(SisterBody.Memories, "lied_death")) Remember(SisterBody.Memories, SisterId, "found_out", "saw", PlayerId);
+        }
+
+        public SpotState SpotOf(string owner) => Spots.Find(s => s.Def.OwnerId == owner);
+
+        IEnumerable<(string id, Vec2 at, Vec2 facing)> Onlookers()
+        {
+            if (!OnRiver && Place != Place.Temple) yield return (FerrymanId, Tuning.FerrymanSpot, new Vec2(0, -1));
+            if (AtLanding) foreach (Villager v in Villagers) yield return (v.Def.Id, v.Position, v.Facing);
+            foreach (Villager v in TempleFolk) if (IsHere(v)) yield return (v.Def.Id, v.Position, v.Facing);
+            if (AtLanding && Sister == SisterState.Home) yield return (SisterId, SisterBody.Position, SisterBody.Facing);
+        }
+
+        /// <summary>
+        /// Who would see a hand go into something here. People look where they face, someone very close notices anyway, a column hides,
+        /// and with the lamp at the landing out nobody sees far.
+        /// </summary>
+        public List<string> Watchers()
+        {
+            var list = new List<string>();
+            if (Goods == null) return list;
+            float far = (100 - Math.Min(80, Fx(Effect.Unseen) + Fx(Effect.SoftStep))) / 100f * (AtLanding && !LampLit ? 0.5f : 1);
+            foreach (var (id, at, facing) in Onlookers())
+            {
+                Vec2 to = PlayerPos - at;
+                bool noticed = to.Length <= Goods.TheftNear || Vec2.Dot(to.NormalizedOr(facing), facing) > 0.3f && to.Length <= Goods.TheftSight * far;
+                if (noticed && LineClear(at, PlayerPos)) list.Add(id);
+            }
+            return list;
+        }
+
+        /// <summary>Takes one thing. Returns who saw it, when it belonged to somebody.</summary>
+        public List<string> Take(SpotState s, string defId)
+        {
+            if (!InReach(s) || !s.Items.Contains(defId)) return new List<string>();
+            List<string> saw = s.Def.OwnerId == null ? new List<string>() : Watchers();
+            s.Items.Remove(defId);
+            Gain(defId, s.Def.OwnerId == null ? s.Def.Id == ItemCatalog.Body ? "body" : "found" : "stolen", s.Def.OwnerId);
+            if (s.Def.OwnerId != null) Robbed(s.Def.OwnerId, Goods.Find(defId).Price, saw);
+            return saw;
+        }
+
+        public List<string> TakeCoins(SpotState s)
+        {
+            if (!InReach(s) || s.Coins == 0) return new List<string>();
+            List<string> saw = s.Def.OwnerId == null ? new List<string>() : Watchers();
+            Coins += s.Coins;
+            if (s.Def.OwnerId != null) Robbed(s.Def.OwnerId, s.Coins, saw);
+            s.Coins = 0;
+            return saw;
+        }
+
+        // ---- theft: who knows, who only misses something, and how it is made good ----
+
+        void Robbed(string owner, int worth, List<string> saw)
+        {
+            Owed.TryGetValue(owner, out int before);
+            Owed[owner] = before + Math.Max(1, worth);
+            foreach (string id in saw) if (!Accuses(id, owner)) Note(id, "saw_theft", "saw", PlayerId, owner);
+        }
+
+        void Note(string who, string kind, string source, string subject, string about)
+        {
+            List<NpcMemory> m = MemoriesOf(who);
+            m.Add(new NpcMemory { Id = "memory." + who + "." + (m.Count + 1), Kind = kind, Source = source, SubjectId = subject, ObjectId = about, TimeMs = TimeMs, Position = PlayerPos });
+        }
+
+        /// <summary>The latest thing this person holds true about what was taken from the owner: saw_theft, told_theft, knew_stolen, missing, or null once it was made good.</summary>
+        public string TheftKnown(string who, string owner)
+        {
+            string state = null;
+            foreach (NpcMemory m in MemoriesOf(who))
+            {
+                if (m.ObjectId != owner) continue;
+                if (m.Kind == "made_good") state = null;
+                else if (m.Kind == "saw_theft" || m.Kind == "told_theft" || m.Kind == "knew_stolen" || m.Kind == "missing" && state == null) state = m.Kind;
+            }
+            return state;
+        }
+
+        bool Accuses(string who, string owner) => TheftKnown(who, owner) is string s && s != "missing";
+        /// <summary>They know who robbed them: no trade, no gifts, no favours until it is made good.</summary>
+        public bool Shuns(string id) => Goods != null && Accuses(id, id);
+        public int OwedTo(string owner) => Owed.TryGetValue(owner, out int n) ? n : 0;
+
+        /// <summary>At the end of a day people find things gone, and those who saw something say so.</summary>
+        void TalkAboutThefts()
+        {
+            foreach (string owner in new List<string>(Owed.Keys))
+            {
+                if (Accuses(owner, owner)) continue;
+                bool mine = TempleFolk.Exists(v => v.Def.Id == owner);
+                string teller = null;
+                void Ask(string id, bool temple) { if (teller == null && id != owner && temple == mine && TheftKnown(id, owner) == "saw_theft") teller = id; }
+                Ask(FerrymanId, false);
+                foreach (Villager v in Villagers) Ask(v.Def.Id, false);
+                foreach (Villager v in TempleFolk) Ask(v.Def.Id, v.Def.Id != StudentId);
+                if (teller != null) Note(owner, "told_theft", "told." + teller, PlayerId, owner);
+                else if (TheftKnown(owner, owner) == null) Note(owner, "missing", "saw", null, owner);
+            }
+        }
+
+        /// <summary>Someone standing in front of their own property on another person's body knows it.</summary>
+        internal bool SeesOwnThing(string id)
+        {
+            if (Goods == null || Accuses(id, id)) return false;
+            foreach (Item i in worn)
+                if (i != null && i.How == "stolen" && i.FromId == id) { Note(id, "knew_stolen", "saw", PlayerId, id); return true; }
+            return false;
+        }
+
+        public bool CanGiveBack(string owner) => Free && OwedTo(owner) > 0 && Bag.Exists(i => i.How == "stolen" && i.FromId == owner);
+        public bool CanPayBack(string owner) => Free && OwedTo(owner) > 0 && Coins >= OwedTo(owner);
+
+        /// <summary>Puts back whatever is still carried. True when nothing is owed any more.</summary>
+        public bool GiveBack(string owner)
+        {
+            if (!CanGiveBack(owner)) return false;
+            foreach (Item i in Bag.FindAll(x => x.How == "stolen" && x.FromId == owner))
+            {
+                Lose(i);
+                SpotOf(owner).Items.Add(i.Def.Id);
+                Owed[owner] -= Math.Max(1, i.Def.Price);
+            }
+            if (OwedTo(owner) > 0) return false;
+            MadeGood(owner);
+            return true;
+        }
+
+        public void PayBack(string owner)
+        {
+            if (!CanPayBack(owner)) return;
+            Coins -= OwedTo(owner);
+            foreach (Item i in Bag) if (i.How == "stolen" && i.FromId == owner) i.How = "bought";
+            MadeGood(owner);
+        }
+
+        /// <summary>The debt is over. The memories stay, with one more on top.</summary>
+        void MadeGood(string owner)
+        {
+            Owed.Remove(owner);
+            Note(owner, "made_good", "saw", PlayerId, owner);
+            void Hear(string id) { if (id != owner && TheftKnown(id, owner) != null) Note(id, "made_good", "told." + owner, PlayerId, owner); }
+            Hear(FerrymanId);
+            foreach (Villager v in Villagers) Hear(v.Def.Id);
+            foreach (Villager v in TempleFolk) Hear(v.Def.Id);
+            Hear(SisterId);
+        }
+
+        // ---- buying and being given ----
+
+        /// <summary>What somebody has for sale is what lies in their own basket. Things without a price are not for sale.</summary>
+        public List<ItemDef> WaresOf(string id)
+        {
+            var list = new List<ItemDef>();
+            SpotState s = Goods == null || Shuns(id) ? null : SpotOf(id);
+            if (s != null && IsWithOwner(s))
+                foreach (string item in s.Items) { ItemDef d = Goods.Find(item); if (d.Price > 0 && !list.Contains(d)) list.Add(d); }
+            return list;
+        }
+
+        /// <summary>A student who moved to the landing sells nothing from a chest across the river.</summary>
+        bool IsWithOwner(SpotState s) => s.Def.Place == Place && s.Def.OwnerId != Paths?.AbbotId;
+
+        public bool Buy(string from, ItemDef d)
+        {
+            if (!Free || Coins < d.Price || !WaresOf(from).Contains(d)) return false;
+            Coins -= d.Price;
+            SpotOf(from).Items.Remove(d.Id);
+            Gain(d.Id, "bought", from);
+            return true;
+        }
+
+        public GiftDef GiftFrom(string id) => Goods == null || !Free || Shuns(id) ? null : Goods.Gifts.Find(g => g.FromId == id && !Given.Contains(g.ItemId) && Meets(g.Need, id));
+        public void AcceptGift(GiftDef g) { if (GiftFrom(g.FromId) == g) { Given.Add(g.ItemId); Gain(g.ItemId, "given", g.FromId); } }
+
+        void LendRobe() { if (Goods != null && !Bag.Exists(i => i.Def.Id == ItemCatalog.DisciplesRobe)) Gain(ItemCatalog.DisciplesRobe, "lent", Paths.AbbotId); }
+        void ReturnRobe() { if (Bag.Find(i => i.Def.Id == ItemCatalog.DisciplesRobe) is Item robe) Lose(robe); }
+        /// <summary>For somebody who joined the house in a save from before there were things.</summary>
+        internal void CatchUp() { if (Disciple) LendRobe(); }
+
+        void DaysOfGoods(int from, int to)
+        {
+            if (Goods == null) return;
+            TalkAboutThefts();
+            SpotState shelf = Spots.Find(s => s.Def.Id == Goods.StockSpot);
+            for (int i = to / Goods.StockDays - from / Goods.StockDays; i > 0 && shelf.Items.FindAll(x => x == Goods.StockItem).Count < Goods.StockMost; i--) shelf.Items.Add(Goods.StockItem);
+        }
+    }
+}

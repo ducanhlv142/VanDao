@@ -135,14 +135,13 @@ namespace VanDao.Core
         public string NoteOf(BarSkill s)
         {
             string note = T("ui.skill." + s.Id);
-            CombatTuning t = Tuning;
             CultivationDef way = World.Way;
             switch (s.Id)
             {
-                case SkillBook.Slash: return Fill(note, t.SlashDamage);
-                case SkillBook.ReturningWind: return Fill(note, Skill.DamagePerLeg, Skill.QiCost, Seconds(Skill.CooldownMs));
-                case SkillBook.Dash: return Fill(note, Seconds(t.DashCooldownMs));
-                case SkillBook.Draw: return way == null ? note : Fill(note, way.DrawPerSecond, way.DrawInCurrent);
+                case SkillBook.Slash: return Fill(note, World.SlashDamage);
+                case SkillBook.ReturningWind: return Fill(note, World.SkillBackDamage == Skill.DamagePerLeg ? Skill.DamagePerLeg.ToString() : Skill.DamagePerLeg + "/" + World.SkillBackDamage, World.SkillQi, Seconds(Skill.CooldownMs));
+                case SkillBook.Dash: return Fill(note, Seconds(World.DashCooldownMs));
+                case SkillBook.Draw: return way == null ? note : Fill(note, way.DrawPerSecond + World.Fx(Effect.DrawQi), way.DrawInCurrent + World.Fx(Effect.DrawQi));
                 case SkillBook.Circuit: return Fill(note, way.WaveQi);
                 case SkillBook.Core: return Fill(note, way.MaxCharge);
                 default: return note;
@@ -165,11 +164,11 @@ namespace VanDao.Core
                 case SkillBook.Slash: f.Ready = w.Sword == SwordLeg.None; break;
                 case SkillBook.ReturningWind:
                     Cool(w.SkillReadyMs, Skill.CooldownMs);
-                    f.NoQi = w.QiMilli < Skill.QiCost * 1000;
+                    f.NoQi = !w.CanPaySkill;
                     f.Ready = f.LeftMs == 0 && !f.NoQi && w.Sword == SwordLeg.None;
                     f.Active = w.Sword != SwordLeg.None;
                     break;
-                case SkillBook.Dash: Cool(w.DashReadyMs, Tuning.DashCooldownMs); f.Ready = f.LeftMs == 0; break;
+                case SkillBook.Dash: Cool(w.DashReadyMs, w.DashCooldownMs); f.Ready = f.LeftMs == 0; break;
                 case SkillBook.Draw: f.Active = w.Drawing; break;
                 case SkillBook.Core: f.Charges = w.Charge; f.Ready = w.Charge > 0; break;
             }

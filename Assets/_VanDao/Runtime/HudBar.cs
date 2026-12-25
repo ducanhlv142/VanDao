@@ -128,7 +128,7 @@ namespace VanDao
         void RenderBar(float dt)
         {
             GameScreen screen = flow.Screen;
-            Show(bar, screen == GameScreen.Play || screen == GameScreen.Pause || screen == GameScreen.Skills);
+            Show(bar, screen == GameScreen.Play || screen == GameScreen.Pause || screen == GameScreen.Skills || screen == GameScreen.Bag || screen == GameScreen.Wardrobe);
             Show(skills, screen == GameScreen.Skills);
             if (!bar.activeSelf) return;
             World w = flow.World;
@@ -187,7 +187,7 @@ namespace VanDao
                 if (!s.Known(flow.World)) continue;
                 Row r = rows[n++];
                 r.Edge.color = s == flow.Picked ? new Color(Bronze.r, Bronze.g, Bronze.b, 0.34f) : Inside(r.Box) ? new Color(1, 1, 1, 0.12f) : new Color(1, 1, 1, 0.05f);
-                if (r.Skill == s && r.Name.text == flow.NameOf(s)) continue;
+                if (r.Skill == s && r.Name.text == flow.NameOf(s) && r.Note.text == flow.NoteOf(s)) continue; // gear changes the numbers
                 r.Skill = s;
                 r.Icon.sprite = stage.bank.Get(flow.IconOf(s));
                 r.Name.text = flow.NameOf(s);

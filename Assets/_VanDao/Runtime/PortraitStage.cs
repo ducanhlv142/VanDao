@@ -5,7 +5,7 @@ using VanDao.Core;
 namespace VanDao
 {
     /// <summary>
-    /// Close-ups for the wardrobe and for talking. Uses the same rig and recipe as the fight, on a spot the main camera never sees,
+    /// Close-ups for the bag and for talking. Uses the same rig and recipe as the fight, on a spot the main camera never sees,
     /// so a portrait can never show somebody else.
     /// </summary>
     public sealed class PortraitStage : MonoBehaviour
@@ -38,18 +38,17 @@ namespace VanDao
             view.enabled = true;
         }
 
-        public void ShowWardrobe(GameFlow flow, float time)
+        /// <summary>The player alone. On the page of clothes the figure turns round to show the back too.</summary>
+        public void ShowSelf(GameFlow flow, float time, bool turning)
         {
-            Frame(1680, 720, 0.92f, new Vector2(0, 0.79f));
-            Look look = Wardrobe.Player(flow.Catalog, flow.Session.Appearance);
-            for (int i = 0; i < 4; i++)
-            {
-                rigs[i].gameObject.SetActive(true);
-                rigs[i].Dress(look);
-                rigs[i].Show(new Vector2(-1.5f + i, 0), 10 + i, new Pose { Facing = Order[i], Time = time, HasBlade = true, BladeAngle = FigureRig.RestAngle(Order[i]) });
-            }
+            Frame(720, 720, 0.92f, new Vector2(0, 0.79f));
             foreach (FigureRig r in talkers.Values) r.gameObject.SetActive(false);
+            for (int i = 0; i < 4; i++) rigs[i].gameObject.SetActive(i == 0);
+            Facing f = turning ? Round[(int)(time / 1.6f) % 4] : Facing.Front;
+            rigs[0].Dress(Wardrobe.Player(flow.Catalog, flow.Session.Appearance));
+            rigs[0].Show(Vector2.zero, 10, new Pose { Facing = f, Time = time, HasBlade = true, BladeAngle = FigureRig.RestAngle(f) });
         }
+        static readonly Facing[] Round = { Facing.Front, Facing.Right, Facing.Back, Facing.Left };
 
         /// <summary>Somebody being made: from the front, turning away, from behind. Sharp enough to cut the face out of the same picture.</summary>
         public void ShowMaker(GameFlow flow, float time)

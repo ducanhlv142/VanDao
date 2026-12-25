@@ -204,6 +204,7 @@ namespace VanDao.Core
         }
 
         /// <summary>Marks a field as known without reading it, for fields that may be null.</summary>
+        public IEnumerable<string> Keys => map.Keys;
         public void Ignore(string key) => used.Add(key);
         public bool IsNull(string key) => map.TryGetValue(key, out object v) && v == null;
         public string StringOrNull(string key) { if (!IsNull(key)) return String(key); used.Add(key); return null; }

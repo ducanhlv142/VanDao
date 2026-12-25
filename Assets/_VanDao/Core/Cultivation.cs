@@ -112,8 +112,8 @@ namespace VanDao.Core
         bool Shelled => HasCircuit && Circuit == Circuit.Shell;
 
         int GradeQi { get { int sum = 0; if (Way != null) foreach (Grade g in Grades) sum += g > Grade.Flawed ? (g - Grade.Flawed) * Way.GradeQi : 0; return sum; } }
-        public int MaxHp => Tuning.PlayerMaxHp + (Way == null ? 0 : Way.Realms[(int)Realm].HpBonus);
-        public int MaxQi => Tuning.MaxQi + (Way == null ? 0 : Way.Realms[(int)Realm].QiBonus + GradeQi);
+        public int MaxHp => Tuning.PlayerMaxHp + Fx(Effect.MaxHp) + (Way == null ? 0 : Way.Realms[(int)Realm].HpBonus);
+        public int MaxQi => Tuning.MaxQi + Fx(Effect.MaxQi) + (Way == null ? 0 : Way.Realms[(int)Realm].QiBonus + GradeQi);
 
         // ---- first realm: qi comes from outside ----
 
@@ -124,7 +124,7 @@ namespace VanDao.Core
         {
             Drawing = wanted && Way != null && Action == PlayerAction.None && TimeMs >= HurtUntilMs;
             if (Way == null) return;
-            int rate = Drawing ? InCurrent ? Way.DrawInCurrent : Way.DrawPerSecond : HasCircuit && InCurrent ? Way.FlowInCurrent : 0;
+            int rate = Drawing ? (InCurrent ? Way.DrawInCurrent : Way.DrawPerSecond) + Fx(Effect.DrawQi) : HasCircuit && InCurrent ? Way.FlowInCurrent : 0;
             QiMilli = Math.Min(MaxQi * 1000, QiMilli + rate * TickMs);
         }
 
@@ -278,7 +278,7 @@ namespace VanDao.Core
         {
             Bolts.Clear(); Sparks.Clear(); BurntWood.Clear();
             SparksTaken = TrialHits = Charge = 0;
-            lenderSpent = guardSpent = shadeBeaten = false;
+            lenderSpent = guardSpent = shadeBeaten = wardSpent = false;
             Shade = ShadePhase.None;
             buffered = Command.None;
         }
@@ -341,7 +341,8 @@ namespace VanDao.Core
             Emit(EventKind.BoltStruck, b.Position);
             Sparks.Add(new Spark { Position = b.Position, GoneMs = TimeMs + Way.SparkMs });
             if (Vec2.Distance(b.Position, PlayerPos) > Way.BoltRadius) return;
-            if (PlayerInvulnerable) { Emit(EventKind.PlayerEvaded, PlayerPos); GainCharge(2); return; }
+            if (PlayerInvulnerable) { Evaded(); return; }
+            if (WardTakesBolt()) return;
             DamagePlayer(Trial.Damage, "storm");
         }
 
@@ -470,7 +471,7 @@ namespace VanDao.Core
                     Emit(EventKind.ShadeStruck, ShadePos);
                     SetShade(ShadePhase.Recover);
                     if (!Geometry.InArc(ShadePos, ShadeFacing, Way.ShadeRange, Way.ShadeArc, PlayerPos) || !LineClear(ShadePos, PlayerPos)) break;
-                    if (PlayerInvulnerable) { Emit(EventKind.PlayerEvaded, PlayerPos); GainCharge(2); }
+                    if (PlayerInvulnerable) Evaded();
                     else DamagePlayer(Way.ShadeDamage, "shade");
                     break;
                 case ShadePhase.Recover:

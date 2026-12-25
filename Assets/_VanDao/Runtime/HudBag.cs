@@ -1,0 +1,151 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using VanDao.Core;
+
+namespace VanDao
+{
+    // One narrow panel at the right with two pages: what is worn and carried, and how it looks. The scene stays in sight beside it.
+    public sealed partial class Hud
+    {
+        const float BagWidth = 500, BagLow = 196, Cell = 52, CellStep = 58, WornTop = 58, WornStep = 62, BagTop = 336;
+        const int BagRows = 4;
+
+        sealed class ItemCell { public RectTransform Box; public Image Icon, Empty, Glow; public Text Count; public Item Shown; }
+
+        static readonly GearSlot[] LeftSlots = { GearSlot.Head, GearSlot.Robe, GearSlot.Hands, GearSlot.Belt }, RightSlots = { GearSlot.Feet, GearSlot.Ring, GearSlot.Charm };
+
+        GameObject bagScreen, gearPage;
+        RectTransform bagPanel, detail;
+        RawImage figure;
+        Text gearTab, looksTab, bodyText, bagKeys, bagEmpty, looksText, detailName, detailText;
+        readonly Dictionary<GearSlot, ItemCell> wornCells = new Dictionary<GearSlot, ItemCell>();
+        readonly ItemCell[] bagCells = new ItemCell[BagRows * GameFlow.BagColumns];
+
+        ItemCell MakeCell(Transform parent, Vector2 at, string empty)
+        {
+            RectTransform r = Box("Cell", parent, TopLeft, TopLeft, at, Vector2.one * Cell);
+            var c = new ItemCell { Box = r };
+            Art("slot_plate", r, Vector2.zero, Cell);
+            if (empty != null) { c.Empty = Art(empty, r, Vector2.zero, Cell * 0.52f); c.Empty.color = new Color(1, 1, 1, 0.13f); }
+            c.Icon = Art("item_weapon_plain", r, Vector2.zero, Cell - 8);
+            c.Glow = Art("slot_glow", r, Vector2.zero, Cell);
+            c.Glow.color = Bright;
+            c.Count = Write("", r, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-6, 3), new Vector2(40, 18), 14, Paper, TextAnchor.LowerRight);
+            return c;
+        }
+
+        void BuildBag()
+        {
+            bagScreen = Screen("Bag");
+            bagPanel = Panel("Board", bagScreen.transform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-18, BagLow), new Vector2(BagWidth, 560));
+            gearTab = Write(flow.T("ui.bag"), bagPanel, TopLeft, TopLeft, new Vector2(20, -8), new Vector2(225, 40), 26, Paper, TextAnchor.MiddleCenter, title);
+            looksTab = Write(flow.T("ui.wardrobe"), bagPanel, TopLeft, TopLeft, new Vector2(255, -8), new Vector2(225, 40), 26, Paper, TextAnchor.MiddleCenter, title);
+            figure = Picture(bagPanel, Vector2.zero, new Vector2(190, 206));
+            figure.rectTransform.anchorMin = figure.rectTransform.anchorMax = figure.rectTransform.pivot = new Vector2(0.5f, 1);
+            RectTransform page = Box("Gear", bagPanel, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
+            Stretch(page, 0);
+            gearPage = page.gameObject;
+            bodyText = Write("", page, TopLeft, TopLeft, new Vector2(20, -WornTop), new Vector2(104, 260), 13, Paper);
+            bodyText.lineSpacing = 0.94f;
+            for (int i = 0; i < LeftSlots.Length; i++) AddWorn(page, LeftSlots[i], new Vector2(136, -WornTop - i * WornStep));
+            for (int i = 0; i < RightSlots.Length; i++) AddWorn(page, RightSlots[i], new Vector2(BagWidth - 24 - Cell, -WornTop - i * WornStep));
+            AddWorn(page, GearSlot.Weapon, new Vector2(FigureX - Cell / 2, -WornTop - 3 * WornStep - 6));
+            for (int i = 0; i < bagCells.Length; i++) bagCells[i] = MakeCell(page, new Vector2(21 + i % GameFlow.BagColumns * CellStep, -BagTop - i / GameFlow.BagColumns * CellStep), null);
+            bagEmpty = Write(flow.T("ui.bag.empty"), page, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -WornTop - 4 * WornStep - 6), new Vector2(400, 22), 14, Dull, TextAnchor.MiddleCenter);
+            bagKeys = Write("", bagPanel, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 12), new Vector2(BagWidth - 40, 44), 15, Bronze, TextAnchor.LowerCenter);
+            looksText = Write("", bagPanel, TopLeft, TopLeft, new Vector2(34, -340), new Vector2(BagWidth - 68, 100), 18, Paper);
+
+            detail = Panel("Detail", bagScreen.transform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-18 - BagWidth - 8, BagLow), new Vector2(316, 200));
+            detailName = Write("", detail, TopLeft, TopLeft, new Vector2(16, -12), new Vector2(284, 30), 21, Bright, TextAnchor.UpperLeft, title);
+            detailText = Write("", detail, TopLeft, TopLeft, new Vector2(16, -44), new Vector2(284, 100), 15, Paper);
+        }
+
+        /// <summary>Middle of the figure on the page of gear, between the two rows of slots.</summary>
+        const float FigureX = (136 + Cell + BagWidth - 24 - Cell) / 2;
+
+        void AddWorn(Transform page, GearSlot s, Vector2 at) => wornCells[s] = MakeCell(page, at, "slot_" + s.ToString().ToLowerInvariant());
+
+        void Fill(ItemCell c, Item i, int count)
+        {
+            if (c.Shown != i)
+            {
+                c.Shown = i;
+                if (i != null) c.Icon.sprite = stage.bank.Get(i.Def.Icon);
+            }
+            Show(c.Icon.gameObject, i != null);
+            if (c.Empty != null) Show(c.Empty.gameObject, i == null);
+            Show(c.Glow.gameObject, i != null && i == flow.PickedItem);
+            Put(c.Count, count > 1 ? count.ToString() : "");
+        }
+
+        void RenderBag()
+        {
+            bool gear = flow.Screen == GameScreen.Bag;
+            Show(gearPage, gear);
+            Show(looksText.gameObject, !gear);
+            gearTab.color = gear ? Bright : Inside(gearTab.rectTransform) ? Paper : Dull;
+            looksTab.color = !gear ? Bright : Inside(looksTab.rectTransform) ? Paper : Dull;
+            portraits.ShowSelf(flow, time, !gear);
+            figure.texture = portraits.Picture;
+            figure.rectTransform.anchoredPosition = new Vector2(gear ? FigureX - BagWidth / 2 : 0, -WornTop + 2);
+            figure.rectTransform.sizeDelta = gear ? new Vector2(190, 190) : new Vector2(270, 270);
+
+            if (!gear)
+            {
+                Show(detail.gameObject, false);
+                AppearanceRecipe a = flow.Session.Appearance;
+                Put(looksText, (flow.PlayerName == null ? "" : flow.T("ui.wardrobe.name") + flow.PlayerName + "\n") + flow.T("ui.wardrobe.outer") + flow.T("part." + flow.Catalog.ResolvePart("outer", a.OuterId)) + "\n" + flow.T("ui.wardrobe.hair") + flow.T("part." + flow.Catalog.ResolvePart("hair", a.HairId))
+                    + "\n" + flow.T("ui.wardrobe.skin") + flow.T(Wardrobe.SkinOf(flow.Catalog, a).Id) + (flow.PlayerName == null ? "\n" + flow.T("ui.wardrobe.nameless") : ""));
+                Put(bagKeys, flow.T("ui.wardrobe.note"));
+                bagPanel.sizeDelta = new Vector2(BagWidth, 340 + looksText.preferredHeight + 16 + bagKeys.preferredHeight + 14);
+                return;
+            }
+
+            Put(bodyText, flow.BodyLine);
+            foreach (KeyValuePair<GearSlot, ItemCell> kv in wornCells) Fill(kv.Value, flow.World.Worn(kv.Key), 1);
+            List<Item> carried = flow.Unworn;
+            int rowsUsed = Mathf.Clamp((carried.Count + GameFlow.BagColumns - 1) / GameFlow.BagColumns, 2, BagRows);
+            for (int i = 0; i < bagCells.Length; i++)
+            {
+                bool there = i < rowsUsed * GameFlow.BagColumns;
+                Show(bagCells[i].Box.gameObject, there);
+                if (there) Fill(bagCells[i], i < carried.Count ? carried[i] : null, i < carried.Count ? flow.CountOf(carried[i]) : 0);
+            }
+            Show(bagEmpty.gameObject, carried.Count == 0);
+            Put(bagKeys, flow.T("ui.bag.keys"));
+            bagPanel.sizeDelta = new Vector2(BagWidth, BagTop + rowsUsed * CellStep + 8 + bagKeys.preferredHeight + 14);
+
+            Item picked = flow.PickedItem;
+            Show(detail.gameObject, picked != null);
+            if (picked == null) return;
+            Put(detailName, flow.NameOf(picked.Def));
+            Put(detailText, flow.DetailOf(picked));
+            float name = detailName.preferredHeight;
+            detailText.rectTransform.anchoredPosition = new Vector2(16, -14 - name);
+            detail.sizeDelta = new Vector2(316, 14 + name + detailText.preferredHeight + 16);
+        }
+
+        /// <summary>The thing under the mouse, or null; and whether the mouse is on the name of the other page.</summary>
+        public Item HitBag(out bool otherPage)
+        {
+            bool gear = flow.Screen == GameScreen.Bag;
+            otherPage = Inside(gear ? looksTab.rectTransform : gearTab.rectTransform);
+            if (!gear) return null;
+            foreach (ItemCell c in wornCells.Values) if (Inside(c.Box)) return c.Shown;
+            foreach (ItemCell c in bagCells) if (c.Box.gameObject.activeInHierarchy && Inside(c.Box)) return c.Shown;
+            return null;
+        }
+
+        /// <summary>For the automatic run: null when both boxes stay on the narrowest window and no word leaves its place.</summary>
+        public string BagProblem()
+        {
+            if (BagLow + bagPanel.sizeDelta.y > 890) return "the panel is " + bagPanel.sizeDelta.y + " tall";
+            if (flow.Screen != GameScreen.Bag) return null;
+            if (BagLow + detail.sizeDelta.y > 890) return "the words about " + flow.PickedItem.Def.Id + " are " + detail.sizeDelta.y + " tall";
+            if (18 + BagWidth + 8 + 316 > 1190) return "too wide for the window";
+            if (flow.Unworn.Count > bagCells.Length) return "more things than places";
+            return bodyText.preferredHeight > BagTop - WornTop ? "the numbers are " + bodyText.preferredHeight + " tall" : null;
+        }
+    }
+}

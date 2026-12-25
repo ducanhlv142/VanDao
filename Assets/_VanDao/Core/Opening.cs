@@ -274,7 +274,7 @@ namespace VanDao.Core
         string RiverLine() => T(World.Origin == null ? "talk.river.who" : World.RedInSight ? "talk.river.red" : World.CanLand ? SheKnowsMe ? "talk.river.near.name" : "talk.river.near" : "talk.river.quiet");
 
         /// <summary>The first words of someone who has been waiting for the player, unless they have seen something that matters more.</summary>
-        string KinLine(string id) => World.KinPending && World.Origin.KinId == id && World.PersonOf(id).Memories.Count == 0 ? T("talk.kin." + World.Origin.Id + ".meet") : null;
+        string KinLine(string id) => World.KinPending && World.Origin.KinId == id && !World.PersonOf(id).Memories.Exists(m => Array.IndexOf(TalkLines.Kinds, m.Kind) >= 0) ? T("talk.kin." + World.Origin.Id + ".meet") : null;
 
         bool InStoryTopic => topic == "kin" || topic == "recall" || topic == "wick";
 

@@ -10,7 +10,7 @@ namespace VanDao
     /// <summary>The one entry point: loads data, turns keys into requests, advances the rules, then lets the views draw.</summary>
     public sealed class GameRoot : MonoBehaviour
     {
-        public TextAsset combat, abilities, cosmetics, text, names, folk;
+        public TextAsset combat, abilities, cosmetics, text, names, folk, items;
         public StageView stage;
         public PortraitStage portraits;
         public Hud hud;
@@ -24,7 +24,8 @@ namespace VanDao
             (Key.Space, GameAction.SlotSwift), (Key.E, GameAction.Interact), (Key.I, GameAction.Inventory), (Key.Tab, GameAction.SwapOutfit), (Key.R, GameAction.Retry), (Key.F5, GameAction.Save), (Key.F9, GameAction.Load),
             (Key.F1, GameAction.Help), (Key.Escape, GameAction.Back), (Key.Q, GameAction.Quit), (Key.Digit1, GameAction.Choice1), (Key.Digit2, GameAction.Choice2), (Key.Digit3, GameAction.Choice3),
             (Key.Digit4, GameAction.Choice4), (Key.Digit5, GameAction.Choice5), (Key.Digit6, GameAction.Choice6), (Key.Digit7, GameAction.Choice7), (Key.Digit8, GameAction.Choice8), (Key.Digit9, GameAction.Choice9), (Key.Digit0, GameAction.Choice10), (Key.Enter, GameAction.Interact),
-            (Key.X, GameAction.Circuit), (Key.C, GameAction.Core), (Key.K, GameAction.Skills)
+            (Key.X, GameAction.Circuit), (Key.C, GameAction.Core), (Key.K, GameAction.Skills),
+            (Key.UpArrow, GameAction.Up), (Key.DownArrow, GameAction.Down), (Key.LeftArrow, GameAction.Prev), (Key.RightArrow, GameAction.Next)
         };
 
         static readonly Key[] NumberKeys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7, Key.Digit8, Key.Digit9, Key.Digit0 };
@@ -110,7 +111,7 @@ namespace VanDao
 
         public void Open(string savePath)
         {
-            Flow = new GameFlow(new GameData { Combat = combat.text, Abilities = abilities.text, Cosmetics = cosmetics.text, Text = text.text, Names = names.text, Folk = folk.text }, savePath);
+            Flow = new GameFlow(new GameData { Combat = combat.text, Abilities = abilities.text, Cosmetics = cosmetics.text, Text = text.text, Names = names.text, Folk = folk.text, Items = items.text }, savePath);
 #if VANDAO_DEV
             if (!DevRun.Wanted)
 #endif
@@ -204,6 +205,15 @@ namespace VanDao
                     if (m.leftButton.wasPressedThisFrame) Flow.Grab(listed, slot);
                     if (m.leftButton.wasReleasedThisFrame) Flow.Drop(slot);
                     if (m.rightButton.wasPressedThisFrame) Flow.Empty(slot);
+                    return;
+                }
+                if (Flow.Screen == GameScreen.Bag || Flow.Screen == GameScreen.Wardrobe)
+                {
+                    Item under = hud.HitBag(out bool otherPage);
+                    if (under != null && (m.delta.ReadValue() != Vector2.zero || m.leftButton.wasPressedThisFrame || m.rightButton.wasPressedThisFrame)) Flow.PointAt(under); // a mouse left lying does not fight the arrow keys
+                    if (!m.leftButton.wasPressedThisFrame && !m.rightButton.wasPressedThisFrame) return;
+                    if (otherPage) Flow.Press(GameAction.SwapOutfit);
+                    else if (under != null) Flow.UsePicked();
                     return;
                 }
                 if (m.leftButton.wasPressedThisFrame) Flow.Press(GameAction.SlotLeft);

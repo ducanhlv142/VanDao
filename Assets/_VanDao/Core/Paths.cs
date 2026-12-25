@@ -169,6 +169,7 @@ namespace VanDao.Core
         {
             Years = Math.Max(1, Years - ((Day + days) / 360 - Day / 360));
             Day += days;
+            DaysOfGoods(Day - days, Day);
             PlayerHp = Math.Min(MaxHp, PlayerHp + days * Paths.RestHp);
             QiMilli = MaxQi * 1000;
         }
@@ -196,6 +197,7 @@ namespace VanDao.Core
             int wage = Paths.HaulMin + Chance("haul").Next(Paths.HaulMax - Paths.HaulMin + 1);
             PassDays(1);
             Coins += wage;
+            Hauls++;
             return wage;
         }
 
@@ -302,7 +304,7 @@ namespace VanDao.Core
             int i = LampInNeed;
             if (i < 0) return false;
             TendingLamp = i;
-            TendingLampMs = TempleLamps[i].Lit ? Paths.SteadyMs : Paths.RelightMs;
+            TendingLampMs = Quicker(TempleLamps[i].Lit ? Paths.SteadyMs : Paths.RelightMs);
             PlayerFacing = (Paths.Lamps[i] - PlayerPos).NormalizedOr(PlayerFacing);
             Begin(PlayerAction.TendLamp);
             Emit(EventKind.LampTendStarted, Paths.Lamps[i], 0, PlayerId);
@@ -369,6 +371,7 @@ namespace VanDao.Core
             if (!CanJoin) return;
             Disciple = true;
             if (!GiftTaken) { GiftTaken = true; if (Pages < FullPages) Pages++; } // a first page is given once, not once per joining
+            LendRobe();
             TempleRemembers("joined");
         }
 
@@ -381,6 +384,7 @@ namespace VanDao.Core
             if (withYears) Years -= Paths.LeaveYears; else Coins -= Paths.LeaveCoins;
             Disciple = false;
             Merit = 0;
+            ReturnRobe();
             TempleRemembers("left");
         }
 
@@ -407,7 +411,7 @@ namespace VanDao.Core
 
         public bool CanTakeStudent => Free && KnowsFounding && Pages >= FullPages && !Disciple && StudentId == null && (Sect == null || LeadsSect);
         /// <summary>Nobody follows a person they saw strike a turned back, or one who let them go hungry.</summary>
-        public bool WouldFollow(string id) => !PersonOf(id).Memories.Exists(m => (m.Kind == "saw_struck_unready" || m.Kind == "went_unpaid") && m.SubjectId == PlayerId);
+        public bool WouldFollow(string id) => !Shuns(id) && !PersonOf(id).Memories.Exists(m => (m.Kind == "saw_struck_unready" || m.Kind == "went_unpaid") && m.SubjectId == PlayerId);
 
         public bool TakeStudent(string id)
         {
