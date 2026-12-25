@@ -10,7 +10,7 @@ namespace VanDao
     /// Draws one fight at Ben Tro. Reads the world and its events, never writes to them, and uses its own random numbers.
     /// The still objects are placed in the scene by the editor setup; people, effects and danger signals are made here.
     /// </summary>
-    public sealed class StageView : MonoBehaviour
+    public sealed partial class StageView : MonoBehaviour
     {
         public const int GroundOrder = -1000, RippleOrder = -900, StainOrder = -600, ShadowOrder = -500, DangerFillOrder = -400,
             ArcOrder = 600, ParticleOrder = 650, SwordOrder = 700, WeatherOrder = 800, DangerEdgeOrder = 1000, ShapeOrder = 1100;
@@ -134,6 +134,7 @@ namespace VanDao
             sword = bank.Make("flying_sword", fx, SwordOrder, false);
             for (int i = 0; i < Ripples; i++) ripples[i] = bank.Make("ripple", fx, RippleOrder, false);
             for (int i = 0; i < MaxStains; i++) { stains[i].View = bank.Make("blood_" + i % 4, fx, StainOrder); stains[i].View.enabled = false; }
+            MakeQi(people, fx);
             rainBlock = new MaterialPropertyBlock();
 
             flow.BeforeTick += () => { World w = flow.World; prevPlayer = w.PlayerPos; prevDuelist = w.DuelistPos; prevSword = w.SwordPos; prevSister = w.SisterBody.Position; for (int i = 0; i < locals.Count; i++) locals[i].Before = PersonAt(w, i).Position; };
@@ -213,6 +214,7 @@ namespace VanDao
             duelist.gameObject.SetActive(w.AtLanding);
             prevSister = w.SisterBody.Position;
             Light();
+            ResetQi();
             bits.Clear();
             for (int i = 0; i < MaxStains; i++) { stains[i].View.enabled = false; stains[i].Size = 0; }
             snap = true;
@@ -227,7 +229,8 @@ namespace VanDao
             if (!w.DuelistAlive && w.AtLanding) AddStain(w.DuelistPos.ToUnity(), 1.3f);
         }
 
-        void Light() => sky.color = !Heavy ? new Color(0.86f, 0.90f, 0.98f) : flow.World.AtLanding ? DuskSky : flow.World.Place == Place.Temple ? IncenseSky : flow.World.OnRiver ? NightSky : FogSky;
+        void Light() => sky.color = BaseSky();
+        Color BaseSky() => !Heavy ? new Color(0.86f, 0.90f, 0.98f) : flow.World.AtLanding ? DuskSky : flow.World.Place == Place.Temple ? IncenseSky : flow.World.OnRiver ? NightSky : FogSky;
 
         /// <summary>Clean or full effects. Danger signals and rules are the same in both.</summary>
         public void SetHeavy(bool on)
@@ -255,7 +258,7 @@ namespace VanDao
                 Vector2 at = e.Position.ToUnity();
                 switch (e.Kind)
                 {
-                    case EventKind.PlayerHit: playerFlash = 0.09f; Bleed(at, 14, (at - w.DuelistPos.ToUnity()).normalized); Hit(0.07f, 0.13f); break;
+                    case EventKind.PlayerHit: playerFlash = 0.09f; if (e.Tag == "storm" || e.Tag == "shade") bits.Burst(Bit.Spark, 14, at + Vector2.up * Body, 2.6f, 0.4f, 0.1f); else Bleed(at, 14, (at - w.DuelistPos.ToUnity()).normalized); Hit(0.07f, 0.13f); break;
                     case EventKind.DuelistHit:
                         duelistFlash = 0.08f;
                         Bleed(at, 12, (at - w.PlayerPos.ToUnity()).normalized);
@@ -274,6 +277,7 @@ namespace VanDao
                     case EventKind.LampOut: bits.Burst(Bit.Spark, 10, at + new Vector2(0.28f, 0.95f), 1.4f, 0.4f, 0.12f); break;
                     case EventKind.LampLit: bits.Burst(Bit.Spark, 7, at + new Vector2(0.28f, 0.95f), 0.8f, 0.6f, 0.1f); break;
                 }
+                ReadQi(e, at);
                 string line = flow.BarkFor(e);
                 if (line != null) { Bark = line; barkLeft = e.Kind == EventKind.DuelistMadePeace ? 6 : 2.6f; }
             }
@@ -351,6 +355,7 @@ namespace VanDao
             ShowDanger(w);
             ShowBlades(w, alpha, dt);
             ShowStains(dt);
+            ShowQi(w, dt);
             ShowPlace(dt);
             bits.Update(dt);
             ShowHitShapes(w);
@@ -383,12 +388,12 @@ namespace VanDao
             var p = new Pose
             {
                 Facing = FigureRig.FacingOf(w.PlayerFacing.ToUnity()), Stride = stridePlayer, Moving = w.PlayerMoving && w.PlayerAlive, Time = time, Flash = playerFlash > 0, Wounds = w.Wounds.Count,
-                Fallen = Ease(fallenPlayer), HasBlade = w.Sword == SwordLeg.None && w.PlayerAlive && w.Action != PlayerAction.TendLamp && w.Action != PlayerAction.RaiseLamp, Tending = w.Action == PlayerAction.TendLamp || w.Action == PlayerAction.RaiseLamp
+                Fallen = Ease(fallenPlayer), HasBlade = w.Sword == SwordLeg.None && w.PlayerAlive && w.Action != PlayerAction.TendLamp && w.Action != PlayerAction.RaiseLamp && !w.Drawing && flight <= 0, Tending = w.Drawing || w.Action == PlayerAction.TendLamp || w.Action == PlayerAction.RaiseLamp
             };
             Swing.Pose(ref p, aim, w.Action == PlayerAction.SlashWindup ? w.ActionElapsedMs / (float)tuning.SlashWindupMs : -1, w.Action == PlayerAction.SlashRecovery ? slashAge / 0.12f : -1);
             if (w.Action == PlayerAction.CastWindup || w.Action == PlayerAction.CastRecovery) { p.Reaching = true; p.BladeAngle = aim; p.Twist = w.Action == PlayerAction.CastWindup ? -0.7f : 0.8f; }
             if (w.Action == PlayerAction.Dash) p.Lean = Mathf.Sign(w.PlayerPos.X - prevPlayer.X) * 10;
-            player.Show(playerAt, OrderAt(w.PlayerAlive ? playerAt.y : playerAt.y + 0.6f), p);
+            player.Show(playerAt + new Vector2(0, Aloft), OrderAt(w.PlayerAlive ? playerAt.y : playerAt.y + 0.6f), p);
             heldLamp.enabled = heldStrip.enabled = w.Action == PlayerAction.RaiseLamp;
             if (heldLamp.enabled)
             {
@@ -488,6 +493,8 @@ namespace VanDao
                 columns[i].sortingOrder = OrderAt(c.Position.Y);
                 bool Hides(Vector2 q) => q.y > c.Position.Y && q.y < c.Position.Y + 2.4f && Mathf.Abs(q.x - c.Position.X) < c.Radius + 0.35f;
                 Color tint = columns[i].color;
+                float burnt = w.Place == Place.Reeds && w.BurntWood.Contains(i) ? 0.35f : 1;
+                tint.r = tint.g = tint.b = burnt;
                 float want = Hides(playerAt) || w.AtLanding && Hides(duelistAt) ? 0.42f : 1;
                 tint.a = snap ? want : Mathf.MoveTowards(tint.a, want, Time.unscaledDeltaTime * 5);
                 columns[i].color = tint;
@@ -536,18 +543,20 @@ namespace VanDao
 
         void ShowDanger(World w)
         {
-            bool on = w.Duelist == DuelistState.Telegraph;
+            bool byShade = w.Shade == ShadePhase.Telegraph, on = byShade || w.Duelist == DuelistState.Telegraph;
             dangerEdge.enabled = dangerShade.enabled = on;
             if (!on) { dangerArea.Hide(); dangerFill.Hide(); return; }
-            float aim = AngleOf(w.DuelistFacing), half = tuning.DuelistArc * Mathf.Deg2Rad / 2, from = aim - half, to = aim + half;
-            float done = w.DuelistElapsedMs / (float)tuning.TelegraphMs;
+            Vector2 duelistAt = byShade ? w.ShadePos.ToUnity() : this.duelistAt;
+            float range = byShade ? w.Way.ShadeRange : tuning.DuelistRange;
+            float aim = AngleOf(byShade ? w.ShadeFacing : w.DuelistFacing), half = (byShade ? w.Way.ShadeArc : tuning.DuelistArc) * Mathf.Deg2Rad / 2, from = aim - half, to = aim + half;
+            float done = byShade ? w.ShadeElapsedMs / (float)w.Way.ShadeTelegraphMs : w.DuelistElapsedMs / (float)tuning.TelegraphMs;
             outline[0] = duelistAt;
             for (int i = 0; i < FanMesh.Rays; i++)
             {
-                float a = FanMesh.Angle(from, to, i), r = Reach(duelistAt, a, tuning.DuelistRange);
+                float a = FanMesh.Angle(from, to, i), r = Reach(duelistAt, a, range);
                 dangerArea.Inner[i] = dangerFill.Inner[i] = 0;
                 dangerArea.Outer[i] = r;
-                dangerFill.Outer[i] = Mathf.Min(r, tuning.DuelistRange * done);
+                dangerFill.Outer[i] = Mathf.Min(r, range * done);
                 dangerArea.Alpha[i] = 0.20f;
                 dangerFill.Alpha[i] = 0.42f;
                 outline[i + 1] = duelistAt + Turn(a) * r;
@@ -555,7 +564,7 @@ namespace VanDao
             var warm = new Color(1, 0.56f, 0.22f);
             dangerArea.Show(duelistAt, from, to, warm, warm);
             dangerFill.Show(duelistAt, from, to, warm, new Color(1, 0.42f, 0.16f));
-            bool locked = w.DuelistLocked;
+            bool locked = byShade || w.DuelistLocked; // the shade never turns once it has raised its arm
             foreach (LineRenderer line in new[] { dangerShade, dangerEdge }) { line.positionCount = outline.Length; line.SetPositions(outline); }
             dangerShade.startWidth = dangerShade.endWidth = locked ? 0.12f : 0.08f;
             dangerShade.startColor = dangerShade.endColor = new Color(0.08f, 0.04f, 0.04f, 0.65f);
@@ -581,7 +590,7 @@ namespace VanDao
         void ShowBlades(World w, float alpha, float dt)
         {
             Crescent(slash, slashAge, 0.2f, playerAt, slashAngle, tuning.SlashRange, tuning.SlashArc, new Color(0.45f, 0.72f, 0.80f), new Color(0.94f, 1, 1));
-            Crescent(strike, strikeAge, 0.22f, duelistAt, strikeAngle, tuning.DuelistRange, tuning.DuelistArc, new Color(0.75f, 0.20f, 0.10f), new Color(1, 0.80f, 0.56f));
+            Crescent(strike, strikeAge, 0.22f, w.ShadeHere ? w.ShadePos.ToUnity() : duelistAt, strikeAngle, w.ShadeHere ? w.Way.ShadeRange : tuning.DuelistRange, w.ShadeHere ? w.Way.ShadeArc : tuning.DuelistArc, new Color(0.75f, 0.20f, 0.10f), new Color(1, 0.80f, 0.56f));
 
             if (w.Action == PlayerAction.CastWindup)
             {

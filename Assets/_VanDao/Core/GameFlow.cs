@@ -7,7 +7,7 @@ namespace VanDao.Core
     public enum GameScreen { Help, Play, Pause, Wardrobe, Talk, Naming }
 
     /// <summary>Things a player can ask for, whatever key they are bound to.</summary>
-    public enum GameAction { Slash, Skill, Dash, Interact, Inventory, SwapOutfit, Retry, Save, Load, Help, Back, Quit, Choice1, Choice2, Choice3, Choice4, Choice5, Choice6 }
+    public enum GameAction { Slash, Skill, Dash, Interact, Inventory, SwapOutfit, Retry, Save, Load, Help, Back, Quit, Choice1, Choice2, Choice3, Choice4, Choice5, Choice6, Circuit, Core }
 
     /// <summary>Text of the data files, however the host loads them.</summary>
     public sealed class GameData
@@ -47,6 +47,7 @@ namespace VanDao.Core
 
         /// <summary>Set by the host every frame.</summary>
         public Vec2 Move, AimPoint;
+        public bool Draw;
         /// <summary>Replaces the player's hands in automatic runs.</summary>
         public Func<World, PlayerInput> Autopilot;
 
@@ -145,6 +146,7 @@ namespace VanDao.Core
         {
             press = Command.None;
             Move = Vec2.Zero;
+            Draw = false;
             if (Screen == GameScreen.Play && Autopilot == null) Open(GameScreen.Pause);
         }
 
@@ -165,12 +167,16 @@ namespace VanDao.Core
                         case GameAction.Slash: press = Command.Slash; break;
                         case GameAction.Skill: press = Command.Skill; break;
                         case GameAction.Dash: press = Command.Dash; break;
+                        case GameAction.Circuit: press = Command.Circuit; break;
+                        case GameAction.Core: press = Command.Core; break;
                         case GameAction.Interact:
                             if (World.ThingInReach != RiverThing.None && !NearerToHer) TouchRiver();
                             else if (World.CanTendLamp || World.LampInNeed >= 0) press = Command.Tend;
                             else if (World.TalkPartner is string who) TalkTo(who);
                             else if (World.CanTakeStrip) TakeStrip();
+                            else if (VeinHasChoices) OpenVein();
                             else if (World.CanSitAtVein) SitAtVein();
+                            else if (World.CanFly) OpenFlight();
                             else if (World.CanRaiseLamp) press = Command.Tend;
                             break;
                         case GameAction.Inventory:
@@ -214,11 +220,11 @@ namespace VanDao.Core
             MessageLeft -= (float)seconds;
             if (Screen != GameScreen.Play) return;
             carryMs += seconds * 1000;
-            while (carryMs >= VanDao.Core.World.TickMs)
+            while (carryMs >= VanDao.Core.World.TickMs && Screen == GameScreen.Play)
             {
                 carryMs -= VanDao.Core.World.TickMs;
                 BeforeTick?.Invoke();
-                PlayerInput input = Autopilot != null ? Autopilot(World) : new PlayerInput { Move = Move, AimPoint = AimPoint, Press = press };
+                PlayerInput input = Autopilot != null ? Autopilot(World) : new PlayerInput { Move = Move, AimPoint = AimPoint, Press = press, Draw = Draw };
                 press = Command.None;
                 World.Tick(input);
                 foreach (GameEvent e in World.Events)
@@ -319,7 +325,7 @@ namespace VanDao.Core
             : World.CanTendLamp && World.Action == PlayerAction.None ? T("ui.prompt.lamp")
             : World.LampInNeed is int lamp && lamp >= 0 ? World.Action != PlayerAction.None ? null : T(World.TempleLamps[lamp].Lit ? "ui.prompt.steady" : "ui.prompt.relight")
             : World.TalkPartner is string who ? T("ui.prompt.talk") + LabelOf(who)
-            : World.CanTakeStrip ? T("ui.prompt.strip") : World.CanSitAtVein ? T("ui.prompt.vein") : World.CanRaiseLamp ? T("ui.prompt.raise") : null;
+            : World.CanTakeStrip ? T("ui.prompt.strip") : VeinHasChoices ? T("ui.prompt.vein_board") : World.CanSitAtVein ? T("ui.prompt.vein") : World.CanFly ? T("ui.prompt.fly") : World.CanRaiseLamp ? T("ui.prompt.raise") : null;
 
         public string EndBanner =>
             Screen != GameScreen.Play || EndedFor < 0.8f || Settled ? null

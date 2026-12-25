@@ -16,12 +16,12 @@ namespace VanDao
         PortraitStage portraits;
         FrameMeter meter;
 
-        sealed class Bar { public RectTransform Fill; public Text Label; public float Width; public int Shown = -1; }
-        sealed class Slot { public RectTransform Cover; public Text Name; }
+        sealed class Bar { public RectTransform Fill; public Text Label; public float Width; public int Shown = -1, Of; }
+        sealed class Slot { public RectTransform Box; public RectTransform Cover; public Text Name; }
 
         Bar hp, qi, foe;
         GameObject face, foePanel, dim, help, pause, wardrobe, talk, naming, stats, endPanel, notePanel, barkPanel;
-        readonly Slot[] slots = new Slot[3];
+        readonly Slot[] slots = new Slot[6];
         Text wounds, note, end, bark, statsText, wardrobeText, talkText, talkName, foeName;
         RawImage fitting, portrait;
         Text errand, talkOptions, typed, offers, problem;
@@ -132,15 +132,15 @@ namespace VanDao
             GameObject play = Screen("Fight");
             hp = MakeBar(play.transform, BottomLeft, BottomLeft, new Vector2(25, 65), new Vector2(320, 22), Blood, 16);
             qi = MakeBar(play.transform, BottomLeft, BottomLeft, new Vector2(25, 34), new Vector2(260, 18), Jade, 14);
-            wounds = Write("", play.transform, BottomLeft, BottomLeft, new Vector2(364, 66), new Vector2(200, 24), 16, new Color(0.95f, 0.55f, 0.50f));
-            string[] keys = { "slash", "skill", "dash" };
-            string[] names = { flow.T("ui.slash"), flow.T(flow.Skill.NameKey), flow.T("ui.dash") };
-            for (int i = 0; i < 3; i++)
+            wounds = Write("", play.transform, BottomLeft, BottomLeft, new Vector2(25, 98), new Vector2(200, 24), 16, new Color(0.95f, 0.55f, 0.50f));
+            string[] keys = { "slash", "skill", "dash", "draw", "circuit", "core" };
+            string[] names = { flow.T("ui.slash"), flow.T(flow.Skill.NameKey), flow.T("ui.dash"), flow.T("ui.draw"), "", "" };
+            for (int i = 0; i < slots.Length; i++)
             {
                 RectTransform r = Panel("Slot " + keys[i], play.transform, BottomMid, BottomMid, new Vector2((i - 1) * 142, 30), new Vector2(132, 60));
                 RectTransform cover = Box("cooldown", r, BottomLeft, BottomLeft, Vector2.one * 1.5f, new Vector2(0, 57), new Color(0.42f, 0.48f, 0.60f, 0.5f));
                 Write(flow.T("ui.key." + keys[i]), r, TopLeft, TopLeft, new Vector2(10, -5), new Vector2(116, 20), 14, Bronze);
-                slots[i] = new Slot { Cover = cover, Name = Write(names[i], r, BottomLeft, BottomLeft, new Vector2(10, 7), new Vector2(120, 24), 16, Paper) };
+                slots[i] = new Slot { Box = r, Cover = cover, Name = Write(names[i], r, BottomLeft, BottomLeft, new Vector2(10, 7), new Vector2(120, 24), 16, Paper) };
             }
             foePanel = Box("Foe", play.transform, TopMid, TopMid, new Vector2(0, -20), new Vector2(400, 50)).gameObject;
             foeName = Write("", foePanel.transform, TopLeft, TopLeft, Vector2.zero, new Vector2(400, 24), 17, Paper);
@@ -158,8 +158,8 @@ namespace VanDao
             help = Screen("Help");
             Write(flow.T("ui.title"), help.transform, Centre, Centre, new Vector2(0, 285), new Vector2(900, 70), 52, Paper, TextAnchor.MiddleCenter, title);
             Write(flow.T("ui.help.note"), help.transform, Centre, Centre, new Vector2(0, 236), new Vector2(900, 30), 18, Bronze, TextAnchor.MiddleCenter);
-            RectTransform board = Panel("Board", help.transform, Centre, Centre, new Vector2(0, 16), new Vector2(760, 384));
-            Write(flow.T("ui.help"), board, Centre, Centre, new Vector2(0, -4), new Vector2(700, 344), 20, Paper);
+            RectTransform board = Panel("Board", help.transform, Centre, Centre, new Vector2(0, 12), new Vector2(760, 416));
+            Write(flow.T("ui.help"), board, Centre, Centre, new Vector2(0, -4), new Vector2(700, 380), 20, Paper);
             Write(flow.T("ui.help.start"), help.transform, Centre, Centre, new Vector2(0, -222), new Vector2(900, 40), 24, Paper, TextAnchor.MiddleCenter);
 
             pause = Screen("Pause");
@@ -226,8 +226,9 @@ namespace VanDao
 
         void Fill(Bar bar, string label, int value, int max)
         {
-            if (bar.Shown == value) return;
+            if (bar.Shown == value && bar.Of == max) return;
             bar.Shown = value;
+            bar.Of = max;
             Set(bar, value / (float)max);
             bar.Label.text = label + " " + value + "/" + max;
         }
@@ -239,15 +240,24 @@ namespace VanDao
             time += dt;
             World w = flow.World;
             CombatTuning t = flow.Tuning;
-            Fill(hp, flow.T("ui.hp"), w.PlayerHp, t.PlayerMaxHp);
-            Fill(qi, flow.T("ui.qi"), w.QiMilli / 1000, t.MaxQi);
+            Fill(hp, flow.T("ui.hp"), w.PlayerHp, w.MaxHp);
+            Fill(qi, flow.T("ui.qi"), w.QiMilli / 1000, w.MaxQi);
             if (woundsShown != w.Wounds.Count) { woundsShown = w.Wounds.Count; wounds.text = woundsShown == 0 ? "" : flow.T("ui.wounds") + ": " + woundsShown; }
             Slide(0, 0, w.Sword == SwordLeg.None);
             Slide(1, (w.SkillReadyMs - w.TimeMs) / (float)w.Skill.CooldownMs, w.QiMilli >= w.Skill.QiCost * 1000);
             Slide(2, (w.DashReadyMs - w.TimeMs) / (float)t.DashCooldownMs, true);
+            Slide(3, 0, w.Drawing || w.InCurrent);
+            Show(slots[4].Box.gameObject, w.HasCircuit);
+            Show(slots[5].Box.gameObject, w.HasCore);
+            if (w.HasCircuit) { Slide(4, 0, true); Put(slots[4].Name, flow.T(w.Circuit == Circuit.Edge ? "ui.circuit.name.edge" : "ui.circuit.name.shell")); }
+            if (w.HasCore) { Slide(5, 0, w.Charge > 0); Put(slots[5].Name, flow.T("ui.core") + " " + w.Charge + "/" + w.Way.MaxCharge); }
+            int shownSlots = w.HasCore ? 6 : w.HasCircuit ? 5 : 4;
+            float middle = Mathf.Max(0, 370 + shownSlots * 71 - root.rect.width / 2); // never over the bars
+            for (int i = 0; i < shownSlots; i++) slots[i].Box.anchoredPosition = new Vector2(middle + (i - (shownSlots - 1) / 2f) * 142, 30);
             bool fighting = w.DuelistAlive && w.Duelist != DuelistState.Idle && w.Duelist != DuelistState.Peace;
-            Show(foePanel, fighting);
-            if (fighting)
+            Show(foePanel, fighting || w.ShadeHere);
+            if (w.ShadeHere) { Set(foe, w.ShadeHp / (float)w.Way.ShadeHp); Put(foeName, flow.T("ui.shade.name")); }
+            else if (fighting)
             {
                 Set(foe, w.DuelistHp / (float)t.DuelistMaxHp);
                 string who = flow.TitleOf(World.DuelistId); // his name, once the player has heard it
@@ -269,6 +279,7 @@ namespace VanDao
 
             string todo = flow.ErrandLine ?? "", standing = flow.StandingLine;
             if (standing != null) todo += (todo == "" ? "" : "\n\n") + standing;
+            todo = flow.TrialLine ?? todo;
             if (errand.text != todo) errand.text = todo;
             // The row across is a moment of dark: one place goes, the other comes up out of it.
             if (placeShown != w.Place) { placeShown = w.Place; covered = 1; }
@@ -327,6 +338,8 @@ namespace VanDao
                 + (f.HasCpuGpu ? $"CPU {f.Cpu:0.0} ms    GPU {f.Gpu:0.0} ms\n" : "CPU, GPU: máy không báo số đo\n")
                 + $"Cảnh {(stage.Heavy ? "nhiều hiệu ứng" : "sạch")}    {UnityEngine.Screen.width}×{UnityEngine.Screen.height}\nHạt {stage.Particles}    vệt máu {stage.Stains}    bộ nhớ C# {System.GC.GetTotalMemory(false) / 1048576} MB";
         }
+
+        static void Put(Text t, string s) { if (t.text != s) t.text = s; }
 
         void Slide(int i, float cooling, bool ready)
         {

@@ -112,6 +112,13 @@ static partial class CoreTests
             ("Mở đầu: mỗi thân phận được gì, mất gì", OpeningGivesAndTakes),
             ("Mở đầu: lưu và nạp, bản lưu thật của phiên bản trước vẫn mở", OpeningSaved),
             ("Mở đầu: đủ lời thoại", OpeningText),
+            ("Cảnh giới: nạp khí phải đứng yên, dòng khí cho nhiều hơn", RealmsBreath),
+            ("Cảnh giới: vòng khí công ra kiếm khí, vòng khí thủ đỡ thay thân", RealmsCircuit),
+            ("Cảnh giới: đan khí đầy theo nhịp đánh, che thân hoặc xả ra", RealmsCore),
+            ("Cảnh giới: lôi kiếp né được, đứng yên thì gục mà không chết", RealmsStorm),
+            ("Cảnh giới: đan dược, hộ pháp, vá đạo cơ", RealmsHelp),
+            ("Cảnh giới: đạp kiếm qua sông, người bến nhìn thấy", RealmsFlight),
+            ("Cảnh giới: đi hết hai lần đột phá, lưu và nạp", RealmsPlayed),
             ("Tên thế lực: 10 seed, mỗi seed 30 nhà, không trùng, không lặp chữ", FactionNames),
             ("Tên: cùng seed cùng tên, đổi thứ tự tạo không đổi tên", NamesStable),
             ("Tên: 10 seed, mỗi seed 200 người, không trùng, không phạm danh sách tránh", NamesTenSeeds),
@@ -798,6 +805,7 @@ static partial class CoreTests
         map.Remove("search");
         map.Remove("paths");
         map.Remove("origin");
+        map.Remove("cultivation");
         ((Dictionary<string, object>)map["duelist"]).Remove("warned");
         string old = Json.Write(map);
         Check(!old.Contains("warned") && old.Contains("\"schema\": 1"), "not an old save");

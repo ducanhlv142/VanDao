@@ -1,0 +1,611 @@
+using System;
+using System.Collections.Generic;
+
+namespace VanDao.Core
+{
+    /// <summary>The realms that can be played. The rest of the long list is not in the game.</summary>
+    public enum Realm { Qi, Foundation, Core }
+    /// <summary>How the first circuit of qi runs once there is a foundation to run it on.</summary>
+    public enum Circuit { Edge, Shell }
+    public enum Grade { None, Flawed, Sound, Perfect }
+    public enum ShadePhase { None, Chase, Telegraph, Recover }
+
+    public sealed class RealmDef { public int HpBonus, QiBonus, YearsGiven, PracticePercent; }
+
+    /// <summary>What a storm throws at someone who breaks through.</summary>
+    public sealed class TrialDef
+    {
+        public int Bolts, FirstGapMs, LastGapMs, Damage, ShadeAtBolt, PerfectHits, PerfectSparks, SoundSparks;
+    }
+
+    public sealed class CultivationDef
+    {
+        public readonly RealmDef[] Realms = new RealmDef[3];
+        public readonly TrialDef[] Trials = new TrialDef[2];
+        public readonly Dictionary<Place, List<Vec2>> Currents = new Dictionary<Place, List<Vec2>>();
+        public float CurrentRadius, SparkReach, BoltRadius, DrawnByWood, WaveRange, WaveSpeed, WaveRadius, ShellSpeed, ShellReach, BurstRadius, ShadeSpeed, ShadeRange, ShadeArc;
+        public int DrawPerSecond, DrawInCurrent, FlowInCurrent, WaveQi, WaveDamage, ShellPercent, MaxCharge, ChargeGuard, ChargeFadeMs, BurstDamage;
+        public int MarkMs, LockMs, SparkMs, SparkTakeMs, SparkQi, ForcePercent, RescueHp, PillPercent, PillCoins, FailPercent, FailDays, FailYears, MendDays, GradeQi;
+        public int ShadeHp, ShadeDamage, ShadeTelegraphMs, ShadeRecoverMs;
+
+        public static CultivationDef Parse(JsonObject o, CombatTuning tuning)
+        {
+            var d = new CultivationDef();
+            int Ticks(JsonObject p, string key) { int ms = p.Int(key, World.TickMs, 600000); return ms % World.TickMs == 0 ? ms : throw new DataException(p.Where + "." + key + ": must be a multiple of " + World.TickMs + " ms"); }
+            List<JsonObject> All(string key, int count)
+            {
+                var list = new List<JsonObject>();
+                foreach (object raw in o.List(key)) list.Add(new JsonObject(raw, o.Where + "." + key + "[" + list.Count + "]"));
+                return list.Count == count ? list : throw new DataException(o.Where + "." + key + ": expected " + count);
+            }
+            int n = 0;
+            foreach (JsonObject p in All("realms", 3))
+            {
+                d.Realms[n++] = new RealmDef { HpBonus = p.Int("hp", 0, 100000), QiBonus = p.Int("qi", 0, 100000), YearsGiven = p.Int("years", 0, 100000), PracticePercent = p.Int("practicePercent", 0, 1000) };
+                p.Done();
+            }
+            n = 0;
+            foreach (JsonObject p in All("trials", 2))
+            {
+                d.Trials[n++] = new TrialDef
+                {
+                    Bolts = p.Int("bolts", 1, 100), FirstGapMs = Ticks(p, "firstGapMs"), LastGapMs = Ticks(p, "lastGapMs"), Damage = p.Int("damage", 0, 100000), ShadeAtBolt = p.Int("shadeAtBolt", 0, 100),
+                    PerfectHits = p.Int("perfectHits", 0, 100), PerfectSparks = p.Int("perfectSparks", 0, 100), SoundSparks = p.Int("soundSparks", 0, 100)
+                };
+                p.Done();
+            }
+            JsonObject c = o.Object("currents");
+            foreach (var (key, place) in new[] { ("landing", Place.Landing), ("reeds", Place.Reeds), ("temple", Place.Temple) })
+            {
+                var spots = d.Currents[place] = new List<Vec2>();
+                foreach (object raw in c.List(key)) { var p = new JsonObject(raw, c.Where + "." + key + "[" + spots.Count + "]"); spots.Add(new Vec2(p.Float("x", 0.3f, tuning.Width - 0.3f), p.Float("y", 0.3f, tuning.WaterEdgeY - 0.3f))); p.Done(); }
+            }
+            c.Done();
+
+            JsonObject q = o.Object("breath");
+            d.CurrentRadius = q.Float("currentRadius", 0.2f, 10); d.DrawPerSecond = q.Int("drawPerSecond", 0, 10000); d.DrawInCurrent = q.Int("drawInCurrent", 0, 10000); d.FlowInCurrent = q.Int("flowInCurrent", 0, 10000);
+            q.Done();
+            q = o.Object("circuit");
+            d.WaveQi = q.Int("waveQi", 0, 1000); d.WaveDamage = q.Int("waveDamage", 0, 100000); d.WaveRange = q.Float("waveRange", 0.1f, 50); d.WaveSpeed = q.Float("waveSpeed", 1, 25); d.WaveRadius = q.Float("waveRadius", 0.05f, 5);
+            d.ShellPercent = q.Int("shellPercent", 0, 100); d.ShellSpeed = q.Float("shellSpeed", 0.1f, 1); d.ShellReach = q.Float("shellReach", 0, 10);
+            q.Done();
+            q = o.Object("core");
+            d.MaxCharge = q.Int("maxCharge", 1, 100); d.ChargeGuard = q.Int("guardCost", 1, d.MaxCharge); d.ChargeFadeMs = Ticks(q, "fadeMs"); d.BurstDamage = q.Int("burstDamage", 0, 100000); d.BurstRadius = q.Float("burstRadius", 0.1f, 20);
+            q.Done();
+            q = o.Object("storm");
+            d.MarkMs = Ticks(q, "markMs"); d.LockMs = Ticks(q, "lockMs"); d.BoltRadius = q.Float("radius", 0.1f, 10); d.DrawnByWood = q.Float("woodReach", 0, 10);
+            d.SparkMs = Ticks(q, "sparkMs"); d.SparkTakeMs = Ticks(q, "sparkTakeMs"); d.SparkReach = q.Float("sparkReach", 0.1f, 10); d.SparkQi = q.Int("sparkQi", 0, 1000);
+            d.ForcePercent = q.Int("forcePercent", 1, 100); d.RescueHp = q.Int("rescueHp", 1, tuning.PlayerMaxHp); d.PillPercent = q.Int("pillPercent", 0, 100); d.PillCoins = q.Int("pillCoins", 0, 100000);
+            d.FailPercent = q.Int("failPercent", 0, 100); d.FailDays = q.Int("failDays", 0, 1000); d.FailYears = q.Int("failYears", 0, 1000); d.MendDays = q.Int("mendDays", 1, 1000); d.GradeQi = q.Int("gradeQi", 0, 1000);
+            if (d.LockMs > d.MarkMs) throw new DataException(q.Where + ".lockMs: longer than the warning");
+            q.Done();
+            q = o.Object("shade");
+            d.ShadeHp = q.Int("hp", 1, 100000); d.ShadeDamage = q.Int("damage", 0, 100000); d.ShadeSpeed = q.Float("speed", 0.1f, 15); d.ShadeRange = q.Float("range", 0.1f, 20); d.ShadeArc = q.Float("arcDegrees", 1, 360);
+            d.ShadeTelegraphMs = Ticks(q, "telegraphMs"); d.ShadeRecoverMs = Ticks(q, "recoverMs");
+            q.Done();
+            o.Done();
+            return d;
+        }
+    }
+
+    public sealed class Bolt { public Vec2 Position; public long StrikeMs; public bool Locked, OnWood; }
+    /// <summary>What a bolt leaves in the ground for a moment. Someone who holds still and draws can take it in.</summary>
+    public sealed class Spark { public Vec2 Position; public long GoneMs; public int TakenMs; }
+    public sealed class QiWave { public Vec2 Position, Direction; public float Travelled; }
+
+    /// <summary>
+    /// Three realms, three ways to handle qi: drawn in by standing still, run round the body, and kept as a core that fills with the rhythm of a fight.
+    /// Between them stands a storm that is dodged and used, never rolled for.
+    /// </summary>
+    public sealed partial class World
+    {
+        /// <summary>Null in a bare fight.</summary>
+        public CultivationDef Way { get; private set; }
+        public Realm Realm { get; internal set; }
+        public readonly Grade[] Grades = new Grade[2];
+        public Circuit Circuit { get; internal set; }
+        public bool HasPill { get; internal set; }
+        public int FailedTrials { get; internal set; }
+
+        public bool HasCircuit => Way != null && Realm >= Realm.Foundation;
+        public bool HasCore => Way != null && Realm >= Realm.Core;
+        bool Shelled => HasCircuit && Circuit == Circuit.Shell;
+
+        int GradeQi { get { int sum = 0; if (Way != null) foreach (Grade g in Grades) sum += g > Grade.Flawed ? (g - Grade.Flawed) * Way.GradeQi : 0; return sum; } }
+        public int MaxHp => Tuning.PlayerMaxHp + (Way == null ? 0 : Way.Realms[(int)Realm].HpBonus);
+        public int MaxQi => Tuning.MaxQi + (Way == null ? 0 : Way.Realms[(int)Realm].QiBonus + GradeQi);
+
+        // ---- first realm: qi comes from outside ----
+
+        public bool Drawing { get; private set; }
+        public bool InCurrent => Way != null && Way.Currents.TryGetValue(Place, out List<Vec2> spots) && spots.Exists(s => Vec2.Distance(s, PlayerPos) <= Way.CurrentRadius);
+
+        void TickBreath(bool wanted)
+        {
+            Drawing = wanted && Way != null && Action == PlayerAction.None && TimeMs >= HurtUntilMs;
+            if (Way == null) return;
+            int rate = Drawing ? InCurrent ? Way.DrawInCurrent : Way.DrawPerSecond : HasCircuit && InCurrent ? Way.FlowInCurrent : 0;
+            QiMilli = Math.Min(MaxQi * 1000, QiMilli + rate * TickMs);
+        }
+
+        // ---- second realm: a circuit that never stops ----
+
+        public readonly List<QiWave> Waves = new List<QiWave>();
+
+        void TurnCircuit()
+        {
+            buffered = Command.None;
+            if (!HasCircuit) return;
+            Circuit = Circuit == Circuit.Edge ? Circuit.Shell : Circuit.Edge;
+            Emit(EventKind.CircuitTurned, PlayerPos, 0, Circuit == Circuit.Edge ? "edge" : "shell");
+        }
+
+        void ThrowWave()
+        {
+            if (!HasCircuit || Circuit != Circuit.Edge || QiMilli < Way.WaveQi * 1000) return;
+            QiMilli -= Way.WaveQi * 1000;
+            Waves.Add(new QiWave { Position = PlayerPos, Direction = PlayerFacing });
+            Emit(EventKind.WaveThrown, PlayerPos);
+        }
+
+        void TickWaves()
+        {
+            for (int i = Waves.Count - 1; i >= 0; i--)
+            {
+                QiWave v = Waves[i];
+                float step = Way.WaveSpeed * Dt;
+                v.Position += v.Direction * step;
+                v.Travelled += step;
+                bool spent = v.Travelled >= Way.WaveRange;
+                foreach (Column c in Columns) if (Vec2.Distance(v.Position, c.Position) < c.Radius) spent = true;
+                if (ShadeHere && Vec2.Distance(v.Position, ShadePos) <= Way.WaveRadius + Tuning.DuelistRadius) { Waves.RemoveAt(i); DamageShade(Way.WaveDamage); if (Waves.Count == 0) return; continue; } // the last blow of a sparring clears every wave
+                else if (AtLanding && DuelistAlive && Vec2.Distance(v.Position, DuelistPos) <= Way.WaveRadius + Tuning.DuelistRadius)
+                {
+                    if (!CatchesBlow(false, true)) DamageDuelist(Way.WaveDamage, "sword_qi");
+                    spent = true;
+                }
+                if (spent) Waves.RemoveAt(i);
+            }
+        }
+
+        // ---- third realm: a core that fills with the fight ----
+
+        public int Charge { get; private set; }
+        long chargeFadesMs;
+
+        void GainCharge(int n)
+        {
+            if (!HasCore) return;
+            Charge = Math.Min(Way.MaxCharge, Charge + n);
+            chargeFadesMs = TimeMs + Way.ChargeFadeMs;
+        }
+
+        void TickCharge()
+        {
+            if (Charge == 0 || TimeMs < chargeFadesMs) return;
+            Charge--;
+            chargeFadesMs = TimeMs + Way.ChargeFadeMs;
+        }
+
+        void ReleaseCore()
+        {
+            buffered = Command.None;
+            if (!HasCore) return;
+            if (Charge == 0) { Refuse("no_charge"); return; }
+            int spent = Charge;
+            Charge = 0;
+            Emit(EventKind.CoreReleased, PlayerPos, spent);
+            if (spent >= Way.ChargeGuard) Bolts.RemoveAll(b => Vec2.Distance(b.Position, PlayerPos) <= Way.BurstRadius); // a full breath tears the cloud open
+            if (ShadeHere && Vec2.Distance(ShadePos, PlayerPos) <= Way.BurstRadius)
+            {
+                DamageShade(Way.BurstDamage * spent, false);
+                if (ShadeHere) SetShade(ShadePhase.Recover);
+            }
+            // It goes through people who mean no harm.
+            if (AtLanding && DuelistAlive && DuelistBetrayed && Vec2.Distance(DuelistPos, PlayerPos) <= Way.BurstRadius) DamageDuelist(Way.BurstDamage * spent, "core");
+        }
+
+        /// <summary>What reaches the body after core, circuit, pill and friends. -1 when nothing does.</summary>
+        int Softened(int amount)
+        {
+            if (Way == null) return amount;
+            if (HasCore && Charge >= Way.ChargeGuard) { Charge -= Way.ChargeGuard; Emit(EventKind.CoreGuarded, PlayerPos); return -1; }
+            if (Storming && Watched && !lenderSpent) { lenderSpent = true; Emit(EventKind.LenderShielded, PlayerPos); return -1; }
+            if (Storming && pillWorking) amount -= amount * Way.PillPercent / 100;
+            if (Shelled)
+            {
+                int kept = Math.Min(amount * Way.ShellPercent / 100, QiMilli / 1000);
+                QiMilli -= kept * 1000;
+                amount -= kept;
+            }
+            return amount;
+        }
+
+        // ---- the storm ----
+
+        public bool Storming { get; private set; }
+        /// <summary>Only the player and their own shadow, no storm. Nothing is won or lost.</summary>
+        public bool Sparring { get; private set; }
+        public bool InTrial => Storming || Sparring;
+        public readonly List<Bolt> Bolts = new List<Bolt>();
+        public readonly List<Spark> Sparks = new List<Spark>();
+        public readonly HashSet<int> BurntWood = new HashSet<int>();
+        public int BoltsLeft { get; private set; }
+        public int SparksTaken { get; private set; }
+        public int TrialHits { get; private set; }
+        bool pillWorking, lenderSpent, guardSpent, shadeBeaten;
+        int boltsAll, hpBefore, qiBefore;
+        long nextBoltMs, trialEndMs;
+
+        TrialDef Trial => Way.Trials[(int)Realm];
+        /// <summary>Who stands guard: a student first, then the house one belongs to, then a friend who owes somebody a night's watch.</summary>
+        public string GuardId => Paths == null ? null : StudentId ?? (Disciple ? Paths.NoviceId : Heard.Contains("shard_writer") ? Paths.WandererId : null);
+
+        bool QuietAtVein => AtVein && Free && Way != null && Sister != SisterState.Fleeing && Sister != SisterState.Coming && Sister != SisterState.Following;
+        public bool CanBreakThrough => QuietAtVein && ReadyToAscend;
+        /// <summary>Before the qi is full. Every tenth that is missing comes back as one more bolt.</summary>
+        public bool CanForce => QuietAtVein && !ReadyToAscend && Realm < Realm.Core && Pages >= FullPages && Progress >= FullProgress / 100 * Way.ForcePercent;
+        public int BoltsToCome => Trial.Bolts + (FullProgress - Progress + FullProgress / 10 - 1) / (FullProgress / 10);
+        public bool CanSpar => QuietAtVein && HasCircuit;
+        public bool CanMend => QuietAtVein && Array.IndexOf(Grades, Grade.Flawed) >= 0;
+        public bool CanBuyPill => Free && Way != null && !HasPill && Realm < Realm.Core && Progress >= FullProgress / 2 && Coins >= Way.PillCoins;
+        public void BuyPill() { if (CanBuyPill) { Coins -= Way.PillCoins; HasPill = true; } }
+
+        public void BreakThrough()
+        {
+            if (!CanBreakThrough && !CanForce) return;
+            boltsAll = BoltsLeft = BoltsToCome;
+            pillWorking = HasPill;
+            HasPill = false;
+            StartTrial();
+            Storming = true;
+            nextBoltMs = TimeMs + Trial.FirstGapMs;
+            trialEndMs = -1;
+            Emit(EventKind.StormCame, PlayerPos, boltsAll);
+        }
+
+        public void Spar()
+        {
+            if (!CanSpar) return;
+            StartTrial();
+            hpBefore = PlayerHp;
+            qiBefore = QiMilli;
+            Sparring = true;
+            CallShade();
+        }
+
+        void StartTrial()
+        {
+            Bolts.Clear(); Sparks.Clear(); BurntWood.Clear();
+            SparksTaken = TrialHits = Charge = 0;
+            lenderSpent = guardSpent = shadeBeaten = false;
+            Shade = ShadePhase.None;
+            buffered = Command.None;
+        }
+
+        void TickTrial()
+        {
+            if (!InTrial) return;
+            TickShade();
+            if (!Storming) return;
+            if (BoltsLeft > 0 && TimeMs >= nextBoltMs)
+            {
+                int gone = boltsAll - BoltsLeft--;
+                Bolts.Add(new Bolt { Position = PlayerPos, StrikeMs = TimeMs + Way.MarkMs });
+                Emit(EventKind.BoltMarked, PlayerPos);
+                nextBoltMs = TimeMs + (Trial.FirstGapMs + (Trial.LastGapMs - Trial.FirstGapMs) * gone / boltsAll) / TickMs * TickMs;
+                if (Trial.ShadeAtBolt > 0 && gone + 1 == Trial.ShadeAtBolt) CallShade();
+            }
+            for (int i = 0; i < Bolts.Count && Storming; i++)
+            {
+                Bolt b = Bolts[i];
+                if (!b.Locked)
+                {
+                    b.Position = PlayerPos;
+                    if (b.StrikeMs - TimeMs <= Way.LockMs) LockBolt(b);
+                }
+                if (TimeMs < b.StrikeMs) continue;
+                Bolts.RemoveAt(i--);
+                Strike(b);
+            }
+            if (!Storming) return;
+            for (int i = Sparks.Count - 1; i >= 0; i--)
+            {
+                Spark s = Sparks[i];
+                if (Drawing && Vec2.Distance(s.Position, PlayerPos) <= Way.SparkReach) s.TakenMs += TickMs;
+                if (s.TakenMs >= Way.SparkTakeMs)
+                {
+                    SparksTaken++;
+                    QiMilli = Math.Min(MaxQi * 1000, QiMilli + Way.SparkQi * 1000);
+                    Emit(EventKind.SparkTaken, s.Position, SparksTaken);
+                }
+                else if (TimeMs < s.GoneMs) continue;
+                Sparks.RemoveAt(i);
+            }
+            if (BoltsLeft > 0 || Bolts.Count > 0) return;
+            if (trialEndMs < 0) trialEndMs = TimeMs + (ShadeHere ? 20000 : Way.SparkMs);
+            if (TimeMs >= trialEndMs || !ShadeHere && Sparks.Count == 0) Ascend();
+        }
+
+        /// <summary>Dead wood that still stands is taller than a person, once.</summary>
+        void LockBolt(Bolt b)
+        {
+            b.Locked = true;
+            for (int i = 0; i < Columns.Count; i++)
+                if (!BurntWood.Contains(i) && Vec2.Distance(Columns[i].Position, PlayerPos) <= Way.DrawnByWood) { BurntWood.Add(i); b.Position = Columns[i].Position; b.OnWood = true; break; }
+            Emit(EventKind.BoltLocked, b.Position);
+        }
+
+        void Strike(Bolt b)
+        {
+            Emit(EventKind.BoltStruck, b.Position);
+            Sparks.Add(new Spark { Position = b.Position, GoneMs = TimeMs + Way.SparkMs });
+            if (Vec2.Distance(b.Position, PlayerPos) > Way.BoltRadius) return;
+            if (PlayerInvulnerable) { Emit(EventKind.PlayerEvaded, PlayerPos); GainCharge(2); return; }
+            DamagePlayer(Trial.Damage, "storm");
+        }
+
+        /// <summary>Nobody dies here. They are carried out, or they fall back.</summary>
+        void TrialDown()
+        {
+            if (Sparring) { EndSpar("lost"); return; }
+            if (GuardId != null && !guardSpent)
+            {
+                guardSpent = true;
+                PlayerHp = Way.RescueHp;
+                Emit(EventKind.GuardStepped, PlayerPos, 0, GuardId);
+                return;
+            }
+            EndTrial();
+            FailedTrials++;
+            PassDays(Way.FailDays);
+            Progress = (int)((long)Progress * (100 - Way.FailPercent) / 100);
+            Years = Math.Max(1, Years - Way.FailYears);
+            PlayerHp = Math.Max(1, MaxHp / 4);
+            Emit(EventKind.TrialEnded, PlayerPos, 0, "failed");
+        }
+
+        void EndTrial()
+        {
+            Storming = Sparring = false;
+            Shade = ShadePhase.None;
+            Bolts.Clear(); Sparks.Clear();
+            BoltsLeft = 0;
+            if (Action != PlayerAction.None) Begin(PlayerAction.None);
+            Sword = SwordLeg.None;
+            Waves.Clear();
+            Charge = 0;
+            buffered = Command.None;
+        }
+
+        void Ascend()
+        {
+            TrialDef t = Trial;
+            Grade g = t.ShadeAtBolt > 0
+                ? !shadeBeaten ? Grade.Flawed : TrialHits <= t.PerfectHits && SparksTaken >= t.PerfectSparks ? Grade.Perfect : Grade.Sound
+                : SparksTaken >= t.PerfectSparks && TrialHits <= t.PerfectHits ? Grade.Perfect : SparksTaken >= t.SoundSparks ? Grade.Sound : Grade.Flawed;
+            if (guardSpent && g == Grade.Perfect) g = Grade.Sound; // somebody else's hand is in it
+            Grades[(int)Realm] = g;
+            EndTrial();
+            Realm++;
+            Progress = 0;
+            Years += Way.Realms[(int)Realm].YearsGiven;
+            PlayerHp = MaxHp;
+            QiMilli = MaxQi * 1000;
+            Heard.Add("shard");
+            Emit(EventKind.TrialEnded, PlayerPos, (int)Realm, g.ToString().ToLowerInvariant());
+        }
+
+        /// <summary>What was built badly can be taken apart and laid again.</summary>
+        public void Mend()
+        {
+            if (!CanMend) return;
+            Grades[Array.IndexOf(Grades, Grade.Flawed)] = Grade.Sound;
+            PassDays(Way.MendDays);
+        }
+
+        // ---- the shade ----
+
+        public ShadePhase Shade { get; private set; }
+        public bool ShadeHere => Shade != ShadePhase.None;
+        public Vec2 ShadePos { get; private set; }
+        public Vec2 ShadeFacing { get; private set; } = new Vec2(-1, 0);
+        public int ShadeHp { get; private set; }
+        public long ShadePhaseMs { get; private set; }
+        public long ShadeElapsedMs => TimeMs - ShadePhaseMs;
+        /// <summary>Whose shape it wears: the man the player killed, the one whose name they did not write, or their own.</summary>
+        public string ShadeOf => !DuelistAlive ? "duelist" : Heard.Contains("named_self") ? "lender" : "self";
+
+        void SetShade(ShadePhase p) { Shade = p; ShadePhaseMs = TimeMs; }
+
+        void CallShade()
+        {
+            ShadeHp = Way.ShadeHp;
+            Vec2 away = PlayerPos.X > Tuning.Width / 2 ? new Vec2(-4, 0.6f) : new Vec2(4, 0.6f);
+            ShadePos = Resolve(PlayerPos + away, Tuning.DuelistRadius);
+            SetShade(ShadePhase.Chase);
+            Emit(EventKind.ShadeCame, ShadePos, 0, ShadeOf);
+        }
+
+        void DamageShade(int amount, bool charges = true)
+        {
+            ShadeHp = Math.Max(0, ShadeHp - amount);
+            Emit(EventKind.ShadeHit, ShadePos, amount);
+            if (charges) GainCharge(1);
+            if (ShadeHp > 0) return;
+            shadeBeaten = true;
+            SetShade(ShadePhase.None);
+            Emit(EventKind.ShadeGone, ShadePos);
+            if (Sparring) EndSpar("won");
+        }
+
+        void EndSpar(string how)
+        {
+            EndTrial();
+            PlayerHp = hpBefore;
+            QiMilli = qiBefore;
+            Emit(EventKind.TrialEnded, PlayerPos, 0, "spar_" + how);
+        }
+
+        void TickShade()
+        {
+            if (!ShadeHere) return;
+            Vec2 to = PlayerPos - ShadePos;
+            switch (Shade)
+            {
+                case ShadePhase.Chase:
+                    if (to.Length <= Way.ShadeRange * 0.8f && LineClear(ShadePos, PlayerPos))
+                    {
+                        ShadeFacing = to.NormalizedOr(ShadeFacing);
+                        SetShade(ShadePhase.Telegraph);
+                        Emit(EventKind.ShadeRaised, ShadePos);
+                        break;
+                    }
+                    Vec2 facing = ShadeFacing;
+                    ShadePos = StepTowards(ShadePos, PlayerPos, Way.ShadeSpeed * Dt, Tuning.DuelistRadius, ref facing);
+                    ShadeFacing = facing;
+                    break;
+                case ShadePhase.Telegraph:
+                    if (ShadeElapsedMs < Way.ShadeTelegraphMs) break;
+                    Emit(EventKind.ShadeStruck, ShadePos);
+                    SetShade(ShadePhase.Recover);
+                    if (!Geometry.InArc(ShadePos, ShadeFacing, Way.ShadeRange, Way.ShadeArc, PlayerPos) || !LineClear(ShadePos, PlayerPos)) break;
+                    if (PlayerInvulnerable) { Emit(EventKind.PlayerEvaded, PlayerPos); GainCharge(2); }
+                    else DamagePlayer(Way.ShadeDamage, "shade");
+                    break;
+                case ShadePhase.Recover:
+                    if (ShadeElapsedMs >= Way.ShadeRecoverMs) SetShade(ShadePhase.Chase);
+                    break;
+            }
+        }
+
+        // ---- standing on a sword ----
+
+        /// <summary>From the water's edge, along the same ways the boat goes. Nobody else fits on a sword.</summary>
+        public bool AtEdge => Way != null && !OnRiver && PlayerPos.Y >= Tuning.WaterEdgeY - 1.1f;
+        public bool CanFlyTo(Place to) => HasCircuit && AtEdge && Sister != SisterState.Following && CanTravelTo(to);
+        public bool CanFly => CanFlyTo(Place.Landing) || CanFlyTo(Place.Reeds) || CanFlyTo(Place.Temple);
+
+        public void FlyTo(Place to)
+        {
+            if (!CanFlyTo(to)) return;
+            TravelTo(to);
+            Flew = true;
+            if (!AtLanding) return;
+            Remember(FerrymanMemories, FerrymanId, "saw_flight", "saw", PlayerId, PlayerId);
+            foreach (Villager v in Villagers) Remember(v.Memories, v.Def.Id, "saw_flight", "saw", PlayerId, PlayerId);
+        }
+
+#if VANDAO_DEV
+        /// <summary>For the start-up check only: on the vein, ready, with a pill and somebody to stand guard. Not in the released game.</summary>
+        public void Rehearse(bool atEdge)
+        {
+            Disciple = HasPill = !atEdge;
+            Pages = FullPages;
+            if (!atEdge && Realm < Realm.Core) Progress = FullProgress;
+            PlayerPos = atEdge ? new Vec2(PlayerPos.X, Tuning.WaterEdgeY - 0.5f) : Paths.Vein;
+        }
+#endif
+
+        /// <summary>For the view: the latest arrival was from above.</summary>
+        public bool Flew { get; private set; }
+    }
+
+    /// <summary>The board at the vein, the way across on a sword, and what the storm says.</summary>
+    public sealed partial class GameFlow
+    {
+        public string RealmName(Realm r) => T("realm." + r.ToString().ToLowerInvariant());
+
+        void Board(string titleKey, string text, List<TalkOption> options)
+        {
+            narration = T(titleKey);
+            TalkingTo = null;
+            topic = null;
+            TalkLine = text;
+            TalkOptions = options;
+            Open(GameScreen.Talk);
+        }
+
+        bool VeinHasChoices => World.CanBreakThrough || World.CanForce || World.CanSpar || World.CanMend;
+
+        void OpenVein()
+        {
+            World w = World;
+            var list = new List<TalkOption>();
+            void Do(string text, Action act) => list.Add(new TalkOption { Text = text, Pick = () => { Open(GameScreen.Play); act(); } });
+            bool storm = w.CanBreakThrough || w.CanForce;
+            string text = storm ? Fill(T(w.CanBreakThrough ? "ui.vein.ready" : "ui.vein.early"), w.BoltsToCome, RealmName(w.Realm + 1)) : T("ui.vein.calm");
+            if (storm)
+            {
+                text += "\n" + T(w.Realm == Realm.Qi ? "ui.vein.first" : "ui.vein.second");
+                text += "\n" + T(w.HasPill ? "ui.vein.pill" : "ui.vein.no_pill") + " " + (w.GuardId == null ? T("ui.vein.no_guard") : Fill(T("ui.vein.guard"), LabelOf(w.GuardId))) + (w.Watched ? " " + T("ui.vein.lender") : "");
+                text += "\n" + Fill(T("ui.vein.price"), w.Way.FailPercent, w.Way.FailYears, w.Way.FailDays);
+                Do(Fill(T(w.CanBreakThrough ? "ui.vein.break" : "ui.vein.force"), RealmName(w.Realm + 1)), w.BreakThrough);
+            }
+            if (w.CanSitAtVein) Do(T("ui.vein.sit"), SitAtVein);
+            if (w.CanMend) Do(Fill(T("ui.vein.mend"), w.Way.MendDays), () => { w.Mend(); Say("ui.vein.mended", 5); });
+            if (w.CanSpar) Do(T("ui.vein.spar"), w.Spar);
+            Do(T("ui.vein.leave"), () => { });
+            Board("ui.vein", text, list);
+        }
+
+        void OpenFlight()
+        {
+            var list = new List<TalkOption>();
+            foreach (Place to in new[] { Place.Landing, Place.Reeds, Place.Temple })
+            {
+                Place there = to;
+                if (World.CanFlyTo(to)) list.Add(new TalkOption { Text = T("ui.fly." + to.ToString().ToLowerInvariant()), Pick = () => { Open(GameScreen.Play); World.FlyTo(there); } });
+            }
+            list.Add(new TalkOption { Text = T("ui.fly.stay"), Pick = () => Open(GameScreen.Play) });
+            Board("ui.fly", T("ui.fly.text"), list);
+        }
+
+        void SayFromStorm(GameEvent e)
+        {
+            switch (e.Kind)
+            {
+                case EventKind.StormCame: Say(World.Realm == Realm.Qi ? "ui.storm.came_first" : "ui.storm.came_second", 7); break;
+                case EventKind.ShadeCame: Message = Speak(T("ui.shade." + e.Tag), null); MessageLeft = 6; break;
+                case EventKind.ShadeGone: Say("ui.shade.gone", 4); break;
+                case EventKind.GuardStepped: Message = LabelOf(e.Tag) + " " + T("ui.storm.guard"); MessageLeft = 5; break;
+                case EventKind.LenderShielded: Say("ui.storm.lender", 5); break;
+                case EventKind.CircuitTurned: Say("ui.circuit." + e.Tag, 1.6f); break;
+                case EventKind.TrialEnded: ToldAfterTrial(e.Tag); break;
+            }
+        }
+
+        void ToldAfterTrial(string how)
+        {
+            World w = World;
+            if (how == "failed" || how.StartsWith("spar_")) { Say("ui.storm." + how, 7); return; }
+            string realm = w.Realm.ToString().ToLowerInvariant();
+            Board("realm." + realm, T("ui.ascend." + realm) + "\n\n" + T("ui.grade." + realm + "." + how) + (w.Realm == Realm.Foundation ? "\n\n" + T("ui.ascend.shard") : ""), new List<TalkOption>());
+        }
+
+        /// <summary>Realm, circuit and core in one line for the fight, or null.</summary>
+        public string TrialLine
+        {
+            get
+            {
+                World w = World;
+                if (!w.Storming) return w.Sparring ? T("ui.trial.spar") : null;
+                return Fill(T(w.Realm == Realm.Qi ? "ui.trial.first" : "ui.trial.second"), w.BoltsLeft + w.Bolts.Count, w.SparksTaken);
+            }
+        }
+
+        void WayOptions(string id, List<TalkOption> list)
+        {
+            World w = World;
+            if (w.Way == null || w.OnRiver || w.Paths == null || topic != null && topic != "talk") return;
+            void Do(string text, Func<string> act) { if (list.Count < MaxOptions) list.Add(new TalkOption { Text = text, Pick = () => SetLine(act()) }); }
+            void Once(string after, string done, string key, string reply) { if (w.Heard.Contains(after) && !w.Heard.Contains(done)) Do(T(key), () => { w.Hear(done); return T(reply); }); }
+            if (id == VanDao.Core.World.FerrymanId) { if (w.AtLanding) Once("shard", "storm_seen", "talk.ask.storm", "talk.luc_nghi.storm"); return; }
+            if (id == Him || id == Her) return;
+            if (w.PersonOf(id).Def.Trade == "healer" && w.CanBuyPill) Do(Fill(T("talk.ask.pill"), w.Way.PillCoins), () => { w.BuyPill(); return T("talk.healer.pill"); });
+            if (id == w.Paths.WandererId) Once("shard", "shard_writer", "talk.ask.shard", "talk.wanderer.shard");
+            if (id == w.Paths.AbbotId && topic == "talk" && w.Heard.Contains("shard_writer") && !w.Heard.Contains("shard_abbot"))
+                Do(T("talk.ask.shard_abbot"), () => { w.Hear("shard_abbot"); if (w.Realm < Realm.Core) w.HasPill = true; return T(w.Realm < Realm.Core ? "talk.abbot.shard" : "talk.abbot.shard_late"); });
+        }
+    }
+}

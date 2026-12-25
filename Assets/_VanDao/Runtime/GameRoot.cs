@@ -22,7 +22,8 @@ namespace VanDao
         {
             (Key.Space, GameAction.Dash), (Key.E, GameAction.Interact), (Key.I, GameAction.Inventory), (Key.Tab, GameAction.SwapOutfit), (Key.R, GameAction.Retry), (Key.F5, GameAction.Save), (Key.F9, GameAction.Load),
             (Key.F1, GameAction.Help), (Key.Escape, GameAction.Back), (Key.Q, GameAction.Quit), (Key.Digit1, GameAction.Choice1), (Key.Digit2, GameAction.Choice2), (Key.Digit3, GameAction.Choice3),
-            (Key.Digit4, GameAction.Choice4), (Key.Digit5, GameAction.Choice5), (Key.Digit6, GameAction.Choice6), (Key.Enter, GameAction.Interact)
+            (Key.Digit4, GameAction.Choice4), (Key.Digit5, GameAction.Choice5), (Key.Digit6, GameAction.Choice6), (Key.Enter, GameAction.Interact),
+            (Key.X, GameAction.Circuit), (Key.C, GameAction.Core)
         };
 
         /// <summary>While a name is being written every letter belongs to the name.</summary>
@@ -108,6 +109,7 @@ namespace VanDao
             if (k != null && Flow.Screen == GameScreen.Naming)
             {
                 Flow.Move = Core.Vec2.Zero;
+                Flow.Draw = false;
                 foreach ((Key key, GameAction action) in WritingKeys)
                     if (k[key].wasPressedThisFrame && !(k.leftAltKey.isPressed || k.rightAltKey.isPressed)) { Flow.Press(action); break; }
                 return;
@@ -124,6 +126,7 @@ namespace VanDao
                 foreach ((Key key, GameAction action) in Keys)
                     if (k[key].wasPressedThisFrame && !(alt && key == Key.Enter)) { Flow.Press(action); any = true; }
                 if (!any && before == GameScreen.Help && k.anyKey.wasPressedThisFrame && !k.f2Key.wasPressedThisFrame && !k.f3Key.wasPressedThisFrame && !k.f4Key.wasPressedThisFrame && !k.mKey.wasPressedThisFrame && !alt) Flow.Press(GameAction.Back);
+                Flow.Draw = k.fKey.isPressed;
                 float Axis(bool plus, bool minus) => (plus ? 1 : 0) - (minus ? 1 : 0);
                 Flow.Move = new Core.Vec2(Axis(k.dKey.isPressed, k.aKey.isPressed), Axis(k.wKey.isPressed, k.sKey.isPressed));
             }

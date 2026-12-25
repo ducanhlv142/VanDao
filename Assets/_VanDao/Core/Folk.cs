@@ -31,6 +31,7 @@ namespace VanDao.Core
         public SearchDef Search;
         public PathsDef Paths;
         public OpeningDef Opening;
+        public CultivationDef Way;
         public readonly List<VillagerDef> Villagers = new List<VillagerDef>();
         readonly List<(NameRequest who, string surname, string given)> authored = new List<(NameRequest, string, string)>();
         readonly List<NameRequest> kin = new List<NameRequest>();
@@ -91,6 +92,7 @@ namespace VanDao.Core
             cat.Search = SearchDef.Parse(root.Object("search"), tuning, Person);
             if (cat.Search.Sister.Id != World.SisterId) throw new DataException("folk.search.sister.id: expected " + World.SisterId);
             cat.Paths = PathsDef.Parse(root.Object("paths"), tuning, Person);
+            cat.Way = CultivationDef.Parse(root.Object("cultivation"), tuning);
             cat.Opening = OpeningDef.Parse(root.Object("opening"), tuning, id => cat.Villagers.Exists(v => v.Id == id), id => cat.authored.Exists(a => a.who.PersonId == id));
             root.Done();
             return cat;
@@ -125,7 +127,7 @@ namespace VanDao.Core
     public static class TalkLines
     {
         /// <summary>Everything a witness can remember about a fight, the worst first: it outweighs the rest.</summary>
-        public static readonly string[] Kinds = { "saw_struck_unready", "saw_kill", "saw_peace", "heard_fight" };
+        public static readonly string[] Kinds = { "saw_struck_unready", "saw_kill", "saw_flight", "saw_peace", "heard_fight" };
 
         /// <summary>Picks a line from the speaker's own memories only. The world state is deliberately not a parameter.</summary>
         public static string Key(string speaker, IReadOnlyList<NpcMemory> memories)

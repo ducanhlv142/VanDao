@@ -37,7 +37,7 @@ namespace VanDao.Core
             string key = TalkLines.Key("luc_nghi", World.FerrymanMemories);
             if (World.Place == Place.Temple) return "talk.luc_nghi.temple";
             if (!World.AtLanding) return World.Sister == SisterState.Following ? "talk.luc_nghi.reeds_together" : "talk.luc_nghi.reeds";
-            return key == "talk.luc_nghi.saw_peace" && VanDao.Core.World.Remembers(World.FerrymanMemories, "saw_return") ? "talk.luc_nghi.saw_return" : key;
+            return (key == "talk.luc_nghi.saw_peace" || key == "talk.luc_nghi.saw_flight") && VanDao.Core.World.Remembers(World.FerrymanMemories, "saw_return") ? "talk.luc_nghi.saw_return" : key;
         }
 
         string DuelistLine() =>
@@ -63,7 +63,7 @@ namespace VanDao.Core
         {
             List<TalkOption> list = topic == null ? ErrandOptions(id) : new List<TalkOption>();
             StoryOptions(id, list);
-            if (!InStoryTopic) PathOptions(id, list);
+            if (!InStoryTopic) { WayOptions(id, list); PathOptions(id, list); }
             return list;
         }
 
@@ -124,7 +124,7 @@ namespace VanDao.Core
                 case EventKind.SisterFled: Say("ui.search.fled", 3); break;
                 case EventKind.SisterAnswered: Say("ui.search.answered", 4); break;
                 case EventKind.SisterMet: Say("ui.search." + e.Tag, 5); break;
-                default: SayFromRiver(e); break;
+                default: SayFromRiver(e); SayFromStorm(e); break;
             }
         }
     }

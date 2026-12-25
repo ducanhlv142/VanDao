@@ -74,7 +74,7 @@ namespace VanDao.Core
         public bool SisterTalks => SisterInSight && Sister != SisterState.Fleeing && Sister != SisterState.Coming;
 
         public bool CanTakeStrip => Search != null && !HasStrip && AtLanding && !DuelistAlive && PlayerAlive && IsSafePoint && Vec2.Distance(PlayerPos, DuelistPos) <= Tuning.TalkRange;
-        public bool CanRaiseLamp => Place == Place.Reeds && HasStrip && Action == PlayerAction.None;
+        public bool CanRaiseLamp => Place == Place.Reeds && HasStrip && !InTrial && Action == PlayerAction.None;
         /// <summary>Two people saw where the red lamp stopped. Either is enough.</summary>
         public bool KnowsWhereToLook => Clues.Contains("fisher") || Clues.Contains("healer");
         public bool CanTravel => CanTravelTo(AtLanding ? Place.Reeds : Place.Landing);
@@ -91,6 +91,7 @@ namespace VanDao.Core
             SisterBody = new Villager(Search.Sister) { Position = Search.Spots[0] };
             SettlePaths(folk.Paths);
             Opening = folk.Opening;
+            Way = folk.Way;
         }
 
         public static bool Remembers(List<NpcMemory> memories, string kind) => memories.Exists(m => m.Kind == kind);
@@ -132,6 +133,8 @@ namespace VanDao.Core
         {
             if (!CanTravelTo(to)) return;
             Place = to;
+            Flew = false;
+            Waves.Clear();
             PlayerPos = Resolve(Tuning.FerrymanSpot + new Vec2(0.5f, -1), Tuning.PlayerRadius);
             PlayerFacing = new Vec2(0, -1);
             PlayerMoving = false;
@@ -166,7 +169,7 @@ namespace VanDao.Core
         {
             if (Search == null) return;
             if (AtLanding) { if (Sister == SisterState.Home) TickVillager(SisterBody); return; }
-            if (Place != Place.Reeds) return;
+            if (Place != Place.Reeds || InTrial) return;
             Villager she = SisterBody;
             Vec2 toPlayer = PlayerPos - she.Position;
             she.Moving = false;

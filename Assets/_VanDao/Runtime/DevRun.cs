@@ -97,14 +97,45 @@ namespace VanDao
                 for (int i = 0; i < 20; i++) yield return null;
                 Check(World.Place == to, "reached " + to);
             }
+            // Through both storms, saved in between, and one crossing by sword.
+            foreach (Realm to in new[] { Realm.Foundation, Realm.Core })
+            {
+                if (World.Place != Place.Reeds) { World.TravelTo(Place.Landing); World.TravelTo(Place.Reeds); }
+                World.Rehearse(false);
+                Flow.Press(GameAction.Interact);
+                Check(Flow.Screen == GameScreen.Talk, "the board at the vein");
+                Flow.Press(GameAction.Choice1);
+                Check(World.Storming, "a storm");
+                Flow.Autopilot = Dodge;
+                for (int i = 0; i < 6000 && World.InTrial; i++) yield return null;
+                yield return null;
+                Check(World.Realm == to && Flow.Screen == GameScreen.Talk, "reached " + to);
+                Flow.Press(GameAction.Interact);
+                Flow.Autopilot = Still;
+            }
+            Flow.Autopilot = w => new PlayerInput { AimPoint = w.PlayerPos + w.PlayerFacing, Press = w.Circuit == Circuit.Edge ? Command.Circuit : Command.None };
+            for (int i = 0; i < 5; i++) yield return null;
+            Check(World.Circuit == Circuit.Shell, "the circuit turns");
+            World.Spar();
+            Flow.Autopilot = Dodge;
+            for (int i = 0; i < 6000 && World.InTrial; i++) yield return null;
+            Check(!World.InTrial, "sparring ends");
+            Flow.Autopilot = Still;
+            for (int i = 0; i < 20; i++) yield return null; // nobody steps on a sword in the middle of a blow
+            World.Rehearse(true);
+            World.FlyTo(Place.Landing);
+            for (int i = 0; i < 40; i++) yield return null;
+            Check(World.AtLanding && World.Flew, "across on a sword");
+            World.TravelTo(Place.Temple);
+            int day = World.Day;
             World.ReadRules();
             World.StartWatch();
             for (int i = 0; i < 1200 && World.Watching; i++) yield return null;
-            Check(!World.Watching && World.Day == 1, "a night at the temple");
+            Check(!World.Watching && World.Day == day + 1, "a night at the temple");
             Flow.Press(GameAction.Save);
             Flow.Press(GameAction.Load);
             for (int i = 0; i < 20; i++) yield return null;
-            Check(World.Place == Place.Temple && World.Day == 1, "saved and loaded there");
+            Check(World.Place == Place.Temple && World.Day == day + 1 && World.Realm == Realm.Core, "saved and loaded there");
         }
 
         // ---- helpers ----
@@ -117,6 +148,28 @@ namespace VanDao
             Command c = t % 2800 == 300 ? Command.Skill : t % 1700 == 900 ? Command.Dash : t % 1400 == 700 && gap < 1.6f ? Command.Slash : Command.None;
             Core.Vec2 to = (w.DuelistPos - w.PlayerPos).NormalizedOr(Core.Vec2.Zero);
             return new PlayerInput { AimPoint = w.DuelistPos, Press = c, Move = gap > 2.4f ? to : new Core.Vec2(-to.Y, to.X) * 0.8f };
+        }
+
+        /// <summary>Out of marked ground, then at the shade while it recovers.</summary>
+        static PlayerInput Dodge(World w)
+        {
+            var input = new PlayerInput { AimPoint = w.ShadeHere ? w.ShadePos : w.PlayerPos + new Core.Vec2(1, 0) };
+            Bolt near = w.Bolts.Find(b => b.Locked && Core.Vec2.Distance(b.Position, w.PlayerPos) < w.Way.BoltRadius + 0.25f);
+            float gap = Core.Vec2.Distance(w.ShadePos, w.PlayerPos);
+            if (near != null)
+            {
+                Core.Vec2 middle = new Core.Vec2(10, 3) - near.Position;
+                input.Move = (middle.Length > 1.6f ? middle : w.PlayerPos - near.Position).NormalizedOr(new Core.Vec2(1, 0));
+            }
+            else if (w.Shade == ShadePhase.Telegraph && gap < w.Way.ShadeRange + 0.3f)
+            {
+                input.Move = (w.PlayerPos - w.ShadePos).NormalizedOr(new Core.Vec2(1, 0));
+                if (w.ShadeElapsedMs > w.Way.ShadeTelegraphMs - 80) input.Press = Command.Dash;
+            }
+            else if (w.ShadeHere && gap < w.Tuning.SlashRange) input.Press = w.Action == PlayerAction.None ? Command.Slash : Command.None;
+            else if (w.Shade == ShadePhase.Recover) input.Move = (w.ShadePos - w.PlayerPos).NormalizedOr(Core.Vec2.Zero);
+            else input.Draw = w.Sparks.Exists(s => Core.Vec2.Distance(s.Position, w.PlayerPos) < w.Way.SparkReach);
+            return input;
         }
 
         static PlayerInput Still(World w) => new PlayerInput { AimPoint = w.PlayerPos + w.PlayerFacing };

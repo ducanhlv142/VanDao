@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace VanDao
 {
-    public enum Bit { Blood, Fish, Feather, Ring, Mist, Splash, Spark, Count }
+    public enum Bit { Blood, Fish, Feather, Ring, Mist, Splash, Spark, Qi, Gold, Shade, Count }
 
     /// <summary>A fixed budget of small moving sprites. When it is full the oldest one makes room.</summary>
     sealed class ParticlePool
@@ -19,7 +19,7 @@ namespace VanDao
 
         public ParticlePool(SpriteBank bank, Transform parent)
         {
-            string[] names = { "dot", "ink_fish", "feather", "ring", "glow", "ring", "dot" };
+            string[] names = { "dot", "ink_fish", "feather", "ring", "glow", "ring", "dot", "dot", "dot", "glow" };
             for (int i = 0; i < names.Length; i++) sprites[i] = bank.Get(names[i]);
             for (int i = 0; i < Budget; i++) { views[i] = bank.Make("dot", parent, StageView.ParticleOrder, false); views[i].enabled = false; }
         }
@@ -70,6 +70,9 @@ namespace VanDao
                 {
                     case Bit.Blood: c = new Color(0.62f, 0.05f, 0.07f, Mathf.Min(1, k * 2)); break;
                     case Bit.Spark: c = new Color(1, 0.86f, 0.55f, k); break;
+                    case Bit.Qi: c = new Color(0.55f, 1, 0.86f, 0.8f * k); break;
+                    case Bit.Gold: c = new Color(1, 0.84f, 0.42f, k); break;
+                    case Bit.Shade: c = new Color(0.10f, 0.07f, 0.17f, 0.5f * k); size *= 1.4f - k * 0.5f; break;
                     case Bit.Fish: c.a = k * 0.9f; angle = Mathf.Atan2(p.Velocity.y, p.Velocity.x) * Mathf.Rad2Deg; break;
                     case Bit.Feather: c.a = k; angle = p.Turn + p.Age * 160; break;
                     case Bit.Ring: c.a = k; size *= 1.15f - k * 0.8f; break;

@@ -21,7 +21,7 @@ namespace VanDao.Core
 
     public static class SaveCodec
     {
-        public const int Schema = 6; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin
+        public const int Schema = 7; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation
         public const string Content = "p0";
         const long MaxTime = 1L << 50;
 
@@ -60,6 +60,7 @@ namespace VanDao.Core
                 ["search"] = SearchOf(w),
                 ["paths"] = PathsOf(w),
                 ["origin"] = w.Origin?.Id,
+                ["cultivation"] = CultivationOf(w),
                 ["lastFight"] = w.LastFight == null ? null : new Dictionary<string, object>
                 {
                     ["outcome"] = w.LastFight.Outcome, ["timeMs"] = w.LastFight.TimeMs, ["hitsTaken"] = w.LastFight.HitsTaken
@@ -103,6 +104,27 @@ namespace VanDao.Core
             w.SisterBody.Position = ReadPoint(s, "position", 0, 1000);
             ReadMemories(s, ids, w.TimeMs, w.SisterBody.Memories);
             s.Done();
+            o.Done();
+        }
+
+        static Dictionary<string, object> CultivationOf(World w)
+        {
+            if (w.Way == null) return null;
+            var grades = new List<object>();
+            for (int i = 0; i < (int)w.Realm; i++) grades.Add(w.Grades[i].ToString());
+            return new Dictionary<string, object> { ["realm"] = w.Realm.ToString(), ["grades"] = grades, ["circuit"] = w.Circuit.ToString(), ["pill"] = w.HasPill, ["failed"] = w.FailedTrials };
+        }
+
+        static void ReadCultivation(JsonObject o, World w)
+        {
+            w.Realm = Word<Realm>(o, "realm");
+            w.Circuit = Word<Circuit>(o, "circuit");
+            w.HasPill = o.Bool("pill");
+            w.FailedTrials = o.Int("failed", 0, 1000000000);
+            int n = 0;
+            foreach (object item in o.List("grades"))
+                w.Grades[n < w.Grades.Length ? n++ : throw new DataException(o.Where + ".grades: too many")] = item is string s && Enum.TryParse(s, out Grade g) && g.ToString() == s && g != Grade.None ? g : throw new DataException(o.Where + ".grades: unknown value " + item);
+            if (n != (int)w.Realm) throw new DataException(o.Where + ".grades: do not match the realm");
             o.Done();
         }
 
@@ -254,8 +276,8 @@ namespace VanDao.Core
             SameId(p, World.PlayerId);
             w.PlayerPos = ReadPoint(p, "position", 0, 1000);
             w.PlayerFacing = ReadDirection(p, "facing");
-            w.PlayerHp = p.Int("hp", 1, tuning.PlayerMaxHp);
-            w.QiMilli = p.Int("qiMilli", 0, tuning.MaxQi * 1000);
+            w.PlayerHp = p.Int("hp", 1, int.MaxValue);
+            w.QiMilli = p.Int("qiMilli", 0, int.MaxValue);
             w.QiRegenFromMs = p.Long("qiRegenFromMs", 0, MaxTime);
             w.DashReadyMs = p.Long("dashReadyMs", 0, MaxTime);
             w.SkillReadyMs = p.Long("skillReadyMs", 0, MaxTime);
@@ -323,6 +345,12 @@ namespace VanDao.Core
                 string origin = TextOrNull(root, raw, "origin");
                 if (origin != null && w.Opening != null) w.RestoreOrigin(origin);
             }
+            if (schema >= 7)
+            {
+                if (w.Way != null && raw.TryGetValue("cultivation", out object grown) && grown != null) ReadCultivation(root.Object("cultivation"), w);
+                else root.Ignore("cultivation");
+            }
+            if (w.PlayerHp > w.MaxHp || w.QiMilli > w.MaxQi * 1000) throw new DataException("save.player: more health or qi than this realm holds");
             if (w.Place == Place.Temple && !w.KnowsTemple || w.Place == Place.Reeds && !w.HasStrip && !w.KnowsVein) throw new DataException("save.search.place: nobody would have rowed there");
 
             if (raw.TryGetValue("lastFight", out object fight) && fight != null)

@@ -144,6 +144,15 @@ namespace VanDao
             var wing = new Filter();
             Make("crane", 0.36f, 0.30f, t => { wing.Run(White(), 1100, 0.6f); return wing.Band * Mathf.Max(0, Mathf.Sin(Tau * 11 * t)) * Decay(t, 0.2f); });
 
+            var clap = new Filter();
+            var roll = new Filter();
+            Make("thunder", 1.7f, 0.95f, t => { clap.Run(White(), 2600, 0.8f); roll.Run(White(), 90 + 60 * Decay(t, 0.3f), 0.5f); return clap.Band * Decay(t, 0.05f) + 3.2f * roll.Low * Decay(t, 0.5f) * (0.8f + 0.2f * Mathf.Sin(Tau * 7 * t)); });
+            Whoosh("wave", 0.24f, 1600, 3600, 0.34f);
+            Ring("spark", 880, 0.9f, 0.40f);
+            Ring("guard", 440, 0.9f, 0.55f);
+            Knock("burst", 58, 0.22f, 0.95f);
+            Pluck("ascend", 0.20f, 0.65f, 220, 293.7f, 349.2f, 440, 587.3f, 880);
+
             var drops = new Filter();
             rain = Loop("rain", 5, 0.13f, () => { drops.Run(White(), 3800, 1.3f); return 0.5f * drops.Band + (noise.NextDouble() < 0.0016 ? 0.7f * White() : 0); });
             var flowing = new Filter();
@@ -193,6 +202,19 @@ namespace VanDao
                     case EventKind.TempleLampGutters: Play("evade"); break;
                     case EventKind.TempleLampOut: Play("out"); break;
                     case EventKind.TempleLampLit: Play("lit"); break;
+                    case EventKind.StormCame: case EventKind.BoltStruck: Play("thunder"); break;
+                    case EventKind.BoltLocked: Play("locked"); break;
+                    case EventKind.SparkTaken: Play("spark"); break;
+                    case EventKind.WaveThrown: Play("wave"); break;
+                    case EventKind.CircuitTurned: Play("turn"); break;
+                    case EventKind.CoreGuarded: case EventKind.LenderShielded: case EventKind.GuardStepped: Play("guard"); break;
+                    case EventKind.CoreReleased: Play("burst"); break;
+                    case EventKind.ShadeCame: Play("alert"); break;
+                    case EventKind.ShadeRaised: Play("danger"); break;
+                    case EventKind.ShadeStruck: Play("strike"); break;
+                    case EventKind.ShadeHit: Play("cut"); break;
+                    case EventKind.ShadeGone: Play("out"); break;
+                    case EventKind.TrialEnded: Play(e.Tag == "failed" || e.Tag == "spar_lost" ? "lost" : e.Tag == "spar_won" ? "won" : "ascend"); break;
                     case EventKind.WatchEnded: Play("peace"); break;
                     case EventKind.SisterFled: Play("dash"); break;
                     case EventKind.SisterAnswered: Play("peace"); break;

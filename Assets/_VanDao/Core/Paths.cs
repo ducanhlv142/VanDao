@@ -135,7 +135,7 @@ namespace VanDao.Core
         public string StudentId { get; internal set; }
         public Sect Sect { get; internal set; }
 
-        public bool ReadyToAscend => Progress >= FullProgress && Pages >= FullPages;
+        public bool ReadyToAscend => Realm < Realm.Core && Progress >= FullProgress && Pages >= FullPages;
         public bool LeadsSect => Sect != null && Sect.LeaderId == PlayerId;
 
         void SettlePaths(PathsDef def)
@@ -169,20 +169,21 @@ namespace VanDao.Core
         {
             Years = Math.Max(1, Years - ((Day + days) / 360 - Day / 360));
             Day += days;
-            PlayerHp = Math.Min(Tuning.PlayerMaxHp, PlayerHp + days * Paths.RestHp);
-            QiMilli = Tuning.MaxQi * 1000;
+            PlayerHp = Math.Min(MaxHp, PlayerHp + days * Paths.RestHp);
+            QiMilli = MaxQi * 1000;
         }
 
         /// <summary>The one formula, whoever sits and wherever: how thick the qi is, and how much of the method they hold.</summary>
         int Practise(int density, int days, int percent = 100)
         {
             int before = Progress;
+            if (Way != null) percent = percent * Way.Realms[(int)Realm].PracticePercent / 100;
             Progress = (int)Math.Min(FullProgress, Progress + (long)density * 1000 * days * (1 + Pages) / (1 + FullPages) * percent / 100);
             return Progress - before;
         }
 
         bool Free => Paths != null && PlayerAlive && IsSafePoint;
-        public bool CanPractise => Free && Progress < FullProgress;
+        public bool CanPractise => Free && Realm < Realm.Core && Progress < FullProgress;
 
         public void LearnOfTemple() => KnowsTemple = true;
         public void LearnOfVein() => KnowsVein = true;
@@ -338,6 +339,7 @@ namespace VanDao.Core
             for (int i = 0; i < TempleLamps.Count; i++)
             {
                 TempleLamp l = TempleLamps[i];
+                if (l.Guttering && Shelled && Vec2.Distance(Paths.Lamps[i], PlayerPos) <= Way.ShellReach) { l.GutterFromMs += TickMs; continue; } // no wind gets past the circuit
                 if (!l.Guttering || TimeMs - l.GutterFromMs < Paths.GutterMs || i == TendingLamp && Action == PlayerAction.TendLamp) continue;
                 l.Lit = false;
                 l.GutterFromMs = -1;
@@ -464,7 +466,7 @@ namespace VanDao.Core
         /// <summary>Half the time goes to the house, half to one's own practice.</summary>
         public PeriodResult RunPeriod() => CanRunPeriod ? Settle(Paths.PeriodDays / 2) : PeriodResult.Unpaid;
 
-        public bool CanRetreat => Runs && Sect.Taught && Sect.Periods > 0 && Progress < FullProgress;
+        public bool CanRetreat => Runs && Realm < Realm.Core && Sect.Taught && Sect.Periods > 0 && Progress < FullProgress;
         /// <summary>The student holds the keys. Trouble worth waking for ends the retreat early.</summary>
         public PeriodResult Retreat(out int days)
         {

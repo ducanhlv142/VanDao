@@ -25,7 +25,7 @@ namespace VanDao.Core
                 World w = World;
                 if (w.Paths == null || !w.KnowsTemple && w.Day == 0) return null;
                 if (w.Watching) return Fill(T("ui.path.watch"), (w.WatchLeftMs + 999) / 1000, w.LampsLit, w.TempleLamps.Count);
-                string s = Fill(T("ui.path.standing"), w.Day + 1, w.Coins, w.Years, w.Progress / 1000, w.Pages, VanDao.Core.World.FullPages);
+                string s = RealmName(w.Realm) + (w.Realm > Realm.Qi ? ", " + T("grade." + w.Grades[(int)w.Realm - 1].ToString().ToLowerInvariant()) : "") + "\n" + Fill(T("ui.path.standing"), w.Day + 1, w.Coins, w.Years, w.Progress / 1000, w.Pages, VanDao.Core.World.FullPages);
                 if (w.Disciple) s += "\n" + Fill(T("ui.path.disciple"), w.Paths.TempleName, w.Merit);
                 if (w.Sect != null) s += "\n" + Fill(T(w.LeadsSect ? "ui.path.sect" : "ui.path.founder"), w.Sect.Name, w.Sect.Treasury, w.Sect.Trust);
                 string hint = PathHint;
@@ -38,7 +38,8 @@ namespace VanDao.Core
             get
             {
                 World w = World;
-                if (w.ReadyToAscend) return T("ui.path.ready");
+                if (w.Realm == Realm.Core) return T("ui.path.summit");
+                if (w.ReadyToAscend) return T(w.KnowsVein ? "ui.path.ready" : "ui.path.ready_where");
                 if (w.StudentId != null && w.Sect == null) return Fill(T("ui.path.found"), w.Paths.FoundCoins);
                 if (w.Disciple) return T("ui.path.serve");
                 if (w.Pages < VanDao.Core.World.FullPages) return w.KnowsVein || w.RulesRead ? T("ui.path.pages") : T("ui.path.go");
@@ -137,7 +138,7 @@ namespace VanDao.Core
                     Do(Fill(T("talk.ask.copy_page"), p.PageMerit), () => { if (w.PageIsKeptBack) return Fill(T("talk.abbot.kept_back"), p.InnerWatches - w.Watches); w.CopyPage(); w.Hear("crossed_line"); return T("talk.abbot.copied"); });
                 if (w.CanRedeemLamp) Do(Fill(T(w.Disciple ? "talk.ask.lamp_merit" : "talk.ask.lamp_coins"), w.Disciple ? p.LampMerit : p.LampCoins), () => { w.RedeemLamp(); w.Hear("first_redeemer"); return T("talk.abbot.lamp"); });
                 if (!w.Disciple && w.CanSellYear) Turn("talk.ask.years", "years", "talk.abbot.years");
-                if (w.Disciple || Pending("line_writer", "told_abbot") || Pending("nameless_lamp", "lamp_paid") || w.CanNameLamp) Turn("talk.ask.matters", "talk", "talk.abbot.matters");
+                if (w.Disciple || Pending("line_writer", "told_abbot") || Pending("nameless_lamp", "lamp_paid") || Pending("shard_writer", "shard_abbot") || w.CanNameLamp) Turn("talk.ask.matters", "talk", "talk.abbot.matters");
                 if (w.Disciple) Turn("talk.ask.leave", "leave", "talk.abbot.leaving");
             }
 

@@ -88,6 +88,13 @@ namespace VanDao
                 mesh.RecalculateBounds();
             }
 
+            public void Tint(Color c)
+            {
+                var colors = new Color[Rings * 2];
+                for (int i = 0; i < colors.Length; i++) colors[i] = c;
+                mesh.colors = colors;
+            }
+
             public void Destroy() => Object.Destroy(mesh);
         }
 
@@ -102,6 +109,7 @@ namespace VanDao
         Sprite face, faceShut;
         Facing shownFacing;
         bool dressed, flashing;
+        Color tint = Color.white;
 
         public static FigureRig Create(SpriteBank bank, string figureName, Transform parent)
         {
@@ -155,6 +163,15 @@ namespace VanDao
             }
             face = parts[(int)Slot.Head].sprite;
             faceShut = f == Facing.Back ? face : bank.Get(Puppet.SpriteOf(Slot.Head, look, f) + "_shut");
+        }
+
+        /// <summary>For somebody who is not really there. </summary>
+        public void Tint(Color c)
+        {
+            if (c == tint) return;
+            tint = c;
+            foreach (SpriteRenderer r in parts) if (r != null) r.color = c;
+            foreach (Strip s in strips) s?.Tint(c);
         }
 
         public void Show(Vector2 ground, int order, in Pose p)

@@ -6,7 +6,7 @@ namespace VanDao.Core
     public enum PlayerAction { None, SlashWindup, SlashRecovery, Dash, CastWindup, CastRecovery, TendLamp, Dead, RaiseLamp }
     public enum DuelistState { Idle, Chase, Search, Telegraph, Recover, ToLamp, TendLamp, Peace, Dead }
     public enum SwordLeg { None, Out, Back }
-    public enum Command { None, Slash, Dash, Skill, Tend }
+    public enum Command { None, Slash, Dash, Skill, Tend, Circuit, Core }
 
     public enum EventKind
     {
@@ -16,7 +16,10 @@ namespace VanDao.Core
         LampOut, LampTendStarted, LampLit, DuelistLeftForLamp, DuelistBetrayed, DuelistMadePeace, DuelistCaughtBlow,
         LampRaised, ReedsStirred, SisterFled, SisterAnswered, SisterMet,
         WatchStarted, TempleLampGutters, TempleLampOut, TempleLampLit, WatchEnded,
-        RedBoatCame, RedBoatGone
+        RedBoatCame, RedBoatGone,
+        CircuitTurned, WaveThrown, CoreReleased, CoreGuarded, LenderShielded, GuardStepped,
+        StormCame, BoltMarked, BoltLocked, BoltStruck, SparkTaken, TrialEnded,
+        ShadeCame, ShadeRaised, ShadeStruck, ShadeHit, ShadeGone
     }
 
     public readonly struct GameEvent
@@ -36,6 +39,8 @@ namespace VanDao.Core
         public Vec2 Move;
         public Vec2 AimPoint;
         public Command Press;
+        /// <summary>Held down: standing still and drawing qi in.</summary>
+        public bool Draw;
     }
 
     public sealed class Wound
@@ -144,7 +149,7 @@ namespace VanDao.Core
         public bool PlayerInvulnerable => Action == PlayerAction.Dash && ActionElapsedMs >= Tuning.DashSafeFromMs && ActionElapsedMs < Tuning.DashSafeUntilMs;
 
         /// <summary>No fight and no unfinished action, so a save holds everything that matters.</summary>
-        public bool IsSafePoint => !Watching && Action == PlayerAction.None && Sword == SwordLeg.None && (Duelist == DuelistState.Dead || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
+        public bool IsSafePoint => !Watching && !InTrial && Action == PlayerAction.None && Sword == SwordLeg.None && (Duelist == DuelistState.Dead || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
 
         public bool CanTendLamp => AtLanding && PlayerAlive && !LampLit && Vec2.Distance(PlayerPos, Tuning.Lamp) <= Tuning.LampReach;
 
@@ -187,8 +192,10 @@ namespace VanDao.Core
             if (!input.Move.IsFinite) input.Move = Vec2.Zero;
             if (!input.AimPoint.IsFinite) input.AimPoint = PlayerPos + PlayerFacing;
 
+            TickBreath(PlayerAlive && input.Draw);
             if (PlayerAlive) TickPlayer(input);
             TickSword();
+            if (Way != null) { TickWaves(); TickCharge(); }
             if (AtLanding)
             {
                 if (DuelistAlive) TickDuelist();
@@ -199,6 +206,7 @@ namespace VanDao.Core
             TickTempleFolk();
             TickWatch();
             TickRiver();
+            TickTrial();
         }
 
         // ---- player ----
@@ -251,6 +259,8 @@ namespace VanDao.Core
             if (buffered == Command.Dash && (free || recovering)) TryDash(move, aim);
             else if (free && buffered == Command.Slash) TrySlash(aim);
             else if (free && buffered == Command.Skill) TrySkill(aim);
+            else if (free && buffered == Command.Circuit) TurnCircuit();
+            else if (free && buffered == Command.Core) ReleaseCore();
             else if (free && buffered == Command.Tend)
             {
                 buffered = Command.None;
@@ -275,11 +285,13 @@ namespace VanDao.Core
             {
                 float factor = Action == PlayerAction.None ? 1f : Action == PlayerAction.TendLamp || Action == PlayerAction.RaiseLamp ? 0f : Tuning.SlashMoveFactor;
                 if (TimeMs < HurtUntilMs) factor = Math.Min(factor, Tuning.HurtMoveFactor);
+                if (Drawing && Action == PlayerAction.None) factor = 0;
+                if (Shelled) factor *= Way.ShellSpeed;
                 PlayerMoving = move.LengthSq > 0.01f && factor > 0;
                 PlayerPos = Resolve(PlayerPos + move * (Tuning.PlayerSpeed * factor * Dt), Tuning.PlayerRadius);
             }
 
-            if (TimeMs >= QiRegenFromMs) QiMilli = Math.Min(Tuning.MaxQi * 1000, QiMilli + Tuning.QiPerSecond * TickMs);
+            if (TimeMs >= QiRegenFromMs) QiMilli = Math.Min(MaxQi * 1000, QiMilli + Tuning.QiPerSecond * TickMs);
         }
 
         void Begin(PlayerAction action) { Action = action; ActionStartMs = TimeMs; }
@@ -319,6 +331,8 @@ namespace VanDao.Core
         void ReleaseSlash()
         {
             Emit(EventKind.SlashReleased, PlayerPos);
+            ThrowWave();
+            if (ShadeHere && Geometry.InArc(PlayerPos, PlayerFacing, Tuning.SlashRange, Tuning.SlashArc, ShadePos) && LineClear(PlayerPos, ShadePos)) DamageShade(Tuning.SlashDamage);
             bool lamp = AtLanding && LampLit && Geometry.InArc(PlayerPos, PlayerFacing, Tuning.SlashRange, Tuning.SlashArc, Tuning.Lamp);
             bool him = AtLanding && DuelistAlive && Geometry.InArc(PlayerPos, PlayerFacing, Tuning.SlashRange, Tuning.SlashArc, DuelistPos);
             if (CatchesBlow(lamp, him && LineClear(PlayerPos, DuelistPos))) return;
@@ -342,15 +356,19 @@ namespace VanDao.Core
             Emit(EventKind.SwordThrown, PlayerPos);
         }
 
-        void DamagePlayer(int amount, string cause)
+        internal void DamagePlayer(int amount, string cause)
         {
+            amount = Softened(amount);
+            if (amount < 0) return;
             PlayerHp = Math.Max(0, PlayerHp - amount);
-            Wounds.Add(new Wound { Id = "wound." + (Wounds.Count + 1), Cause = cause, TimeMs = TimeMs, Damage = amount });
+            if (InTrial) TrialHits++; // a storm leaves no cuts to show
+            else Wounds.Add(new Wound { Id = "wound." + (Wounds.Count + 1), Cause = cause, TimeMs = TimeMs, Damage = amount });
             HurtUntilMs = TimeMs + Tuning.HurtMs;
             Emit(EventKind.PlayerHit, PlayerPos, amount, cause);
             if (Action == PlayerAction.CastWindup) Emit(EventKind.CastInterrupted, PlayerPos);
             if (Action == PlayerAction.CastWindup || Action == PlayerAction.SlashWindup || Action == PlayerAction.TendLamp) Begin(PlayerAction.None);
             if (PlayerHp > 0) return;
+            if (InTrial) { TrialDown(); return; }
             Begin(PlayerAction.Dead);
             PlayerMoving = false;
             Sword = SwordLeg.None;
@@ -369,6 +387,7 @@ namespace VanDao.Core
                 SwordPos += SwordDir * step;
                 swordTravelled += step;
                 HitWithSword();
+                if (Sword == SwordLeg.None) return; // the blow that ends a sparring calls it home
                 if (swordTravelled >= Skill.Range - 1e-3f || swordCaughtByHim || SwordBlocked())
                 {
                     Sword = SwordLeg.Back;
@@ -382,6 +401,7 @@ namespace VanDao.Core
             SwordDir = to.NormalizedOr(SwordDir);
             SwordPos += SwordDir * Math.Min(step, to.Length);
             HitWithSword();
+            if (Sword == SwordLeg.None) return; // the blow that ends a sparring calls it home
             if (Vec2.Distance(SwordPos, PlayerPos) <= CatchDistance)
             {
                 Sword = SwordLeg.None;
@@ -399,6 +419,7 @@ namespace VanDao.Core
 
         void HitWithSword()
         {
+            if (ShadeHere && !swordHitThisLeg && Vec2.Distance(SwordPos, ShadePos) <= Skill.Radius + Tuning.DuelistRadius) { swordHitThisLeg = true; DamageShade(Skill.DamagePerLeg); }
             if (swordCaughtByHim || !AtLanding) return;
             bool lamp = LampLit && Vec2.Distance(SwordPos, Tuning.Lamp) <= Skill.Radius + Tuning.LampHitRadius;
             bool him = DuelistAlive && Vec2.Distance(SwordPos, DuelistPos) <= Skill.Radius + Tuning.DuelistRadius;
@@ -437,6 +458,7 @@ namespace VanDao.Core
         {
             DuelistHp = Math.Max(0, DuelistHp - amount);
             Emit(EventKind.DuelistHit, DuelistPos, amount, cause);
+            if (cause != "core") GainCharge(1);
             // The throw that put the lamp out was already in the air when he turned, so it is not a stab in the back.
             bool unready = Duelist == DuelistState.ToLamp || Duelist == DuelistState.TendLamp || Duelist == DuelistState.Peace;
             if (unready && !(swordPutLampOut && Sword != SwordLeg.None))
@@ -569,7 +591,7 @@ namespace VanDao.Core
             Emit(EventKind.DuelistStruck, DuelistPos);
             if (!PlayerAlive || !Geometry.InArc(DuelistPos, DuelistFacing, Tuning.DuelistRange, Tuning.DuelistArc, PlayerPos)) return;
             if (!LineClear(DuelistPos, PlayerPos)) { Emit(EventKind.StrikeBlockedByColumn, PlayerPos); return; }
-            if (PlayerInvulnerable) { Emit(EventKind.PlayerEvaded, PlayerPos); return; }
+            if (PlayerInvulnerable) { Emit(EventKind.PlayerEvaded, PlayerPos); GainCharge(2); return; }
             DamagePlayer(Tuning.DuelistDamage, "duelist.slash");
         }
 

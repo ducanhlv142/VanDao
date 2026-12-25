@@ -32,6 +32,9 @@ namespace VanDao
 
         public static readonly Look Sister = new Look { Body = "sister", Hair = "sister", Stance = 6, Broad = 0.86f, Tall = 0.94f, Habit = Habit.Folded };
 
+        /// <summary>Only ever seen as a shadow in the rain.</summary>
+        public static readonly Look Lender = new Look { Body = "abbot", Hair = "wanderer", Weapon = "sword", Stance = 7, Broad = 1, Tall = 1.1f, Habit = Habit.Plain };
+
         public static Workplace Of(string trade)
         {
             switch (trade)

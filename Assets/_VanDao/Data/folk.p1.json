@@ -34,6 +34,30 @@
       "keepsNameAfter": ["saw_struck_unready"]
     }
   ],
+  "cultivation": {
+    "realms": [
+      {"hp": 0, "qi": 0, "years": 0, "practicePercent": 100},
+      {"hp": 30, "qi": 30, "years": 60, "practicePercent": 55},
+      {"hp": 60, "qi": 60, "years": 150, "practicePercent": 0}
+    ],
+    "trials": [
+      {"bolts": 9, "firstGapMs": 2600, "lastGapMs": 1600, "damage": 24, "shadeAtBolt": 0, "perfectHits": 1, "perfectSparks": 5, "soundSparks": 2},
+      {"bolts": 14, "firstGapMs": 2600, "lastGapMs": 1500, "damage": 32, "shadeAtBolt": 4, "perfectHits": 2, "perfectSparks": 3, "soundSparks": 0}
+    ],
+    "currents": {
+      "landing": [{"x": 5.6, "y": 1.6}, {"x": 15.2, "y": 2.2}],
+      "reeds": [{"x": 11.8, "y": 3.9}, {"x": 6.4, "y": 2.4}],
+      "temple": [{"x": 8.4, "y": 5.9}]
+    },
+    "breath": {"currentRadius": 1.5, "drawPerSecond": 14, "drawInCurrent": 34, "flowInCurrent": 8},
+    "circuit": {"waveQi": 3, "waveDamage": 10, "waveRange": 4.6, "waveSpeed": 14, "waveRadius": 0.35, "shellPercent": 60, "shellSpeed": 0.8, "shellReach": 2.4},
+    "core": {"maxCharge": 6, "guardCost": 3, "fadeMs": 5000, "burstDamage": 9, "burstRadius": 2.8},
+    "storm": {
+      "markMs": 1200, "lockMs": 500, "radius": 1.05, "woodReach": 1.7, "sparkMs": 3600, "sparkTakeMs": 600, "sparkReach": 1.3, "sparkQi": 14,
+      "forcePercent": 60, "rescueHp": 35, "pillPercent": 30, "pillCoins": 10, "failPercent": 30, "failDays": 5, "failYears": 1, "mendDays": 9, "gradeQi": 10
+    },
+    "shade": {"hp": 90, "damage": 20, "speed": 2.5, "range": 1.9, "arcDegrees": 110, "telegraphMs": 600, "recoverMs": 900}
+  },
   "opening": {
     "deckMin": {"x": 4.6, "y": 4.3}, "deckMax": {"x": 13.6, "y": 5.7},
     "start": {"x": 8.6, "y": 5.0}, "ferryman": {"x": 13.0, "y": 5.0}, "bundle": {"x": 7.8, "y": 5.6}, "mark": {"x": 9.8, "y": 4.3}, "seat": {"x": 6.4, "y": 4.8},

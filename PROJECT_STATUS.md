@@ -14,9 +14,10 @@ Mốc hiện tại: P0 xong trên Unity 6.3 LTS (6000.3.31f1), đang ở bước
 | P1 nhiệm vụ tìm người em, vùng thứ hai Bãi Lau, lựa chọn khi nói chuyện | Đạt | Đã build, chưa chạy | Chờ Kolf |
 | P1 Thọ Đăng Quán, ba con đường, đêm canh đèn, đặt tên môn phái, tên thế lực | Đạt | Đã build. Lượt khởi động không hình (`-vdstart`) đạt 8/8: mở ba vùng, một đêm canh, lưu và nạp. Hình trong game và bảng đặt tên chưa ai nhìn, gõ tên bằng bộ gõ tiếng Việt chưa thử | Chờ Kolf |
 | P1 đoạn mở đầu: đò đêm, ba thân phận, người chờ ở bến | Đạt | Đã build. Lượt `-vdstart` đạt cả đoạn trên đò và các vùng cũ. Hình trong game chưa ai nhìn, chỉ xem riêng tấm nền thuyền | Chờ Kolf |
+| P1 tu luyện: Luyện Khí, Trúc Cơ, Kim Đan, hai lần lôi kiếp, đạp kiếm qua sông | Đạt | Đã build. Lượt `-vdstart` đi qua cả hai lần đột phá, so kiếm, bay, lưu và nạp. Hình và tiếng chưa ai xem trong game | Chờ Kolf |
 | P0.4 cảnh sạch và cảnh nhiều hiệu ứng ở 900p | | Cùng nhật ký đòn, có ảnh cả hai | Chờ Kolf |
 
-- Test logic: 87/87. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi.
+- Test logic: 94/94. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi.
 - Hình nhân vật mới đã xem trên bảng ghép (`Tools\art.ps1 -Sheet`), chưa xem trong cảnh game.
 - Kolf đã chơi tay bản Unity ngày 25/12/2026 và nói "ok r". Chưa có nhận xét riêng cho tủ đồ, chân dung Lục Nghi, lưu và nạp.
 - Khung hình trên máy của Kolf, đọc từ màn F3 khi chơi thật, 1600×900, cảnh nhiều hiệu ứng: trung bình 143,9 FPS, 1% low 132,8, p95 7,0 ms, p99 7,0 ms, chậm nhất 13,9 ms trên 3600 khung. Đây là một lần chụp, **chưa đo theo cách của đặc tả** (làm nóng 30 giây, ba lượt 60 giây). Lệnh đo có sẵn: `Tools\unity.ps1 -Bench`.
@@ -62,7 +63,7 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 - **Lời nói dối sống đến khi gặp nhân chứng.** Giết anh rồi nói gã "ngã ở bến" thì cô theo về, hỏi quanh, và biết sự thật nếu có người đã thấy. Chỉ nghe tiếng thì không ai chỉ được mặt.
 
 - **Thọ Đăng Quán.** Vùng thứ ba, chỉ đi bằng thuyền từ bến. Quán chủ không nói dối, đọc đủ giá trước khi cho ký, và vẫn đáng sợ. Người giữ bấc trông hai mươi mà đã bảy mươi mốt, bổng lộc trả bằng năm. Tán tu ngồi ngoài cổng vì khí tràn qua tường không mất tiền.
-- **Ba con đường, một công thức.** Ngồi đâu và có mấy trang công pháp quyết định tốc độ, danh phận thì không. Trung vị 200 thế giới tới lúc khí đầy: đệ tử 23 ngày, tán tu 32, tán tu bán năm năm thọ 23, khai phái 44. Khí đầy rồi thì dừng: đột phá Trúc Cơ chưa làm.
+- **Ba con đường, một công thức.** Ngồi đâu và có mấy trang công pháp quyết định tốc độ, danh phận thì không. Trung vị 200 thế giới tới lúc khí đầy: đệ tử 23 ngày, tán tu 32, tán tu bán năm năm thọ 23, khai phái 44. Khí đầy rồi thì ra mạch hoang đột phá.
 - **Đêm canh đèn.** 40 giây, sáu ngọn, gió tăng dần về sáng. Đứng yên thì trượt, máy chạy đều qua 20/20 đêm.
 - **Đò đêm.** Người chơi mới bắt đầu trên thuyền Lục Nghi. Nói mình là ai (hoặc không nói, sông chọn), nhìn quanh khoang, rồi thuyền đèn đỏ đi qua: che đèn hay để sáng. Lên bến là chiều hôm sau. Không lưu được giữa sông. `GameFlow.BeginStory()` mở đoạn này, không gọi thì phiên bắt đầu ở bến như cũ.
 - **Ba thân phận** (`folk.p1.json`, mục `opening`): con nhà đò biết mạch Bãi Lau nhưng ít tiền, người chờ là người vá lưới; đệ tử thất thế có sẵn một trang nhưng bị theo dõi và ít thọ hơn, người chờ là phu khuân vác; con của yêu nhiều thọ, hợp mạch hoang, kém hợp tĩnh thất, người chờ là Diệp Tảo.
@@ -70,6 +71,12 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 - **Điền tên vào đèn.** Viết tên người gửi thì họ còn ở bên, ngồi ở mạch hoang không bị khí nghịch. Viết tên mình thì thêm 12 năm và họ đi hẳn.
 - **Bản lưu cũ** không có thân phận. Hỏi Lục Nghi "nhắc lại chuyện đêm trên đò" để chọn. `Tests/Fixtures/save-v5.json` do phiên bản 1aa1442 ghi ra thật.
 - Chết rồi bấm R thì chơi lại đúng buổi chiều đó, cùng thân phận. R trong Tạm dừng thì về lại trên đò.
+- **Ba cảnh giới, ba cách dùng khí** (`Core/Cultivation.cs`, số ở `folk.p1.json` mục `cultivation`). Luyện Khí: đứng yên giữ F để nạp, nhanh hơn ở dòng khí. Trúc Cơ: vòng khí chạy mãi, X đổi giữa công (chém ra kiếm khí, tốn linh lực) và thủ (linh lực đỡ thay 60%, đi chậm hơn, che đèn khỏi gió), và đạp kiếm qua sông. Kim Đan: chém trúng hoặc né sát thì tích đan khí, để dành từ ba phần thì đỡ trọn một đòn, bấm C thì xả ra. Chỉ số chỉ tăng 30 mỗi cảnh giới.
+- **Lôi kiếp là chính lần đột phá**, điều khiển trực tiếp, không gieo xúc xắc. Vòng cam còn chạy theo người, vòng trắng là đã khóa. Sét để lại khí, đứng yên mà hút thì phẩm chất cao hơn. Cọc gỗ dẫn sét thay một lần. Lần hai có thêm cái bóng. Gục thì mất 30% tu vi, một năm thọ, năm ngày, không chết. Chưa đủ khí mà từ 60% thì cưỡng ép được, mỗi phần mười còn thiếu là thêm một đạo sét.
+- **Chuẩn bị**: đan của Diệp Tảo, người hộ pháp (học trò, quán, hoặc tán tu), người gửi đèn. Có người đỡ thì không được hoàn mỹ. Có tì vết thì ngồi chín ngày để vá.
+- Đan phẩm mới có hạ, trung, thượng. Giả đan, cực phẩm và tuyệt đỉnh chưa làm. Trận pháp, thời điểm và rút lui giữa chừng cũng chưa.
+- Bản lưu lên schema 7, bản cũ được coi là Luyện Khí. Không lưu được giữa lôi kiếp.
+- HUD chỉ thêm ô tạm. Kolf muốn làm lại: ô tròn máu và linh lực có phần trăm, ô vuông có hình kỹ năng thay được, tắt được tên nút.
 - **Môn phái tự lập** giữ mã và tên khi đổi người đứng đầu. Quỹ chỉ là tổng của sổ. Không trả nổi thì học trò bỏ đi và nhớ.
 
 ### Mồi đã gieo và chỗ trả
@@ -84,6 +91,8 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 | Gã đeo găng tìm nửa quyển kiếm phổ, phu khuân vác có chỉ mặt hay không | | Gã tới thật. Cờ lưu: `kin_yes`, `kin_no` |
 | Thuốc giữ hình người, có hoặc không có thang mới | | Điều gì xảy ra khi hết thuốc |
 | Áo đệ tử khâu hai lần chỉ, tán tu bảo lật cổ tay áo ra xem | Gợi ý: gáy kiếm phổ cũng khâu hai lần, trong đó là bấc đèn | Vậy bấc trong cổ tay áo đệ tử là của đèn ai |
+| Mạch hoang ấm giữa bãi bùn, "đừng mở nắp ở đây, sấm xuống sân thì tắt nhiều đèn" | Quán chủ vỡ đan ở đó vì tán tu bỏ chỗ hộ pháp đi vớt một đứa nhỏ. Mảnh kiếm lộ ra sau lần đột phá đầu | Đứa nhỏ ấy là ai. Lục Nghi kể mẹ mình nhớ đêm sấm ba mươi mốt năm trước |
+| Cái bóng ở lần hai mang mặt ai | Kẻ chặn bến nếu đã giết, người gửi đèn nếu đã viết tên mình, còn lại là chính mình | |
 | Đèn ngoài bến cúi về phía phòng bế quan | | Nối với ngọn đèn không tên |
 
 ## Giả thuyết đang thử
@@ -99,5 +108,6 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 ## Việc kế
 
 1. Vẽ lại cảnh nền cho hợp với nhân vật mới.
-2. Đột phá Trúc Cơ, và trả tiếp các mồi còn mở. Kolf muốn cốt truyện đa dạng, có cài cắm.
-3. Sửa tiếp theo nhận xét của Kolf.
+2. Làm lại HUD theo góp ý của Kolf ngày 25/12/2026, rồi các kỹ năng còn lại trong bộ 12.
+3. Trả tiếp các mồi còn mở. Kolf muốn cốt truyện đa dạng, có cài cắm.
+4. Sửa tiếp theo nhận xét của Kolf.
