@@ -168,6 +168,39 @@ static partial class ArtGen
             return this;
         }
 
+        /// <summary>Repaints what the outline covers, row by row, from the cloth on either side of it.</summary>
+        public Canvas2 Cover(string outline)
+        {
+            float[] m = Inside(outline);
+            var old = (Color[])Dots.Clone();
+            Color? Near(int x, int row, int step)
+            {
+                float r = 0, g = 0, b = 0, n = 0;
+                for (int j = Math.Max(0, row - 3); j <= Math.Min(H - 1, row + 3); j++)
+                    for (int i = 2; i < 11; i++) { int q = x + step * i; if (q < 0 || q >= W || m[j * W + q] > 0) continue; Color c = old[j * W + q]; if (c.A < 200) continue; r += c.R; g += c.G; b += c.B; n++; }
+                return n < 8 ? (Color?)null : C((int)(r / n), (int)(g / n), (int)(b / n));
+            }
+            for (int y = 0; y < H; y++)
+            {
+                int a = 0, z = W - 1;
+                while (a < W && m[y * W + a] <= 0) a++;
+                while (z >= 0 && m[y * W + z] <= 0) z--;
+                if (a >= z) continue;
+                Color? left = Near(a, y, -1), right = Near(z, y, 1);
+                if (left == null && right == null) continue;
+                for (int x = a; x <= z; x++)
+                {
+                    float t = Ease(0, 1, (x - a) / (float)(z - a));
+                    Color c = Mix(left ?? right.Value, right ?? left.Value, t);
+                    float light = 1 + 0.3f * (Smooth(x / 1.6f, y / 2.4f, 12) - 0.5f) + 0.26f * (Smooth(x / 11f, y / 26f, 13) - 0.5f);
+                    c = C((int)Math.Min(255, c.R * light), (int)Math.Min(255, c.G * light), (int)Math.Min(255, c.B * light));
+                    float k = m[y * W + x];
+                    Dots[y * W + x] = old[y * W + x].A < 200 ? c : Mix(old[y * W + x], c, k);
+                }
+            }
+            return this;
+        }
+
         /// <summary>New cloth between two columns, lit like the cloth on either side, with a middle seam and folds gathering at the belt.</summary>
         public Canvas2 Weave(int left, int right, int top, int bottom)
         {

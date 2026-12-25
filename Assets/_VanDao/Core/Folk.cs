@@ -75,7 +75,7 @@ namespace VanDao.Core
                 var o = new JsonObject(raw, "folk.villagers[" + n++ + "]");
                 var v = new VillagerDef
                 {
-                    Id = NewId(o), Trade = o.String("trade"), RegionId = Region(o), Gender = Sex(o), Work = Spot(o, "work"), Shelter = Spot(o, "shelter"),
+                    Id = cat.authored.Exists(a => a.who.PersonId == o.String("id")) ? o.String("id") : NewId(o), Trade = o.String("trade"), RegionId = Region(o), Gender = Sex(o), Work = Spot(o, "work"), Shelter = Spot(o, "shelter"),
                     Sight = o.Float("sightRange", 0, 100), Hearing = o.Float("hearingRange", 0, 100), Speed = o.Float("speed", 0.1f, 10)
                 };
                 foreach (object kind in o.List("keepsNameAfter"))
@@ -96,10 +96,17 @@ namespace VanDao.Core
             foreach (var a in authored) book.Reserve(a.who, a.surname, a.given);
             foreach (NameRequest q in kin) book.Found(q.FamilyId, q.RegionId, NameStyle.Generation);
             book.Generate(kin);
-            var rest = new List<NameRequest>();
-            foreach (VillagerDef v in Villagers) rest.Add(new NameRequest { PersonId = v.Id, RegionId = v.RegionId, GroupId = GroupId, Gender = v.Gender });
-            book.Generate(rest);
+            MoveIn(book);
             return book;
+        }
+
+        /// <summary>Names whoever the book has not met: everybody in a new world, or people who arrived after an old save was made.</summary>
+        public void MoveIn(NameBook book)
+        {
+            foreach (var a in authored) if (!book.Has(a.who.PersonId)) book.Reserve(a.who, a.surname, a.given);
+            var rest = new List<NameRequest>();
+            foreach (VillagerDef v in Villagers) if (!book.Has(v.Id)) rest.Add(new NameRequest { PersonId = v.Id, RegionId = v.RegionId, GroupId = GroupId, Gender = v.Gender });
+            book.Generate(rest);
         }
     }
 

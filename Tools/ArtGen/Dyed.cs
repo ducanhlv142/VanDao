@@ -330,6 +330,7 @@ static partial class ArtGen
             else Cel(g, "M 0 -17.6 C 8 -17.8 12 -12 11.6 -4 C 10 2 5 5 0 5.6 C -5 5 -10 2 -11.6 -4 C -12 -12 -8 -17.8 0 -17.6 Z", scarf, "M 13 -14 C 9 -8 9 0 2 6 L 13 6 Z");
             foreach (var q in new[] { P(-6, -11.4f), P(-1.6f, -13.4f), P(3.4f, -13), P(7.4f, -9.6f) }) Oval(g, C(214, 170, 130), q.X, q.Y, 0.5f, 0.5f);
         });
+        Healer(folder);
         pieces["sword"] = pieces["p_sword"];
         pieces["scabbard"] = pieces["p_scabbard"];
         pieces["hat"].Ppu *= 1.2f;

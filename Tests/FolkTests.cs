@@ -6,7 +6,7 @@ using VanDao.Core;
 
 static partial class CoreTests
 {
-    const string Fisher = "npc.ben_tro.fisher", Herbalist = "npc.ben_tro.herbalist", Porter = "npc.ben_tro.porter", Sibling = World.DuelistId + ".sibling";
+    const string Fisher = "npc.ben_tro.fisher", Herbalist = "npc.ben_tro.herbalist", Porter = "npc.ben_tro.porter", Healer = "npc.ben_tro.diep_tao", Sibling = World.DuelistId + ".sibling";
 
     static FolkCatalog Folk() => FolkCatalog.Parse(Data().Folk, tuning, Words());
     static World Peopled(World w) { w.Settle(Folk().Villagers); return w; }
@@ -23,7 +23,7 @@ static partial class CoreTests
     {
         World w = Peopled(New());
         Run(w, 2000, x => new PlayerInput { AimPoint = tuning.Lamp });
-        Check(w.Villagers.Count == 3 && w.Villagers.All(v => v.AtWork), "left work for no reason");
+        Check(w.Villagers.Count == 4 && w.Villagers.All(v => v.AtWork), "left work for no reason");
         RunUntil(w, x => x.Duelist != DuelistState.Idle, x => Aim(x, Command.None, new Vec2(1, 0)));
         Run(w, 3000, x => Aim(x));
         Check(w.Villagers.All(v => Vec2.Distance(v.Position, v.Def.Shelter) < 0.05f), "still in the way");
@@ -44,9 +44,9 @@ static partial class CoreTests
             return string.Join(" ", w.Villagers.Select(v => TalkLines.Key(v.Def.Trade, v.Memories)));
         }
         string west = Told(new Vec2(3, 5), new Vec2(4.3f, 5)), east = Told(new Vec2(14, 6.5f), new Vec2(15.3f, 6.5f)), south = Told(new Vec2(16, 0.5f), new Vec2(17.3f, 0.5f));
-        Equal("talk.fisher.saw_kill talk.herbalist.heard_fight talk.porter.saw_kill", west, "by the west wall");
-        Equal("talk.fisher.heard_fight talk.herbalist.saw_kill talk.porter.waiting", east, "by the east lantern");
-        Equal("talk.fisher.waiting talk.herbalist.saw_kill talk.porter.waiting", south, "in the far corner");
+        Equal("talk.fisher.saw_kill talk.herbalist.heard_fight talk.porter.saw_kill talk.healer.heard_fight", west, "by the west wall");
+        Equal("talk.fisher.heard_fight talk.herbalist.saw_kill talk.porter.waiting talk.healer.saw_kill", east, "by the east lantern");
+        Equal("talk.fisher.waiting talk.herbalist.saw_kill talk.porter.waiting talk.healer.saw_kill", south, "in the far corner");
     }
 
     /// <summary>Walks somewhere through the real flow, or fails.</summary>
@@ -141,6 +141,17 @@ static partial class CoreTests
             Equal(string.Join(",", v.Memories.Select(m => m.Id + m.Kind)), string.Join(",", Who(g.World, v.Def.Id).Memories.Select(m => m.Id + m.Kind)), "memories of " + v.Def.Id);
         Check(g.World.Villagers.Sum(v => v.Memories.Count) > 0, "nobody saw the peace");
 
+        // A save from before Diep Tao arrived: she is there under her own name, and nobody else is renamed.
+        var before = (Dictionary<string, object>)Json.Parse(File.ReadAllText(store.MainPath));
+        ((List<object>)before["villagers"]).RemoveAll(o => (string)((Dictionary<string, object>)o)["id"] == Healer);
+        ((List<object>)((Dictionary<string, object>)before["names"])["people"]).RemoveAll(o => (string)((Dictionary<string, object>)o)["id"] == Healer);
+        File.WriteAllText(store.MainPath, Json.Write(before));
+        g = new GameFlow(Data(), store.MainPath, "w4");
+        g.Press(GameAction.Load);
+        Equal("Diệp Tảo", g.Session.Names.Of(Healer).BirthName, "a newcomer in an old save");
+        Equal("dược sư", g.LabelOf(Healer), "a newcomer nobody has met");
+        Equal(f.Session.Names.Of(Porter).BirthName, g.Session.Names.Of(Porter).BirthName, "an old hand after a newcomer");
+
         // A save from before the landing had people opens, and the people are there.
         var map = (Dictionary<string, object>)Json.Parse(File.ReadAllText(store.MainPath));
         map["schema"] = 2.0;
@@ -149,7 +160,7 @@ static partial class CoreTests
         File.WriteAllText(store.MainPath, Json.Write(map));
         g = new GameFlow(Data(), store.MainPath, "w3");
         g.Press(GameAction.Load);
-        Check(g.World.Villagers.Count == 3 && g.World.Duelist == DuelistState.Peace && g.LabelOf(World.FerrymanId) == "Lục Nghi", "old save");
+        Check(g.World.Villagers.Count == 4 && g.World.Duelist == DuelistState.Peace && g.LabelOf(World.FerrymanId) == "Lục Nghi", "old save");
         Check(Ask(g, Porter).Length > 0, "old save, first talk");
     });
 }

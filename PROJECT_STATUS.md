@@ -9,7 +9,7 @@ Mốc hiện tại: P0 xong trên Unity 6.3 LTS (6000.3.31f1), đang ở bước
 | P0.3 Lục Nghi, ký ức, lưu có dự phòng, số đo khung hình | Đạt | Đạt, kể cả thoát rồi mở tiến trình mới để nạp | Chờ Kolf |
 | P1 bước đầu: ba người dân ba nghề, bộ sinh tên, nói chuyện mới biết tên | Đạt | Chưa chạy | Chờ Kolf |
 | Nhân vật vẽ lại theo kiểu mới | | Chưa chạy | Kolf chê gỗ, tay như hai khúc ghép lại |
-| Cả nhóm dựng từ tranh Lãng khách | Đạt | Đã build, chưa chạy | Chờ Kolf |
+| Cả nhóm vẽ bằng code, thêm Diệp Tảo ở bến | Đạt | Đã build, chưa chạy | Chờ Kolf |
 | Tay chân liền một hình uốn cong, tóc áo đung đưa, dáng và vóc riêng, chớp mắt, zoom bằng con lăn | Đạt (thân hình, đòn vung) | Đã build, chưa chạy | Chờ Kolf |
 | P0.4 cảnh sạch và cảnh nhiều hiệu ứng ở 900p | | Cùng nhật ký đòn, có ảnh cả hai | Chờ Kolf |
 
@@ -17,7 +17,7 @@ Mốc hiện tại: P0 xong trên Unity 6.3 LTS (6000.3.31f1), đang ở bước
 - Hình nhân vật mới đã xem trên bảng ghép (`Tools\art.ps1 -Sheet`), chưa xem trong cảnh game.
 - Kolf đã chơi tay bản Unity ngày 25/12/2026 và nói "ok r". Chưa có nhận xét riêng cho tủ đồ, chân dung Lục Nghi, lưu và nạp.
 - Khung hình trên máy của Kolf, đọc từ màn F3 khi chơi thật, 1600×900, cảnh nhiều hiệu ứng: trung bình 143,9 FPS, 1% low 132,8, p95 7,0 ms, p99 7,0 ms, chậm nhất 13,9 ms trên 3600 khung. Đây là một lần chụp, **chưa đo theo cách của đặc tả** (làm nóng 30 giây, ba lượt 60 giây). Lệnh đo có sẵn: `Tools\unity.ps1 -Bench`.
-- Nhân vật dựng từ tranh Kolf nhờ ChatGPT vẽ. Cảnh, phụ kiện và tiếng vẫn là đồ tạm do code sinh ra (`placeholder`).
+- Mọi hình và tiếng vẫn là đồ tạm do code sinh ra (`placeholder`).
 
 ## Cách làm việc
 
@@ -42,8 +42,8 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 
 - Đầu theo tỉ lệ người bình thường, không đầu to thân nhỏ. Mặt đủ mắt mũi miệng, cằm ngắn. Tóc nhiều lọn, áo nhiều lớp, mỗi người một dáng riêng, đúng khí chất của họ.
 - Mọi cử động nằm trong `Runtime/Puppet.cs`, không dùng UnityEngine, nên bảng hình của `art.ps1 -Sheet` tạo dáng đúng như trong game. Tay và chân là một hình liền được uốn, không cắt ở khuỷu và gối.
-- Kolf muốn vóc dáng đa dạng (vòng 1, 2, 3 và chiều cao). ChatGPT của Kolf nhanh hết lượt, nên cả nhóm nhân vật được pha từ một bộ tranh Lãng khách: `Tools/ArtGen/Source` là tranh gốc (góc ngang và chính diện đã tách mảnh, lưng áo cắt từ hình ba góc), `Painted.cs` cắt mảnh và vá chỗ bị che, `Dyed.cs` đổi màu, nắn dáng, cắt tóc, sửa mặt. Màu và phụ kiện của từng người vẫn khai báo trong `People.cs`.
-- Còn yếu: mặt mọi người giống nhau, nón, gùi và áo tơi phẳng hơn tranh.
+- 25/12/2026 Kolf chọn quay về nhân vật vẽ bằng code (`People.cs`) để đỡ tốn token, miễn vẫn đa dạng. Gỗ và thô sửa sau. Bộ dựng từ tranh ChatGPT được giữ lại (`Tools/ArtGen/Source`, `Painted.cs`, `Dyed.cs`, `Healer.cs`): đổi `Wardrobe.FromPaintings` thành `true`, chạy `Tools/art.ps1` rồi `unity.ps1 -Setup` là bật lại. Góc ngang của Diệp Tảo ở bộ tranh chưa xem lại.
+- Còn yếu: nét còn thô, khuôn mặt nam nữ gần giống nhau.
 - Ảnh Kolf gửi chỉ để mượn phong cách. Tranh nhân vật là của Kolf (ChatGPT vẽ), phần còn lại tự vẽ bằng `Tools/ArtGen`.
 
 ## Tự sáng tác

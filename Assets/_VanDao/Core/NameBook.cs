@@ -74,6 +74,7 @@ namespace VanDao.Core
         public NameBook(string worldSeed, NameCatalog catalog) { WorldSeed = worldSeed; this.catalog = catalog; }
 
         public IEnumerable<PersonNames> People => people.Values;
+        public bool Has(string personId) => people.ContainsKey(personId);
         public PersonNames Of(string personId) => people.TryGetValue(personId, out PersonNames p) ? p : throw new ArgumentException("no such person: " + personId);
 
         StableRandom Stream(string what, string id) => new StableRandom(WorldSeed, GeneratorVersion.ToString(), what, id);

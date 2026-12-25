@@ -453,7 +453,12 @@ static partial class ArtGen
     /// <summary>Tears a notch out of what has been painted so far.</summary>
     static void Tear(Graphics g, params PointF[] pts)
     {
-        // the painted hem is torn already; kept so a garb can still say where
+        if (Fine) return; // the painted hem is torn already
+        CompositingMode was = g.CompositingMode;
+        g.CompositingMode = CompositingMode.SourceCopy;
+        using (var b = new SolidBrush(Color.Transparent)) g.FillPolygon(b, pts);
+        g.CompositingMode = was;
+        for (int i = 0; i + 1 < pts.Length; i++) Line(g, Ink, 0.7f, pts[i], pts[i + 1]);
     }
 
     static readonly Color RedCord = C(172, 54, 50);
@@ -615,6 +620,7 @@ static partial class ArtGen
             Length = 0.62f, Broad = 1.2f, Bare = true,
             Chest = g =>
             {
+                if (!Fine) Cel(g, "M -4.8 -40.6 L 4.8 -40.6 L 5 -36 L 0.6 -16 L -5.6 -33 Z", tan, "M -5 -41 L 6 -41 L 4 -35 C 1 -34 -2 -35 -5 -37 Z M 1.4 -30 L 6 -36 L 2 -14 Z", null, 0.6f);
                 foreach (bool m in new[] { false, true }) Cel(g, "M 3.6 -41 C 7 -40.6 9.4 -39 10.4 -36.4 C 9.6 -30 8.6 -25 8.4 -19 L 3.4 -19.6 C 3.8 -26 4.4 -31 3 -36 Z", towel, "M 6.4 -40 C 7 -32 6 -26 6 -18 L 11 -18 L 12 -38 Z", null, 0.7f, m);
                 foreach (int e in new[] { -1, 1 }) Stroke(g, C(178, 74, 58), 0.8f, P(e * 3.7f, -22.4f), P(e * 6, -21.8f), P(e * 8.4f, -21.8f));
             },
@@ -624,12 +630,86 @@ static partial class ArtGen
         TiedHair("porter", black, 2, C(178, 74, 58));
         Knot("porter", g => { Lock(g, black, 3.4f, P(0, 3), P(3, -2), P(6, -4), P(9, -3)); Lock(g, black, 3.4f, P(0, 3), P(-2, -3), P(-5, -6), P(-8, -5)); Lock(g, black, 3.6f, P(0, 3), P(0.4f, -3), P(-1, -7), P(1, -9)); });
 
+        // Diep Tao: a white streak, a braided bun held by a ginkgo pin, fern on a green coat, a rust sash and two vials within reach.
+        Color night = C(66, 54, 56), rust = C(150, 66, 50), gold = C(206, 160, 82), healerSkin = C(230, 188, 156);
+        Head(new FaceLook { Name = "healer", Woman = true, Skin = healerSkin, Iris = C(98, 66, 46), Brow = night, Open = 0.88f, Tilt = 0.45f, BrowW = 0.95f, BrowIn = -0.2f, Smile = 1.4f, Jaw = -0.2f, Lashes = true });
+        Dress(new Garb
+        {
+            Name = "healer", Skin = healerSkin, Bust = 1.08f, Waist = 0.84f, Hip = 1.18f, Coat = C(70, 88, 74), Hem = C(48, 62, 54), Under = C(74, 58, 56), Shirt = C(236, 226, 204), Trim = C(166, 134, 82), Cord = gold, Sash = rust, Leather = rust, Trousers = C(82, 66, 64),
+            Length = 1.08f, Broad = 0.92f,
+            Front = g =>
+            {
+                Stroke(g, gold, 0.8f, P(-9.6f, 27), P(-8.6f, 19), P(-5, 9));
+                for (int i = 0; i < 6; i++) { float t = i / 5f, x = -9.4f + 4 * t, y = 24.6f - 14 * t, r = 3.4f - 1.8f * t; Stroke(g, gold, 1, P(x, y), P(x - r * 0.7f, y - r * 0.9f)); Stroke(g, gold, 1, P(x, y), P(x + r, y - r * 0.6f)); }
+                Cel(g, "M 0 0 L 3 0 C 3.6 9 4.4 17 5.4 25 L 1.6 23.6 C 1 15 0.4 8 0 0 Z", rust, "M 2 0 L 4 0 L 7 26 L 3.6 26 Z", null, 0.7f);
+                Vials(g);
+            },
+            Behind = g => { g.ScaleTransform(-1, 1); Vials(g); }
+        });
+        TiedHair("healer", night, 1);
+        Part("hair_healer_front", -17, -21, 17, 22, g =>
+        {
+            Lock(g, night, 2.4f, P(-8.8f, -6), P(-10.6f, 1), P(-9.4f, 8), P(-10.6f, 13));
+            Lock(g, night, 2.4f, P(8.8f, -6), P(10.4f, 1), P(9.4f, 7), P(10.6f, 12));
+            Cel(g, "M 0 -17 C 8 -17 11.6 -11.8 11 -4.4 C 10.8 -1.6 10 0.6 9.2 2 C 9.2 -3 7 -8.4 -1.4 -12.4 C -5 -9.4 -8.6 -4.6 -9.2 2 C -10 0.6 -10.8 -1.6 -11 -4.4 C -11.6 -11.8 -8 -17 0 -17 Z", night, "M 12 -14 C 9 -10 9 -4 9 2 L 13 3 Z");
+            foreach (float x in new[] { 2.4f, 5.2f, 7.8f }) Stroke(g, Shadow(Shadow(night)), 0.55f, P(x + 1.6f, -5.6f), P(x, -11), P(-1, -15.6f));
+            Lock(g, C(208, 204, 204), 2.6f, P(-1.4f, -14.6f), P(-5, -11.6f), P(-8, -6.4f), P(-9, 0));
+        }, Edge, FacePpu, 0.35f);
+        Part("hair_healer_side", -23, -21, 16, 22, g =>
+        {
+            Braid(g, night, -11.4f, 3.4f);
+            Ginkgo(g, gold, -12, -3.4f, -1);
+            Cel(g, "M 1 -17 C 6.6 -17 9.4 -12.8 9 -7.6 C 6 -10 3.6 -8.6 2.4 -5 C 1.4 -2.6 1 -1 0 -1.6 C -2 -2.4 -3.4 1 -2.8 3.6 C -5.4 5 -8.4 4.4 -10 1.6 C -12 -2 -12.4 -6.6 -10.4 -11 C -8 -15.4 -4 -17.2 1 -17 Z", night, "M -14 -4 C -10 -2 -8 2 -3 0 L -2 8 L -14 8 Z");
+            foreach (float y in new[] { -13f, -9.6f, -6 }) Stroke(g, Shadow(Shadow(night)), 0.55f, P(3, y - 1), P(-3, y + 0.6f), P(-9, y + 4));
+            Lock(g, C(208, 204, 204), 2.4f, P(5.6f, -14), P(3, -9.6f), P(-2, -6.4f), P(-7, -5));
+            Lock(g, night, 2.2f, P(1.8f, -6), P(2.8f, 1), P(1.4f, 7), P(2.4f, 12));
+        }, Edge, FacePpu, 0.35f);
+        Part("hair_healer_cap", -17, -21, 21, 18, g =>
+        {
+            Cel(g, "M 0 -17 C 8 -17.2 11.6 -11.8 11.2 -4 C 10.8 3 8 7 4 8 L -4 8 C -8 7 -10.8 3 -11.2 -4 C -11.6 -11.8 -8 -17.2 0 -17 Z", night, "M 12 -14 C 8 -8 10 2 3 10 L 13 10 Z");
+            foreach (float x in new[] { -8, -4.6f, -1.4f, 1.8f, 5, 8.4f }) Stroke(g, Shadow(Shadow(night)), 0.55f, P(x * 0.5f, 0), P(x, -7), P(x * 0.6f, -15.6f));
+            Braid(g, night, 0, 5);
+            Ginkgo(g, gold, 4, 0.4f, 1);
+        }, Edge, FacePpu, 0.35f);
+
         Part("hat", -26, -26, 26, 7, g =>
         {
             Cel(g, "M 0 -23 C 5 -17 15 -7 23.4 -0.6 C 16 4.6 6 5.4 0 5.4 C -6 5.4 -16 4.6 -23.4 -0.6 C -15 -7 -5 -17 0 -23 Z", C(204, 174, 118), "M 1 -24 C 4 -14 8 -6 9 7 L 26 7 L 26 -2 Z M -26 1 C -12 5.4 12 5.4 26 1 L 26 8 L -26 8 Z", "M -2.4 -19 C -8 -13 -13 -7.4 -18.4 -2.4 L -15.4 -1.4 C -11 -7 -6 -13 -1.6 -18.6 Z");
             for (int i = -4; i <= 4; i++) Stroke(g, C(140, 110, 68), 0.5f, P(i * 0.35f, -20), P(i * 2.6f, -9), P(i * 5, 3 - Math.Abs(i) * 0.6f));
             foreach (float t in new[] { 0.34f, 0.6f, 0.84f }) Stroke(g, C(150, 118, 74), 0.5f, P(-23 * t, -23 + 22 * t), P(0, -22 + 25.6f * t), P(23 * t, -23 + 22 * t));
         }, Edge, 504, 0.35f);
+    }
+
+    static void Vials(Graphics g)
+    {
+        foreach (float x in new[] { 8.2f, 11.2f }) { Cel(g, F("M {0} 1 L {1} 1 L {1} 8 L {0} 8 Z", x - 1.2f, x + 1.2f), C(196, 104, 38), null, null, 0.6f); Oval(g, C(226, 206, 170), x, 0.6f, 1.2f, 0.9f); }
+        Cel(g, "M 6 5.4 L 13.4 5.4 C 14 8.6 14 11 13.4 13.6 C 11 14.6 8.4 14.6 6.4 13.6 C 5.8 11 5.8 8 6 5.4 Z", C(110, 78, 56), "M 10.6 5 L 15 5 L 15 15 L 11 15 Z", null, 0.7f);
+        Oval(g, C(206, 160, 82), 9.8f, 9.6f, 0.8f, 0.8f);
+    }
+
+    /// <summary>A braid wound into a low bun.</summary>
+    static void Braid(Graphics g, Color c, float x, float y)
+    {
+        for (int ring = 0; ring < 2; ring++)
+            for (int i = 0; i < 8 - 3 * ring; i++)
+            {
+                double a = i * 2 * Math.PI / (8 - 3 * ring) + ring;
+                float r = 4.2f - 2.4f * ring, px = x + r * (float)Math.Cos(a), py = y + r * (float)Math.Sin(a);
+                Oval(g, Shadow(Shadow(c)), px, py, 2.4f, 2);
+                Oval(g, i % 2 == 0 ? c : Mix(c, C(168, 178, 214), 0.16f), px - 0.25f, py - 0.3f, 1.9f, 1.5f);
+            }
+        Oval(g, c, x, y, 1.4f, 1.2f);
+    }
+
+    /// <summary>A hairpin ending in two ginkgo leaves; way is the side they stick out on.</summary>
+    static void Ginkgo(Graphics g, Color c, float x, float y, int way)
+    {
+        Line(g, Ink, 1.5f, P(x - way * 5, y), P(x + way * 7, y)); Line(g, c, 0.9f, P(x - way * 5, y), P(x + way * 7, y));
+        foreach (float up in new[] { -3.4f, 1.6f })
+        {
+            PointF[] fan = { P(x + way * 5, y), P(x + way * 5.6f, y + up - 2.4f), P(x + way * 8, y + up - 1.6f), P(x + way * 9.4f, y + up + 1) };
+            Poly(g, c, fan); Line(g, Ink, 0.5f, fan[0], fan[1], fan[2], fan[3], fan[0]);
+        }
     }
 
     static void Bunch(Graphics g, Color c, float x, float y, float size)

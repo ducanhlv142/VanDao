@@ -1,3 +1,4 @@
+using VanDao;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -17,6 +18,7 @@ static partial class ArtGen
 {
     const float FigurePpu = 84;
     static string root, args_sheet;
+    static bool Fine => pieces != null && Wardrobe.FromPaintings; // people stand next to a painting, so their lines are finer than the scenery's
     static readonly SortedDictionary<string, string> manifest = new SortedDictionary<string, string>(StringComparer.Ordinal); // a part painted twice keeps the later picture
 
     static readonly Color Ink = Color.FromArgb(26, 22, 32), Steel = Color.FromArgb(196, 212, 222), Gold = Color.FromArgb(190, 146, 80), Leather = Color.FromArgb(74, 54, 52);
@@ -28,7 +30,7 @@ static partial class ArtGen
             args_sheet = args[1];
             Gear();
             People();
-            Paint(args[2]);
+            if (Wardrobe.FromPaintings) Paint(args[2]);
             Sheet(args_sheet);
             return 0;
         }
@@ -36,7 +38,7 @@ static partial class ArtGen
         Directory.CreateDirectory(root);
         Gear();
         People();
-        Paint(args[1]);
+        if (Wardrobe.FromPaintings) Paint(args[1]);
         foreach (var one in pieces) Write(one.Key, one.Value);
         pieces = null;
         World();
@@ -86,8 +88,8 @@ static partial class ArtGen
                 draw(g);
             }
             if (warp != null) Warp(bmp, (pad - left) * s, (x, y) => warp(x, y / s + top - pad));
-            Finish(bmp, ink * s * (pieces != null ? 0.45f : 1), shade, name.GetHashCodeStable());
-            if (pieces != null) Aged(bmp, s);
+            Finish(bmp, ink * s * (Fine ? 0.45f : 1), shade, name.GetHashCodeStable());
+            if (Fine) Aged(bmp, s);
             Save(bmp, name, (pad - left) * s / w, 1 - (pad - top) * s / h, ppu, shader);
         }
     }

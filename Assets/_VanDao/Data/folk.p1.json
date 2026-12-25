@@ -2,7 +2,8 @@
   "version": 1,
   "groupId": "ben_tro",
   "authored": [
-    {"id": "npc.ben_tro.luc_nghi", "regionId": "region.ben_tro", "familyId": "family.ben_tro.luc_nghi", "surname": "Lục", "given": "Nghi"}
+    {"id": "npc.ben_tro.luc_nghi", "regionId": "region.ben_tro", "familyId": "family.ben_tro.luc_nghi", "surname": "Lục", "given": "Nghi"},
+    {"id": "npc.ben_tro.diep_tao", "regionId": "region.ben_tro", "familyId": "family.ben_tro.diep_tao", "surname": "Diệp", "given": "Tảo"}
   ],
   "kin": [
     {"id": "npc.ben_tro.duelist", "regionId": "region.ben_tro", "familyId": "family.ben_tro.duelist", "gender": "m", "generation": 0},
@@ -22,6 +23,11 @@
     {
       "id": "npc.ben_tro.porter", "trade": "porter", "regionId": "region.cuu_do", "gender": "m",
       "work": {"x": 1.4, "y": 4.7}, "shelter": {"x": 0.6, "y": 1.0}, "sightRange": 9, "hearingRange": 12, "speed": 3.2,
+      "keepsNameAfter": ["saw_struck_unready"]
+    },
+    {
+      "id": "npc.ben_tro.diep_tao", "trade": "healer", "regionId": "region.ben_tro", "gender": "f",
+      "work": {"x": 10.5, "y": 1.1}, "shelter": {"x": 11.8, "y": 0.6}, "sightRange": 9, "hearingRange": 16, "speed": 2.6,
       "keepsNameAfter": ["saw_struck_unready"]
     }
   ]

@@ -16,24 +16,28 @@ namespace VanDao
     /// <summary>Turns an appearance recipe or a trade into sprites. The only place that knows which part id is which picture.</summary>
     public static class Wardrobe
     {
+        /// <summary>False: people are drawn by Tools/ArtGen alone. True: they are cut from the paintings in Tools/ArtGen/Source. Run Tools/art.ps1 after changing it.</summary>
+        public static readonly bool FromPaintings = false;
+
         public static Look Player(CosmeticCatalog catalog, AppearanceRecipe a) =>
             Self(catalog.ResolvePart("outer", a.OuterId) == "outer.wide_sleeve", catalog.ResolvePart("hair", a.HairId) == "hair.topknot");
 
         public static Look Self(bool wideSleeves, bool topknot) => new Look
         {
-            Painted = true, Body = wideSleeves ? "player_wide" : "player_short", Hair = topknot ? "topknot" : "loose", Scabbard = true, Weapon = "sword", Stance = 8, Broad = 1, Tall = 1.02f, Habit = Habit.Scabbard
+            Painted = FromPaintings, Body = wideSleeves ? "player_wide" : "player_short", Hair = topknot ? "topknot" : "loose", Scabbard = true, Weapon = "sword", Stance = 8, Broad = 1, Tall = 1.02f, Habit = Habit.Scabbard
         };
 
-        public static readonly Look Duelist = new Look { Painted = true, Body = "duelist", Hair = "duelist", Weapon = "dao", Stance = 12, Broad = 1.14f, Tall = 1.06f, Habit = Habit.Looming };
-        public static readonly Look Ferryman = new Look { Painted = true, Body = "ferryman", Hair = "ferryman", Hat = true, Pole = true, Stance = 6, Broad = 0.9f, Tall = 0.95f, Habit = Habit.Pole };
+        public static readonly Look Duelist = new Look { Painted = FromPaintings, Body = "duelist", Hair = "duelist", Weapon = "dao", Stance = 12, Broad = 1.14f, Tall = 1.06f, Habit = Habit.Looming };
+        public static readonly Look Ferryman = new Look { Painted = FromPaintings, Body = "ferryman", Hair = "ferryman", Hat = true, Pole = true, Stance = 6, Broad = 0.9f, Tall = 0.95f, Habit = Habit.Pole };
 
         public static Workplace Of(string trade)
         {
             switch (trade)
             {
-                case "fisher": return new Workplace { Look = new Look { Painted = true, Body = "fisher", Hair = "fisher", Stance = 6.5f, Broad = 0.88f, Tall = 0.93f, Habit = Habit.Folded }, Prop = "net_rack", PropAt = new Vec2(0.95f, 0.06f), Facing = Facing.Right, HandsBusy = true };
-                case "herbalist": return new Workplace { Look = new Look { Painted = true, Body = "herbalist", Hair = "herbalist", Pack = "pack_basket", Stance = 6.5f, Broad = 0.92f, Tall = 1.05f, Habit = Habit.Strap }, Facing = Facing.Front };
-                case "porter": return new Workplace { Look = new Look { Painted = true, Body = "porter", Hair = "porter", Stance = 11, Broad = 1.2f, Tall = 0.94f, Habit = Habit.Akimbo }, Prop = "rice_sacks", PropAt = new Vec2(-0.1f, 0.42f), Facing = Facing.Front };
+                case "fisher": return new Workplace { Look = new Look { Painted = FromPaintings, Body = "fisher", Hair = "fisher", Stance = 6.5f, Broad = 0.88f, Tall = 0.93f, Habit = Habit.Folded }, Prop = "net_rack", PropAt = new Vec2(0.95f, 0.06f), Facing = Facing.Right, HandsBusy = true };
+                case "herbalist": return new Workplace { Look = new Look { Painted = FromPaintings, Body = "herbalist", Hair = "herbalist", Pack = "pack_basket", Stance = 6.5f, Broad = 0.92f, Tall = 1.05f, Habit = Habit.Strap }, Facing = Facing.Front };
+                case "porter": return new Workplace { Look = new Look { Painted = FromPaintings, Body = "porter", Hair = "porter", Stance = 11, Broad = 1.2f, Tall = 0.94f, Habit = Habit.Akimbo }, Prop = "rice_sacks", PropAt = new Vec2(-0.1f, 0.42f), Facing = Facing.Front };
+                case "healer": return new Workplace { Look = new Look { Painted = FromPaintings, Body = "healer", Hair = "healer", Stance = 8, Broad = 0.95f, Tall = 0.97f, Hips = FromPaintings ? 68 : 0, Back = FromPaintings ? 25 : 0, Habit = Habit.Folded }, Facing = Facing.Front };
                 default: throw new DataException("Nobody has drawn the trade " + trade);
             }
         }

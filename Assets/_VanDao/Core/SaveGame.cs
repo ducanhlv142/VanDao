@@ -190,7 +190,7 @@ namespace VanDao.Core
                     ReadMemories(o, ids, w.TimeMs, v.Memories);
                     o.Done();
                 }
-                if (raw.TryGetValue("names", out object book) && book != null && words != null) names = NameBook.Read(book, words);
+                if (raw.TryGetValue("names", out object book) && book != null && words != null) { names = NameBook.Read(book, words); people?.MoveIn(names); }
                 root.Ignore("names");
             }
 

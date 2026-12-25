@@ -20,6 +20,7 @@ namespace VanDao
         public float Stance;     // half distance between the feet, figure pixels
         public float Broad;      // shoulder width, 1 for most people
         public float Tall;       // body length without the head, 1 for most people
+        public float Hips, Back;  // height of the belt and length of the back in figure pixels, 0 for the usual 56 and 33
         public Habit Habit;
         public bool Painted;     // cut from a painting: limbs have a front and a back edge, and the long hair a side view
     }
@@ -215,9 +216,9 @@ namespace VanDao
             // Weight rests on one leg; the shoulders tip the other way.
             float settle = side ? 0 : (front ? 1 : -1) * idle * (1.5f + 0.4f * drift);
             float lean = p.Lean + (side ? dir * (6 * m + 5 * twist + (looming ? 2 : 0)) : Cos(p.BladeAngle) * 4 * twist - settle * 0.9f + m * sin * 0.8f);
-            var hip = new Vec2(settle + (side ? dir * 3 * twist : 0), -56 * tall + 1.4f + idle * 0.3f * breath + m * (3.4f * sin * sin - 0.6f) + 2 * Math.Abs(twist));
-            var chest = new Vec2(hip.X + lean, hip.Y - 33 * tall + 0.4f - 0.7f * breath * (1 - m) + (looming ? 1.2f : 0) + (front ? 1.5f : 0) * Math.Max(0, twist));
-            var head = new Vec2(chest.X + lean * 0.3f + (side ? dir * (2 + (looming ? 2 : 0)) : settle * 0.35f), chest.Y - 22 + (looming ? 1.4f : 0) + m * 0.8f * cos * cos);
+            var hip = new Vec2(settle + (side ? dir * 3 * twist : 0), -(k.Hips > 0 ? k.Hips : 56) * tall + 1.4f + idle * 0.3f * breath + m * (3.4f * sin * sin - 0.6f) + 2 * Math.Abs(twist));
+            var chest = new Vec2(hip.X + lean, hip.Y - (k.Back > 0 ? k.Back : 33) * tall + 0.4f - 0.7f * breath * (1 - m) + (looming ? 1.2f : 0) + (front ? 1.5f : 0) * Math.Max(0, twist));
+            var head = new Vec2(chest.X + lean * 0.3f + (side ? dir * (2 + (looming ? 2 : 0)) : settle * 0.35f), chest.Y - (k.Painted ? 22 : 20) + (looming ? 1.4f : 0) + m * 0.8f * cos * cos);
             float nod = side ? -dir * (1.5f * m + 3 * twist) + idle * drift : settle * 1.5f + idle * 1.2f * drift;
             float tip = (settle * 1.7f + (side ? 0 : m * sin * 3)) / Deg; // shoulder line
 
@@ -287,7 +288,7 @@ namespace VanDao
                 }
                 else foot = new Vec2(at * (k.Stance + 2 * Math.Max(0, twist)) * (1 - 0.35f * m) + settle * 0.25f, -4 - 9 * lift + (front ? 1 : -1) * ahead * 3 * m - (at * settle < 0 ? 0.6f : 0));
                 Slot leg = s > 0 ? Slot.LegR : Slot.LegL;
-                if (side) foot = Limb(leg, top, foot, Thigh, Shin, tall, new Vec2(dir, 0));
+                if (side) foot = Limb(leg, top, foot, Thigh, Shin, k.Hips > 0 ? tall * k.Hips / 56 : tall, new Vec2(dir, 0));
                 else // seen end on, a raised leg looks shorter instead of bending sideways
                 {
                     Vec2 knee = Lerp(top, foot, 0.5f) + new Vec2(at * (0.9f + 1.6f * lift), front ? lift * 2 : -lift);
