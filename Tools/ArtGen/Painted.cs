@@ -9,7 +9,7 @@ static partial class ArtGen
 {
     static void Cut(Bitmap sheet, string name, int x0, int y0, int x1, int y1, float jointX, float jointY, float sx, float sy, bool lay = false)
     {
-        const float dense = 7; // picture pixels per figure pixel, close to what the painting holds
+        const float dense = 12; // picture pixels per figure pixel, close to what the painting holds
         x0 -= 3; y0 -= 3; x1 += 4; y1 += 4;
         int w = (int)Math.Ceiling((x1 - x0) * sx * dense), h = (int)Math.Ceiling((y1 - y0) * sy * dense);
         var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb);
@@ -24,22 +24,45 @@ static partial class ArtGen
         pieces[name] = new Piece { Picture = bmp, PivotX = px, PivotY = py, Ppu = FigurePpu * dense };
     }
 
+    static void Fit(string folder, string part, string name, int x0, int y0, int x1, int y1, float jointX, float jointY, float sx, float sy, bool lay = false)
+    {
+        using (var b = new Bitmap(System.IO.Path.Combine(folder, part + ".png")))
+        {
+            int l = b.Width, t = b.Height, r = 0, d = 0;
+            for (int y = 0; y < b.Height; y++)
+                for (int x = 0; x < b.Width; x++)
+                    if (b.GetPixel(x, y).A > 40) { l = Math.Min(l, x); r = Math.Max(r, x); t = Math.Min(t, y); d = Math.Max(d, y); }
+            float kx = (r - l) / (float)(x1 - x0), ky = (d - t) / (float)(y1 - y0);
+            Console.WriteLine(part + " " + b.Width + "x" + b.Height + " corner alpha " + b.GetPixel(0, 0).A + ", wider " + kx.ToString("0.00") + ", taller " + ky.ToString("0.00"));
+            if (part == "01-Head") // the neck is painted long so it can go under the collar; the head is layered above the collar, so cut it there
+                for (int y = t; y <= d; y++)
+                    for (int x = l; x <= r; x++)
+                    {
+                        float over = (y - t) / ky + y0 - (272 + ((x - l) / kx + x0 - 95) * 0.42f);
+                        if (over <= 0) continue;
+                        Color c = b.GetPixel(x, y);
+                        b.SetPixel(x, y, Color.FromArgb((int)(c.A * Math.Max(0, 1 - over)), c));
+                    }
+            Cut(b, name, l, t, r, d, l + (jointX - x0) * kx, t + (jointY - y0) * ky, sx / kx, sy / ky, lay);
+        }
+    }
+
     static void PaintedSheet(string source, string file)
     {
-        using (var b = new Bitmap(source))
+        // Boxes and joints were measured on the one-sheet version; each separate file is fitted to the same box.
         {
-            Cut(b, "p_head_side", 73, 126, 219, 323, 142, 197, 0.137f, 0.137f);
-            Cut(b, "hair_p_side", 314, 122, 470, 303, 397, 201, 0.147f, 0.147f);
-            Cut(b, "hair_p_long", 547, 14, 685, 486, 622, 126, 0.125f / 0.6f, 0.125f);
-            Cut(b, "p_torso_side", 845, 81, 991, 473, 916, 345, 0.145f, 0.158f);
-            Cut(b, "p_arm", 1113, 60, 1228, 449, 1172, 90, 0.111f, 0.111f);
-            Cut(b, "p_hand", 1369, 206, 1435, 303, 1402, 240, 0.1f, 0.1f);
-            Cut(b, "p_skirt_side", 37, 524, 226, 986, 160, 535, 0.15f, 0.105f);
-            Cut(b, "p_skirt_far", 295, 521, 515, 982, 419, 535, 0.15f, 0.105f);
-            Cut(b, "p_leg", 598, 505, 735, 992, 664, 540, 0.112f, 0.118f);
-            Cut(b, "p_boot_side", 836, 743, 1010, 824, 876, 778, 0.1f, 0.1f);
-            Cut(b, "p_sword", 1148, 513, 1201, 990, 1175, 578, 0.138f, 0.138f, true);
-            Cut(b, "scabbard", 1373, 560, 1409, 970, 1391, 590, 0.12f, 0.12f);
+            Fit(source, "01-Head", "p_head_side", 73, 126, 219, 323, 142, 160, 0.137f, 0.137f);
+            Fit(source, "02-Hair-Front", "hair_p_side", 314, 122, 470, 303, 397, 166, 0.147f, 0.147f);
+            Fit(source, "03-Hair-Back", "hair_p_long", 547, 14, 685, 486, 622, 86, 0.125f / 0.6f, 0.125f);
+            Fit(source, "04-Torso", "p_torso_side", 845, 81, 991, 473, 916, 345, 0.145f, 0.158f);
+            Fit(source, "07-Arm", "p_arm", 1113, 60, 1228, 449, 1172, 90, 0.111f, 0.111f);
+            Fit(source, "08-Hand", "p_hand", 1369, 206, 1435, 303, 1402, 240, 0.1f, 0.1f);
+            Fit(source, "05-Robe-Front", "p_skirt_side", 37, 524, 226, 986, 160, 535, 0.15f, 0.105f);
+            Fit(source, "06-Robe-Back", "p_skirt_far", 295, 521, 515, 982, 419, 535, 0.15f, 0.105f);
+            Fit(source, "09-Leg", "p_leg", 598, 505, 735, 992, 664, 540, 0.112f, 0.118f);
+            Fit(source, "10-Shoe", "p_boot_side", 836, 743, 1010, 824, 876, 778, 0.1f, 0.1f);
+            Fit(source, "11-Sword", "p_sword", 1148, 513, 1201, 990, 1175, 578, 0.138f, 0.138f, true);
+            Fit(source, "12-Scabbard", "scabbard", 1373, 560, 1409, 970, 1391, 590, 0.12f, 0.12f);
         }
         var look = new Look { Body = "p", Hair = "p", Scabbard = true, Weapon = "p_sword", Stance = 8, Broad = 1, Tall = 1.06f, Habit = Habit.Scabbard };
         Canvas(file, 2160, 1400, g =>
