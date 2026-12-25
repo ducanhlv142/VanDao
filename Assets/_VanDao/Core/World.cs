@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace VanDao.Core
 {
-    public enum PlayerAction { None, SlashWindup, SlashRecovery, Dash, CastWindup, CastRecovery, TendLamp, Dead }
+    public enum PlayerAction { None, SlashWindup, SlashRecovery, Dash, CastWindup, CastRecovery, TendLamp, Dead, RaiseLamp }
     public enum DuelistState { Idle, Chase, Search, Telegraph, Recover, ToLamp, TendLamp, Peace, Dead }
     public enum SwordLeg { None, Out, Back }
     public enum Command { None, Slash, Dash, Skill, Tend }
@@ -13,7 +13,8 @@ namespace VanDao.Core
         SlashStarted, SlashReleased, DuelistHit, DuelistDied, DashStarted, PlayerEvaded, PlayerHit, PlayerDied,
         DuelistAlerted, TelegraphStarted, TelegraphLocked, DuelistStruck, StrikeBlockedByColumn, PlayerSlashBlocked,
         CastStarted, CastInterrupted, SwordThrown, SwordTurned, SwordCaught, CommandRefused,
-        LampOut, LampTendStarted, LampLit, DuelistLeftForLamp, DuelistBetrayed, DuelistMadePeace, DuelistCaughtBlow
+        LampOut, LampTendStarted, LampLit, DuelistLeftForLamp, DuelistBetrayed, DuelistMadePeace, DuelistCaughtBlow,
+        LampRaised, ReedsStirred, SisterFled, SisterAnswered, SisterMet
     }
 
     public readonly struct GameEvent
@@ -61,7 +62,7 @@ namespace VanDao.Core
     /// P0 encounter rules at a fixed tick. The only place that changes health, qi, cooldowns or memories.
     /// Views read state and the event list; they never write back.
     /// </summary>
-    public sealed class World
+    public sealed partial class World
     {
         public const int TickMs = 10;
         public const string PlayerId = "char.player";
@@ -143,7 +144,7 @@ namespace VanDao.Core
         /// <summary>No fight and no unfinished action, so a save holds everything that matters.</summary>
         public bool IsSafePoint => Action == PlayerAction.None && Sword == SwordLeg.None && (Duelist == DuelistState.Dead || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
 
-        public bool CanTendLamp => PlayerAlive && !LampLit && Vec2.Distance(PlayerPos, Tuning.Lamp) <= Tuning.LampReach;
+        public bool CanTendLamp => AtLanding && PlayerAlive && !LampLit && Vec2.Distance(PlayerPos, Tuning.Lamp) <= Tuning.LampReach;
 
         public bool CanTalkToFerryman => TalkPartner == FerrymanId;
 
@@ -157,6 +158,8 @@ namespace VanDao.Core
                 float best = Tuning.TalkRange;
                 void Try(string id, Vec2 at) { float d = Vec2.Distance(PlayerPos, at); if (d <= best) { best = d; who = id; } }
                 Try(FerrymanId, Tuning.FerrymanSpot);
+                if (SisterTalks) Try(SisterId, SisterBody.Position);
+                if (!AtLanding) return who;
                 foreach (Villager v in Villagers) Try(v.Def.Id, v.Position);
                 if (Duelist == DuelistState.Peace) Try(DuelistId, DuelistPos);
                 return who;
@@ -167,7 +170,7 @@ namespace VanDao.Core
 
         public bool LineClear(Vec2 a, Vec2 b)
         {
-            foreach (Column c in Tuning.Columns)
+            foreach (Column c in Columns)
                 if (Geometry.DistancePointSegment(c.Position, a, b) < c.Radius) return false;
             return true;
         }
@@ -183,9 +186,13 @@ namespace VanDao.Core
 
             if (PlayerAlive) TickPlayer(input);
             TickSword();
-            if (DuelistAlive) TickDuelist();
-            foreach (Villager v in Villagers) TickVillager(v);
-            if (Action != PlayerAction.Dash) Separate();
+            if (AtLanding)
+            {
+                if (DuelistAlive) TickDuelist();
+                foreach (Villager v in Villagers) TickVillager(v);
+                if (Action != PlayerAction.Dash) Separate();
+            }
+            TickSister();
         }
 
         // ---- player ----
@@ -213,6 +220,10 @@ namespace VanDao.Core
                     Begin(PlayerAction.None);
                     LightLamp(PlayerId);
                     break;
+                case PlayerAction.RaiseLamp when ActionElapsedMs >= Search.RaiseMs:
+                    Begin(PlayerAction.None);
+                    LampRaised();
+                    break;
                 case PlayerAction.SlashRecovery when ActionElapsedMs >= Tuning.SlashRecoveryMs:
                 case PlayerAction.CastRecovery when ActionElapsedMs >= Skill.RecoveryMs:
                 case PlayerAction.Dash when ActionElapsedMs >= Tuning.DashMs:
@@ -225,14 +236,15 @@ namespace VanDao.Core
             Vec2 aim = toAim.Length > 0.15f ? toAim.NormalizedOr(PlayerFacing) : PlayerFacing;
 
             bool free = Action == PlayerAction.None;
-            bool recovering = Action == PlayerAction.SlashRecovery || Action == PlayerAction.CastRecovery || Action == PlayerAction.TendLamp;
+            bool recovering = Action == PlayerAction.SlashRecovery || Action == PlayerAction.CastRecovery || Action == PlayerAction.TendLamp || Action == PlayerAction.RaiseLamp;
             if (buffered == Command.Dash && (free || recovering)) TryDash(move, aim);
             else if (free && buffered == Command.Slash) TrySlash(aim);
             else if (free && buffered == Command.Skill) TrySkill(aim);
             else if (free && buffered == Command.Tend)
             {
                 buffered = Command.None;
-                if (CanTendLamp)
+                if (CanRaiseLamp) Begin(PlayerAction.RaiseLamp);
+                else if (CanTendLamp)
                 {
                     PlayerFacing = (Tuning.Lamp - PlayerPos).NormalizedOr(PlayerFacing);
                     Begin(PlayerAction.TendLamp);
@@ -249,7 +261,7 @@ namespace VanDao.Core
             }
             else
             {
-                float factor = Action == PlayerAction.None ? 1f : Action == PlayerAction.TendLamp ? 0f : Tuning.SlashMoveFactor;
+                float factor = Action == PlayerAction.None ? 1f : Action == PlayerAction.TendLamp || Action == PlayerAction.RaiseLamp ? 0f : Tuning.SlashMoveFactor;
                 if (TimeMs < HurtUntilMs) factor = Math.Min(factor, Tuning.HurtMoveFactor);
                 PlayerMoving = move.LengthSq > 0.01f && factor > 0;
                 PlayerPos = Resolve(PlayerPos + move * (Tuning.PlayerSpeed * factor * Dt), Tuning.PlayerRadius);
@@ -295,8 +307,8 @@ namespace VanDao.Core
         void ReleaseSlash()
         {
             Emit(EventKind.SlashReleased, PlayerPos);
-            bool lamp = LampLit && Geometry.InArc(PlayerPos, PlayerFacing, Tuning.SlashRange, Tuning.SlashArc, Tuning.Lamp);
-            bool him = DuelistAlive && Geometry.InArc(PlayerPos, PlayerFacing, Tuning.SlashRange, Tuning.SlashArc, DuelistPos);
+            bool lamp = AtLanding && LampLit && Geometry.InArc(PlayerPos, PlayerFacing, Tuning.SlashRange, Tuning.SlashArc, Tuning.Lamp);
+            bool him = AtLanding && DuelistAlive && Geometry.InArc(PlayerPos, PlayerFacing, Tuning.SlashRange, Tuning.SlashArc, DuelistPos);
             if (CatchesBlow(lamp, him && LineClear(PlayerPos, DuelistPos))) return;
             if (lamp) PutLampOut("slash");
             if (!him) return;
@@ -368,14 +380,14 @@ namespace VanDao.Core
         bool SwordBlocked()
         {
             if (SwordPos.X < 0 || SwordPos.X > Tuning.Width || SwordPos.Y < 0 || SwordPos.Y > Tuning.Height) return true;
-            foreach (Column c in Tuning.Columns)
+            foreach (Column c in Columns)
                 if (Vec2.Distance(SwordPos, c.Position) < c.Radius + Skill.Radius) return true;
             return false;
         }
 
         void HitWithSword()
         {
-            if (swordCaughtByHim) return;
+            if (swordCaughtByHim || !AtLanding) return;
             bool lamp = LampLit && Vec2.Distance(SwordPos, Tuning.Lamp) <= Skill.Radius + Tuning.LampHitRadius;
             bool him = DuelistAlive && Vec2.Distance(SwordPos, DuelistPos) <= Skill.Radius + Tuning.DuelistRadius;
             if (CatchesBlow(lamp, him)) { swordCaughtByHim = true; return; }
@@ -524,17 +536,20 @@ namespace VanDao.Core
 
         bool WalkTo(Vec2 goal)
         {
-            Vec2 to = goal - DuelistPos;
             float step = Tuning.DuelistSpeed * Dt;
-            if (to.Length <= Math.Max(step, 0.1f)) return true;
-            Vec2 dir = to.NormalizedOr(DuelistFacing);
-            DuelistFacing = dir;
-            Vec2 before = DuelistPos;
-            Vec2 next = Resolve(DuelistPos + dir * step, Tuning.DuelistRadius);
-            // Walking straight at a column: go around the side instead of pushing against it.
-            if (Vec2.Distance(before, next) < step * 0.3f) next = Resolve(DuelistPos + new Vec2(-dir.Y, dir.X) * step, Tuning.DuelistRadius);
-            DuelistPos = next;
+            if (Vec2.Distance(goal, DuelistPos) <= Math.Max(step, 0.1f)) return true;
+            Vec2 facing = DuelistFacing;
+            DuelistPos = StepTowards(DuelistPos, goal, step, Tuning.DuelistRadius, ref facing);
+            DuelistFacing = facing;
             return false;
+        }
+
+        Vec2 StepTowards(Vec2 from, Vec2 goal, float step, float radius, ref Vec2 facing)
+        {
+            facing = (goal - from).NormalizedOr(facing);
+            Vec2 next = Resolve(from + facing * step, radius);
+            // Walking straight at a column: go around the side instead of pushing against it.
+            return Vec2.Distance(from, next) < step * 0.3f ? Resolve(from + new Vec2(-facing.Y, facing.X) * step, radius) : next;
         }
 
         void DuelistStrike()
@@ -573,6 +588,7 @@ namespace VanDao.Core
         {
             Notice(kind, where, Tuning.FerrymanSpot, Tuning.FerrymanSight, loud ? Tuning.FerrymanHearing : 0, FerrymanMemories, "memory.");
             foreach (Villager v in Villagers) Notice(kind, where, v.Position, v.Def.Sight, loud ? v.Def.Hearing : 0, v.Memories, "memory." + v.Def.Id + ".");
+            if (Sister == SisterState.Home) Notice(kind, where, SisterBody.Position, SisterBody.Def.Sight, loud ? SisterBody.Def.Hearing : 0, SisterBody.Memories, "memory." + SisterId + ".");
         }
 
         /// <summary>Seeing takes a clear line to both men. The same thing twice is still one memory.</summary>
@@ -595,7 +611,7 @@ namespace VanDao.Core
             for (int pass = 0; pass < 3; pass++)
             {
                 p = new Vec2(Math.Max(radius, Math.Min(Tuning.Width - radius, p.X)), Math.Max(radius, Math.Min(Tuning.WaterEdgeY - radius, p.Y)));
-                foreach (Column c in Tuning.Columns)
+                foreach (Column c in Columns)
                 {
                     Vec2 d = p - c.Position;
                     float need = c.Radius + radius;

@@ -59,7 +59,7 @@ static partial class CoreTests
 
     static string Ask(GameFlow f, string who)
     {
-        Vec2 at = who == World.FerrymanId ? tuning.FerrymanSpot : who == World.DuelistId ? f.World.DuelistPos : Who(f.World, who).Position;
+        Vec2 at = who == World.FerrymanId ? tuning.FerrymanSpot : who == World.DuelistId ? f.World.DuelistPos : f.World.PersonOf(who).Position;
         Walk(f, at + new Vec2(-0.3f, -0.9f));
         Equal(who, f.World.TalkPartner, "who would answer");
         f.Press(GameAction.Interact);
@@ -157,6 +157,7 @@ static partial class CoreTests
         map["schema"] = 2.0;
         map.Remove("villagers");
         map.Remove("names");
+        map.Remove("search");
         File.WriteAllText(store.MainPath, Json.Write(map));
         g = new GameFlow(Data(), store.MainPath, "w3");
         g.Press(GameAction.Load);

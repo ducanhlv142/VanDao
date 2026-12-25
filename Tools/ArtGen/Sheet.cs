@@ -96,7 +96,7 @@ static partial class ArtGen
     {
         var a = Wardrobe.Self(false, false);
         var b = Wardrobe.Self(true, true);
-        return new[] { a, b, Wardrobe.Duelist, Wardrobe.Ferryman, Wardrobe.Of("fisher").Look, Wardrobe.Of("herbalist").Look, Wardrobe.Of("porter").Look, Wardrobe.Of("healer").Look };
+        return new[] { a, b, Wardrobe.Duelist, Wardrobe.Ferryman, Wardrobe.Of("fisher").Look, Wardrobe.Of("herbalist").Look, Wardrobe.Of("porter").Look, Wardrobe.Of("healer").Look, Wardrobe.Sister };
     }
 
     static void Canvas(string file, int w, int h, Action<Graphics> draw)

@@ -24,6 +24,10 @@ namespace VanDao
         readonly Slot[] slots = new Slot[3];
         Text wounds, note, end, bark, statsText, wardrobeText, talkText, talkName, foeName;
         RawImage fitting, portrait;
+        Text errand, talkOptions;
+        Image cover;
+        Place placeShown;
+        float covered;
         int woundsShown = -1;
         float statsAge = 9, time;
         public bool ShowStats;
@@ -142,6 +146,7 @@ namespace VanDao
             foeName = Write("", foePanel.transform, TopLeft, TopLeft, Vector2.zero, new Vector2(400, 24), 17, Paper);
             foe = MakeBar(foePanel.transform, TopLeft, TopLeft, new Vector2(-3, -26), new Vector2(400, 14), new Color(0.82f, 0.47f, 0.22f), 12);
 
+            errand = Write("", play.transform, TopLeft, TopLeft, new Vector2(25, -20), new Vector2(430, 80), 18, new Color(0.96f, 0.86f, 0.66f));
             barkPanel = Panel("Bark", play.transform, Centre, BottomMid, Vector2.zero, new Vector2(200, 40)).gameObject;
             bark = Write("", barkPanel.transform, Centre, Centre, Vector2.zero, new Vector2(900, 34), 20, new Color(0.99f, 0.92f, 0.78f), TextAnchor.MiddleCenter);
             endPanel = Panel("End", play.transform, TopMid, TopMid, new Vector2(0, -110), new Vector2(800, 58)).gameObject;
@@ -173,10 +178,16 @@ namespace VanDao
             talk = Screen("Talk");
             RectTransform frame = Panel("Portrait", talk.transform, BottomMid, BottomLeft, new Vector2(-640, 120), new Vector2(320, 320));
             portrait = Picture(frame, Vector2.zero, new Vector2(314, 314));
-            talkName = Write("", talk.transform, BottomMid, BottomLeft, new Vector2(-292, 356), new Vector2(700, 40), 27, Bronze, TextAnchor.MiddleLeft, title);
-            board = Panel("Board", talk.transform, BottomMid, BottomLeft, new Vector2(-300, 120), new Vector2(940, 226));
-            talkText = Write("", board, Centre, Centre, new Vector2(0, 10), new Vector2(880, 180), 22, Paper);
+            talkName = Write("", talk.transform, BottomMid, BottomLeft, new Vector2(-292, 440), new Vector2(700, 40), 27, Bronze, TextAnchor.MiddleLeft, title);
+            board = Panel("Board", talk.transform, BottomMid, BottomLeft, new Vector2(-300, 120), new Vector2(940, 310));
+            talkText = Write("", board, TopLeft, TopLeft, new Vector2(30, -18), new Vector2(880, 160), 22, Paper);
+            talkOptions = Write("", board, BottomLeft, BottomLeft, new Vector2(30, 16), new Vector2(720, 96), 21, new Color(0.96f, 0.86f, 0.66f), TextAnchor.LowerLeft);
             Write(flow.T("ui.talk.end"), board, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-22, 12), new Vector2(200, 26), 17, Bronze, TextAnchor.LowerRight);
+
+            RectTransform dark = Box("Crossing", root, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, new Color(0.02f, 0.03f, 0.055f, 1));
+            Stretch(dark, 0);
+            cover = dark.GetComponent<Image>();
+            placeShown = flow.World.Place;
 
             notePanel = Panel("Note", root, BottomMid, BottomMid, new Vector2(0, 128), new Vector2(400, 48)).gameObject;
             note = Write("", notePanel.transform, Centre, Centre, Vector2.zero, new Vector2(1300, 36), 20, Paper, TextAnchor.MiddleCenter);
@@ -246,6 +257,14 @@ namespace VanDao
                 r.anchoredPosition = new Vector2(Mathf.Clamp((s.x - 0.5f) * size.x, half - size.x / 2, size.x / 2 - half), Mathf.Min((s.y - 0.5f) * size.y, size.y / 2 - 130));
             }
 
+            string todo = flow.ErrandLine ?? "";
+            if (errand.text != todo) errand.text = todo;
+            // The row across is a moment of dark: one place goes, the other comes up out of it.
+            if (placeShown != w.Place) { placeShown = w.Place; covered = 1; }
+            covered = Mathf.Max(0, covered - Mathf.Min(dt, 0.05f) / 0.9f);
+            Show(cover.gameObject, covered > 0);
+            cover.color = new Color(0.02f, 0.03f, 0.055f, Mathf.Clamp01(covered * 1.6f));
+
             GameScreen screen = flow.Screen;
             Show(dim, screen != GameScreen.Play);
             Show(help, screen == GameScreen.Help);
@@ -267,6 +286,9 @@ namespace VanDao
                 portrait.texture = portraits.Picture;
                 if (talkName.text != flow.TalkTitle) talkName.text = flow.TalkTitle;
                 if (talkText.text != flow.TalkLine) talkText.text = flow.TalkLine;
+                string answers = "";
+                for (int i = 0; i < flow.TalkOptions.Count; i++) answers += (i > 0 ? "\n" : "") + (i + 1) + "   " + flow.TalkOptions[i].Text;
+                if (talkOptions.text != answers) talkOptions.text = answers;
             }
             else if (portraits.view.enabled) portraits.Hide();
 

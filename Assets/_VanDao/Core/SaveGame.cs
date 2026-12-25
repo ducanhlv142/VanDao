@@ -21,7 +21,7 @@ namespace VanDao.Core
 
     public static class SaveCodec
     {
-        public const int Schema = 3; // 2 added duelist.warned, 3 added villagers and names
+        public const int Schema = 4; // 2 added duelist.warned, 3 added villagers and names, 4 added search
         public const string Content = "p0";
         const long MaxTime = 1L << 50;
 
@@ -57,6 +57,7 @@ namespace VanDao.Core
                 ["ferryman"] = new Dictionary<string, object> { ["id"] = World.FerrymanId, ["memories"] = Memories(w.FerrymanMemories) },
                 ["villagers"] = folk,
                 ["names"] = s.Names?.Write(),
+                ["search"] = SearchOf(w),
                 ["lastFight"] = w.LastFight == null ? null : new Dictionary<string, object>
                 {
                     ["outcome"] = w.LastFight.Outcome, ["timeMs"] = w.LastFight.TimeMs, ["hitsTaken"] = w.LastFight.HitsTaken
@@ -66,6 +67,40 @@ namespace VanDao.Core
                     ["outerId"] = s.Appearance.OuterId, ["hairId"] = s.Appearance.HairId, ["returningWindSkinId"] = s.Appearance.ReturningWindSkinId
                 }
             });
+        }
+
+        static Dictionary<string, object> SearchOf(World w) => w.Search == null ? null : new Dictionary<string, object>
+        {
+            ["place"] = w.Place.ToString(), ["strip"] = w.HasStrip, ["clues"] = new List<object>(w.Clues),
+            ["duelist"] = new Dictionary<string, object> { ["memories"] = Memories(w.DuelistMemories) },
+            ["sister"] = new Dictionary<string, object>
+            {
+                ["state"] = w.Sister.ToString(), ["spot"] = w.SisterSpot, ["flights"] = w.SisterFlights, ["position"] = Point(w.SisterBody.Position), ["memories"] = Memories(w.SisterBody.Memories)
+            }
+        };
+
+        static T Word<T>(JsonObject o, string key) where T : struct
+        {
+            string s = o.String(key);
+            return Enum.TryParse(s, out T v) && v.ToString() == s && Enum.IsDefined(typeof(T), v) ? v : throw new DataException(o.Where + "." + key + ": unknown value " + s);
+        }
+
+        static void ReadSearch(JsonObject o, World w, HashSet<string> ids)
+        {
+            w.Place = Word<Place>(o, "place");
+            w.HasStrip = o.Bool("strip");
+            if (w.Place == Place.Reeds && (!w.HasStrip || w.Duelist == DuelistState.Idle)) throw new DataException(o.Where + ".place: nobody would have rowed there");
+            foreach (object clue in o.List("clues")) w.Clues.Add(clue as string ?? throw new DataException(o.Where + ".clues: expected text"));
+            JsonObject d = o.Object("duelist"), s = o.Object("sister");
+            ReadMemories(d, ids, w.TimeMs, w.DuelistMemories);
+            d.Done();
+            w.Sister = Word<SisterState>(s, "state");
+            w.SisterSpot = s.Int("spot", 0, w.Search.Spots.Count - 1);
+            w.SisterFlights = s.Int("flights", 0, 1000);
+            w.SisterBody.Position = ReadPoint(s, "position", 0, 1000);
+            ReadMemories(s, ids, w.TimeMs, w.SisterBody.Memories);
+            s.Done();
+            o.Done();
         }
 
         static List<object> Memories(List<NpcMemory> all)
@@ -176,7 +211,7 @@ namespace VanDao.Core
             ReadMemories(f, ids, w.TimeMs, w.FerrymanMemories);
             f.Done();
 
-            if (people != null) w.Settle(people.Villagers);
+            if (people != null) w.Settle(people);
             NameBook names = null;
             if (schema >= 3)
             {
@@ -192,6 +227,11 @@ namespace VanDao.Core
                 }
                 if (raw.TryGetValue("names", out object book) && book != null && words != null) { names = NameBook.Read(book, words); people?.MoveIn(names); }
                 root.Ignore("names");
+            }
+            if (schema >= 4)
+            {
+                if (w.Search != null && raw.TryGetValue("search", out object found) && found != null) ReadSearch(root.Object("search"), w, ids);
+                else root.Ignore("search");
             }
 
             if (raw.TryGetValue("lastFight", out object fight) && fight != null)

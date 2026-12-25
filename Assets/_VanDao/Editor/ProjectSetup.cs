@@ -20,7 +20,7 @@ namespace VanDao.EditorTools
     {
         const string Home = "Assets/_VanDao", Art = Home + "/Art/Placeholder", Settings = Home + "/Settings", ScenePath = Home + "/Scenes/BenTro.unity", BankPath = Settings + "/SpriteBank.asset";
         const string Repeating = "mist"; // tiled, so it cannot live in the atlas
-        static readonly string[] Alone = { "ground", Repeating };
+        static readonly string[] Alone = { "ground", "ground_reeds", Repeating };
 
         [Serializable] class Sheet { public Entry[] sprites = null; }
         [Serializable] class Entry { public string name = null, kind = null; public float pivotX = 0, pivotY = 0, ppu = 0; }
@@ -35,7 +35,7 @@ namespace VanDao.EditorTools
             AssetDatabase.Refresh();
             PlayerSettings.companyName = "KUVKO";
             PlayerSettings.productName = "VanDao";
-            PlayerSettings.bundleVersion = "0.0.4";
+            PlayerSettings.bundleVersion = "0.1.0";
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Standalone, "com.kuvko.vandao");
             PlayerSettings.colorSpace = ColorSpace.Linear;
             PlayerSettings.SplashScreen.show = false;
@@ -98,7 +98,7 @@ namespace VanDao.EditorTools
                     s.spritePixelsPerUnit = e.ppu;
                     s.spriteAlignment = (int)SpriteAlignment.Custom;
                     s.spritePivot = new Vector2(e.pivotX, e.pivotY);
-                    s.spriteMeshType = e.name == Repeating || e.name == "ground" ? SpriteMeshType.FullRect : SpriteMeshType.Tight;
+                    s.spriteMeshType = Alone.Contains(e.name) ? SpriteMeshType.FullRect : SpriteMeshType.Tight;
                     s.spriteGenerateFallbackPhysicsShape = false;
                     s.mipmapEnabled = true; // drawn three to four times smaller in play than in portraits
                     s.filterMode = FilterMode.Bilinear;
@@ -227,8 +227,13 @@ namespace VanDao.EditorTools
             stage.view.transform.position = new Vector3(5, 5, -10);
             stage.view.gameObject.AddComponent<AudioListener>();
 
-            Put("ground", place, Vector2.zero, StageView.GroundOrder);
-            stage.columns = tuning.Columns.Select(c => Put("column", place, c.Position.ToUnityPoint(), Order(c.Position.Y))).ToArray();
+            stage.landing = Group("Landing only", place);
+            stage.flats = Group("Reeds only", place);
+            Put("ground", stage.landing, Vector2.zero, StageView.GroundOrder);
+            SearchDef search = FolkCatalog.Parse(Data("folk.p1.json").text, tuning, NameCatalog.Parse(Data("names.p1.json").text)).Search;
+            Put("ground_reeds", stage.flats, Vector2.zero, StageView.GroundOrder);
+            stage.snags = search.Snags.Select(c => Put("snag", stage.flats, c.Position.ToUnityPoint(), Order(c.Position.Y))).ToArray();
+            stage.columns = tuning.Columns.Select(c => Put("column", stage.landing, c.Position.ToUnityPoint(), Order(c.Position.Y))).ToArray();
             stage.boat = Put("boat", place, new Vector2(2.7f, 9.55f), Order(9.6f)).transform;
 
             // Reeds stand in the water past the yard, thicker away from the boat.
@@ -238,13 +243,30 @@ namespace VanDao.EditorTools
             var spots = Enumerable.Range(0, 11).Select(i => new Vector2(6.6f + i * 1.65f + R(-0.4f, 0.4f), R(10.5f, 11.4f))).Concat(new[] { new Vector2(-4.7f, 8.8f), new Vector2(-3.4f, 9.1f), new Vector2(-2.1f, 8.75f), new Vector2(18.9f, 8.8f), new Vector2(20.2f, 9.0f), new Vector2(21.6f, 8.75f), new Vector2(22.9f, 9.1f), new Vector2(-1.6f, 11.1f), new Vector2(-4.0f, 11.3f) });
             stage.reeds = spots.Select((s, i) => { SpriteRenderer r = Put("reeds_" + i % 3, bank2, s, Order(s.y)); r.flipX = i % 2 == 1; r.transform.localScale = Vector3.one * R(0.85f, 1.2f); return r.transform; }).ToArray();
 
+            // Three bunches in front of each hiding place, and loose ones that hide nobody.
+            stage.thickets = search.Spots.Select(s =>
+            {
+                Transform t = Group("Thicket", stage.flats, s.ToUnityPoint());
+                for (int i = 0; i < 3; i++) Put("reeds_" + i, t, new Vector2((i - 1) * 0.55f, -0.12f - 0.1f * (i % 2)), Order(s.Y - 0.12f) + 1 + i % 2).transform.localScale = new Vector3(i == 1 ? -1.1f : 1.1f, 1.35f + 0.1f * i, 1);
+                return t;
+            }).ToArray();
+            for (int i = 0; i < 34; i++)
+            {
+                var at = new Vector2(R(-5.5f, 23.5f), R(-3.4f, 8.1f));
+                bool inside = at.x > -0.3f && at.x < 18.3f && at.y > -0.3f;
+                if (inside && (i % 3 != 0 || search.Spots.Any(s => (s.ToUnityPoint() - at).magnitude < 2) || (at - new Vector2(2.6f, 7)).magnitude < 2.5f)) continue;
+                SpriteRenderer r = Put("reeds_" + i % 3, stage.flats, at, Order(at.y));
+                r.flipX = i % 2 == 1;
+                r.transform.localScale = Vector3.one * (inside ? R(0.7f, 0.95f) : R(1, 1.5f));
+            }
+
             var warm = new Color(1, 0.72f, 0.40f);
             var posts = new[] { new Vector2(0.7f, 8.3f), new Vector2(16.6f, 8.2f) };
-            Transform[] stands = posts.Select(p => Group("Lantern post", place, p)).ToArray();
+            Transform[] stands = posts.Select(p => Group("Lantern post", stage.landing, p)).ToArray();
             stage.lanterns = stands.Select((t, i) => Lantern(t, Order(posts[i].y)).transform).ToArray();
             stage.lanternLights = stands.Select(t => Lamp(t, new Vector2(0.28f, 0.7f), 5.2f, 1.35f, warm)).ToArray();
 
-            Transform lampStand = Group("Lamp with the white strip", place, tuning.Lamp.ToUnityPoint());
+            Transform lampStand = Group("Lamp with the white strip", stage.landing, tuning.Lamp.ToUnityPoint());
             stage.lamp = Lantern(lampStand, Order(tuning.Lamp.Y));
             stage.lampStrip = Put("strip", lampStand, new Vector2(-0.02f, 1.02f), Order(tuning.Lamp.Y) + 2).transform;
             stage.lampLight = Lamp(lampStand, new Vector2(0.28f, 0.7f), 5.4f, 1.5f, warm);

@@ -189,7 +189,9 @@ namespace VanDao
                     case EventKind.SwordCaught: Play("catch"); break;
                     case EventKind.CommandRefused: Play("refuse"); break;
                     case EventKind.LampOut: Play("out"); break;
-                    case EventKind.LampLit: Play("lit"); break;
+                    case EventKind.LampLit: case EventKind.LampRaised: Play("lit"); break;
+                    case EventKind.SisterFled: Play("dash"); break;
+                    case EventKind.SisterAnswered: Play("peace"); break;
                     case EventKind.DuelistMadePeace: Play("peace"); break;
                     case EventKind.DuelistDied: Play("won"); break;
                     case EventKind.PlayerDied: Play("lost"); break;

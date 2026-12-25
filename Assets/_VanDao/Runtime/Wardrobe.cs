@@ -30,6 +30,8 @@ namespace VanDao
         public static readonly Look Duelist = new Look { Painted = FromPaintings, Body = "duelist", Hair = "duelist", Weapon = "dao", Stance = 12, Broad = 1.14f, Tall = 1.06f, Habit = Habit.Looming };
         public static readonly Look Ferryman = new Look { Painted = FromPaintings, Body = "ferryman", Hair = "ferryman", Hat = true, Pole = true, Stance = 6, Broad = 0.9f, Tall = 0.95f, Habit = Habit.Pole };
 
+        public static readonly Look Sister = new Look { Body = "sister", Hair = "sister", Stance = 6, Broad = 0.86f, Tall = 0.94f, Habit = Habit.Folded };
+
         public static Workplace Of(string trade)
         {
             switch (trade)
@@ -38,12 +40,13 @@ namespace VanDao
                 case "herbalist": return new Workplace { Look = new Look { Painted = FromPaintings, Body = "herbalist", Hair = "herbalist", Pack = "pack_basket", Stance = 6.5f, Broad = 0.92f, Tall = 1.05f, Habit = Habit.Strap }, Facing = Facing.Front };
                 case "porter": return new Workplace { Look = new Look { Painted = FromPaintings, Body = "porter", Hair = "porter", Stance = 11, Broad = 1.2f, Tall = 0.94f, Habit = Habit.Akimbo }, Prop = "rice_sacks", PropAt = new Vec2(-0.1f, 0.42f), Facing = Facing.Front };
                 case "healer": return new Workplace { Look = new Look { Painted = FromPaintings, Body = "healer", Hair = "healer", Stance = 8, Broad = 0.95f, Tall = 0.97f, Hips = FromPaintings ? 68 : 0, Back = FromPaintings ? 25 : 0, Habit = Habit.Folded }, Facing = Facing.Front };
+                case "sister": return new Workplace { Look = Sister, Facing = Facing.Front };
                 default: throw new DataException("Nobody has drawn the trade " + trade);
             }
         }
 
         public static Look Person(World world, string id) =>
-            id == World.FerrymanId ? Ferryman : id == World.DuelistId ? Duelist : Of(world.Villagers.Find(v => v.Def.Id == id).Def.Trade).Look;
+            id == World.FerrymanId ? Ferryman : id == World.DuelistId ? Duelist : Of(world.PersonOf(id).Def.Trade).Look;
 
         public static SkillSkin SkinOf(CosmeticCatalog catalog, AppearanceRecipe a) => catalog.Skins.Find(s => s.Id == a.ReturningWindSkinId) ?? catalog.Skins[0];
     }

@@ -15,8 +15,15 @@ namespace VanDao.Core
         public string Combat, Abilities, Cosmetics, Text, Names, Folk;
     }
 
+    /// <summary>Something the player can say. Picking it may change the world, then the talk goes on or ends.</summary>
+    public sealed class TalkOption
+    {
+        public string Text;
+        public Action Pick;
+    }
+
     /// <summary>Screens, input gating, retry and saving around one session. Has no idea how anything is drawn.</summary>
-    public sealed class GameFlow
+    public sealed partial class GameFlow
     {
         public readonly CombatTuning Tuning;
         public readonly AbilityDef Skill;
@@ -69,7 +76,7 @@ namespace VanDao.Core
         GameSession NewSession(AppearanceRecipe look)
         {
             var s = new GameSession { World = new World(Tuning, Skill), Appearance = look, Names = NewNames() };
-            s.World.Settle(people.Villagers);
+            s.World.Settle(people);
             return s;
         }
 
@@ -154,6 +161,8 @@ namespace VanDao.Core
                         case GameAction.Interact:
                             if (World.CanTendLamp) press = Command.Tend;
                             else if (World.TalkPartner is string who) TalkTo(who);
+                            else if (World.CanTakeStrip) TakeStrip();
+                            else if (World.CanRaiseLamp) press = Command.Tend;
                             break;
                         case GameAction.Inventory:
                             if (!World.PlayerAlive) break;
@@ -163,7 +172,7 @@ namespace VanDao.Core
                             look.OuterId = Catalog.NextPart("outer", look.OuterId);
                             look.HairId = Catalog.NextPart("hair", look.HairId);
                             break;
-                        case GameAction.Retry: if (FightEnded) Restart(); break;
+                        case GameAction.Retry: if (FightEnded && !OnErrand) Restart(); break;
                         case GameAction.Back: Open(GameScreen.Pause); break;
                         case GameAction.Help: Open(GameScreen.Help); break;
                     }
@@ -182,6 +191,7 @@ namespace VanDao.Core
                     break;
                 case GameScreen.Talk:
                     if (a == GameAction.Interact || a == GameAction.Back) Open(GameScreen.Play);
+                    else if (a >= GameAction.Choice1 && a <= GameAction.Choice3 && a - GameAction.Choice1 < TalkOptions.Count) TalkOptions[a - GameAction.Choice1].Pick();
                     break;
             }
         }
@@ -201,6 +211,7 @@ namespace VanDao.Core
                 World.Tick(input);
                 foreach (GameEvent e in World.Events)
                     if (e.Kind == EventKind.CommandRefused) Say("ui.refused." + e.Tag, 1.2f);
+                    else SayFromReeds(e);
                 AfterTick?.Invoke();
             }
             TickFraction = (float)(carryMs / VanDao.Core.World.TickMs);
@@ -221,7 +232,7 @@ namespace VanDao.Core
 
         string RoleOf(string id) =>
             id == VanDao.Core.World.FerrymanId ? T("role.ferryman") : id == VanDao.Core.World.DuelistId ? T("role.duelist")
-            : T("role." + World.Villagers.Find(v => v.Def.Id == id).Def.Trade);
+            : T("role." + World.PersonOf(id).Def.Trade);
 
         /// <summary>What the player would call this person.</summary>
         public string LabelOf(string id) => Session.Names.CallBy(VanDao.Core.World.PlayerId, id, RoleOf(id));
@@ -237,14 +248,27 @@ namespace VanDao.Core
             TalkingTo = id;
             Villager v = World.Villagers.Find(x => x.Def.Id == id);
             string line;
-            if (id == VanDao.Core.World.FerrymanId) line = T(TalkLines.Key("luc_nghi", World.FerrymanMemories));
-            else if (id == VanDao.Core.World.DuelistId) line = T("talk.duelist.peace");
+            if (id == VanDao.Core.World.FerrymanId) line = T(FerrymanLine());
+            else if (id == VanDao.Core.World.DuelistId) line = T(DuelistLine());
+            else if (id == VanDao.Core.World.SisterId) line = T(SisterLine());
             else
             {
                 line = T(TalkLines.Key(v.Def.Trade, v.Memories));
                 bool keepsName = v.Memories.Exists(m => v.Def.KeepsNameAfter.Contains(m.Kind));
                 if (!Session.Names.Knows(VanDao.Core.World.PlayerId, id)) line = T("talk." + v.Def.Trade + (keepsName ? ".no_name" : ".name")) + " " + line;
             }
+            SetLine(line);
+            Open(GameScreen.Talk);
+        }
+
+        void SetLine(string line)
+        {
+            TalkLine = Speak(line, TalkingTo);
+            TalkOptions = OptionsFor(TalkingTo);
+        }
+
+        string Speak(string line, string id)
+        {
             // The player learns exactly the names that were said, and from whom.
             foreach (var (mark, who) in new[] { ("{self}", id), ("{duelist}", VanDao.Core.World.DuelistId), ("{sibling}", VanDao.Core.World.DuelistId + ".sibling") })
             {
@@ -253,8 +277,7 @@ namespace VanDao.Core
                 line = line.Replace(mark, name);
                 Session.Names.Learn(VanDao.Core.World.PlayerId, who, NameKind.Birth, name, id, 0);
             }
-            TalkLine = line;
-            Open(GameScreen.Talk);
+            return line;
         }
 
         /// <summary>What the duelist says out loud at an event, or null.</summary>
@@ -275,10 +298,11 @@ namespace VanDao.Core
         public string InteractPrompt =>
             Screen != GameScreen.Play ? null
             : World.CanTendLamp && World.Action == PlayerAction.None ? T("ui.prompt.lamp")
-            : World.TalkPartner is string who ? T("ui.prompt.talk") + LabelOf(who) : null;
+            : World.TalkPartner is string who ? T("ui.prompt.talk") + LabelOf(who)
+            : World.CanTakeStrip ? T("ui.prompt.strip") : World.CanRaiseLamp ? T("ui.prompt.raise") : null;
 
         public string EndBanner =>
-            Screen != GameScreen.Play || EndedFor < 0.8f ? null
+            Screen != GameScreen.Play || EndedFor < 0.8f || OnErrand ? null
             : !World.PlayerAlive ? T("ui.end.lost")
             : EndedFor > 8 ? null
             : World.DuelistAlive ? T("ui.end.peace") : T("ui.end.won");

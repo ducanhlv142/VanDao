@@ -1,0 +1,117 @@
+using System;
+using System.Collections.Generic;
+
+namespace VanDao.Core
+{
+    /// <summary>What people say about the missing sister, and what the player can answer. The world decides what an answer does.</summary>
+    public sealed partial class GameFlow
+    {
+        const string Him = VanDao.Core.World.DuelistId, Her = VanDao.Core.World.SisterId;
+
+        public IReadOnlyList<TalkOption> TalkOptions { get; private set; } = new TalkOption[0];
+
+        /// <summary>With the strip in hand there is something to lose, so a retry has to go through the pause screen.</summary>
+        bool OnErrand => World.HasStrip && World.PlayerAlive;
+
+        bool SheHeard(string kind) => VanDao.Core.World.Remembers(World.SisterBody.Memories, kind);
+        bool HeHeard(string kind) => VanDao.Core.World.Remembers(World.DuelistMemories, kind);
+        bool SheIsAnswered => World.DuelistAlive ? SheHeard("promised_silence") || SheHeard("must_tell") || World.Sister == SisterState.Following : SheHeard("confessed") || SheHeard("lied_death");
+
+        /// <summary>What to do next, in one line, or null.</summary>
+        public string ErrandLine
+        {
+            get
+            {
+                if (!OnErrand) return null;
+                if (!World.AtLanding)
+                    return World.Sister < SisterState.Met ? T("ui.errand.search") : World.Sister == SisterState.Met && !SheIsAnswered ? T("ui.errand.talk") + LabelOf(Her) : T("ui.errand.back");
+                if (World.Sister >= SisterState.Home) return null;
+                if (World.Sister == SisterState.Met && SheIsAnswered) return World.DuelistAlive && !HeHeard("told_truth") && !HeHeard("told_not_found") ? T("ui.errand.report") + LabelOf(Him) : null;
+                return T(World.KnowsWhereToLook ? "ui.errand.boat" : "ui.errand.ask");
+            }
+        }
+
+        string FerrymanLine()
+        {
+            string key = TalkLines.Key("luc_nghi", World.FerrymanMemories);
+            if (!World.AtLanding) return World.Sister == SisterState.Following ? "talk.luc_nghi.reeds_together" : "talk.luc_nghi.reeds";
+            return key == "talk.luc_nghi.saw_peace" && VanDao.Core.World.Remembers(World.FerrymanMemories, "saw_return") ? "talk.luc_nghi.saw_return" : key;
+        }
+
+        string DuelistLine() =>
+            HeHeard("saw_return") ? "talk.duelist.home" : HeHeard("told_truth") ? "talk.duelist.truth" : HeHeard("told_not_found") ? "talk.duelist.not_found"
+            : World.HasStrip ? "talk.duelist.waiting" : "talk.duelist.peace";
+
+        /// <summary>From her own memories only, the heaviest first.</summary>
+        string SisterLine()
+        {
+            foreach (string kind in new[] { "saw_struck_unready", "saw_kill" })
+                if (World.SisterBody.Memories.Exists(m => m.Kind == kind && m.SubjectId == VanDao.Core.World.PlayerId)) return "talk.sister.saw_kill";
+            if (SheHeard("found_out")) return "talk.sister.found_out";
+            if (SheHeard("confessed")) return "talk.sister.confessed";
+            if (World.Sister == SisterState.Home) return SheHeard("lied_death") || SheHeard("heard_fight") ? "talk.sister.mourning" : "talk.sister.home";
+            if (World.Sister == SisterState.Following) return SheHeard("lied_death") ? "talk.sister.lied_death" : "talk.sister.asked_home";
+            if (World.DuelistAlive && SheHeard("must_tell")) return "talk.sister.must_tell";
+            if (World.DuelistAlive && SheHeard("promised_silence")) return "talk.sister.promised_silence";
+            return SheHeard("came_to_lamp") ? "talk.sister.came_to_lamp" : "talk.sister.was_chased";
+        }
+
+        List<TalkOption> OptionsFor(string id)
+        {
+            var list = new List<TalkOption>();
+            // Each answer changes the world first and then hears what the other person makes of it.
+            void Offer(string key, Action does, Func<string> reply) => list.Add(new TalkOption { Text = Speak(T(key), null), Pick = () => { does(); SetLine(reply()); } });
+            void Row(string key) => list.Add(new TalkOption { Text = T(key), Pick = () => { World.Travel(); Open(GameScreen.Play); } });
+
+            if (id == VanDao.Core.World.FerrymanId)
+            {
+                if (World.AtLanding && World.HasStrip) Offer("talk.ask.night", () => World.HearClue("ferryman"), () => T("talk.luc_nghi.night"));
+                if (World.CanTravel) Row(World.AtLanding ? "talk.ask.reeds" : "talk.ask.landing");
+            }
+            else if (id == Him)
+            {
+                if (!World.HasStrip) Offer("talk.ask.accept", World.AcceptSearch, () => T("talk.duelist.strip"));
+                else if (World.Sister == SisterState.Met && !HeHeard("told_truth"))
+                {
+                    if (!HeHeard("told_not_found")) Offer("talk.ask.not_found", () => World.TellDuelist("told_not_found"), () => T("talk.duelist.not_found"));
+                    Offer("talk.ask.truth", () => World.TellDuelist("told_truth"), () => T("talk.duelist.truth"));
+                }
+            }
+            else if (id == Her)
+            {
+                if (World.Sister != SisterState.Met || SheIsAnswered) return list;
+                void Say(string kind) => Offer("talk.ask." + kind, () => World.TellSister(kind), () => T(kind == "asked_home" && World.Sister != SisterState.Following ? "talk.sister.refused" : "talk.sister." + kind));
+                if (!World.DuelistAlive) { Say("confessed"); Say("lied_death"); return list; }
+                if (!SheHeard("asked_home")) Say("asked_home");
+                Say("promised_silence");
+                Say("must_tell");
+            }
+            else if (World.HasStrip && World.Sister < SisterState.Met)
+            {
+                Villager v = World.PersonOf(id);
+                string trade = v.Def.Trade;
+                bool cold = v.Memories.Exists(m => v.Def.KeepsNameAfter.Contains(m.Kind));
+                Offer("talk.ask.night", () => World.HearClue(trade), () => (cold ? T("talk.night.cold") + " " : "") + T("talk." + trade + ".night"));
+            }
+            return list;
+        }
+
+        void TakeStrip()
+        {
+            World.TakeStrip();
+            Message = Speak(T("ui.search.strip"), "strip");
+            MessageLeft = 7;
+        }
+
+        void SayFromReeds(GameEvent e)
+        {
+            switch (e.Kind)
+            {
+                case EventKind.ReedsStirred: Say("ui.search.stirred", 4, " " + T("ui.dir." + e.Tag) + "."); break;
+                case EventKind.SisterFled: Say("ui.search.fled", 3); break;
+                case EventKind.SisterAnswered: Say("ui.search.answered", 4); break;
+                case EventKind.SisterMet: Say("ui.search." + e.Tag, 5); break;
+            }
+        }
+    }
+}

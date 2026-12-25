@@ -232,6 +232,16 @@ static partial class ArtGen
     static void World()
     {
         Ground();
+        Mud();
+        Part("snag", -46, -112, 48, 26, g =>
+        {
+            Oval(g, C(40, 46, 52), 0, 3, 42, 17);
+            Fill(g, C(104, 92, 84), C(46, 44, 50), -100, 10, P(-24, 4), P(-20, -40), P(-22, -74), P(-12, -96), P(-4, -78), P(6, -104), P(14, -70), P(22, -60), P(20, -26), P(30, 6), P(4, 12));
+            Line(g, C(74, 66, 64), 7, P(18, -56), P(34, -70), P(42, -90));
+            for (int i = -2; i <= 2; i++) Line(g, Color.FromArgb(130, 34, 30, 36), 1.4f, P(i * 8, 4), P(i * 7 + 2, -36), P(i * 6, -68 + i * i * 3));
+            for (int i = 0; i < 2; i++) Line(g, C(176, 156, 118), 5, P(-22, -30 + i * 6), P(0, -25 + i * 6), P(21, -29 + i * 6));
+            Fill(g, Color.FromArgb(150, 78, 104, 78), Color.FromArgb(210, 50, 78, 62), -20, 10, P(-26, -10), P(-10, -20), P(6, -8), P(26, -14), P(30, 6), P(0, 12), P(-26, 6));
+        }, 1.5f, 200);
         Part("column", -46, -216, 46, 26, g =>
         {
             Oval(g, C(48, 50, 66), 0, 2, 42, 20);
@@ -368,6 +378,35 @@ static partial class ArtGen
             {
                 using (Graphics g = Graphics.FromImage(flat)) g.DrawImage(bmp, new Rectangle(0, 0, w, h), 0, 0, w, h, GraphicsUnit.Pixel);
                 Save(flat, "ground", -minX / width, (4 - 0f) / height, ppu, "ground");
+            }
+        }
+    }
+
+    static void Mud()
+    {
+        // The reed flat, same frame as the yard: wet mud, standing water and stubble, soft edge into the river at 8.6.
+        const float ppu = 96, minX = -6, maxY = 14, width = 30, height = 18, edge = 8.6f;
+        int w = (int)(width * ppu), h = (int)(height * ppu);
+        var r = new Random(23);
+        using (var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb))
+        {
+            using (Graphics g = Graphics.FromImage(bmp))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                float shore = (maxY - edge) * ppu;
+                using (var b = new LinearGradientBrush(new RectangleF(0, 0, w, h), C(82, 88, 90), C(66, 68, 72), 90f)) g.FillRectangle(b, 0, 0, w, h);
+                for (int i = 0; i < 900; i++) { float s = 20 + r.Next(90); int v = r.Next(26); Oval(g, Color.FromArgb(46, 62 + v * 2, 66 + v * 2, 62 + v), r.Next(w), shore + r.Next(h - (int)shore), s * 1.6f, s * 0.42f); }
+                for (int i = 0; i < 60; i++) { float s = 30 + r.Next(90), x = r.Next(w), y = shore + 40 + r.Next(h - (int)shore); Oval(g, Color.FromArgb(150, 50, 66, 78), x, y, s * 1.5f, s * 0.36f); Oval(g, Color.FromArgb(70, 150, 182, 194), x - s * 0.2f, y - s * 0.05f, s, s * 0.12f); }
+                for (int i = 0; i < 1500; i++) { float x = r.Next(w), y = shore + 20 + r.Next(h - (int)shore); Line(g, Color.FromArgb(120, 120 + r.Next(40), 126 + r.Next(30), 104), 2, P(x, y), P(x + r.Next(-4, 6), y - 8 - r.Next(12))); }
+                using (var b = new LinearGradientBrush(new RectangleF(0, -1, w, shore + 2), C(38, 56, 78), C(58, 92, 104), 90f)) g.FillRectangle(b, 0, 0, w, shore);
+                for (int i = 0; i < 300; i++) { float yy = r.Next((int)shore - 10), xx = r.Next(w), l = 30 + r.Next(150); Line(g, r.Next(3) == 0 ? Color.FromArgb(30, 190, 224, 226) : Color.FromArgb(46, 24, 44, 66), 2 + r.Next(3), P(xx, yy), P(xx + l * 0.5f, yy + 2), P(xx + l, yy)); }
+                for (float x = -20; x < w; x += 26) { float s = 26 + r.Next(26); Oval(g, C(70 + r.Next(10), 76 + r.Next(8), 80), x, shore + 12, s, 10 + r.Next(9)); }
+            }
+            Finish(bmp, 0, 0.5f, 91);
+            using (var flat = new Bitmap(w, h, PixelFormat.Format24bppRgb))
+            {
+                using (Graphics g = Graphics.FromImage(flat)) g.DrawImage(bmp, new Rectangle(0, 0, w, h), 0, 0, w, h, GraphicsUnit.Pixel);
+                Save(flat, "ground_reeds", -minX / width, 4 / height, ppu, "ground");
             }
         }
     }

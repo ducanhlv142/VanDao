@@ -94,6 +94,12 @@ static partial class CoreTests
             ("Mỗi người chỉ nhớ điều mình thấy hoặc nghe từ chỗ mình đứng", FolkWitness),
             ("Nói chuyện mới biết tên, chém sau lưng thì không ai cho tên", FolkNames),
             ("Lưu và nạp giữ nguyên người, tên, điều đã biết; bản lưu cũ vẫn mở", FolkSaved),
+            ("Bãi Lau: giơ đèn thì cô em ra, đi sát thì chạy, hết chỗ chạy mới đứng lại", ReedsSearch),
+            ("Tìm em: hỏi dân, chở đi, đưa về, gã thôi chờ", SearchBringsHerHome),
+            ("Tìm em: đuổi thì cô không theo về, hứa im lặng rồi vẫn nói thật được", SearchChased),
+            ("Tìm em: giết anh rồi nói dối, có nhân chứng thì lộ, không ai thấy thì thôi", SearchLieFound),
+            ("Tìm em: không có đường nào bị kẹt, dân thấy chém lén vẫn chỉ chỗ", SearchNeverStuck),
+            ("Tìm em: lưu và nạp ở mọi bước, bản lưu cũ vẫn mở", SearchSaved),
             ("Tên: cùng seed cùng tên, đổi thứ tự tạo không đổi tên", NamesStable),
             ("Tên: 10 seed, mỗi seed 200 người, không trùng, không phạm danh sách tránh", NamesTenSeeds),
             ("Tên: anh em chung chữ thế hệ, con không phạm húy ba đời", NamesFamily),
@@ -771,6 +777,7 @@ static partial class CoreTests
         map["schema"] = 1.0;
         map.Remove("villagers");
         map.Remove("names");
+        map.Remove("search");
         ((Dictionary<string, object>)map["duelist"]).Remove("warned");
         string old = Json.Write(map);
         Check(!old.Contains("warned") && old.Contains("\"schema\": 1"), "not an old save");

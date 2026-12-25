@@ -11,9 +11,10 @@ Mốc hiện tại: P0 xong trên Unity 6.3 LTS (6000.3.31f1), đang ở bước
 | Nhân vật vẽ lại theo kiểu mới | | Chưa chạy | Kolf chê gỗ, tay như hai khúc ghép lại |
 | Cả nhóm vẽ bằng code, thêm Diệp Tảo ở bến | Đạt | Đã build, chưa chạy | Chờ Kolf |
 | Tay chân liền một hình uốn cong, tóc áo đung đưa, dáng và vóc riêng, chớp mắt, zoom bằng con lăn | Đạt (thân hình, đòn vung) | Đã build, chưa chạy | Chờ Kolf |
+| P1 nhiệm vụ tìm người em, vùng thứ hai Bãi Lau, lựa chọn khi nói chuyện | Đạt | Đã build, chưa chạy | Chờ Kolf |
 | P0.4 cảnh sạch và cảnh nhiều hiệu ứng ở 900p | | Cùng nhật ký đòn, có ảnh cả hai | Chờ Kolf |
 
-- Test logic: 68/68. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi.
+- Test logic: 74/74. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi.
 - Hình nhân vật mới đã xem trên bảng ghép (`Tools\art.ps1 -Sheet`), chưa xem trong cảnh game.
 - Kolf đã chơi tay bản Unity ngày 25/12/2026 và nói "ok r". Chưa có nhận xét riêng cho tủ đồ, chân dung Lục Nghi, lưu và nạp.
 - Khung hình trên máy của Kolf, đọc từ màn F3 khi chơi thật, 1600×900, cảnh nhiều hiệu ứng: trung bình 143,9 FPS, 1% low 132,8, p95 7,0 ms, p99 7,0 ms, chậm nhất 13,9 ms trên 3600 khung. Đây là một lần chụp, **chưa đo theo cách của đặc tả** (làm nóng 30 giây, ba lượt 60 giây). Lệnh đo có sẵn: `Tools\unity.ps1 -Bench`.
@@ -54,9 +55,15 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 - **Ba người dân ở Bến Tro.** Người vá lưới, người hái thuốc và phu khuân vác. Nhận ra nghề qua đồ và chỗ làm, còn tên thì phải hỏi. Đánh nhau thì họ tránh đi rồi quay lại. Mỗi người chỉ nói theo điều mình thấy hoặc nghe từ chỗ mình đứng. Chém sau lưng trước mặt họ thì họ không cho biết tên.
 - **Kẻ chặn bến có tên và có em.** Hòa rồi hỏi chuyện thì gã nói tên mình và tên người em chưa về, hai anh em chung chữ lót. Giết gã thì chỉ còn Lục Nghi nói cho biết tên. Dải vải trắng trên tóc gã giống dải trên đèn.
 
+- **Chuyến đò đêm.** Người em không lạc. Cô bán hai mươi năm thọ cho Thọ Đăng Quán (dân chài gọi là "đám mua tuổi") để xé giấy nợ của anh, tóc bạc trắng ở tuổi mười chín, rồi trốn ở Bãi Lau vì không muốn anh biết. Nhận việc từ gã, hoặc gỡ dải vải trên xác gã. Người vá lưới và Diệp Tảo mỗi người đều biết chỗ, nên không bị kẹt.
+- **Giơ đèn thay vì đuổi.** Ở Bãi Lau đi sát hoặc tuốt kiếm thì cô chạy, đứng yên giơ đèn buộc dải trắng thì cô ra. Bụi lau có cô nấp thì run. Đuổi đủ ba lần cũng gặp được, nhưng cô không chịu theo về.
+- **Lời nói dối sống đến khi gặp nhân chứng.** Giết anh rồi nói gã "ngã ở bến" thì cô theo về, hỏi quanh, và biết sự thật nếu có người đã thấy. Chỉ nghe tiếng thì không ai chỉ được mặt.
+
 ## Giả thuyết đang thử
 
 - Kẻ chặn bến có thể dễ quá: bấm bừa nhưng luôn ngắm đúng vẫn thắng 165/200 trận mô phỏng.
+
+- Từ lúc cầm dải vải, phím R không chơi lại ngay nữa, phải vào Tạm dừng, để không lỡ tay mất nhiệm vụ.
 
 ## Lỗi đã sửa
 
@@ -64,6 +71,6 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 
 ## Việc kế
 
-1. P1: thế lực (9.3) và ba con đường (9.4), bắt đầu từ người em của kẻ chặn bến.
+1. P1: Thọ Đăng Quán thành thế lực thật (9.3) và ba con đường (9.4). Mầm đã có: gã đòi lên thuyền đèn đỏ khi biết sự thật, cô em bỏ đi khi biết ai giết anh.
 2. Vẽ lại cảnh nền cho hợp với nhân vật mới.
 3. Sửa tiếp theo nhận xét của Kolf.

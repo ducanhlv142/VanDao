@@ -28,6 +28,7 @@ namespace VanDao.Core
     public sealed class FolkCatalog
     {
         public string GroupId;
+        public SearchDef Search;
         public readonly List<VillagerDef> Villagers = new List<VillagerDef>();
         readonly List<(NameRequest who, string surname, string given)> authored = new List<(NameRequest, string, string)>();
         readonly List<NameRequest> kin = new List<NameRequest>();
@@ -69,13 +70,11 @@ namespace VanDao.Core
                 cat.kin.Add(new NameRequest { PersonId = NewId(o), RegionId = Region(o), FamilyId = o.String("familyId"), GroupId = cat.GroupId, Gender = Sex(o), Generation = o.Int("generation", -100, 100) });
                 o.Done();
             }
-            n = 0;
-            foreach (object raw in root.List("villagers"))
+            VillagerDef Person(JsonObject o)
             {
-                var o = new JsonObject(raw, "folk.villagers[" + n++ + "]");
                 var v = new VillagerDef
                 {
-                    Id = cat.authored.Exists(a => a.who.PersonId == o.String("id")) ? o.String("id") : NewId(o), Trade = o.String("trade"), RegionId = Region(o), Gender = Sex(o), Work = Spot(o, "work"), Shelter = Spot(o, "shelter"),
+                    Id = cat.authored.Exists(a => a.who.PersonId == o.String("id")) || cat.kin.Exists(k => k.PersonId == o.String("id")) ? o.String("id") : NewId(o), Trade = o.String("trade"), RegionId = Region(o), Gender = Sex(o), Work = Spot(o, "work"), Shelter = Spot(o, "shelter"),
                     Sight = o.Float("sightRange", 0, 100), Hearing = o.Float("hearingRange", 0, 100), Speed = o.Float("speed", 0.1f, 10)
                 };
                 foreach (object kind in o.List("keepsNameAfter"))
@@ -83,8 +82,12 @@ namespace VanDao.Core
                 foreach (Column c in tuning.Columns) // they walk a straight line between the two
                     if (Geometry.DistancePointSegment(c.Position, v.Work, v.Shelter) < c.Radius + 0.3f) throw new DataException(o.Where + ": a column stands between work and shelter");
                 o.Done();
-                cat.Villagers.Add(v);
+                return v;
             }
+            n = 0;
+            foreach (object raw in root.List("villagers")) cat.Villagers.Add(Person(new JsonObject(raw, "folk.villagers[" + n++ + "]")));
+            cat.Search = SearchDef.Parse(root.Object("search"), tuning, Person);
+            if (cat.Search.Sister.Id != World.SisterId) throw new DataException("folk.search.sister.id: expected " + World.SisterId);
             root.Done();
             return cat;
         }

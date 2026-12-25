@@ -672,6 +672,22 @@ static partial class ArtGen
             Ginkgo(g, gold, 4, 0.4f, 1);
         }, Edge, FacePpu, 0.35f);
 
+        // The sister: a girl's face under an old woman's hair, dark brows that kept their years, a mended coat and the family's white strip.
+        Color ash = C(206, 208, 216), pale = C(236, 208, 192), dusk = C(104, 116, 142);
+        Head(new FaceLook { Name = "sister", Woman = true, Skin = pale, Iris = C(72, 84, 110), Brow = C(52, 46, 56), Open = 1.1f, Tilt = 0.1f, BrowW = 0.9f, BrowIn = -0.5f, Smile = -0.1f, Jaw = -0.3f });
+        Dress(new Garb
+        {
+            Name = "sister", Skin = pale, Bust = 1, Waist = 0.82f, Hip = 1.04f, Coat = dusk, Hem = C(70, 80, 106), Under = C(120, 108, 112), Shirt = C(232, 226, 214), Trim = C(150, 158, 178), Cord = C(172, 54, 50), Sash = C(240, 240, 234), Leather = C(100, 82, 72), Trousers = C(88, 86, 98),
+            Length = 1.02f, Broad = 0.86f,
+            Front = g =>
+            {
+                Cel(g, "M 4 12 L 11 11 L 11.6 19 L 4.6 20 Z", C(134, 128, 128), "M 8 10 L 13 10 L 13 21 L 9 21 Z", null, 0.6f);
+                foreach (float y in new[] { 13f, 15.6f, 18.2f }) Stroke(g, C(232, 226, 214), 0.6f, P(3.2f, y), P(5.2f, y - 0.4f));
+                Tear(g, P(-12, 34), P(-10.4f, 26), P(-8.6f, 34));
+            }
+        });
+        LooseHair("sister", ash, C(250, 250, 244));
+
         Part("hat", -26, -26, 26, 7, g =>
         {
             Cel(g, "M 0 -23 C 5 -17 15 -7 23.4 -0.6 C 16 4.6 6 5.4 0 5.4 C -6 5.4 -16 4.6 -23.4 -0.6 C -15 -7 -5 -17 0 -23 Z", C(204, 174, 118), "M 1 -24 C 4 -14 8 -6 9 7 L 26 7 L 26 -2 Z M -26 1 C -12 5.4 12 5.4 26 1 L 26 8 L -26 8 Z", "M -2.4 -19 C -8 -13 -13 -7.4 -18.4 -2.4 L -15.4 -1.4 C -11 -7 -6 -13 -1.6 -18.6 Z");
