@@ -162,6 +162,7 @@ namespace VanDao
                     case EventKind.PlayerEvaded: bits.Burst(Bit.Mist, 8, at + Vector2.up * Body, 1.4f, 0.4f, 0.13f); break;
                     case EventKind.PlayerSlashBlocked: Sparks(w.PlayerPos.ToUnity(), slashAngle, tuning.SlashRange); break;
                     case EventKind.StrikeBlockedByColumn: Sparks(w.DuelistPos.ToUnity(), strikeAngle, tuning.DuelistRange); shake = Mathf.Max(shake, 0.06f); break;
+                    case EventKind.DuelistCaughtBlow: bits.Burst(Bit.Spark, 12, at + Vector2.up * Body, 2.2f, 0.3f, 0.09f); Hit(0.06f, 0.06f); break;
                     case EventKind.LampOut: bits.Burst(Bit.Spark, 10, at + new Vector2(0.28f, 0.95f), 1.4f, 0.4f, 0.12f); break;
                     case EventKind.LampLit: bits.Burst(Bit.Spark, 7, at + new Vector2(0.28f, 0.95f), 0.8f, 0.6f, 0.1f); break;
                 }

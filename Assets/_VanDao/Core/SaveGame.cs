@@ -19,7 +19,7 @@ namespace VanDao.Core
 
     public static class SaveCodec
     {
-        public const int Schema = 1;
+        public const int Schema = 2; // 2 added duelist.warned
         public const string Content = "p0";
         const long MaxTime = 1L << 50;
 
@@ -53,7 +53,7 @@ namespace VanDao.Core
                 ["duelist"] = new Dictionary<string, object>
                 {
                     ["id"] = World.DuelistId, ["position"] = Point(w.DuelistPos), ["facing"] = Point(w.DuelistFacing), ["hp"] = w.DuelistHp, ["dead"] = !w.DuelistAlive,
-                    ["peace"] = w.Duelist == DuelistState.Peace, ["betrayed"] = w.DuelistBetrayed
+                    ["peace"] = w.Duelist == DuelistState.Peace, ["betrayed"] = w.DuelistBetrayed, ["warned"] = w.DuelistWarned
                 },
                 ["lampLit"] = w.LampLit,
                 ["ferryman"] = new Dictionary<string, object> { ["id"] = World.FerrymanId, ["memories"] = memories },
@@ -137,6 +137,7 @@ namespace VanDao.Core
             if (dead && peace) throw new DataException("save.duelist: dead and at peace at once");
             w.Duelist = dead ? DuelistState.Dead : peace ? DuelistState.Peace : DuelistState.Idle;
             w.DuelistBetrayed = d.Bool("betrayed");
+            w.DuelistWarned = schema >= 2 && d.Bool("warned");
             w.LampLit = root.Bool("lampLit");
             d.Done();
 

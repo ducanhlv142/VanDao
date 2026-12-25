@@ -66,17 +66,22 @@ static class CoreTests
             ("Chém khi gã quay lưng: mất cơ hội hòa, không lặp lại được", LampBetrayal),
             ("Bỏ qua ngọn đèn không đổi trận đánh", LampIgnored),
             ("Đường kiếm làm tắt đèn không tính là đánh lén", LampSameThrow),
+            ("Hai người cùng thắp: đèn không tắt lại, ai xong trước thì tính người đó", LampTogether),
+            ("Hòa rồi lỡ tay chém: gã đỡ một lần, lần sau mới là phản", LampGuarded),
+            ("Hòa rồi dập đèn: hết hòa, thắp lại thì hòa tiếp", LampOutAfterPeace),
             ("Lưu và nạp giữ hòa ước, đèn và mối thù", LampSaved),
             ("Lưu rồi nạp giữ người, đồ, ký ức, vết thương, kết quả", SaveRoundTrip),
             ("Lưu được ở mọi hướng nhìn", SaveAnyFacing),
             ("Không lưu giữa giao tranh", NoSaveInCombat),
             ("Save hỏng thì lấy bản dự phòng và không ghi đè bản tốt", CorruptSaveUsesBackup),
             ("Save mới hơn không bị nạp hay ghi đè", NewerSaveProtected),
+            ("Bản lưu cũ từ trước khi gã biết đỡ đòn vẫn nạp được", OldSaveStillLoads),
             ("Ghi lỗi giữ nguyên bản cũ", FailedWriteKeepsOld),
             ("Mã trang phục lạ được giữ và vẽ bằng hình dự phòng", UnknownPartKept),
             ("Màn hình chặn lệnh chiến đấu khi UI đang mở", FlowGatesInput),
             ("Thua ba lần, chơi lại không nhân đôi gì", FlowRetry),
             ("F5 giữa trận chờ rồi tự lưu, mở lại game nạp đúng", FlowDeferredSave),
+            ("Biển kết thúc tắt khi trận đánh tiếp, hiện lại khi thắng", FlowBannerFollowsFight),
             ("Khung hình nhanh hay chậm cho cùng trận đấu", FlowFrameRate),
             ("Mọi chữ game dùng đều có bản tiếng Việt", TextComplete),
             ("200 trận ngẫu nhiên không vỡ quy tắc", RandomFights),
@@ -573,6 +578,54 @@ static class CoreTests
         Check(!w.DuelistBetrayed && w.Duelist == DuelistState.ToLamp, "counted as a stab in the back");
     }
 
+    static void LampTogether()
+    {
+        int peace = 0, fight = 0;
+        for (int wait = 0; wait <= 2400; wait += World.TickMs)
+        {
+            World w = LampOut(new Vec2(11, 7));
+            RunUntil(w, x => x.Duelist == DuelistState.TendLamp, Idle);
+            Run(w, wait, Idle);
+            bool lit = w.LampLit;
+            var log = Run(w, 1010, x => new PlayerInput { AimPoint = tuning.Lamp, Press = Command.Tend });
+            Equal(0, Count(log, EventKind.LampOut), "lamp went out, player " + wait + " ms behind him");
+            Check(w.LampLit, "lamp still dark, player " + wait + " ms behind him");
+            Equal(lit ? 0 : 1, Count(log, EventKind.LampLit), "lit more than once, player " + wait + " ms behind him");
+            if (w.Duelist == DuelistState.Peace) peace++; else fight++;
+        }
+        Check(peace > 90 && fight > 90, "peace " + peace + ", fight " + fight);
+    }
+
+    static void LampGuarded()
+    {
+        foreach (Command blow in new[] { Command.Slash, Command.Skill })
+        {
+            World w = Peace();
+            Run(w, 4000, Idle);
+            Check(Vec2.Distance(w.DuelistPos, tuning.Lamp) <= 1.2f, "he does not stand by the lamp: " + w.DuelistPos);
+            int hp = w.DuelistHp;
+            bool done = false;
+            var log = Run(w, 3000, x => { var i = new PlayerInput { AimPoint = tuning.Lamp, Press = done ? Command.None : blow }; done = true; return i; });
+            Equal(1, Count(log, EventKind.DuelistCaughtBlow), blow + ": caught");
+            Check(w.LampLit && w.Duelist == DuelistState.Peace && w.DuelistHp == hp && !w.DuelistBetrayed, blow + ": one stray blow broke the peace");
+            Equal(0, Count(log, EventKind.LampOut) + Count(log, EventKind.DuelistHit), blow + ": did something anyway");
+            RunUntil(w, x => x.DuelistBetrayed, Hunt);
+            Check(w.DuelistHp < hp && w.LastFight == null, blow + ": the second blow did not count");
+        }
+    }
+
+    static void LampOutAfterPeace()
+    {
+        World w = Peace();
+        w.DuelistWarned = true;
+        var log = RunUntil(w, x => !x.LampLit, x => new PlayerInput { AimPoint = tuning.Lamp, Press = Command.Skill });
+        log.AddRange(RunUntil(w, x => x.Duelist == DuelistState.ToLamp || x.Duelist == DuelistState.TendLamp, Idle));
+        Check(!w.IsSafePoint && w.LastFight == null, "still counted as peace in the dark");
+        RunUntil(w, x => x.Duelist == DuelistState.Peace, x => new PlayerInput { AimPoint = tuning.Lamp, Press = Command.Tend }, 5000);
+        Equal("made_peace", w.LastFight.Outcome, "result");
+        Equal(1, w.FerrymanMemories.Count(m => m.Kind == "saw_peace"), "same peace remembered twice");
+    }
+
     static void LampSaved() => WithStore(store =>
     {
         World w = Peace();
@@ -681,11 +734,25 @@ static class CoreTests
     {
         store.Save(Finished());
         store.Save(Finished());
-        string future = File.ReadAllText(store.MainPath).Replace("\"schema\": 1", "\"schema\": 2");
+        string future = File.ReadAllText(store.MainPath).Replace("\"schema\": " + SaveCodec.Schema, "\"schema\": " + (SaveCodec.Schema + 1));
+        Check(future != File.ReadAllText(store.MainPath), "the test did not change the schema");
         File.WriteAllText(store.MainPath, future);
         Throws<NewerSaveException>(() => store.Load(), "load");
         Throws<NewerSaveException>(() => store.Save(Finished()), "save");
         Equal(future, File.ReadAllText(store.MainPath), "newer save changed");
+    });
+
+    static void OldSaveStillLoads() => WithStore(store =>
+    {
+        World w = Peace();
+        string now = SaveCodec.Write(new GameSession { World = w });
+        string old = System.Text.RegularExpressions.Regex.Replace(now.Replace("\"schema\": " + SaveCodec.Schema, "\"schema\": 1"), "\"warned\": false,\\s*|,\\s*\"warned\": false", "");
+        Check(!old.Contains("warned") && old.Contains("\"schema\": 1"), "not an old save");
+        Directory.CreateDirectory(Path.GetDirectoryName(store.MainPath));
+        File.WriteAllText(store.MainPath, old);
+        World b = store.Load().Session.World;
+        Check(b.Duelist == DuelistState.Peace && !b.DuelistWarned, "state");
+        Equal(now, SaveCodec.Write(new GameSession { World = b }), "written again");
     });
 
     static void FailedWriteKeepsOld() => WithStore(store =>
@@ -789,6 +856,29 @@ static class CoreTests
         Equal(GameScreen.Play, g.Screen, "screen after load");
         Check(!g.World.DuelistAlive && g.World.Wounds.Count == f.World.Wounds.Count && g.World.FerrymanMemories.Count == 1, "state after load");
     });
+
+    static void FlowBannerFollowsFight()
+    {
+        GameFlow f = Flow();
+        f.Press(GameAction.Back);
+        void Until(Func<bool> stop, string what) { for (int i = 0; i < 3600; i++) { Frames(f, 1); if (stop()) return; } throw new CheckFailed(what); }
+        f.Autopilot = w => new PlayerInput
+        {
+            AimPoint = tuning.Lamp,
+            Move = w.Action == PlayerAction.TendLamp || Vec2.Distance(w.PlayerPos, tuning.Lamp) < 1.2f ? Vec2.Zero : tuning.Lamp - w.PlayerPos,
+            Press = w.Duelist == DuelistState.Peace ? Command.None : w.CanTendLamp ? Command.Tend : w.LampLit ? Command.Skill : Command.None
+        };
+        Until(() => f.World.Duelist == DuelistState.Peace, "no peace");
+        Equal(null, f.EndBanner, "banner before the moment has landed");
+        Frames(f, 120);
+        Equal(f.T("ui.end.peace"), f.EndBanner, "banner after two seconds of peace");
+        f.Autopilot = Hunt;
+        Until(() => f.World.DuelistBetrayed, "no betrayal");
+        for (int i = 0; i < 600 && f.World.DuelistAlive && f.World.PlayerAlive; i++) { Equal(null, f.EndBanner, "victory banner during a fight"); Frames(f, 1); }
+        Check(!f.World.DuelistAlive, "he should have lost this one");
+        Frames(f, 120);
+        Equal(f.T("ui.end.won"), f.EndBanner, "banner after the real victory");
+    }
 
     static void FlowFrameRate()
     {

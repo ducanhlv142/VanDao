@@ -174,7 +174,7 @@ namespace VanDao
                 switch (e.Kind)
                 {
                     case EventKind.SlashReleased: Play("slash"); break;
-                    case EventKind.PlayerSlashBlocked: case EventKind.StrikeBlockedByColumn: Play("block"); break;
+                    case EventKind.PlayerSlashBlocked: case EventKind.StrikeBlockedByColumn: case EventKind.DuelistCaughtBlow: Play("block"); break;
                     case EventKind.DuelistHit: Play("cut"); if (e.Tag != "slash") Play(Wardrobe.SkinOf(flow.Catalog, flow.Session.Appearance).AccentAudioId == "audio.ink_splash" ? "ink" : "crane"); break;
                     case EventKind.PlayerHit: Play("hurt"); break;
                     case EventKind.DashStarted: Play("dash"); break;

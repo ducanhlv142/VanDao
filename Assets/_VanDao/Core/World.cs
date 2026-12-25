@@ -13,7 +13,7 @@ namespace VanDao.Core
         SlashStarted, SlashReleased, DuelistHit, DuelistDied, DashStarted, PlayerEvaded, PlayerHit, PlayerDied,
         DuelistAlerted, TelegraphStarted, TelegraphLocked, DuelistStruck, StrikeBlockedByColumn, PlayerSlashBlocked,
         CastStarted, CastInterrupted, SwordThrown, SwordTurned, SwordCaught, CommandRefused,
-        LampOut, LampTendStarted, LampLit, DuelistLeftForLamp, DuelistBetrayed, DuelistMadePeace
+        LampOut, LampTendStarted, LampLit, DuelistLeftForLamp, DuelistBetrayed, DuelistMadePeace, DuelistCaughtBlow
     }
 
     public readonly struct GameEvent
@@ -103,6 +103,8 @@ namespace VanDao.Core
         public bool LampLit { get; internal set; } = true;
         /// <summary>He was cut while his back was turned for the lamp. He will not turn it again, and will not make peace.</summary>
         public bool DuelistBetrayed { get; internal set; }
+        /// <summary>At peace he has already caught one blow meant for him or the lamp. The next one lands, and means it.</summary>
+        public bool DuelistWarned { get; internal set; }
 
         public readonly List<NpcMemory> FerrymanMemories = new List<NpcMemory>();
         public FightResult LastFight { get; internal set; }
@@ -112,7 +114,7 @@ namespace VanDao.Core
 
         Vec2 actionDir;
         float swordTravelled;
-        bool swordHitThisLeg, swordPutLampOut;
+        bool swordHitThisLeg, swordPutLampOut, swordCaughtByHim;
         Command buffered;
         long bufferedAtMs;
         Vec2 lastKnownPlayer;
@@ -272,8 +274,11 @@ namespace VanDao.Core
         void ReleaseSlash()
         {
             Emit(EventKind.SlashReleased, PlayerPos);
-            if (LampLit && Geometry.InArc(PlayerPos, PlayerFacing, Tuning.SlashRange, Tuning.SlashArc, Tuning.Lamp)) PutLampOut("slash");
-            if (!DuelistAlive || !Geometry.InArc(PlayerPos, PlayerFacing, Tuning.SlashRange, Tuning.SlashArc, DuelistPos)) return;
+            bool lamp = LampLit && Geometry.InArc(PlayerPos, PlayerFacing, Tuning.SlashRange, Tuning.SlashArc, Tuning.Lamp);
+            bool him = DuelistAlive && Geometry.InArc(PlayerPos, PlayerFacing, Tuning.SlashRange, Tuning.SlashArc, DuelistPos);
+            if (CatchesBlow(lamp, him && LineClear(PlayerPos, DuelistPos))) return;
+            if (lamp) PutLampOut("slash");
+            if (!him) return;
             if (!LineClear(PlayerPos, DuelistPos)) { Emit(EventKind.PlayerSlashBlocked, PlayerPos); return; }
             DamageDuelist(Tuning.SlashDamage, "slash");
         }
@@ -288,7 +293,7 @@ namespace VanDao.Core
             SwordPos = PlayerPos;
             SwordDir = PlayerFacing;
             swordTravelled = 0;
-            swordHitThisLeg = swordPutLampOut = false;
+            swordHitThisLeg = swordPutLampOut = swordCaughtByHim = false;
             Emit(EventKind.SwordThrown, PlayerPos);
         }
 
@@ -319,7 +324,7 @@ namespace VanDao.Core
                 SwordPos += SwordDir * step;
                 swordTravelled += step;
                 HitWithSword();
-                if (swordTravelled >= Skill.Range - 1e-3f || SwordBlocked())
+                if (swordTravelled >= Skill.Range - 1e-3f || swordCaughtByHim || SwordBlocked())
                 {
                     Sword = SwordLeg.Back;
                     swordHitThisLeg = false;
@@ -349,19 +354,39 @@ namespace VanDao.Core
 
         void HitWithSword()
         {
-            if (LampLit && Vec2.Distance(SwordPos, Tuning.Lamp) <= Skill.Radius + Tuning.LampHitRadius)
+            if (swordCaughtByHim) return;
+            bool lamp = LampLit && Vec2.Distance(SwordPos, Tuning.Lamp) <= Skill.Radius + Tuning.LampHitRadius;
+            bool him = DuelistAlive && Vec2.Distance(SwordPos, DuelistPos) <= Skill.Radius + Tuning.DuelistRadius;
+            if (CatchesBlow(lamp, him)) { swordCaughtByHim = true; return; }
+            if (lamp)
             {
                 swordPutLampOut = true;
                 PutLampOut("returning_wind");
             }
-            if (swordHitThisLeg || !DuelistAlive || Vec2.Distance(SwordPos, DuelistPos) > Skill.Radius + Tuning.DuelistRadius) return;
+            if (swordHitThisLeg || !him) return;
             swordHitThisLeg = true;
             DamageDuelist(Skill.DamagePerLeg, Sword == SwordLeg.Out ? "returning_wind.out" : "returning_wind.back");
         }
 
         // ---- duelist ----
 
-        void SetDuelist(DuelistState s) { Duelist = s; DuelistStateMs = TimeMs; DuelistLocked = false; }
+        void SetDuelist(DuelistState s)
+        {
+            if (Duelist == DuelistState.Peace) LastFight = null; // whatever comes next, the fight is not settled any more
+            Duelist = s;
+            DuelistStateMs = TimeMs;
+            DuelistLocked = false;
+        }
+
+        /// <summary>A stray swing right after the truce should not restart the fight, so he turns the first one aside.</summary>
+        bool CatchesBlow(bool atLamp, bool atHim)
+        {
+            if (Duelist != DuelistState.Peace || DuelistWarned) return false;
+            if (!atHim && !(atLamp && Vec2.Distance(DuelistPos, Tuning.Lamp) <= Tuning.DuelistRange)) return false;
+            DuelistWarned = true;
+            Emit(EventKind.DuelistCaughtBlow, DuelistPos);
+            return true;
+        }
 
         void DamageDuelist(int amount, string cause)
         {
@@ -400,7 +425,7 @@ namespace VanDao.Core
             Vec2 toPlayer = lastKnownPlayer - DuelistPos;
 
             // What he protects is also his weakness: he drops the fight to save the light, once a blow in progress is over.
-            bool canLeave = Duelist == DuelistState.Idle || Duelist == DuelistState.Search || Duelist == DuelistState.Chase;
+            bool canLeave = Duelist == DuelistState.Idle || Duelist == DuelistState.Search || Duelist == DuelistState.Chase || Duelist == DuelistState.Peace;
             if (canLeave && !LampLit && !DuelistBetrayed && Sees(DuelistPos, Tuning.DuelistSight, Tuning.Lamp))
             {
                 SetDuelist(DuelistState.ToLamp);
@@ -423,7 +448,9 @@ namespace VanDao.Core
                     if (DuelistElapsedMs >= Tuning.DuelistTendMs) LightLamp(DuelistId);
                     break;
                 case DuelistState.Peace:
-                    DuelistFacing = (Tuning.Lamp - DuelistPos).NormalizedOr(DuelistFacing);
+                    // Goes to stand by the light, but never shoves the player out of the way for it.
+                    if (Vec2.Distance(DuelistPos, Tuning.Lamp) > 1.1f && Vec2.Distance(DuelistPos, PlayerPos) > Tuning.PlayerRadius + Tuning.DuelistRadius + 0.05f) WalkTo(Tuning.Lamp);
+                    else DuelistFacing = (Tuning.Lamp - DuelistPos).NormalizedOr(DuelistFacing);
                     break;
                 case DuelistState.Idle:
                 case DuelistState.Search:
@@ -471,7 +498,7 @@ namespace VanDao.Core
             SetDuelist(DuelistState.Peace);
             LastFight = new FightResult { Outcome = "made_peace", TimeMs = TimeMs, HitsTaken = Wounds.Count };
             Emit(EventKind.DuelistMadePeace, DuelistPos);
-            if (FerrymanSees(PlayerPos) && FerrymanSees(DuelistPos)) Remember("saw_peace", PlayerId, DuelistId, "saw", Tuning.Lamp);
+            if (FerrymanSees(PlayerPos) && FerrymanSees(DuelistPos) && !FerrymanMemories.Exists(m => m.Kind == "saw_peace")) Remember("saw_peace", PlayerId, DuelistId, "saw", Tuning.Lamp);
         }
 
         bool WalkTo(Vec2 goal)

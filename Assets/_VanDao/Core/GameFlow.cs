@@ -45,6 +45,7 @@ namespace VanDao.Core
         Command press;
         double carryMs;
         bool saveWaiting;
+        FightResult ending;
 
         public GameFlow(GameData data, string savePath)
         {
@@ -181,7 +182,10 @@ namespace VanDao.Core
                 AfterTick?.Invoke();
             }
             TickFraction = (float)(carryMs / VanDao.Core.World.TickMs);
-            if (FightEnded) EndedFor += (float)seconds;
+            // A truce can be broken and won afterwards: every ending counts from its own start, and a fight that goes on has none.
+            if (!FightEnded || !ReferenceEquals(ending, World.LastFight)) EndedFor = 0;
+            else EndedFor += (float)seconds;
+            ending = World.LastFight;
             if (saveWaiting && !World.PlayerAlive) { saveWaiting = false; Say("ui.save.cancelled"); }
             if (saveWaiting && World.IsSafePoint) RequestSave();
         }
@@ -196,6 +200,7 @@ namespace VanDao.Core
                 case EventKind.DuelistLeftForLamp: return T("bark.duelist.lamp_out");
                 case EventKind.DuelistBetrayed: return T("bark.duelist.betrayed");
                 case EventKind.DuelistMadePeace: return T("bark.duelist.peace");
+                case EventKind.DuelistCaughtBlow: return T("bark.duelist.guard");
                 case EventKind.LampLit when e.Tag == VanDao.Core.World.DuelistId && World.DuelistAlive: return T("bark.duelist.lamp_relit");
                 default: return null;
             }
