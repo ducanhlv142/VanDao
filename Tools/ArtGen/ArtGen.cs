@@ -32,7 +32,6 @@ static partial class ArtGen
             Sheet(args_sheet);
             return 0;
         }
-        if (args.Length > 2 && args[0] == "painted") { PaintedSheet(args[1], args[2]); return 0; }
         root = args[0]; // then the folder with the paintings
         Directory.CreateDirectory(root);
         Gear();

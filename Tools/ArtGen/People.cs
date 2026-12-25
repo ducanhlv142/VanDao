@@ -528,7 +528,7 @@ static partial class ArtGen
             Back = g => { Straw(g, straw, -13, 13, -28, 24, 4, 27); Straw(g, straw, -13, 13, -35, 20, 4, 25); Straw(g, straw, -9, 9, -40, 16, 6, 19); },
             Flank = g => { Straw(g, straw, -9, 8, -31, 20, 3, 17); Straw(g, straw, -7, 6.6f, -38.6f, 16, 4, 15); },
             Shoulder = g => { Straw(g, straw, -4.6f, 4.6f, -5.6f, 15, 2.6f, 10); },
-            Front = g => { for (int i = 0; i < 5; i++) { float y = 3 + i * 2.7f; Oval(g, Ink, -5.4f - i * 0.3f, y, 1.9f, 1.7f); Oval(g, C(196, 150, 84), -5.4f - i * 0.3f, y, 1.4f, 1.2f); Oval(g, Ink, -5.4f - i * 0.3f, y, 0.4f, 0.4f); } }
+            Front = g => { for (int i = 0; i < 5; i++) { float y = 14 + i * 2.7f; Oval(g, Ink, -5.4f - i * 0.3f, y, 1.9f, 1.7f); Oval(g, C(196, 150, 84), -5.4f - i * 0.3f, y, 1.4f, 1.2f); Oval(g, Ink, -5.4f - i * 0.3f, y, 0.4f, 0.4f); } }
         });
         TiedHair("ferryman", herHair, 1);
         Part("hair_ferryman_front", -17, -21, 17, 48, g =>

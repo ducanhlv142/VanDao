@@ -76,8 +76,8 @@ namespace VanDao
                 case Slot.Skirt: return k.Body + "_skirt_" + view;
                 case Slot.SkirtFar: return k.Painted && side ? k.Body + "_skirt_far" : null;
                 case Slot.Head: return !k.Painted ? k.Body + "_head_" + view : f == Facing.Back ? null : k.Hair + "_head_" + view; // a painted face comes with its hair
-                case Slot.ArmL: case Slot.ArmR: return k.Body + "_arm";
-                case Slot.LegL: case Slot.LegR: return k.Body + "_leg";
+                case Slot.ArmL: case Slot.ArmR: return k.Body + (k.Painted && !side ? "_arm_front" : "_arm");
+                case Slot.LegL: case Slot.LegR: return k.Body + (k.Painted && !side ? "_leg_front" : "_leg");
                 case Slot.HandL: case Slot.HandR: return k.Body + "_hand";
                 case Slot.DrapeL: case Slot.DrapeR: return k.Body + "_drape";
                 case Slot.BootL: case Slot.BootR: return k.Body + (side ? "_boot_side" : k.Painted && f == Facing.Back ? "_boot_back" : "_boot_front");

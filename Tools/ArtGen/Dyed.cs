@@ -125,23 +125,28 @@ static partial class ArtGen
         }
         foreach (string view in new[] { "front", "back", "side" })
         {
-            float middle = view == "side" ? 96 : 76;
+            float middle = view == "back" ? 76 : 96;
             Piece t = Reshape(Roomy(pieces["p_torso_" + view], 5, 2, 12), view == "side" ? Side : new Func<float, float, float>(Front));
-            Each(t, (x, y, c) => view == "front" && Math.Abs(x) < 0.4f + 0.44f * (-26.5f - y) && c.R > c.B + 14 ? Tan(c, d.Skin) : view == "front" && y < -34 && Math.Abs(x) < 5.5f && c.R + c.G + c.B < 190 ? Color.FromArgb(c.A, Tan(C(140, 104, 88), d.Skin)) : Cloth(c, d, middle, y > -8.5f && y < 2.4f && (view != "side" || y < 1.4f), false));
-
+            float belt = view == "front" ? -6.6f : -8.5f;
+            Each(t, (x, y, c) => Cloth(c, d, middle, y > belt && y < 2.4f && (view != "side" || y < 1.4f), false));
+            if (view == "front") Under(t, Each(Roomy(pieces["p_head_front"], 1, 1, 1), (x, y, c) => y < 14 || Math.Abs(x) > 3.6f ? Color.Transparent : Color.FromArgb(c.A, Dark(Tan(c, d.Skin), 0.06f))), -55.1f);
             pieces[body + "_torso_" + view] = Over(t, view == "front" ? d.Chest : view == "back" ? d.Back : d.Flank);
             float tall = Math.Max(0.66f, Math.Min(1.1f, d.Length / 1.08f));
+            float lit = 96;
             Piece k = Reshape(Roomy(pieces["p_skirt_" + view], 6, 2, 3, tall), view == "side" ? Side : new Func<float, float, float>(Below));
-            Each(k, (x, y, c) => Fade(Cloth(c, d, middle, false, false), d.Hem, Ease(16, 46, y) * 0.55f));
+            Each(k, (x, y, c) => Fade(Cloth(c, d, lit, false, false), d.Hem, Ease(16, 46, y) * 0.55f));
             pieces[body + "_skirt_" + view] = Over(k, view == "front" ? d.Front : view == "back" ? d.Behind : null, true);
         }
         float reach = Math.Max(0.66f, Math.Min(1.1f, d.Length / 1.08f));
         pieces[body + "_skirt_far"] = Each(Reshape(Roomy(pieces["p_skirt_far"], 6, 2, 3, reach), Side), (x, y, c) => Fade(Dye(Dark(c, 0.2f), d.Coat, 96), d.Hem, Ease(16, 46, y) * 0.55f));
-        Piece arm = Reshape(Roomy(pieces["p_arm"], 5, 2, 2), (x, y) => (float)Math.Sqrt(d.Broad) * (faces[body].Woman ? 0.82f : 0.94f) * (1 - 0.1f * (1 - Ease(2, 14, y))) * (d.Wide ? 1 + 0.32f * Ease(4, 20, y) * (1 - Ease(25, 29, y)) : 1));
-        Each(arm, (x, y, c) => Cloth(c, d, 96, false, y > 25.5f && c.B - c.R < 16));
-        pieces[body + "_arm"] = Over(arm, body == "duelist" ? d.Shoulder : null); // straw on the arm would swing with it
+        foreach (string view in new[] { "", "_front" })
+        {
+            Piece arm = Reshape(Roomy(pieces["p_arm" + view], 5, 2, 2), (x, y) => (float)Math.Sqrt(d.Broad) * (faces[body].Woman ? 0.82f : 0.94f) * (d.Wide ? 1 + 0.32f * Ease(4, 20, y) * (1 - Ease(25, 29, y)) : 1));
+            Each(arm, (x, y, c) => Cloth(c, d, 96, false, y > 25.5f && c.B - c.R < 16));
+            pieces[body + "_arm" + view] = Over(arm, body == "duelist" ? d.Shoulder : null); // straw on the arm would swing with it
+            pieces[body + "_leg" + view] = Each(Roomy(pieces["p_leg" + view], 1, 1, 1), (x, y, c) => Dye(c, y < 33 ? d.Trousers : d.Leather, y < 33 ? 84 : 70, 0.1f));
+        }
         pieces[body + "_hand"] = Each(Roomy(pieces["p_hand"], 1, 1, 1), (x, y, c) => Tan(c, d.Skin));
-        pieces[body + "_leg"] = Each(Roomy(pieces["p_leg"], 1, 1, 1), (x, y, c) => Dye(c, y < 33 ? d.Trousers : d.Leather, y < 33 ? 84 : 70, 0.1f));
         foreach (string view in new[] { "front", "back", "side" }) pieces[body + "_boot_" + view] = Each(Roomy(pieces["p_boot_" + view], 1, 1, 1), (x, y, c) => Dye(c, Dark(d.Leather, 0.15f), 62, 0.1f));
         pieces.Remove(body + "_drape");
         foreach (string view in new[] { "_head_front", "_head_side", "_head_back", "_head_front_shut", "_head_side_shut" }) pieces.Remove(body + view);
@@ -162,33 +167,36 @@ static partial class ArtGen
         Color Ink(Color c) => c.B > c.R + 14 && c.B > 60 ? Dye(c, band, 82, 0.1f) : Dye(c, hair, 52, 0.15f);
         float Ragged(float x) => 2.6f * (float)Math.Sin(x * 1.9f) + 1.8f * (float)Math.Sin(x * 4.3f + 1);
 
-        // front: face and hair are one picture
-        Piece h = Roomy(pieces["p_head_front"], 8, 10, 4);
-        Each(h, (x, y, c) =>
+        // front: the bare head is altered first, then the fringe goes on top
+        foreach (string eyes in new[] { "", "_shut" })
         {
-            float ax = Math.Abs(x), strand = HairInk(c) ? 1 - (1 - Ease(4.1f, 5.3f, ax)) * Ease(3.9f, 4.9f, y) : 0; // brows, lashes and lips are not hair
-            if (y < -4.2f && !bun) return Color.Transparent;
-            if (y > 14.4f && Math.Abs(x) < 5.6f && HairInk(c)) return Color.Transparent; // the sliver of hair between jaw and collar
-            if (Math.Abs(x) > 4.5f && y > 11 && reach < 0.9f) c = Color.FromArgb((int)(c.A * Clamp01((12 + 16 * reach + Ragged(x) * 0.6f - y) / 1.5f)), c);
-            if (Math.Abs(x) > 6.6f && y > 10) return Ink(c);
-            if (y < -2.6f) return Ink(c);
-            Color made = strand > 0 ? Mix(c, Ink(c), strand) : SkinInk(c) ? Tan(c, f.Skin) : c;
-            if (f.Woman)
+            Piece h = Each(Roomy(pieces["p_head_front" + eyes], 8, 10, 24), (x, y, c) =>
             {
-                float lip = Clamp01(1.2f - (x * x / 5.5f + (y - 12.7f) * (y - 12.7f) / 0.9f));
-                if (lip > 0) made = Mix(made, Color.FromArgb(c.A, (int)Math.Min(255, c.R * 0.95f), (int)(c.G * 0.62f), (int)(c.B * 0.66f)), lip * 0.8f);
-                float brow = 0.42f * Ease(3.9f, 4.5f, y) * (1 - Ease(5.2f, 5.9f, y)) * Ease(0.9f, 1.4f, ax) * (1 - Ease(3.6f, 4.4f, ax));
-                if (brow > 0 && !SkinInk(c)) made = Mix(made, Color.FromArgb(c.A, Tan(C(206, 164, 140), f.Skin)), brow);
+                float ax = Math.Abs(x), jaw = 16.6f - x * x * 0.2f;
+                if (y > jaw) c = Color.FromArgb((int)(c.A * Clamp01((Math.Min(3.7f, 0.6f + 0.42f * (22 - y)) - ax) / 0.5f)), c); // below the jaw only what shows inside the collar
+                Color made = Tan(c, f.Skin);
+                if (f.Woman)
+                {
+                    float lip = Clamp01(1.25f - (x * x / 4.6f + (y - 12.7f) * (y - 12.7f) / 0.8f));
+                    if (lip > 0) made = Mix(made, Color.FromArgb(c.A, (int)(c.R * 0.94f), (int)(c.G * 0.6f), (int)(c.B * 0.64f)), lip * 0.8f);
+                    float blush = 0.16f * Clamp01(1 - ((ax - 3.6f) * (ax - 3.6f) / 2.4f + (y - 9.6f) * (y - 9.6f) / 1.8f));
+                    made = Mix(made, Color.FromArgb(c.A, 214, 120, 108), blush);
+                }
+                if (f.Stubble && y > 9.8f && !(ax < 2.4f && y < 13.4f)) made = Mix(made, Color.FromArgb(c.A, hair), 0.26f * Ease(9.8f, 12, y) * (1 - Ease(jaw - 0.3f, jaw + 0.3f, y)) * (0.6f + 0.8f * Noise((int)(x * 9), (int)(y * 5), 7)));
+                return made;
+            });
+            foreach (int half in new[] { -1, 1 })
+            {
+                Stretch(h, half * 3.05f, 5.4f, 2.6f, 0.75f, 1, f.Woman ? 0.62f : 0.8f + 0.2f * f.BrowW);
+                if (eyes == "") Stretch(h, half * 3.05f, 6.95f, 2.4f, 1.3f, f.Woman ? 1.08f : 1, (f.Woman ? 1.4f : 1.05f) * (0.55f + 0.45f * f.Open));
             }
-            if (f.Stubble && y > 9.8f && y < 16.4f && !(Math.Abs(x) < 2.6f && y < 13.4f)) made = Mix(made, Color.FromArgb(c.A, hair), 0.26f * Ease(9.8f, 12, y) * (0.6f + 0.8f * Noise((int)(x * 9), (int)(y * 5), 7)));
-            return made;
-        });
-        if (f.Woman) Reshape(h, (x, y) => 1 - 0.13f * Ease(8.5f, 13, y) * (1 - Ease(15.5f, 19, y)));
-        else if (f.Jaw > 0.5f) Reshape(h, (x, y) => 1 + 0.07f * f.Jaw * Ease(7, 12, y) * (1 - Ease(15, 18, y)));
-        Detail(h, f, hair, true);
-        Piece shut = Shut(h, f, true);
-        pieces[name + "_head_front"] = Over(h, g => wear?.Invoke(g, "front"));
-        pieces[name + "_head_front_shut"] = Over(shut, g => wear?.Invoke(g, "front"));
+            if (f.Woman) { Stretch(h, 0, 11, 2.2f, 2.2f, 0.86f, 1); Reshape(h, (x, y) => 1 - 0.12f * Ease(8.5f, 13, y) * (1 - Ease(15.5f, 19, y))); }
+            else if (f.Jaw > 0.5f) Reshape(h, (x, y) => 1 + 0.07f * f.Jaw * Ease(7, 12, y) * (1 - Ease(15, 18, y)));
+            Detail(h, f, hair, true);
+            Piece fringe = Each(Roomy(pieces["hair_p_front"], 1, 1, 1), (x, y, c) => reach < 0.9f ? Color.FromArgb((int)(c.A * Clamp01((11 + 22 * reach + Ragged(x) * 0.6f - y) / 1.2f)), Ink(c)) : Ink(c));
+            Lay(h, Crumbs(fringe), 0, 0);
+            pieces[name + "_head_front" + eyes] = Over(h, g => wear?.Invoke(g, "front"));
+        }
 
         Piece e = Each(Roomy(pieces["p_head_side"], 2, 2, 2), (x, y, c) =>
         {
@@ -198,14 +206,17 @@ static partial class ArtGen
             return made;
         });
         Detail(e, f, hair, false);
-        pieces[name + "_head_side_shut"] = Shut(e, f, false);
+        pieces[name + "_head_side_shut"] = Shut(e, f);
         pieces[name + "_head_side"] = e;
         pieces["hair_" + name + "_side"] = Over(Each(Roomy(pieces["hair_p_side"], 10, 10, 2), (x, y, c) => Ink(c)), g => wear?.Invoke(g, "side"));
 
-        pieces["hair_" + name + "_cap"] = Over(Each(Roomy(pieces["hair_p_cap"], 10, 10, 2), (x, y, c) => y < -4.2f && !bun ? Color.Transparent : SkinInk(c) ? Tan(c, f.Skin) : Ink(c)), g => wear?.Invoke(g, "back"));
-        Piece Cropped(Piece p) => Each(Roomy(p, 1, 1, 1), (x, y, c) => reach < 1 ? Color.FromArgb((int)(c.A * Clamp01((10 + 48 * reach + Ragged(x) - y) / 1.1f)), Ink(c)) : Ink(c));
-        pieces["hair_" + name + "_long"] = Cropped(pieces["hair_p_long"]);
-        Piece side = Cropped(pieces["hair_p_long_side"]);
+        // the cap is the top of the same picture as the long hair, moving with the head
+        pieces["hair_" + name + "_cap"] = Over(Each(Roomy(pieces["hair_p_cap"], 10, 10, 2), (x, y, c) => y < -3.6f && !bun ? Color.Transparent : Color.FromArgb((int)(c.A * Clamp01((13 + Ragged(x) * 0.5f - y) / 4)), Ink(c))), g => wear?.Invoke(g, "back"));
+        Piece Cropped(Piece p) => Each(Roomy(p, 1, 1, 1), (x, y, c) => reach < 1 ? Color.FromArgb((int)(c.A * Clamp01((12 + 48 * reach + Ragged(x) - y) / 1.1f)), Ink(c)) : Ink(c));
+        Piece full = Crumbs(Cropped(pieces["hair_p_long"]));
+        if (!bun) Each(full, (x, y, c) => y < 3 ? Color.Transparent : c);
+        pieces["hair_" + name + "_long"] = full;
+        Piece side = Crumbs(Cropped(pieces["hair_p_long_side"]));
         if (!bun) Each(side, (x, y, c) => y < 0 ? Color.Transparent : c);
         pieces["hair_" + name + "_long_side"] = side;
         foreach (string old in new[] { "_front", "_tail", "_knot" }) pieces.Remove("hair_" + name + old);
@@ -240,8 +251,8 @@ static partial class ArtGen
         }
     }
 
-    /// <summary>The same face with the lids down.</summary>
-    static Piece Shut(Piece open, FaceLook f, bool front)
+    /// <summary>The same profile with the lid down.</summary>
+    static Piece Shut(Piece open, FaceLook f)
     {
         Piece p = Roomy(open, 0, 0, 0);
         float s = p.Ppu / FigurePpu;
@@ -250,15 +261,51 @@ static partial class ArtGen
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.TranslateTransform(p.PivotX, p.PivotY);
             g.ScaleTransform(s, s);
-            Color lid = Tan(C(208, 164, 138), f.Skin), line = C(46, 32, 34);
-            foreach (float x in front ? new[] { -3.05f, 2.95f } : new[] { 7.3f })
-            {
-                float w = front ? 2.05f : 1.25f, y = front ? 6.75f : 6.1f;
-                Oval(g, lid, x, y, w, 0.85f);
-                Stroke(g, line, 0.34f, P(x - w, y + 0.1f), P(x, y + 0.75f), P(x + w, y + 0.1f));
-            }
+            Oval(g, Tan(C(208, 164, 138), f.Skin), 7.3f, 6.1f, 1.25f, 0.85f);
+            Stroke(g, C(46, 32, 34), 0.34f, P(6.05f, 6.2f), P(7.3f, 6.85f), P(8.55f, 6.2f));
         }
         return p;
+    }
+
+    /// <summary>Drops the loose tips a haircut leaves in the air.</summary>
+    static Piece Crumbs(Piece p)
+    {
+        int w = p.Picture.Width, h = p.Picture.Height;
+        Color[] keep = new Canvas2(p.Picture, 0, 0, w, h).Whole().Dots;
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) p.Picture.SetPixel(x, y, keep[y * w + x]);
+        return p;
+    }
+
+    /// <summary>Puts one piece over another, joint on joint plus an offset.</summary>
+    static void Lay(Piece onto, Piece what, float x, float y)
+    {
+        float s = onto.Ppu / FigurePpu;
+        using (Graphics g = Graphics.FromImage(onto.Picture)) g.DrawImage(what.Picture, new RectangleF(onto.PivotX - what.PivotX + x * s, onto.PivotY - what.PivotY + y * s, what.Picture.Width, what.Picture.Height), new RectangleF(0, 0, what.Picture.Width, what.Picture.Height), GraphicsUnit.Pixel);
+    }
+
+    static void Under(Piece top, Piece what, float y)
+    {
+        var over = new Piece { Picture = (Bitmap)top.Picture.Clone(), PivotX = top.PivotX, PivotY = top.PivotY, Ppu = top.Ppu };
+        using (Graphics g = Graphics.FromImage(top.Picture)) g.Clear(Color.Transparent);
+        Lay(top, what, 0, y);
+        Lay(top, over, 0, 0);
+    }
+
+    /// <summary>Makes one feature of a face larger or smaller, fading out towards the edge of an oval.</summary>
+    static void Stretch(Piece p, float cx, float cy, float rx, float ry, float wide, float high)
+    {
+        float s = p.Ppu / FigurePpu;
+        using (var old = (Bitmap)p.Picture.Clone())
+            for (int y = 1; y < old.Height - 2; y++)
+                for (int x = 1; x < old.Width - 2; x++)
+                {
+                    float u = (x - p.PivotX) / s - cx, v = (y - p.PivotY) / s - cy, q = (u * u) / (rx * rx) + (v * v) / (ry * ry);
+                    if (q >= 1) continue;
+                    float k = (1 - q) * (1 - q) * (1 + 2 * q);
+                    float fx = p.PivotX + (cx + u / (1 + (wide - 1) * k)) * s, fy = p.PivotY + (cy + v / (1 + (high - 1) * k)) * s;
+                    int ix = Math.Max(0, Math.Min(old.Width - 2, (int)fx)), iy = Math.Max(0, Math.Min(old.Height - 2, (int)fy));
+                    p.Picture.SetPixel(x, y, Mix(Mix(old.GetPixel(ix, iy), old.GetPixel(ix + 1, iy), Clamp01(fx - ix)), Mix(old.GetPixel(ix, iy + 1), old.GetPixel(ix + 1, iy + 1), Clamp01(fx - ix)), Clamp01(fy - iy)));
+                }
     }
 
     /// <summary>Everybody, from the paintings in Source. Runs after the garbs and faces have been described.</summary>

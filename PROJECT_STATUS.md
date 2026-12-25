@@ -42,8 +42,8 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 
 - Đầu theo tỉ lệ người bình thường, không đầu to thân nhỏ. Mặt đủ mắt mũi miệng, cằm ngắn. Tóc nhiều lọn, áo nhiều lớp, mỗi người một dáng riêng, đúng khí chất của họ.
 - Mọi cử động nằm trong `Runtime/Puppet.cs`, không dùng UnityEngine, nên bảng hình của `art.ps1 -Sheet` tạo dáng đúng như trong game. Tay và chân là một hình liền được uốn, không cắt ở khuỷu và gối.
-- Kolf muốn vóc dáng đa dạng (vòng 1, 2, 3 và chiều cao). ChatGPT của Kolf nhanh hết lượt, nên cả nhóm nhân vật được pha từ một bộ tranh Lãng khách: `Tools/ArtGen/Source` là tranh gốc, `Painted.cs` cắt mảnh và vá chỗ bị che, `Dyed.cs` đổi màu, nắn dáng, cắt tóc, sửa mặt. Màu và phụ kiện của từng người vẫn khai báo trong `People.cs`.
-- Còn yếu: mặt mọi người giống nhau, hai nhân vật nữ còn hơi nam tính, nón, gùi và áo tơi phẳng hơn tranh.
+- Kolf muốn vóc dáng đa dạng (vòng 1, 2, 3 và chiều cao). ChatGPT của Kolf nhanh hết lượt, nên cả nhóm nhân vật được pha từ một bộ tranh Lãng khách: `Tools/ArtGen/Source` là tranh gốc (góc ngang và chính diện đã tách mảnh, lưng áo cắt từ hình ba góc), `Painted.cs` cắt mảnh và vá chỗ bị che, `Dyed.cs` đổi màu, nắn dáng, cắt tóc, sửa mặt. Màu và phụ kiện của từng người vẫn khai báo trong `People.cs`.
+- Còn yếu: mặt mọi người giống nhau, nón, gùi và áo tơi phẳng hơn tranh.
 - Ảnh Kolf gửi chỉ để mượn phong cách. Tranh nhân vật là của Kolf (ChatGPT vẽ), phần còn lại tự vẽ bằng `Tools/ArtGen`.
 
 ## Tự sáng tác

@@ -25,6 +25,27 @@ static partial class ArtGen
         pieces[name] = new Piece { Picture = bmp, PivotX = px, PivotY = py, Ppu = FigurePpu * dense };
     }
 
+    /// <summary>Places a separate painting by its size; crumbs around it are dropped.</summary>
+    static void Set(string folder, string part, string name, float wide, float high, float jointX, float jointY, float dark = 1, float grey = 0)
+    {
+        using (var b = new Bitmap(System.IO.Path.Combine(folder, part + ".png")))
+        {
+            Canvas2 c = new Canvas2(b, 0, 0, b.Width, b.Height).Whole();
+            int l = c.W, t = c.H, r = 0, d = 0;
+            for (int y = 0; y < c.H; y++)
+                for (int x = 0; x < c.W; x++)
+                {
+                    Color q = c.Dots[y * c.W + x];
+                    if (q.A > 40) { l = Math.Min(l, x); r = Math.Max(r, x); t = Math.Min(t, y); d = Math.Max(d, y); }
+                    if (q.A == 0 || dark == 1 || q.B > q.R + 22) continue; // the blue ribbon keeps its colour
+                    float m = (q.R + q.G + q.B) / 3f;
+                    int Tone(int v) => (int)Math.Max(0, Math.Min(255, (v + (m - v) * grey) * dark));
+                    c.Dots[y * c.W + x] = Color.FromArgb(q.A, Tone(q.R), Tone(q.G), Tone(q.B));
+                }
+            c.Cut(name, l + jointX * (r - l), t + jointY * (d - t), wide / (r - l), high / (d - t));
+        }
+    }
+
     static void Fit(string folder, string part, string name, int x0, int y0, int x1, int y1, float jointX, float jointY, float sx, float sy, bool lay = false, float dark = 1, float grey = 0)
     {
         using (var b = new Bitmap(System.IO.Path.Combine(folder, part + ".png")))
@@ -229,45 +250,26 @@ static partial class ArtGen
         Fit(folder, "12-Scabbard", "p_scabbard", 1373, 560, 1409, 970, 1391, 590, 0.12f, 0.12f);
         using (var b = new Bitmap(System.IO.Path.Combine(folder, "lang-khach.png")))
         {
-            const float head = 0.172f;
-            // ---- front ----
-            var face = new Canvas2(b, 236, 4, 372, 240);
-            float[] skull = face.Inside("M 240 4 L 366 4 L 372 150 L 352 158 L 334 140 L 322 142 L 303 152 L 284 142 L 272 140 L 252 158 L 236 150 Z");
-            face.Keep((x, y) => Math.Max(skull[(y - 4) * 136 + x - 236], y > 136 && (x < 274 || x > 333) && HairInk(b.GetPixel(x, y)) ? Math.Min(1, (238 - y) / 12f) : 0)).Cut("p_head_front", 303, 53, head, head);
-            new Canvas2(b, 214, 130, 392, 402)
-                .Mirror("M 341 306 L 392 306 L 392 402 L 341 402 Z", 303)
-                .Heal((x, y, c) => y > 150 && y < 236 && (x < 274 && x > 238 || x > 336 && x < 366) && HairInk(c))
-                .Keep("M 283 148 L 303 156 L 324 148 L 334 146 L 352 160 L 378 170 L 392 180 L 384 230 L 381 290 L 378 330 L 372 344 L 372 401 L 234 401 L 236 344 L 229 330 L 226 290 L 222 230 L 214 180 L 230 170 L 254 160 L 272 146 Z")
-                .Cut("p_torso_front", 303, 387, 0.137f, 0.165f);
-            new Canvas2(b, 140, 396, 470, 860)
-                .Mirror("M 350 396 L 410 396 L 430 520 L 470 700 L 462 712 L 424 712 L 392 560 L 372 470 L 352 430 Z", 303)
-                .Keep((x, y) => y > 756 && !Cloth(b, x, y) || y > 700 && y <= 756 && x > 232 && x < 250 ? 0 : 1)
-                .Keep("M 232 398 L 376 398 L 402 460 L 420 560 L 448 740 L 448 860 L 400 860 L 260 860 L 140 860 L 140 740 L 190 560 L 200 490 Z")
-                .Whole()
-                .Cut("p_skirt_front", 303, 390, 0.128f, 0.107f);
-            new Canvas2(b, 160, 944, 246, 1014).Cut("p_boot_front", 207, 969, 0.118f, 0.118f);
             // ---- back ----
-            new Canvas2(b, 1176, 4, 1306, 176).Keep((x, y) => Math.Min(1, (174 - y) / 30f) * (y > 150 && !HairInk(b.GetPixel(x, y)) ? 0 : 1)).Cut("hair_p_cap", 1234, 53, head, head);
-            pieces["p_head_back"] = pieces["hair_p_cap"];
-            var fall = new Canvas2(b, 1166, 96, 1306, 446);
-            float[] shape = fall.Inside("M 1190 96 L 1280 96 L 1304 170 L 1300 270 L 1290 330 L 1266 380 L 1252 440 L 1228 444 L 1208 390 L 1194 340 L 1176 290 L 1170 180 Z");
-            fall.Keep((x, y) => HairInk(b.GetPixel(x, y)) ? shape[(y - 96) * 140 + x - 1166] : 0).Cut("hair_p_long", 1234, 41, head, 0.165f);
             new Canvas2(b, 1150, 150, 1330, 402)
                 .Heal((x, y, c) => y >= 344 && x > 1196 && x < 1284)
                 .Weave(1184, 1296, 160, 343)
                 .Keep("M 1212 158 L 1260 158 L 1290 166 L 1318 176 L 1326 184 L 1318 230 L 1314 290 L 1312 330 L 1304 344 L 1306 401 L 1170 401 L 1173 344 L 1164 330 L 1162 290 L 1156 230 L 1150 184 L 1158 176 L 1186 166 Z")
                 .Cut("p_torso_back", 1238, 387, 0.137f, 0.165f);
-            new Canvas2(b, 1070, 396, 1402, 860)
-                .Mirror("M 1130 396 L 1172 396 L 1158 450 L 1134 560 L 1110 712 L 1070 712 L 1070 690 L 1110 500 Z", 1240)
-                .Heal((x, y, c) => y < 446 && x > 1204 && x < 1266 && HairInk(c))
-                .Keep((x, y) => y > 756 && !Cloth(b, x, y) ? 0 : 1)
-                .Keep("M 1168 398 L 1310 398 L 1330 450 L 1350 560 L 1396 740 L 1396 860 L 1070 860 L 1084 740 L 1130 560 L 1150 450 Z")
-                .Whole()
-                .Cut("p_skirt_back", 1240, 390, 0.128f, 0.107f);
             new Canvas2(b, 1100, 944, 1192, 1014).Cut("p_boot_back", 1148, 969, 0.118f, 0.118f);
         }
-        // his fringe is painted on the face, so the front hair layer is empty
-        pieces["hair_p_front"] = new Piece { Picture = new Bitmap(2, 2, PixelFormat.Format32bppArgb), Ppu = FigurePpu };
+        // Sizes in figure pixels, joints as a share of the picture.
+        Set(folder, "Front-01-Head-Open", "p_head_front", 15.5f, 25.6f, 0.5f, 0.117f);
+        Set(folder, "Front-02-Head-Closed", "p_head_front_shut", 15.5f, 25.6f, 0.5f, 0.117f);
+        Set(folder, "Front-03-Hair-Front", "hair_p_front", 22.5f, 39.2f, 0.5f, 0.094f, 0.74f, 0.6f);
+        Set(folder, "Front-04-Hair-Back", "hair_p_cap", 26.1f, 70.5f, 0.459f, 0.11f, 0.74f, 0.6f);
+        Set(folder, "Front-04-Hair-Back", "hair_p_long", 26.1f, 70.5f, 0.459f, 0.08f, 0.74f, 0.6f);
+        Set(folder, "Front-05-Torso", "p_torso_front", 26.4f, 73.2f, 0.495f, 0.561f);
+        Set(folder, "Front-06-Arm", "p_arm_front", 11.5f, 41.6f, 0.495f, 0.036f);
+        Set(folder, "Front-08-Robe-Front", "p_skirt_front", 38.4f, 46, 0.51f, -0.018f);
+        Set(folder, "Front-09-Robe-Back", "p_skirt_back", 36.9f, 45.3f, 0.516f, -0.019f);
+        Set(folder, "Front-10-Leg", "p_leg_front", 15.3f, 57.5f, 0.52f, 0.072f);
+        Set(folder, "Front-11-Shoe", "p_boot_front", 8, 9, 0.5f, 0.49f);
     }
 
     /// <summary>Blue cloth or its pale worn hem, as opposed to the dark trousers behind it.</summary>
@@ -282,42 +284,5 @@ static partial class ArtGen
                 red += c.R; blue += c.B; n++;
             }
         return n > 0 && (blue - red > 4 * n || red > 84 * n);
-    }
-
-    static void PaintedSheet(string source, string file)
-    {
-        Wanderer(source);
-        pieces["scabbard"] = pieces["p_scabbard"];
-        var look = new Look { Body = "p", Hair = "p", Scabbard = true, Weapon = "p_sword", Stance = 8, Broad = 1, Tall = 1.06f, Habit = Habit.Scabbard, Painted = true };
-        Canvas(file, 2160, 1960, g =>
-        {
-            void Still(Facing f, float x)
-            {
-                var p = new Pose { Facing = f, Time = 1, HasBlade = true, BladeAngle = Puppet.RestAngle(f) };
-                var one = new Puppet();
-                one.Solve(p, look, 0);
-                Stand(g, x, 800, 5.2f);
-                Person(g, one, look, p);
-            }
-            Still(Facing.Front, 340); Still(Facing.Right, 860); Still(Facing.Back, 1330); Still(Facing.Left, 1850);
-            for (int r = 0; r < 3; r++)
-            {
-                bool slash = r == 2;
-                Facing f = r == 1 ? Facing.Back : Facing.Front;
-                float aim = -(float)Math.PI / 2;
-                var puppet = new Puppet();
-                int shown = 0;
-                for (int tick = 0; tick < 400 && shown < 7; tick++)
-                {
-                    float t = tick / 120f;
-                    var p = new Pose { Facing = f, Time = t, HasBlade = true, BladeAngle = Puppet.RestAngle(f), Moving = !slash, Stride = t * 16.8f };
-                    if (slash) { float s = t - 0.5f; if (s >= 0 && s < 0.6f) Swing.Pose(ref p, aim, s < 0.12f ? s / 0.12f : -1, s >= 0.12f ? (s - 0.12f) / 0.12f : -1); }
-                    puppet.Solve(p, look, 0);
-                    if (!(slash ? tick == 62 || tick == 70 || tick == 74 || tick == 78 || tick == 82 || tick == 90 || tick == 140 : tick >= 120 && tick % 7 == 0)) continue;
-                    Stand(g, 190 + 300 * shown++, 1180 + 370 * r, 2.4f);
-                    Person(g, puppet, look, p);
-                }
-            }
-        });
     }
 }
