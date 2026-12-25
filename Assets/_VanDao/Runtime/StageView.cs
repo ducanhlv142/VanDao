@@ -17,13 +17,14 @@ namespace VanDao
         public const float HalfHeight = 900f / 84 / 2, MarginX = 6, Nearest = 0.5f, Farthest = 1.3f;
         const int MaxStains = 32, Ripples = 46;
         const float StainLife = 25, Body = 0.66f;
-        public static readonly Color DuskSky = new Color(0.58f, 0.62f, 0.76f), FogSky = new Color(0.40f, 0.47f, 0.58f);
+        public static readonly Color DuskSky = new Color(0.58f, 0.62f, 0.76f), FogSky = new Color(0.40f, 0.47f, 0.58f), IncenseSky = new Color(0.66f, 0.55f, 0.58f);
 
         public SpriteBank bank;
         public Camera view;
         /// <summary>What stands only at the landing, and only in the reeds. River, boat and weather are shared.</summary>
-        public Transform landing, flats;
-        public SpriteRenderer[] columns, snags;
+        public Transform landing, flats, temple;
+        public SpriteRenderer[] columns, snags, pillars, nameLamps, nameHalos;
+        public Light2D[] nameLights;
         /// <summary>One clump of reeds in front of each place where she can hide, in the order of the data.</summary>
         public Transform[] thickets;
         public SpriteRenderer lamp;
@@ -85,6 +86,8 @@ namespace VanDao
             if (columns.Length != tuning.Columns.Count) throw new DataException("Scene has " + columns.Length + " columns but the data has " + tuning.Columns.Count + ". Run the menu Van Dao / Rebuild scene.");
             SearchDef search = flow.World.Search;
             if (snags.Length != search.Snags.Count || thickets.Length != search.Spots.Count) throw new DataException("The reeds in the scene do not match the data. Run the menu Van Dao / Rebuild scene.");
+            PathsDef paths = flow.World.Paths;
+            if (pillars.Length != paths.Columns.Count || nameLamps.Length != paths.Lamps.Count) throw new DataException("The temple in the scene does not match the data. Run the menu Van Dao / Rebuild scene.");
             boatAt = boat.localPosition;
             var people = new GameObject("People").transform;
             people.SetParent(transform, false);
@@ -98,8 +101,9 @@ namespace VanDao
             heldLamp.transform.localScale = heldStrip.transform.localScale = Vector3.one * 0.6f;
             duelist.Dress(Wardrobe.Duelist);
             ferryman.Dress(Wardrobe.Ferryman);
-            foreach (Villager v in flow.World.Villagers)
+            for (int i = 0; i < Everybody(flow.World); i++)
             {
+                Villager v = PersonAt(flow.World, i);
                 var one = new Local { Rig = FigureRig.Create(bank, v.Def.Trade, people), Work = Wardrobe.Of(v.Def.Trade) };
                 one.Rig.Dress(one.Work.Look);
                 if (one.Work.Prop != null)
@@ -110,6 +114,8 @@ namespace VanDao
                 }
                 locals.Add(one);
             }
+            banner = bank.Make("banner", people, OrderAt(BannerAt.y));
+            banner.transform.localPosition = BannerAt;
 
             var fx = new GameObject("Effects").transform;
             fx.SetParent(transform, false);
@@ -122,19 +128,26 @@ namespace VanDao
             dangerEdge = Lines.Make("Danger edge", fx, bank.flat, DangerEdgeOrder + 1, true);
             castRing = Lines.Make("Cast ring", fx, bank.flat, ShadowOrder + 1, true);
             tendRing = Lines.Make("Tend ring", fx, bank.flat, DangerEdgeOrder - 1, false);
-            shapes = new LineRenderer[7 + Mathf.Max(tuning.Columns.Count, search.Snags.Count)];
+            shapes = new LineRenderer[7 + Mathf.Max(tuning.Columns.Count, search.Snags.Count, paths.Columns.Count)];
             for (int i = 0; i < shapes.Length; i++) shapes[i] = Lines.Make("Shape", fx, bank.flat, ShapeOrder, true);
             sword = bank.Make("flying_sword", fx, SwordOrder, false);
             for (int i = 0; i < Ripples; i++) ripples[i] = bank.Make("ripple", fx, RippleOrder, false);
             for (int i = 0; i < MaxStains; i++) { stains[i].View = bank.Make("blood_" + i % 4, fx, StainOrder); stains[i].View.enabled = false; }
             rainBlock = new MaterialPropertyBlock();
 
-            flow.BeforeTick += () => { World w = flow.World; prevPlayer = w.PlayerPos; prevDuelist = w.DuelistPos; prevSword = w.SwordPos; prevSister = w.SisterBody.Position; for (int i = 0; i < locals.Count; i++) locals[i].Before = w.Villagers[i].Position; };
+            flow.BeforeTick += () => { World w = flow.World; prevPlayer = w.PlayerPos; prevDuelist = w.DuelistPos; prevSword = w.SwordPos; prevSister = w.SisterBody.Position; for (int i = 0; i < locals.Count; i++) locals[i].Before = PersonAt(w, i).Position; };
             flow.AfterTick += ReadEvents;
             flow.SessionReplaced += ResetView;
             ResetView();
             SetHeavy(true);
         }
+
+        static readonly Vector2 BannerAt = new Vector2(13.7f, 8.05f);
+        SpriteRenderer banner;
+
+        /// <summary>The landing's people, then the temple's, in the same order in every session.</summary>
+        static int Everybody(World w) => w.Villagers.Count + w.TempleFolk.Count;
+        static Villager PersonAt(World w, int i) => i < w.Villagers.Count ? w.Villagers[i] : w.TempleFolk[i - w.Villagers.Count];
 
         /// <summary>After a restart or a load. Bodies already on the ground stay down without falling again.</summary>
         void ResetView()
@@ -142,13 +155,9 @@ namespace VanDao
             World w = flow.World;
             shownPlace = w.Place;
             landing.gameObject.SetActive(w.AtLanding);
-            flats.gameObject.SetActive(!w.AtLanding);
+            flats.gameObject.SetActive(w.Place == Place.Reeds);
+            temple.gameObject.SetActive(w.Place == Place.Temple);
             duelist.gameObject.SetActive(w.AtLanding);
-            foreach (Local one in locals)
-            {
-                one.Rig.gameObject.SetActive(w.AtLanding);
-                if (one.Prop != null) one.Prop.enabled = w.AtLanding;
-            }
             prevSister = w.SisterBody.Position;
             Light();
             bits.Clear();
@@ -159,13 +168,13 @@ namespace VanDao
             prevPlayer = w.PlayerPos;
             prevDuelist = w.DuelistPos;
             prevSword = w.SwordPos;
-            for (int i = 0; i < locals.Count; i++) locals[i].Before = w.Villagers[i].Position; // same people in every session, in the same order
+            for (int i = 0; i < locals.Count; i++) locals[i].Before = PersonAt(w, i).Position; // same people in every session, in the same order
             fallenPlayer = w.PlayerAlive ? 0 : 1;
             fallenDuelist = w.DuelistAlive ? 0 : 1;
             if (!w.DuelistAlive && w.AtLanding) AddStain(w.DuelistPos.ToUnity(), 1.3f);
         }
 
-        void Light() => sky.color = !Heavy ? new Color(0.86f, 0.90f, 0.98f) : flow.World.AtLanding ? DuskSky : FogSky;
+        void Light() => sky.color = !Heavy ? new Color(0.86f, 0.90f, 0.98f) : flow.World.AtLanding ? DuskSky : flow.World.Place == Place.Temple ? IncenseSky : FogSky;
 
         /// <summary>Clean or full effects. Danger signals and rules are the same in both.</summary>
         public void SetHeavy(bool on)
@@ -281,8 +290,9 @@ namespace VanDao
             MoveCamera(w, dt);
             playerLight.transform.localPosition = playerAt + Vector2.up * 0.6f; // keeps the player readable away from the lanterns
             float raised = w.Action == PlayerAction.RaiseLamp ? Mathf.Min(1, w.ActionElapsedMs / 400f) : 0;
-            playerLight.intensity = w.AtLanding ? 0.42f : 0.9f + 0.9f * raised; // over there it is the boat's lantern
-            playerLight.pointLightOuterRadius = w.AtLanding ? 3.4f : 4.2f + 2.3f * raised;
+            bool dim = w.Place == Place.Reeds;
+            playerLight.intensity = !dim ? 0.42f : 0.9f + 0.9f * raised; // over there it is the boat's lantern
+            playerLight.pointLightOuterRadius = !dim ? 3.4f : 4.2f + 2.3f * raised;
             ShowPeople(w);
             ShowLamp(w, dt);
             ShowDanger(w);
@@ -346,6 +356,9 @@ namespace VanDao
                 sister.Show(at, OrderAt(at.y), new Pose { Facing = FigureRig.FacingOf(she.Facing.ToUnity()), Moving = she.Moving, Stride = strideSister, Time = time + 2.1f });
             }
             ShowCover(w);
+            ShowLocals(w);
+            ShowNameLamps(w);
+            banner.enabled = w.AtLanding && w.Sect != null;
             if (!w.AtLanding) { ferryman.Show(tuning.FerrymanSpot.ToUnity(), OrderAt(tuning.FerrymanSpot.Y), new Pose { Facing = Facing.Front, Time = time + 0.6f }); return; }
 
             aim = AngleOf(w.DuelistFacing);
@@ -364,15 +377,44 @@ namespace VanDao
             duelist.Show(duelistAt, OrderAt(w.DuelistAlive ? duelistAt.y : duelistAt.y + 0.6f), p);
 
             ferryman.Show(tuning.FerrymanSpot.ToUnity(), OrderAt(tuning.FerrymanSpot.Y), new Pose { Facing = Facing.Front, Time = time + 0.6f });
+        }
 
+        void ShowNameLamps(World w)
+        {
+            if (w.Place != Place.Temple) return;
+            for (int i = 0; i < nameLamps.Length; i++)
+            {
+                TempleLamp l = i < w.TempleLamps.Count ? w.TempleLamps[i] : null;
+                bool lit = l == null || l.Lit, gutters = lit && l != null && l.Guttering;
+                float beat = gutters ? 0.45f + 0.4f * Mathf.Abs(Mathf.Sin(time * 14 + i)) : 0.95f + 0.05f * Mathf.Sin(time * 5 + i * 2);
+                nameLamps[i].sprite = bank.Get(lit ? "lantern_lit" : "lantern_dark");
+                nameLamps[i].sharedMaterial = lit ? bank.unlit : bank.lit;
+                nameLamps[i].color = gutters ? Color.Lerp(new Color(0.45f, 0.40f, 0.42f), Color.white, beat) : Color.white;
+                nameLamps[i].transform.localRotation = Quaternion.Euler(0, 0, gutters ? Mathf.Sin(time * 16 + i) * 14 : Mathf.Sin(time * 1.4f + i) * 3);
+                nameLights[i].intensity = lit ? 1.2f * beat : 0;
+                nameLights[i].enabled = Heavy;
+                nameHalos[i].enabled = lit; // tells a guttering lamp from a calm one in the clean scene too
+                Color h = nameHalos[i].color;
+                h.a = 0.3f * beat;
+                nameHalos[i].color = h;
+            }
+        }
+
+        void ShowLocals(World w)
+        {
             for (int i = 0; i < locals.Count; i++)
             {
-                Villager v = w.Villagers[i];
+                Villager v = PersonAt(w, i);
                 Local one = locals[i];
+                bool here = w.IsHere(v), changed = one.Rig.gameObject.activeSelf != here;
+                if (changed) one.Rig.gameObject.SetActive(here);
+                if (one.Prop != null) one.Prop.enabled = i < w.Villagers.Count ? w.AtLanding : w.Place == Place.Temple;
+                if (!here) continue;
+                if (changed) { one.Before = v.Position; one.Last = v.Position.ToUnity(); }
                 Vector2 at = Vector2.Lerp(one.Before.ToUnity(), v.Position.ToUnity(), flow.TickFraction);
                 one.Stride += snap ? 0 : Vector2.Distance(at, one.Last) * 4.2f;
                 one.Last = at;
-                bool working = v.AtWork && Core.Vec2.Distance(v.Position, w.PlayerPos) > tuning.TalkRange;
+                bool working = v.AtWork && v.Def.Id != w.StudentId && Core.Vec2.Distance(v.Position, w.PlayerPos) > tuning.TalkRange;
                 one.Rig.Show(at, OrderAt(at.y), new Pose
                 {
                     Facing = working ? one.Work.Facing : FigureRig.FacingOf(v.Facing.ToUnity()), Moving = v.Moving, Stride = one.Stride, Time = time + 0.9f * (i + 1), Tending = working && one.Work.HandsBusy
@@ -383,7 +425,7 @@ namespace VanDao
         /// <summary>Whatever stands in front of somebody turns half clear.</summary>
         void ShowCover(World w)
         {
-            SpriteRenderer[] columns = w.AtLanding ? this.columns : snags;
+            SpriteRenderer[] columns = w.AtLanding ? this.columns : w.Place == Place.Temple ? pillars : snags;
             for (int i = 0; i < columns.Length; i++)
             {
                 Column c = w.Columns[i];
@@ -402,7 +444,8 @@ namespace VanDao
         void ShowLamp(World w, float dt)
         {
             bool byPlayer = w.Action == PlayerAction.TendLamp, byDuelist = w.Duelist == DuelistState.TendLamp;
-            float done = byPlayer ? w.ActionElapsedMs / (float)tuning.PlayerTendMs : byDuelist ? w.DuelistElapsedMs / (float)tuning.DuelistTendMs : 0;
+            bool temple = w.Place == Place.Temple;
+            float done = byPlayer ? w.ActionElapsedMs / (float)(temple ? Mathf.Max(1, w.TendingLampMs) : tuning.PlayerTendMs) : byDuelist ? w.DuelistElapsedMs / (float)tuning.DuelistTendMs : 0;
             float sway = Mathf.Sin(time * 1.6f) * 4;
             lamp.transform.parent.localPosition = tuning.Lamp.ToUnity();
             lamp.sprite = bank.Get(w.LampLit ? "lantern_lit" : "lantern_dark");
@@ -415,7 +458,7 @@ namespace VanDao
             Color halo = halos[halos.Length - 1].color;
             halo.a = 0.34f * lampGlow;
             halos[halos.Length - 1].color = halo;
-            if (done > 0) Lines.Ellipse(tendRing, tuning.Lamp.ToUnity() + new Vector2(0.28f, 0.95f), 0.42f, 0.42f, 0.06f, new Color(1, 0.84f, 0.52f, 0.95f), Mathf.Clamp(done, 0.03f, 0.999f));
+            if (done > 0) Lines.Ellipse(tendRing, (temple && w.TendingLamp >= 0 ? w.Paths.Lamps[w.TendingLamp] : tuning.Lamp).ToUnity() + new Vector2(0.28f, 0.95f), 0.42f, 0.42f, 0.06f, new Color(1, 0.84f, 0.52f, 0.95f), Mathf.Clamp(done, 0.03f, 0.999f));
             else if (w.Action == PlayerAction.RaiseLamp) Lines.Ellipse(tendRing, playerAt, 0.7f, 0.3f, 0.05f, new Color(1, 0.84f, 0.52f, 0.95f), Mathf.Clamp(w.ActionElapsedMs / (float)w.Search.RaiseMs, 0.03f, 0.999f));
             else tendRing.enabled = false;
         }
@@ -545,7 +588,7 @@ namespace VanDao
             World w = flow.World;
             for (int i = 0; i < thickets.Length; i++)
             {
-                bool hers = !w.AtLanding && w.Sister == SisterState.Hiding && w.SisterSpot == i;
+                bool hers = w.Place == Place.Reeds && w.HasStrip && w.Sister == SisterState.Hiding && w.SisterSpot == i;
                 thickets[i].localRotation = Quaternion.Euler(0, 0, hers ? Mathf.Sin(time * 13) * (1.2f + Mathf.Sin(time * 2.1f)) : Mathf.Sin(time * 0.8f + i * 1.7f) * 1.6f);
             }
             for (int i = 0; i < lanterns.Length; i++) lanterns[i].localRotation = Quaternion.Euler(0, 0, Mathf.Sin(time * 1.3f + i * 2) * 4);

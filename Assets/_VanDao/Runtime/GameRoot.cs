@@ -21,8 +21,26 @@ namespace VanDao
         static readonly (Key, GameAction)[] Keys =
         {
             (Key.Space, GameAction.Dash), (Key.E, GameAction.Interact), (Key.I, GameAction.Inventory), (Key.Tab, GameAction.SwapOutfit), (Key.R, GameAction.Retry), (Key.F5, GameAction.Save), (Key.F9, GameAction.Load),
-            (Key.F1, GameAction.Help), (Key.Escape, GameAction.Back), (Key.Q, GameAction.Quit), (Key.Digit1, GameAction.Choice1), (Key.Digit2, GameAction.Choice2), (Key.Digit3, GameAction.Choice3), (Key.Enter, GameAction.Interact)
+            (Key.F1, GameAction.Help), (Key.Escape, GameAction.Back), (Key.Q, GameAction.Quit), (Key.Digit1, GameAction.Choice1), (Key.Digit2, GameAction.Choice2), (Key.Digit3, GameAction.Choice3),
+            (Key.Digit4, GameAction.Choice4), (Key.Digit5, GameAction.Choice5), (Key.Digit6, GameAction.Choice6), (Key.Enter, GameAction.Interact)
         };
+
+        /// <summary>While a name is being written every letter belongs to the name.</summary>
+        static readonly (Key, GameAction)[] WritingKeys =
+        {
+            (Key.Enter, GameAction.Interact), (Key.NumpadEnter, GameAction.Interact), (Key.Escape, GameAction.Back), (Key.Tab, GameAction.SwapOutfit), (Key.Digit1, GameAction.Choice1), (Key.Digit2, GameAction.Choice2), (Key.Digit3, GameAction.Choice3)
+        };
+
+        Keyboard listening;
+        void OnLetter(char c) => Flow?.Type(c.ToString()); // what an input method sends arrives here too
+        void Listen(Keyboard k)
+        {
+            if (listening == k) return;
+            if (listening != null) listening.onTextInput -= OnLetter;
+            if (k != null) k.onTextInput += OnLetter;
+            listening = k;
+        }
+        void OnDestroy() => Listen(null);
 
         void Awake()
         {
@@ -82,6 +100,14 @@ namespace VanDao
         {
             Keyboard k = Keyboard.current;
             Mouse m = Mouse.current;
+            Listen(k);
+            if (k != null && Flow.Screen == GameScreen.Naming)
+            {
+                Flow.Move = Core.Vec2.Zero;
+                foreach ((Key key, GameAction action) in WritingKeys)
+                    if (k[key].wasPressedThisFrame && !(k.leftAltKey.isPressed || k.rightAltKey.isPressed)) { Flow.Press(action); break; }
+                return;
+            }
             if (k != null)
             {
                 bool alt = k.leftAltKey.isPressed || k.rightAltKey.isPressed;

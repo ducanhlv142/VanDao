@@ -291,6 +291,23 @@ static partial class ArtGen
             }
             Sack(-21, -6, -2, C(206, 184, 142)); Sack(21, -5, 3, C(196, 172, 130)); Sack(0, -28, 5, C(216, 196, 154));
         }, 0.4f, 252, 0.3f);
+        Part("banner", -30, -168, 40, 9, g =>
+        {
+            Fill(g, C(122, 92, 72), C(70, 50, 46), -160, 4, P(-3, 4), P(3, 4), P(2.4f, -160), P(-2.4f, -160));
+            Line(g, C(134, 102, 78), 4, P(-20, -150), P(30, -152));
+            Fill(g, C(206, 198, 178), C(164, 152, 138), -150, -52, P(-14, -149), P(26, -151), P(27, -112), P(25, -62), P(16, -52), P(6, -58), P(-3, -50), P(-13, -56), P(-12, -104));
+            // a wave under a lamp: nobody has agreed on a seal yet, so it is only paint
+            Line(g, C(70, 92, 108), 3, P(-6, -84), P(0, -90), P(7, -84), P(14, -90), P(20, -84));
+            Oval(g, C(176, 74, 54), 7, -112, 8, 9);
+            Oval(g, C(246, 206, 128), 7, -110, 3, 4.4f);
+        }, 1.3f, 168);
+        Part("tea_table", -44, -40, 44, 12, g =>
+        {
+            foreach (int e in new[] { -1, 1 }) Fill(g, C(88, 60, 54), C(50, 34, 38), -14, 8, P(e * 32, -14), P(e * 26, -14), P(e * 27, 8), P(e * 32, 8));
+            Fill(g, C(136, 92, 70), C(86, 58, 52), -22, -10, P(-38, -20), P(38, -20), P(40, -12), P(-40, -12));
+            Fill(g, C(96, 116, 108), C(58, 72, 72), -36, -18, P(-18, -20), P(-21, -28), P(-14, -34), P(-5, -34), P(1, -28), P(8, -31), P(3, -23), P(-1, -19));
+            foreach (float x in new[] { 15f, 27f }) { Fill(g, C(222, 214, 196), C(168, 160, 150), -26, -19, P(x - 4, -26), P(x + 4, -26), P(x + 2.6f, -19), P(x - 2.6f, -19)); Oval(g, C(112, 78, 48), x, -25.4f, 3, 1.1f); }
+        }, 1.2f, 168);
         Part("strip", -8, -3, 8, 48, g => { Fill(g, C(250, 250, 244), C(206, 210, 214), -2, 46, P(-3, -2), P(3, -2), P(5, 14), P(1.6f, 30), P(4, 46), P(-2, 44), P(-4, 28), P(-1, 14)); Line(g, C(150, 60, 60), 1.4f, P(-0.6f, 8), P(1.4f, 13), P(-0.4f, 18)); }, 0.9f, 252);
         Part("boat", -224, -44, 232, 48, g =>
         {
@@ -317,12 +334,17 @@ static partial class ArtGen
         }
     }
 
-    static void Ground()
+    static void Ground() { Paved(false); Paved(true); }
+
+    /// <summary>The landing, or the temple yard: warmer stone and, past the kerb, shelf after shelf of small lamps.</summary>
+    static void Paved(bool temple)
     {
+        Color T(Color c) => temple ? Mix(c, C(134, 100, 84), 0.36f) : c;
         // Covers x -6..24, y -4..14 around the 18 x 10 yard. Quay edge at 8.6.
-        const float ppu = 128, minX = -6, maxY = 14, width = 30, height = 18, edge = 8.6f;
+        float ppu = temple ? 96 : 128;
+        const float minX = -6, maxY = 14, width = 30, height = 18, edge = 8.6f;
         int w = (int)(width * ppu), h = (int)(height * ppu);
-        var r = new Random(11);
+        var r = new Random(temple ? 31 : 11);
         float X(float x) => (x - minX) * ppu;
         float Y(float y) => (maxY - y) * ppu;
         using (var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb))
@@ -343,7 +365,7 @@ static partial class ArtGen
                         using (var path = new GraphicsPath())
                         {
                             path.AddClosedCurve(q, 0.08f);
-                            using (var b = new LinearGradientBrush(new RectangleF(X(x) - 9, Y(y + 0.86f) - 9, len * ppu + 18, 0.86f * ppu + 18), C(98 + v, 102 + v, 111 + v), C(78 + v, 81 + v, 92 + v), 65f)) g.FillPath(b, path);
+                            using (var b = new LinearGradientBrush(new RectangleF(X(x) - 9, Y(y + 0.86f) - 9, len * ppu + 18, 0.86f * ppu + 18), T(C(98 + v, 102 + v, 111 + v)), T(C(78 + v, 81 + v, 92 + v)), 65f)) g.FillPath(b, path);
                         }
                         Line(g, Color.FromArgb(70, 190, 204, 220), 2, q[0], q[1]);
                         if (r.Next(4) == 0) { float cx = X(x + len * 0.3f), cy = Y(y + 0.6f); Line(g, Color.FromArgb(120, 52, 54, 72), 2, P(cx, cy), P(cx + r.Next(10, 40), cy + r.Next(10, 30)), P(cx + r.Next(30, 70), cy + r.Next(24, 60))); }
@@ -356,7 +378,7 @@ static partial class ArtGen
                 {
                     int v = r.Next(18);
                     using (var gap = new SolidBrush(C(40, 42, 54))) g.FillRectangle(gap, x - 4, y - 4, bw + 8, bh + 12);
-                    using (var stone = new LinearGradientBrush(new RectangleF(x - 1, y - 1, bw + 2, bh + 2), C(136 + v, 138 + v, 142 + v), C(98 + v, 100 + v, 108 + v), 70f)) g.FillRectangle(stone, x, y, bw, bh);
+                    using (var stone = new LinearGradientBrush(new RectangleF(x - 1, y - 1, bw + 2, bh + 2), T(C(136 + v, 138 + v, 142 + v)), T(C(98 + v, 100 + v, 108 + v)), 70f)) g.FillRectangle(stone, x, y, bw, bh);
                     Line(g, Color.FromArgb(120, 206, 212, 218), 2.5f, P(x + 4, y + 3), P(x + bw - 5, y + 3));
                     if (r.Next(3) == 0) Line(g, Color.FromArgb(110, 58, 58, 72), 2, P(x + bw * 0.4f, y + 4), P(x + bw * 0.46f, y + bh * 0.5f), P(x + bw * 0.4f, y + bh - 3));
                 }
@@ -364,6 +386,25 @@ static partial class ArtGen
                 foreach (float side in new[] { X(0) - kerb - 4, X(18) + 4 })
                     for (float y = Y(edge) + 34; y < Y(0);) { float len = Math.Min(Y(0) - y, 96 + r.Next(60)); Block(side, y, kerb, len - 5); y += len; }
                 for (float x = X(0) - kerb - 4; x < X(18) + kerb;) { float len = Math.Min(X(18) + kerb + 4 - x, 130 + r.Next(90)); Block(x, Y(0) + 4, len - 5, kerb); x += len; }
+                if (temple)
+                    for (float y = -3.6f; y < edge - 0.7f; y += 0.62f)
+                    {
+                        bool below = y < -0.9f;
+                        for (float x = minX + 0.2f; x < 24; x += 0.34f)
+                        {
+                            if (!below && x > -0.8f && x < 18.8f) continue;
+                            if (r.Next(9) == 0) continue; // sold out
+                            float px = X(x) + r.Next(-3, 4), py = Y(y);
+                            bool lit = r.Next(7) != 0;
+                            if (lit) { Oval(g, Color.FromArgb(34, 255, 176, 92), px, py - 8, 20, 17); Oval(g, Color.FromArgb(60, 255, 190, 104), px, py - 8, 10, 9); }
+                            Oval(g, C(54, 40, 42), px, py + 1, 8, 4.4f);
+                            Oval(g, C(118, 82, 62), px, py, 7, 3.4f);
+                            if (lit) Oval(g, C(255, 224, 160), px, py - 6, 2.4f, 5);
+                        }
+                        using (var b = new SolidBrush(Color.FromArgb(150, 46, 32, 34)))
+                            if (below) g.FillRectangle(b, 0, Y(y) + 5, w, 6);
+                            else { g.FillRectangle(b, 0, Y(y) + 5, X(-0.75f), 6); g.FillRectangle(b, X(18.75f), Y(y) + 5, w - X(18.75f), 6); }
+                    }
                 // River, darker and bluer with distance, with long horizontal strokes.
                 var river = new RectangleF(0, 0, w, Y(edge));
                 using (var b = new LinearGradientBrush(river, C(44, 66, 92), C(58, 112, 126), 90f)) g.FillRectangle(b, river);
@@ -377,7 +418,7 @@ static partial class ArtGen
             using (var flat = new Bitmap(w, h, PixelFormat.Format24bppRgb))
             {
                 using (Graphics g = Graphics.FromImage(flat)) g.DrawImage(bmp, new Rectangle(0, 0, w, h), 0, 0, w, h, GraphicsUnit.Pixel);
-                Save(flat, "ground", -minX / width, (4 - 0f) / height, ppu, "ground");
+                Save(flat, temple ? "ground_temple" : "ground", -minX / width, (4 - 0f) / height, ppu, "ground");
             }
         }
     }

@@ -14,7 +14,8 @@ namespace VanDao.Core
         DuelistAlerted, TelegraphStarted, TelegraphLocked, DuelistStruck, StrikeBlockedByColumn, PlayerSlashBlocked,
         CastStarted, CastInterrupted, SwordThrown, SwordTurned, SwordCaught, CommandRefused,
         LampOut, LampTendStarted, LampLit, DuelistLeftForLamp, DuelistBetrayed, DuelistMadePeace, DuelistCaughtBlow,
-        LampRaised, ReedsStirred, SisterFled, SisterAnswered, SisterMet
+        LampRaised, ReedsStirred, SisterFled, SisterAnswered, SisterMet,
+        WatchStarted, TempleLampGutters, TempleLampOut, TempleLampLit, WatchEnded
     }
 
     public readonly struct GameEvent
@@ -142,7 +143,7 @@ namespace VanDao.Core
         public bool PlayerInvulnerable => Action == PlayerAction.Dash && ActionElapsedMs >= Tuning.DashSafeFromMs && ActionElapsedMs < Tuning.DashSafeUntilMs;
 
         /// <summary>No fight and no unfinished action, so a save holds everything that matters.</summary>
-        public bool IsSafePoint => Action == PlayerAction.None && Sword == SwordLeg.None && (Duelist == DuelistState.Dead || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
+        public bool IsSafePoint => !Watching && Action == PlayerAction.None && Sword == SwordLeg.None && (Duelist == DuelistState.Dead || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
 
         public bool CanTendLamp => AtLanding && PlayerAlive && !LampLit && Vec2.Distance(PlayerPos, Tuning.Lamp) <= Tuning.LampReach;
 
@@ -159,6 +160,7 @@ namespace VanDao.Core
                 void Try(string id, Vec2 at) { float d = Vec2.Distance(PlayerPos, at); if (d <= best) { best = d; who = id; } }
                 Try(FerrymanId, Tuning.FerrymanSpot);
                 if (SisterTalks) Try(SisterId, SisterBody.Position);
+                foreach (Villager v in TempleFolk) if (IsHere(v)) Try(v.Def.Id, v.Position);
                 if (!AtLanding) return who;
                 foreach (Villager v in Villagers) Try(v.Def.Id, v.Position);
                 if (Duelist == DuelistState.Peace) Try(DuelistId, DuelistPos);
@@ -193,6 +195,8 @@ namespace VanDao.Core
                 if (Action != PlayerAction.Dash) Separate();
             }
             TickSister();
+            TickTempleFolk();
+            TickWatch();
         }
 
         // ---- player ----
@@ -212,6 +216,11 @@ namespace VanDao.Core
                 case PlayerAction.CastWindup when ActionElapsedMs >= Skill.WindupMs:
                     ReleaseSkill();
                     Begin(PlayerAction.CastRecovery);
+                    break;
+                case PlayerAction.TendLamp when Place == Place.Temple:
+                    if (ActionElapsedMs < TendingLampMs) break;
+                    Begin(PlayerAction.None);
+                    FinishTempleLamp();
                     break;
                 case PlayerAction.TendLamp when LampLit:
                     Begin(PlayerAction.None);
@@ -243,7 +252,8 @@ namespace VanDao.Core
             else if (free && buffered == Command.Tend)
             {
                 buffered = Command.None;
-                if (CanRaiseLamp) Begin(PlayerAction.RaiseLamp);
+                if (TryTendTempleLamp()) { }
+                else if (CanRaiseLamp) Begin(PlayerAction.RaiseLamp);
                 else if (CanTendLamp)
                 {
                     PlayerFacing = (Tuning.Lamp - PlayerPos).NormalizedOr(PlayerFacing);

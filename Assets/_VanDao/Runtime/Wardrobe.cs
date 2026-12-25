@@ -41,6 +41,9 @@ namespace VanDao
                 case "porter": return new Workplace { Look = new Look { Painted = FromPaintings, Body = "porter", Hair = "porter", Stance = 11, Broad = 1.2f, Tall = 0.94f, Habit = Habit.Akimbo }, Prop = "rice_sacks", PropAt = new Vec2(-0.1f, 0.42f), Facing = Facing.Front };
                 case "healer": return new Workplace { Look = new Look { Painted = FromPaintings, Body = "healer", Hair = "healer", Stance = 8, Broad = 0.95f, Tall = 0.97f, Hips = FromPaintings ? 68 : 0, Back = FromPaintings ? 25 : 0, Habit = Habit.Folded }, Facing = Facing.Front };
                 case "sister": return new Workplace { Look = Sister, Facing = Facing.Front };
+                case "abbot": return new Workplace { Look = new Look { Body = "abbot", Hair = "abbot", Stance = 6, Broad = 1, Tall = 1.08f, Habit = Habit.Folded }, Prop = "tea_table", PropAt = new Vec2(1.05f, -0.1f), Facing = Facing.Front };
+                case "novice": return new Workplace { Look = new Look { Body = "novice", Hair = "novice", Stance = 6.5f, Broad = 0.86f, Tall = 0.92f, Habit = Habit.Plain }, Facing = Facing.Right, HandsBusy = true };
+                case "wanderer": return new Workplace { Look = new Look { Body = "wanderer", Hair = "wanderer", Stance = 10, Broad = 1.02f, Tall = 1, Habit = Habit.Akimbo }, Facing = Facing.Right };
                 default: throw new DataException("Nobody has drawn the trade " + trade);
             }
         }

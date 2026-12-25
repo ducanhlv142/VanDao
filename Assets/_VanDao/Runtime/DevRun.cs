@@ -17,6 +17,7 @@ namespace VanDao
     /// Automatic runs of the real player build, chosen on the command line. Compiled only with VANDAO_DEV.
     /// -vdcheck DIR   plays through every screen, takes screenshots, writes check.txt
     /// -vdresume DIR  a second process that loads what -vdcheck saved
+    /// -vdstart DIR   opens every place and screen without taking a picture, so it also runs with -batchmode -nographics
     /// -vdbench DIR   warm-up, then timed laps of the clean and the heavy scene. -vdtime warm,lap,laps and -vdvsync 0|1 change it.
     /// </summary>
     public sealed class DevRun : MonoBehaviour
@@ -24,7 +25,7 @@ namespace VanDao
         public GameRoot root;
         public static float FixedStep { get; private set; }
 
-        static readonly string Mode = Array.Find(new[] { "-vdcheck", "-vdresume", "-vdbench" }, m => Arg(m) != null), Folder = Mode == null ? null : Path.GetFullPath(Arg(Mode));
+        static readonly string Mode = Array.Find(new[] { "-vdcheck", "-vdresume", "-vdbench", "-vdstart" }, m => Arg(m) != null), Folder = Mode == null ? null : Path.GetFullPath(Arg(Mode));
         public static bool Wanted => Mode != null;
         public static string SavePath => Mode == null ? null : Path.Combine(Folder, "check-save", "slot1.json");
 
@@ -47,7 +48,7 @@ namespace VanDao
             Directory.CreateDirectory(Folder);
             Application.runInBackground = true;
             Application.logMessageReceived += (message, trace, type) => { if (type != LogType.Log && type != LogType.Warning) Check(false, "Unity: " + message); };
-            IEnumerator run = Mode == "-vdcheck" ? CheckRun() : Mode == "-vdresume" ? ResumeRun() : BenchRun();
+            IEnumerator run = Mode == "-vdcheck" ? CheckRun() : Mode == "-vdresume" ? ResumeRun() : Mode == "-vdstart" ? StartRun() : BenchRun();
             while (true)
             {
                 object step;
@@ -58,6 +59,39 @@ namespace VanDao
             report.AppendLine(failed == 0 ? "\nTất cả đạt" : "\nKhông đạt: " + failed);
             File.WriteAllText(Path.Combine(Folder, Mode.Substring(3) + ".txt"), report.ToString(), new UTF8Encoding(false));
             Application.Quit(failed == 0 ? 0 : 1);
+        }
+
+        /// <summary>Only asks whether everything opens without an error. Nobody looks at the picture.</summary>
+        IEnumerator StartRun()
+        {
+            FixedStep = 0.05f;
+            Flow.Press(GameAction.Back);
+            Flow.Autopilot = w => new PlayerInput
+            {
+                AimPoint = Flow.Tuning.Lamp,
+                Move = w.Action == PlayerAction.TendLamp || Core.Vec2.Distance(w.PlayerPos, Flow.Tuning.Lamp) < 1.2f ? Core.Vec2.Zero : Flow.Tuning.Lamp - w.PlayerPos,
+                Press = w.Duelist == DuelistState.Peace ? Command.None : w.CanTendLamp ? Command.Tend : w.LampLit ? Command.Skill : Command.None
+            };
+            for (int i = 0; i < 3000 && World.Duelist != DuelistState.Peace; i++) yield return null;
+            Check(World.Duelist == DuelistState.Peace, "the landing");
+            Flow.Autopilot = Still;
+            for (int i = 0; i < 60; i++) yield return null;
+            World.LearnOfTemple();
+            World.LearnOfVein();
+            foreach (Place to in new[] { Place.Temple, Place.Landing, Place.Reeds, Place.Landing, Place.Temple })
+            {
+                World.TravelTo(to);
+                for (int i = 0; i < 20; i++) yield return null;
+                Check(World.Place == to, "reached " + to);
+            }
+            World.ReadRules();
+            World.StartWatch();
+            for (int i = 0; i < 1200 && World.Watching; i++) yield return null;
+            Check(!World.Watching && World.Day == 1, "a night at the temple");
+            Flow.Press(GameAction.Save);
+            Flow.Press(GameAction.Load);
+            for (int i = 0; i < 20; i++) yield return null;
+            Check(World.Place == Place.Temple && World.Day == 1, "saved and loaded there");
         }
 
         // ---- helpers ----

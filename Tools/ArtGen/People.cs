@@ -688,6 +688,51 @@ static partial class ArtGen
         });
         LooseHair("sister", ash, C(250, 250, 244));
 
+        // The abbot: a clean dark robe, a red cord, a grey topknot, and a smile that has been paid for.
+        Color iron = C(150, 150, 158), wine = C(112, 52, 56), oldSkin = C(230, 198, 172);
+        Head(new FaceLook { Name = "abbot", Beard = true, Skin = oldSkin, Iris = C(96, 82, 60), Brow = C(132, 130, 138), Open = 0.7f, Tilt = 0.2f, BrowW = 1.3f, BrowIn = -0.6f, Smile = 1.5f, Jaw = 0.3f });
+        Dress(new Garb
+        {
+            Name = "abbot", Skin = oldSkin, Bust = 1, Waist = 1, Hip = 1.02f, Coat = C(66, 58, 72), Hem = wine, Under = C(150, 128, 104), Shirt = C(238, 230, 212), Trim = C(190, 146, 80), Cord = C(176, 58, 48), Sash = wine, Leather = C(74, 54, 52), Trousers = C(70, 64, 74),
+            Length = 1.22f, Broad = 1, Wide = true, Tassel = true,
+            Front = g => { for (int i = 0; i < 7; i++) { float y = 10 + i * 2.5f; Oval(g, Ink, 7.6f + i * 0.2f, y, 1.6f, 1.6f); Oval(g, C(150, 96, 62), 7.6f + i * 0.2f, y, 1.1f, 1.1f); } }
+        });
+        TiedHair("abbot", iron, 1, wine);
+        Knot("abbot", g => { Bun(g, iron, 5, 5.4f); Line(g, Ink, 2.2f, P(-10, -3), P(10, -5)); Line(g, C(206, 160, 82), 1.3f, P(-10, -3), P(10, -5)); });
+
+        // The wick keeper: a face of twenty, a grey work apron spotted with oil, hair tied up so it will not catch.
+        Color coal = C(48, 42, 52), oil = C(150, 122, 78);
+        Head(new FaceLook { Name = "novice", Woman = true, Skin = C(244, 214, 192), Iris = C(110, 88, 62), Brow = coal, Open = 1.05f, Tilt = 0.35f, BrowW = 0.85f, Smile = 0.3f, Jaw = -0.3f, Lashes = true });
+        Dress(new Garb
+        {
+            Name = "novice", Skin = C(244, 214, 192), Bust = 1, Waist = 0.86f, Hip = 1.04f, Coat = C(128, 118, 112), Hem = C(84, 74, 78), Under = C(112, 92, 82), Shirt = C(232, 224, 208), Trim = C(112, 52, 56), Cord = C(176, 58, 48), Sash = C(84, 62, 60), Leather = C(96, 76, 64), Trousers = C(90, 82, 84),
+            Length = 0.9f, Broad = 0.86f, Rolled = true,
+            Front = g =>
+            {
+                Cel(g, "M -7 -1 L 7 -1 C 8.4 7 8.8 14 9 21 C 4 23 -4 23 -9 21 C -8.8 14 -8.4 7 -7 -1 Z", C(188, 176, 156), "M 3 -2 C 4 7 4 16 3 24 L 10 24 L 8 -2 Z", null, 0.7f);
+                foreach (var q in new[] { P(-4, 6), P(2, 11), P(-1.6f, 16), P(5, 17) }) Oval(g, oil, q.X, q.Y, 1.5f, 1.1f);
+            }
+        });
+        TiedHair("novice", coal, 2, C(176, 58, 48));
+        Knot("novice", g => Bun(g, coal, 5.6f, 5.4f));
+
+        // The wanderer at the gate: a robe that used to be the temple's, patched with everything else since.
+        Color rust2 = C(126, 74, 58), moss = C(104, 112, 86);
+        Head(new FaceLook { Name = "wanderer", Stubble = true, Scar = true, Skin = C(218, 178, 146), Iris = C(70, 96, 104), Brow = C(70, 58, 56), Open = 0.82f, Tilt = 0.1f, BrowW = 1.4f, BrowIn = 0.2f, Smile = 0.8f, Jaw = 0.5f });
+        Dress(new Garb
+        {
+            Name = "wanderer", Skin = C(218, 178, 146), Bust = 1.02f, Waist = 0.96f, Hip = 1, Coat = moss, Hem = C(66, 58, 72), Under = C(120, 104, 88), Shirt = C(214, 204, 182), Trim = C(112, 52, 56), Cord = C(170, 140, 96), Sash = rust2, Leather = C(94, 72, 58), Trousers = C(84, 80, 80),
+            Length = 1.04f, Broad = 1.02f,
+            Front = g =>
+            {
+                Cel(g, "M -10 9 L -3 8 L -2.4 16 L -9.4 17 Z", rust2, "M -6 7 L -1 7 L -1 18 L -5 18 Z", null, 0.6f);
+                Cel(g, "M 4 15 L 10.6 14 L 11.4 21 L 4.8 22 Z", C(132, 126, 138), null, null, 0.6f);
+                foreach (float x in new[] { -9f, -6.4f, -3.8f }) Stroke(g, C(214, 204, 182), 0.6f, P(x, 7.4f), P(x + 0.6f, 9.6f));
+                Tear(g, P(8, 34), P(9.4f, 27), P(11.4f, 34));
+            }
+        });
+        LooseHair("wanderer", C(84, 68, 62), rust2, true);
+
         Part("hat", -26, -26, 26, 7, g =>
         {
             Cel(g, "M 0 -23 C 5 -17 15 -7 23.4 -0.6 C 16 4.6 6 5.4 0 5.4 C -6 5.4 -16 4.6 -23.4 -0.6 C -15 -7 -5 -17 0 -23 Z", C(204, 174, 118), "M 1 -24 C 4 -14 8 -6 9 7 L 26 7 L 26 -2 Z M -26 1 C -12 5.4 12 5.4 26 1 L 26 8 L -26 8 Z", "M -2.4 -19 C -8 -13 -13 -7.4 -18.4 -2.4 L -15.4 -1.4 C -11 -7 -6 -13 -1.6 -18.6 Z");

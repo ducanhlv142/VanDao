@@ -12,9 +12,10 @@ Mốc hiện tại: P0 xong trên Unity 6.3 LTS (6000.3.31f1), đang ở bước
 | Cả nhóm vẽ bằng code, thêm Diệp Tảo ở bến | Đạt | Đã build, chưa chạy | Chờ Kolf |
 | Tay chân liền một hình uốn cong, tóc áo đung đưa, dáng và vóc riêng, chớp mắt, zoom bằng con lăn | Đạt (thân hình, đòn vung) | Đã build, chưa chạy | Chờ Kolf |
 | P1 nhiệm vụ tìm người em, vùng thứ hai Bãi Lau, lựa chọn khi nói chuyện | Đạt | Đã build, chưa chạy | Chờ Kolf |
+| P1 Thọ Đăng Quán, ba con đường, đêm canh đèn, đặt tên môn phái, tên thế lực | Đạt | Đã build. Lượt khởi động không hình (`-vdstart`) đạt 8/8: mở ba vùng, một đêm canh, lưu và nạp. Hình trong game và bảng đặt tên chưa ai nhìn, gõ tên bằng bộ gõ tiếng Việt chưa thử | Chờ Kolf |
 | P0.4 cảnh sạch và cảnh nhiều hiệu ứng ở 900p | | Cùng nhật ký đòn, có ảnh cả hai | Chờ Kolf |
 
-- Test logic: 74/74. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi.
+- Test logic: 82/82. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi.
 - Hình nhân vật mới đã xem trên bảng ghép (`Tools\art.ps1 -Sheet`), chưa xem trong cảnh game.
 - Kolf đã chơi tay bản Unity ngày 25/12/2026 và nói "ok r". Chưa có nhận xét riêng cho tủ đồ, chân dung Lục Nghi, lưu và nạp.
 - Khung hình trên máy của Kolf, đọc từ màn F3 khi chơi thật, 1600×900, cảnh nhiều hiệu ứng: trung bình 143,9 FPS, 1% low 132,8, p95 7,0 ms, p99 7,0 ms, chậm nhất 13,9 ms trên 3600 khung. Đây là một lần chụp, **chưa đo theo cách của đặc tả** (làm nóng 30 giây, ba lượt 60 giây). Lệnh đo có sẵn: `Tools\unity.ps1 -Bench`.
@@ -59,6 +60,21 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 - **Giơ đèn thay vì đuổi.** Ở Bãi Lau đi sát hoặc tuốt kiếm thì cô chạy, đứng yên giơ đèn buộc dải trắng thì cô ra. Bụi lau có cô nấp thì run. Đuổi đủ ba lần cũng gặp được, nhưng cô không chịu theo về.
 - **Lời nói dối sống đến khi gặp nhân chứng.** Giết anh rồi nói gã "ngã ở bến" thì cô theo về, hỏi quanh, và biết sự thật nếu có người đã thấy. Chỉ nghe tiếng thì không ai chỉ được mặt.
 
+- **Thọ Đăng Quán.** Vùng thứ ba, chỉ đi bằng thuyền từ bến. Quán chủ không nói dối, đọc đủ giá trước khi cho ký, và vẫn đáng sợ. Người giữ bấc trông hai mươi mà đã bảy mươi mốt, bổng lộc trả bằng năm. Tán tu ngồi ngoài cổng vì khí tràn qua tường không mất tiền.
+- **Ba con đường, một công thức.** Ngồi đâu và có mấy trang công pháp quyết định tốc độ, danh phận thì không. Trung vị 200 thế giới tới lúc khí đầy: đệ tử 23 ngày, tán tu 32, tán tu bán năm năm thọ 23, khai phái 44. Khí đầy rồi thì dừng: đột phá Trúc Cơ chưa làm.
+- **Đêm canh đèn.** 40 giây, sáu ngọn, gió tăng dần về sáng. Đứng yên thì trượt, máy chạy đều qua 20/20 đêm.
+- **Môn phái tự lập** giữ mã và tên khi đổi người đứng đầu. Quỹ chỉ là tổng của sổ. Không trả nổi thì học trò bỏ đi và nhớ.
+
+### Mồi đã gieo và chỗ trả
+
+| Gieo | Trả | Còn mở |
+|---|---|---|
+| Câu bị gạch rồi viết lại y hệt, có trong cả hai bản chép | Tán tu là người viết, quán chủ là người gạch, hai người từng lập Trường Minh Quán. Nói cho quán chủ thì trang cuối được mở và có chén trà ngoài cổng | Hai người chưa gặp mặt |
+| "Ngươi là người thứ hai đến chuộc cho người khác" | Người đầu là Lục Nghi, chuộc cho em trai, mới trả nửa, thuyền đang bị cầm | Tìm người em, trả nốt nửa kia |
+| Đèn không thẻ tên tự cháy đúng đêm người chơi tới bến | Có người trả trước ba mươi năm tiền dầu và để trống ô tên. Đêm đó thuyền Lục Nghi chìm tới vạch hai người | **Mồi cho đoạn mở đầu:** ai gửi đèn, ai đi cùng chuyến đò, vì sao người chơi tới Bến Tro |
+| Áo đệ tử khâu hai lần chỉ, tán tu bảo lật cổ tay áo ra xem | | Trong đường chỉ có gì |
+| Đèn ngoài bến cúi về phía phòng bế quan | | Nối với ngọn đèn không tên |
+
 ## Giả thuyết đang thử
 
 - Kẻ chặn bến có thể dễ quá: bấm bừa nhưng luôn ngắm đúng vẫn thắng 165/200 trận mô phỏng.
@@ -71,6 +87,7 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 
 ## Việc kế
 
-1. P1: Thọ Đăng Quán thành thế lực thật (9.3) và ba con đường (9.4). Mầm đã có: gã đòi lên thuyền đèn đỏ khi biết sự thật, cô em bỏ đi khi biết ai giết anh.
+1. Đoạn mở đầu: Kolf nói người chơi không thể tự nhiên đứng ở bến. Dùng mồi ngọn đèn không tên và chuyến đò nặng hai người ở bảng trên.
 2. Vẽ lại cảnh nền cho hợp với nhân vật mới.
-3. Sửa tiếp theo nhận xét của Kolf.
+3. Đột phá Trúc Cơ, và trả tiếp các mồi còn mở. Kolf muốn cốt truyện đa dạng, có cài cắm.
+4. Sửa tiếp theo nhận xét của Kolf.

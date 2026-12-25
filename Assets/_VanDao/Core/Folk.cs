@@ -29,6 +29,7 @@ namespace VanDao.Core
     {
         public string GroupId;
         public SearchDef Search;
+        public PathsDef Paths;
         public readonly List<VillagerDef> Villagers = new List<VillagerDef>();
         readonly List<(NameRequest who, string surname, string given)> authored = new List<(NameRequest, string, string)>();
         readonly List<NameRequest> kin = new List<NameRequest>();
@@ -88,6 +89,7 @@ namespace VanDao.Core
             foreach (object raw in root.List("villagers")) cat.Villagers.Add(Person(new JsonObject(raw, "folk.villagers[" + n++ + "]")));
             cat.Search = SearchDef.Parse(root.Object("search"), tuning, Person);
             if (cat.Search.Sister.Id != World.SisterId) throw new DataException("folk.search.sister.id: expected " + World.SisterId);
+            cat.Paths = PathsDef.Parse(root.Object("paths"), tuning, Person);
             root.Done();
             return cat;
         }
@@ -107,9 +109,14 @@ namespace VanDao.Core
         public void MoveIn(NameBook book)
         {
             foreach (var a in authored) if (!book.Has(a.who.PersonId)) book.Reserve(a.who, a.surname, a.given);
-            var rest = new List<NameRequest>();
-            foreach (VillagerDef v in Villagers) if (!book.Has(v.Id)) rest.Add(new NameRequest { PersonId = v.Id, RegionId = v.RegionId, GroupId = GroupId, Gender = v.Gender });
-            book.Generate(rest);
+            void Name(List<VillagerDef> people)
+            {
+                var rest = new List<NameRequest>();
+                foreach (VillagerDef v in people) if (!book.Has(v.Id)) rest.Add(new NameRequest { PersonId = v.Id, RegionId = v.RegionId, GroupId = GroupId, Gender = v.Gender });
+                book.Generate(rest);
+            }
+            Name(Villagers);
+            Name(Paths.People); // after the landing, so nobody there is called something else because of them
         }
     }
 

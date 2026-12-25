@@ -4,10 +4,10 @@ using System.IO;
 
 namespace VanDao.Core
 {
-    public enum GameScreen { Help, Play, Pause, Wardrobe, Talk }
+    public enum GameScreen { Help, Play, Pause, Wardrobe, Talk, Naming }
 
     /// <summary>Things a player can ask for, whatever key they are bound to.</summary>
-    public enum GameAction { Slash, Skill, Dash, Interact, Inventory, SwapOutfit, Retry, Save, Load, Help, Back, Quit, Choice1, Choice2, Choice3 }
+    public enum GameAction { Slash, Skill, Dash, Interact, Inventory, SwapOutfit, Retry, Save, Load, Help, Back, Quit, Choice1, Choice2, Choice3, Choice4, Choice5, Choice6 }
 
     /// <summary>Text of the data files, however the host loads them.</summary>
     public sealed class GameData
@@ -77,6 +77,7 @@ namespace VanDao.Core
         {
             var s = new GameSession { World = new World(Tuning, Skill), Appearance = look, Names = NewNames() };
             s.World.Settle(people);
+            s.World.Seed = worldSeed;
             return s;
         }
 
@@ -124,7 +125,7 @@ namespace VanDao.Core
             {
                 LoadResult r = store.Load();
                 if (r == null) { Say("ui.load.none"); return; }
-                if (r.Session.Names == null) r.Session.Names = NewNames(); // saved before anyone here had a name
+                if (r.Session.Names == null) { r.Session.Names = NewNames(); r.Session.World.Seed = worldSeed; } // saved before anyone here had a name
                 Replace(r.Session);
                 if (r.FromBackup) Say("ui.load.backup", 8); else Say("ui.load.done");
             }
@@ -159,9 +160,10 @@ namespace VanDao.Core
                         case GameAction.Skill: press = Command.Skill; break;
                         case GameAction.Dash: press = Command.Dash; break;
                         case GameAction.Interact:
-                            if (World.CanTendLamp) press = Command.Tend;
+                            if (World.CanTendLamp || World.LampInNeed >= 0) press = Command.Tend;
                             else if (World.TalkPartner is string who) TalkTo(who);
                             else if (World.CanTakeStrip) TakeStrip();
+                            else if (World.CanSitAtVein) SitAtVein();
                             else if (World.CanRaiseLamp) press = Command.Tend;
                             break;
                         case GameAction.Inventory:
@@ -172,7 +174,7 @@ namespace VanDao.Core
                             look.OuterId = Catalog.NextPart("outer", look.OuterId);
                             look.HairId = Catalog.NextPart("hair", look.HairId);
                             break;
-                        case GameAction.Retry: if (FightEnded && !OnErrand) Restart(); break;
+                        case GameAction.Retry: if (FightEnded && !Settled) Restart(); break;
                         case GameAction.Back: Open(GameScreen.Pause); break;
                         case GameAction.Help: Open(GameScreen.Help); break;
                     }
@@ -191,7 +193,10 @@ namespace VanDao.Core
                     break;
                 case GameScreen.Talk:
                     if (a == GameAction.Interact || a == GameAction.Back) Open(GameScreen.Play);
-                    else if (a >= GameAction.Choice1 && a <= GameAction.Choice3 && a - GameAction.Choice1 < TalkOptions.Count) TalkOptions[a - GameAction.Choice1].Pick();
+                    else if (a >= GameAction.Choice1 && a <= GameAction.Choice6 && a - GameAction.Choice1 < TalkOptions.Count) TalkOptions[a - GameAction.Choice1].Pick();
+                    break;
+                case GameScreen.Naming:
+                    PressNaming(a);
                     break;
             }
         }
@@ -211,6 +216,7 @@ namespace VanDao.Core
                 World.Tick(input);
                 foreach (GameEvent e in World.Events)
                     if (e.Kind == EventKind.CommandRefused) Say("ui.refused." + e.Tag, 1.2f);
+                    else if (e.Kind == EventKind.WatchEnded) Say("ui.path.watch_" + e.Tag, 6, " " + Fill(T("ui.path.lamps"), e.Amount, World.TempleLamps.Count));
                     else SayFromReeds(e);
                 AfterTick?.Invoke();
             }
@@ -246,14 +252,14 @@ namespace VanDao.Core
         void TalkTo(string id)
         {
             TalkingTo = id;
-            Villager v = World.Villagers.Find(x => x.Def.Id == id);
+            Villager v = id == VanDao.Core.World.FerrymanId || id == VanDao.Core.World.DuelistId ? null : World.PersonOf(id);
             string line;
             if (id == VanDao.Core.World.FerrymanId) line = T(FerrymanLine());
             else if (id == VanDao.Core.World.DuelistId) line = T(DuelistLine());
             else if (id == VanDao.Core.World.SisterId) line = T(SisterLine());
             else
             {
-                line = T(TalkLines.Key(v.Def.Trade, v.Memories));
+                line = PathLine(id) ?? T(TalkLines.Key(v.Def.Trade, v.Memories));
                 bool keepsName = v.Memories.Exists(m => v.Def.KeepsNameAfter.Contains(m.Kind));
                 if (!Session.Names.Knows(VanDao.Core.World.PlayerId, id)) line = T("talk." + v.Def.Trade + (keepsName ? ".no_name" : ".name")) + " " + line;
             }
@@ -261,8 +267,9 @@ namespace VanDao.Core
             Open(GameScreen.Talk);
         }
 
-        void SetLine(string line)
+        void SetLine(string line, string next = null)
         {
+            topic = next;
             TalkLine = Speak(line, TalkingTo);
             TalkOptions = OptionsFor(TalkingTo);
         }
@@ -270,13 +277,14 @@ namespace VanDao.Core
         string Speak(string line, string id)
         {
             // The player learns exactly the names that were said, and from whom.
-            foreach (var (mark, who) in new[] { ("{self}", id), ("{duelist}", VanDao.Core.World.DuelistId), ("{sibling}", VanDao.Core.World.DuelistId + ".sibling") })
+            foreach (var (mark, who) in new[] { ("{self}", id), ("{duelist}", VanDao.Core.World.DuelistId), ("{sibling}", VanDao.Core.World.DuelistId + ".sibling"), ("{student}", World.StudentId) })
             {
-                if (!line.Contains(mark)) continue;
+                if (who == null || !line.Contains(mark)) continue;
                 string name = Session.Names.Of(who).BirthName;
                 line = line.Replace(mark, name);
                 Session.Names.Learn(VanDao.Core.World.PlayerId, who, NameKind.Birth, name, id, 0);
             }
+            if (World.Sect != null) line = line.Replace("{sect}", World.Sect.Name);
             return line;
         }
 
@@ -298,11 +306,12 @@ namespace VanDao.Core
         public string InteractPrompt =>
             Screen != GameScreen.Play ? null
             : World.CanTendLamp && World.Action == PlayerAction.None ? T("ui.prompt.lamp")
+            : World.LampInNeed is int lamp && lamp >= 0 ? World.Action != PlayerAction.None ? null : T(World.TempleLamps[lamp].Lit ? "ui.prompt.steady" : "ui.prompt.relight")
             : World.TalkPartner is string who ? T("ui.prompt.talk") + LabelOf(who)
-            : World.CanTakeStrip ? T("ui.prompt.strip") : World.CanRaiseLamp ? T("ui.prompt.raise") : null;
+            : World.CanTakeStrip ? T("ui.prompt.strip") : World.CanSitAtVein ? T("ui.prompt.vein") : World.CanRaiseLamp ? T("ui.prompt.raise") : null;
 
         public string EndBanner =>
-            Screen != GameScreen.Play || EndedFor < 0.8f || OnErrand ? null
+            Screen != GameScreen.Play || EndedFor < 0.8f || Settled ? null
             : !World.PlayerAlive ? T("ui.end.lost")
             : EndedFor > 8 ? null
             : World.DuelistAlive ? T("ui.end.peace") : T("ui.end.won");

@@ -190,6 +190,10 @@ namespace VanDao
                     case EventKind.CommandRefused: Play("refuse"); break;
                     case EventKind.LampOut: Play("out"); break;
                     case EventKind.LampLit: case EventKind.LampRaised: Play("lit"); break;
+                    case EventKind.TempleLampGutters: Play("evade"); break;
+                    case EventKind.TempleLampOut: Play("out"); break;
+                    case EventKind.TempleLampLit: Play("lit"); break;
+                    case EventKind.WatchEnded: Play("peace"); break;
                     case EventKind.SisterFled: Play("dash"); break;
                     case EventKind.SisterAnswered: Play("peace"); break;
                     case EventKind.DuelistMadePeace: Play("peace"); break;

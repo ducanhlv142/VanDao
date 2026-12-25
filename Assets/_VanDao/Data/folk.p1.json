@@ -44,5 +44,26 @@
       "work": {"x": 8.0, "y": 7.8}, "shelter": {"x": 6.4, "y": 8.1}, "sightRange": 9, "hearingRange": 16, "speed": 2.4,
       "keepsNameAfter": []
     }
+  },
+  "paths": {
+    "templeName": "Thọ Đăng Quán",
+    "vein": {"x": 11.8, "y": 3.9}, "studentSpot": {"x": 12.6, "y": 7.6},
+    "columns": [{"x": 6.6, "y": 3.9, "radius": 0.45}, {"x": 11.7, "y": 5.2, "radius": 0.45}],
+    "lamps": [{"x": 5.2, "y": 6.6}, {"x": 9.2, "y": 7.2}, {"x": 13.6, "y": 6.9}, {"x": 14.6, "y": 2.6}, {"x": 9.4, "y": 1.4}, {"x": 4.4, "y": 1.9}],
+    "people": [
+      {"id": "npc.tho_dang.abbot", "trade": "abbot", "regionId": "region.van_tan", "gender": "m", "work": {"x": 9.1, "y": 4.4}, "shelter": {"x": 9.1, "y": 4.4}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []},
+      {"id": "npc.tho_dang.novice", "trade": "novice", "regionId": "region.cuu_do", "gender": "f", "work": {"x": 12.4, "y": 2.2}, "shelter": {"x": 12.4, "y": 2.2}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []},
+      {"id": "npc.tho_dang.wanderer", "trade": "wanderer", "regionId": "region.van_tan", "gender": "m", "work": {"x": 1.2, "y": 4.6}, "shelter": {"x": 1.2, "y": 4.6}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []}
+    ],
+    "watch": {"lengthMs": 40000, "firstGustMs": 2800, "lastGustMs": 1500, "gutterMs": 4200, "steadyMs": 400, "relightMs": 1300, "reach": 1.2, "passLamps": 4},
+    "prices": {
+      "startCoins": 6, "startYears": 48, "leastYears": 5, "haulMin": 3, "haulMax": 5, "pageCoins": 12, "pageMerit": 10, "innerWatches": 4,
+      "yearCoins": 8, "roomCoins": 8, "roomMerit": 5, "watchCoins": 1, "lampCoins": 40, "lampMerit": 25, "leaveCoins": 20, "leaveYears": 3
+    },
+    "practice": {"room": 12, "vein": 5, "site": 6, "veinDays": 3, "backlashPercent": 20, "backlashHp": 45, "restHpPerDay": 10},
+    "sect": {
+      "foundCoins": 20, "depositCoins": 10, "periodDays": 10, "upkeep": 12, "rawIncome": 6, "taughtIncome": 16, "retreatPeriods": 3,
+      "startTrust": 60, "paidTrust": 10, "taughtTrust": 20, "unpaidTrust": 35, "warnTrust": 40
+    }
   }
 }

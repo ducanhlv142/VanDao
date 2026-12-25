@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace VanDao.Core
 {
-    public enum Place { Landing, Reeds }
+    public enum Place { Landing, Reeds, Temple }
 
     /// <summary>Where the duelist's sister is in her own story. Fleeing and Coming are the only ones that move her around the reeds.</summary>
     public enum SisterState { Hiding, Fleeing, Coming, Met, Following, Home, Leaving, Gone }
@@ -67,39 +67,48 @@ namespace VanDao.Core
         public int SisterFlights { get; internal set; }
 
         public bool AtLanding => Place == Place.Landing;
-        public List<Column> Columns => AtLanding || Search == null ? Tuning.Columns : Search.Snags;
+        public List<Column> Columns => Place == Place.Reeds && Search != null ? Search.Snags : Place == Place.Temple && Paths != null ? Paths.Columns : Tuning.Columns;
         /// <summary>She is somewhere the player can see her, given a clear day.</summary>
-        public bool SisterInSight => SisterBody != null && (AtLanding ? Sister == SisterState.Home : Sister != SisterState.Hiding && Sister != SisterState.Home && Sister != SisterState.Gone);
+        public bool SisterInSight => SisterBody != null && (AtLanding ? Sister == SisterState.Home : Place == Place.Reeds && Sister != SisterState.Hiding && Sister != SisterState.Home && Sister != SisterState.Gone);
         public bool SisterTalks => SisterInSight && Sister != SisterState.Fleeing && Sister != SisterState.Coming;
 
         public bool CanTakeStrip => Search != null && !HasStrip && AtLanding && !DuelistAlive && PlayerAlive && IsSafePoint && Vec2.Distance(PlayerPos, DuelistPos) <= Tuning.TalkRange;
-        public bool CanRaiseLamp => !AtLanding && HasStrip && Action == PlayerAction.None;
+        public bool CanRaiseLamp => Place == Place.Reeds && HasStrip && Action == PlayerAction.None;
         /// <summary>Two people saw where the red lamp stopped. Either is enough.</summary>
         public bool KnowsWhereToLook => Clues.Contains("fisher") || Clues.Contains("healer");
-        public bool CanTravel => Search != null && HasStrip && PlayerAlive && IsSafePoint && (!AtLanding || KnowsWhereToLook) && Duelist != DuelistState.Idle;
+        public bool CanTravel => CanTravelTo(AtLanding ? Place.Reeds : Place.Landing);
+        /// <summary>Every trip starts or ends at the landing, and nobody rows while a man with a sabre holds it.</summary>
+        public bool CanTravelTo(Place to) => Search != null && to != Place && PlayerAlive && IsSafePoint && Duelist != DuelistState.Idle
+            && (to == Place.Landing || AtLanding && (to == Place.Temple ? KnowsTemple : HasStrip && KnowsWhereToLook || KnowsVein));
 
-        public Villager PersonOf(string id) => id == SisterId ? SisterBody : Villagers.Find(v => v.Def.Id == id);
+        public Villager PersonOf(string id) => id == SisterId ? SisterBody : Villagers.Find(v => v.Def.Id == id) ?? TempleFolk.Find(v => v.Def.Id == id);
 
         public void Settle(FolkCatalog folk)
         {
             Settle(folk.Villagers);
             Search = folk.Search;
             SisterBody = new Villager(Search.Sister) { Position = Search.Spots[0] };
+            SettlePaths(folk.Paths);
         }
 
         public static bool Remembers(List<NpcMemory> memories, string kind) => memories.Exists(m => m.Kind == kind);
 
-        void Remember(List<NpcMemory> memories, string owner, string kind, string source, string subject)
+        void Remember(List<NpcMemory> memories, string owner, string kind, string source, string subject, string about = DuelistId)
         {
             if (!Remembers(memories, kind))
-                memories.Add(new NpcMemory { Id = "memory." + owner + "." + (memories.Count + 1), Kind = kind, SubjectId = subject, ObjectId = DuelistId, Source = source, TimeMs = TimeMs, Position = PlayerPos });
+                memories.Add(new NpcMemory { Id = "memory." + owner + "." + (memories.Count + 1), Kind = kind, SubjectId = subject, ObjectId = about, Source = source, TimeMs = TimeMs, Position = PlayerPos });
         }
 
         // ---- what talking changes ----
 
         public void AcceptSearch() { if (Search != null && Duelist == DuelistState.Peace) HasStrip = true; }
         public void TakeStrip() { if (CanTakeStrip) HasStrip = true; }
-        public void HearClue(string trade) { if (HasStrip) Clues.Add(trade); }
+        public void HearClue(string trade)
+        {
+            if (!HasStrip) return;
+            Clues.Add(trade);
+            if (trade == "herbalist") KnowsTemple = true; // he calls it by its proper name
+        }
 
         /// <summary>asked_home, promised_silence, must_tell while her brother lives; confessed or lied_death once he does not.</summary>
         public void TellSister(string kind)
@@ -114,11 +123,13 @@ namespace VanDao.Core
         /// <summary>told_not_found or told_truth.</summary>
         public void TellDuelist(string kind) { if (Duelist == DuelistState.Peace) Remember(DuelistMemories, DuelistId, kind, "told", PlayerId); }
 
-        /// <summary>Luc Nghi's boat, between the landing and the reeds.</summary>
-        public void Travel()
+        /// <summary>Luc Nghi's boat: back to the landing, or from there to the reeds.</summary>
+        public void Travel() => TravelTo(AtLanding ? Place.Reeds : Place.Landing);
+
+        public void TravelTo(Place to)
         {
-            if (!CanTravel) return;
-            Place = AtLanding ? Place.Reeds : Place.Landing;
+            if (!CanTravelTo(to)) return;
+            Place = to;
             PlayerPos = Resolve(Tuning.FerrymanSpot + new Vec2(0.5f, -1), Tuning.PlayerRadius);
             PlayerFacing = new Vec2(0, -1);
             PlayerMoving = false;
@@ -153,12 +164,14 @@ namespace VanDao.Core
         {
             if (Search == null) return;
             if (AtLanding) { if (Sister == SisterState.Home) TickVillager(SisterBody); return; }
+            if (Place != Place.Reeds) return;
             Villager she = SisterBody;
             Vec2 toPlayer = PlayerPos - she.Position;
             she.Moving = false;
             switch (Sister)
             {
                 case SisterState.Hiding:
+                    if (!HasStrip) break; // to someone who is not looking for her she is only wind in the reeds
                     if (Action == PlayerAction.RaiseLamp) break; // a light held still is not a threat
                     bool drawn = Sword != SwordLeg.None || Action != PlayerAction.None && Action != PlayerAction.Dash;
                     if (SisterFlights < Search.MaxFlights) { if (toPlayer.Length <= (drawn ? Search.CallRange : Search.AlarmRange)) Flee(); }
@@ -204,6 +217,7 @@ namespace VanDao.Core
         void Meet(string how)
         {
             Sister = SisterState.Met;
+            KnowsTemple = true;
             Remember(SisterBody.Memories, SisterId, how, "saw", PlayerId);
             Emit(EventKind.SisterMet, SisterBody.Position, 0, how);
         }

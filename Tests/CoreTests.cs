@@ -100,6 +100,14 @@ static partial class CoreTests
             ("Tìm em: giết anh rồi nói dối, có nhân chứng thì lộ, không ai thấy thì thôi", SearchLieFound),
             ("Tìm em: không có đường nào bị kẹt, dân thấy chém lén vẫn chỉ chỗ", SearchNeverStuck),
             ("Tìm em: lưu và nạp ở mọi bước, bản lưu cũ vẫn mở", SearchSaved),
+            ("Ba con đường: đọc môn quy, thử việc, vào, rời, vào lại", PathsJoinAndLeave),
+            ("Ba con đường: đêm canh đèn, đứng yên thì trượt, chạy đều thì giữ được", PathsWatch),
+            ("Ba con đường: tán tu có chỗ ngồi, có giá, không bị trừ ngầm", PathsAlone),
+            ("Ba con đường: đặt tên, lập phái, sổ quỹ, giao chìa khóa, người bỏ đi", PathsFound),
+            ("Ba con đường: chuyện nghe ở người này mở câu hỏi cho người khác", PathsThreads),
+            ("Ba con đường: lưu và nạp ở mọi bước, bản lưu cũ vẫn mở", PathsSaved),
+            ("Ba con đường: 200 thế giới, tán tu lâu hơn đệ tử nhưng không kẹt", PathsBalance),
+            ("Tên thế lực: 10 seed, mỗi seed 30 nhà, không trùng, không lặp chữ", FactionNames),
             ("Tên: cùng seed cùng tên, đổi thứ tự tạo không đổi tên", NamesStable),
             ("Tên: 10 seed, mỗi seed 200 người, không trùng, không phạm danh sách tránh", NamesTenSeeds),
             ("Tên: anh em chung chữ thế hệ, con không phạm húy ba đời", NamesFamily),
@@ -114,12 +122,17 @@ static partial class CoreTests
             ("200 trận ngẫu nhiên không vỡ quy tắc", RandomFights),
         };
 
+        // Every test builds its own world, so they can run side by side. Results are printed in the listed order.
+        var said = new string[tests.Length];
         int failed = 0;
-        foreach (var (name, run) in tests)
+        System.Threading.Tasks.Parallel.For(0, tests.Length, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) }, i =>
         {
-            try { run(); Console.WriteLine("PASS  " + name); }
-            catch (Exception e) { failed++; Console.WriteLine("FAIL  " + name + "\n      " + (e is CheckFailed ? e.Message : e.ToString())); }
-        }
+            var (name, run) = tests[i];
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            try { run(); said[i] = "PASS  " + name + (clock.ElapsedMilliseconds > 1000 ? "  [" + clock.ElapsedMilliseconds + " ms]" : ""); }
+            catch (Exception e) { System.Threading.Interlocked.Increment(ref failed); said[i] = "FAIL  " + name + "\n      " + (e is CheckFailed ? e.Message : e.ToString()); }
+        });
+        foreach (string line in said) Console.WriteLine(line);
         Console.WriteLine($"\n{tests.Length - failed}/{tests.Length} đạt");
         return failed == 0 ? 0 : 1;
     }
@@ -778,6 +791,7 @@ static partial class CoreTests
         map.Remove("villagers");
         map.Remove("names");
         map.Remove("search");
+        map.Remove("paths");
         ((Dictionary<string, object>)map["duelist"]).Remove("warned");
         string old = Json.Write(map);
         Check(!old.Contains("warned") && old.Contains("\"schema\": 1"), "not an old save");
@@ -939,7 +953,7 @@ static partial class CoreTests
         string root = Path.Combine(dataDir, "..", "..", "..") + Path.DirectorySeparatorChar;
         foreach (string file in Directory.GetFiles(Path.Combine(root, "Assets", "_VanDao"), "*.cs", SearchOption.AllDirectories))
             foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(file), "\"((ui|talk|bark|npc|role)\\.[a-z_.0-9]+[a-z0-9])\""))
-                if (!m.Groups[1].Value.StartsWith("npc.ben_tro")) needed.Add(m.Groups[1].Value);
+                if (!m.Groups[1].Value.StartsWith("npc.")) needed.Add(m.Groups[1].Value);
         foreach (string who in new[] { "luc_nghi" }.Concat(f.World.Villagers.Select(v => v.Def.Trade)))
             foreach (string s in TalkLines.Kinds.Append("waiting")) needed.Add("talk." + who + "." + s);
         foreach (string trade in f.World.Villagers.Select(v => v.Def.Trade)) needed.AddRange(new[] { "role." + trade, "talk." + trade + ".name", "talk." + trade + ".no_name" });

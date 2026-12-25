@@ -20,7 +20,7 @@ namespace VanDao.EditorTools
     {
         const string Home = "Assets/_VanDao", Art = Home + "/Art/Placeholder", Settings = Home + "/Settings", ScenePath = Home + "/Scenes/BenTro.unity", BankPath = Settings + "/SpriteBank.asset";
         const string Repeating = "mist"; // tiled, so it cannot live in the atlas
-        static readonly string[] Alone = { "ground", "ground_reeds", Repeating };
+        static readonly string[] Alone = { "ground", "ground_reeds", "ground_temple", Repeating };
 
         [Serializable] class Sheet { public Entry[] sprites = null; }
         [Serializable] class Entry { public string name = null, kind = null; public float pivotX = 0, pivotY = 0, ppu = 0; }
@@ -230,9 +230,13 @@ namespace VanDao.EditorTools
             stage.landing = Group("Landing only", place);
             stage.flats = Group("Reeds only", place);
             Put("ground", stage.landing, Vector2.zero, StageView.GroundOrder);
-            SearchDef search = FolkCatalog.Parse(Data("folk.p1.json").text, tuning, NameCatalog.Parse(Data("names.p1.json").text)).Search;
+            stage.temple = Group("Temple only", place);
+            FolkCatalog people = FolkCatalog.Parse(Data("folk.p1.json").text, tuning, NameCatalog.Parse(Data("names.p1.json").text));
+            SearchDef search = people.Search;
             Put("ground_reeds", stage.flats, Vector2.zero, StageView.GroundOrder);
             stage.snags = search.Snags.Select(c => Put("snag", stage.flats, c.Position.ToUnityPoint(), Order(c.Position.Y))).ToArray();
+            Put("ground_temple", stage.temple, Vector2.zero, StageView.GroundOrder);
+            stage.pillars = people.Paths.Columns.Select(c => Put("column", stage.temple, c.Position.ToUnityPoint(), Order(c.Position.Y))).ToArray();
             stage.columns = tuning.Columns.Select(c => Put("column", stage.landing, c.Position.ToUnityPoint(), Order(c.Position.Y))).ToArray();
             stage.boat = Put("boat", place, new Vector2(2.7f, 9.55f), Order(9.6f)).transform;
 
@@ -265,6 +269,19 @@ namespace VanDao.EditorTools
             Transform[] stands = posts.Select(p => Group("Lantern post", stage.landing, p)).ToArray();
             stage.lanterns = stands.Select((t, i) => Lantern(t, Order(posts[i].y)).transform).ToArray();
             stage.lanternLights = stands.Select(t => Lamp(t, new Vector2(0.28f, 0.7f), 5.2f, 1.35f, warm)).ToArray();
+
+            // One lamp for each name. They hang from the same posts as the landing's lanterns.
+            Vector2[] names = people.Paths.Lamps.Select(p => p.ToUnityPoint()).ToArray();
+            Transform[] racks = names.Select(p => Group("Name lamp", stage.temple, p)).ToArray();
+            stage.nameLamps = racks.Select((t, i) => Lantern(t, Order(names[i].y))).ToArray();
+            stage.nameLights = racks.Select(t => Lamp(t, new Vector2(0.28f, 0.7f), 3.6f, 1.2f, warm)).ToArray();
+            stage.nameHalos = racks.Select(t =>
+            {
+                SpriteRenderer h = Put("glow", t, new Vector2(0.285f, 0.92f), StageView.ArcOrder - 10, false);
+                h.color = new Color(1, 0.70f, 0.36f, 0.30f);
+                h.transform.localScale = Vector3.one * 0.55f;
+                return h;
+            }).ToArray();
 
             Transform lampStand = Group("Lamp with the white strip", stage.landing, tuning.Lamp.ToUnityPoint());
             stage.lamp = Lantern(lampStand, Order(tuning.Lamp.Y));

@@ -18,7 +18,7 @@ static partial class CoreTests
         Equal(who, f.World.TalkPartner, "who would answer");
         f.Press(GameAction.Interact);
         int n = f.TalkOptions.ToList().FindIndex(o => o.Text == f.T(option));
-        Check(n >= 0 && n < 3, option + " was not offered, only: " + string.Join(" / ", f.TalkOptions.Select(o => o.Text)));
+        Check(n >= 0 && n < 6, option + " was not offered, only: " + string.Join(" / ", f.TalkOptions.Select(o => o.Text)));
         f.Press(GameAction.Choice1 + n);
         Check(!f.TalkLine.Contains("{") && !f.TalkLine.Contains("["), "unfinished line: " + f.TalkLine);
         string line = f.TalkLine;
@@ -246,6 +246,7 @@ static partial class CoreTests
         var map = (Dictionary<string, object>)Json.Parse(File.ReadAllText(store.MainPath));
         map["schema"] = 3.0;
         map.Remove("search");
+        map.Remove("paths");
         File.WriteAllText(store.MainPath, Json.Write(map));
         var old = new GameFlow(Data(), store.MainPath, "w3");
         old.Press(GameAction.Load);

@@ -7,8 +7,9 @@ static partial class CoreTests
 {
     static void LimbsStayWhole()
     {
-        Look[] cast = { Wardrobe.Self(false, false), Wardrobe.Duelist, Wardrobe.Ferryman, Wardrobe.Of("fisher").Look, Wardrobe.Of("herbalist").Look, Wardrobe.Of("porter").Look, Wardrobe.Of("healer").Look };
-        foreach (Look look in cast)
+        Look[] cast = { Wardrobe.Self(false, false), Wardrobe.Duelist, Wardrobe.Ferryman, Wardrobe.Of("fisher").Look, Wardrobe.Of("herbalist").Look, Wardrobe.Of("porter").Look, Wardrobe.Of("healer").Look, Wardrobe.Of("abbot").Look, Wardrobe.Of("novice").Look, Wardrobe.Of("wanderer").Look };
+        System.Threading.Tasks.Parallel.ForEach(cast, look =>
+        {
             foreach (Facing f in new[] { Facing.Front, Facing.Back, Facing.Left, Facing.Right })
                 for (int act = 0; act < 4; act++)
                 {
@@ -34,6 +35,7 @@ static partial class CoreTests
                             Check(Vec2.Distance(puppet.Bend(limb, 0, length), new Vec2(puppet.At[(int)end].X, puppet.At[(int)end].Y)) < 0.05f, end + " came off " + limb);
                     }
                 }
+        });
     }
 
     static void ClothFollowsTheRun()

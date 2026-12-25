@@ -158,6 +158,7 @@ static partial class CoreTests
         map.Remove("villagers");
         map.Remove("names");
         map.Remove("search");
+        map.Remove("paths");
         File.WriteAllText(store.MainPath, Json.Write(map));
         g = new GameFlow(Data(), store.MainPath, "w3");
         g.Press(GameAction.Load);

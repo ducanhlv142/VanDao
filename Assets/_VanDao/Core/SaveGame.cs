@@ -21,7 +21,7 @@ namespace VanDao.Core
 
     public static class SaveCodec
     {
-        public const int Schema = 4; // 2 added duelist.warned, 3 added villagers and names, 4 added search
+        public const int Schema = 5; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths
         public const string Content = "p0";
         const long MaxTime = 1L << 50;
 
@@ -58,6 +58,7 @@ namespace VanDao.Core
                 ["villagers"] = folk,
                 ["names"] = s.Names?.Write(),
                 ["search"] = SearchOf(w),
+                ["paths"] = PathsOf(w),
                 ["lastFight"] = w.LastFight == null ? null : new Dictionary<string, object>
                 {
                     ["outcome"] = w.LastFight.Outcome, ["timeMs"] = w.LastFight.TimeMs, ["hitsTaken"] = w.LastFight.HitsTaken
@@ -89,7 +90,7 @@ namespace VanDao.Core
         {
             w.Place = Word<Place>(o, "place");
             w.HasStrip = o.Bool("strip");
-            if (w.Place == Place.Reeds && (!w.HasStrip || w.Duelist == DuelistState.Idle)) throw new DataException(o.Where + ".place: nobody would have rowed there");
+            if (w.Place != Place.Landing && w.Duelist == DuelistState.Idle) throw new DataException(o.Where + ".place: nobody would have rowed there");
             foreach (object clue in o.List("clues")) w.Clues.Add(clue as string ?? throw new DataException(o.Where + ".clues: expected text"));
             JsonObject d = o.Object("duelist"), s = o.Object("sister");
             ReadMemories(d, ids, w.TimeMs, w.DuelistMemories);
@@ -100,6 +101,82 @@ namespace VanDao.Core
             w.SisterBody.Position = ReadPoint(s, "position", 0, 1000);
             ReadMemories(s, ids, w.TimeMs, w.SisterBody.Memories);
             s.Done();
+            o.Done();
+        }
+
+        static Dictionary<string, object> PathsOf(World w)
+        {
+            if (w.Paths == null) return null;
+            var folk = new List<object>();
+            foreach (Villager v in w.TempleFolk) folk.Add(new Dictionary<string, object> { ["id"] = v.Def.Id, ["memories"] = Memories(v.Memories) });
+            Dictionary<string, object> sect = null;
+            if (w.Sect != null)
+            {
+                var ledger = new List<object>();
+                foreach (LedgerEntry e in w.Sect.Ledger) ledger.Add(new Dictionary<string, object> { ["day"] = e.Day, ["kind"] = e.Kind, ["amount"] = e.Amount });
+                sect = new Dictionary<string, object>
+                {
+                    ["id"] = Sect.Id, ["name"] = w.Sect.Name, ["kind"] = w.Sect.KindId, ["reason"] = w.Sect.Reason, ["leaderId"] = w.Sect.LeaderId, ["foundedDay"] = w.Sect.FoundedDay,
+                    ["trust"] = w.Sect.Trust, ["periods"] = w.Sect.Periods, ["taught"] = w.Sect.Taught, ["ledger"] = ledger
+                };
+            }
+            return new Dictionary<string, object>
+            {
+                ["day"] = w.Day, ["coins"] = w.Coins, ["years"] = w.Years, ["progress"] = w.Progress, ["pages"] = w.Pages, ["merit"] = w.Merit, ["watches"] = w.Watches,
+                ["disciple"] = w.Disciple, ["trialPassed"] = w.TrialPassed, ["rulesRead"] = w.RulesRead, ["giftTaken"] = w.GiftTaken,
+                ["knowsTemple"] = w.KnowsTemple, ["knowsVein"] = w.KnowsVein, ["knowsFounding"] = w.KnowsFounding, ["hasHerLamp"] = w.HasHerLamp, ["herLampGiven"] = w.HerLampGiven,
+                ["studentId"] = w.StudentId, ["heard"] = new List<object>(w.Heard), ["people"] = folk, ["sect"] = sect
+            };
+        }
+
+        static void ReadPaths(JsonObject o, World w, HashSet<string> ids)
+        {
+            const int Many = 1000000000;
+            w.Day = o.Int("day", 0, Many);
+            w.Coins = o.Int("coins", 0, Many);
+            w.Years = o.Int("years", 1, Many);
+            w.Progress = o.Int("progress", 0, World.FullProgress);
+            w.Pages = o.Int("pages", 0, World.FullPages);
+            w.Merit = o.Int("merit", 0, Many);
+            w.Watches = o.Int("watches", 0, Many);
+            w.Disciple = o.Bool("disciple"); w.TrialPassed = o.Bool("trialPassed"); w.RulesRead = o.Bool("rulesRead"); w.GiftTaken = o.Bool("giftTaken");
+            w.KnowsTemple = o.Bool("knowsTemple"); w.KnowsVein = o.Bool("knowsVein"); w.KnowsFounding = o.Bool("knowsFounding");
+            w.HasHerLamp = o.Bool("hasHerLamp"); w.HerLampGiven = o.Bool("herLampGiven");
+            string student = o.Has("studentId") ? o.StringOrNull("studentId") : null;
+            if (student != null && w.PersonOf(student) == null) throw new DataException(o.Where + ".studentId: nobody is called " + student);
+            w.StudentId = student;
+            foreach (object item in o.List("heard")) w.Heard.Add(item as string ?? throw new DataException(o.Where + ".heard: must hold text"));
+            int n = 0;
+            foreach (object item in o.List("people"))
+            {
+                var p = new JsonObject(item, o.Where + ".people[" + n++ + "]");
+                string id = p.String("id");
+                ReadMemories(p, ids, w.TimeMs, (w.TempleFolk.Find(v => v.Def.Id == id) ?? new Villager(new VillagerDef { Id = id })).Memories);
+                p.Done();
+            }
+            if (o.IsNull("sect")) o.Ignore("sect");
+            else
+            {
+                JsonObject s = o.Object("sect");
+                SameId(s, Sect.Id);
+                w.Sect = new Sect
+                {
+                    Name = s.String("name"), KindId = s.String("kind"), Reason = s.String("reason"), LeaderId = s.String("leaderId"), FoundedDay = s.Int("foundedDay", 0, w.Day),
+                    Trust = s.Int("trust", 0, 100), Periods = s.Int("periods", 0, Many), Taught = s.Bool("taught")
+                };
+                n = 0;
+                foreach (object item in s.List("ledger"))
+                {
+                    var e = new JsonObject(item, s.Where + ".ledger[" + n++ + "]");
+                    w.Sect.Ledger.Add(new LedgerEntry { Day = e.Int("day", 0, w.Day), Kind = e.String("kind"), Amount = e.Int("amount", -Many, Many) });
+                    e.Done();
+                }
+                if (w.Sect.Treasury < 0) throw new DataException(s.Where + ".ledger: adds up to less than nothing");
+                if (w.Sect.LeaderId != World.PlayerId && w.Sect.LeaderId != student) throw new DataException(s.Where + ".leaderId: " + w.Sect.LeaderId + " does not belong to it");
+                s.Done();
+            }
+            if (w.Disciple && w.LeadsSect) throw new DataException(o.Where + ": a disciple of one house and the head of another");
+            w.PlaceStudent();
             o.Done();
         }
 
@@ -233,6 +310,13 @@ namespace VanDao.Core
                 if (w.Search != null && raw.TryGetValue("search", out object found) && found != null) ReadSearch(root.Object("search"), w, ids);
                 else root.Ignore("search");
             }
+            w.Seed = names?.WorldSeed ?? "";
+            if (schema >= 5)
+            {
+                if (w.Paths != null && raw.TryGetValue("paths", out object way) && way != null) ReadPaths(root.Object("paths"), w, ids);
+                else root.Ignore("paths");
+            }
+            if (w.Place == Place.Temple && !w.KnowsTemple || w.Place == Place.Reeds && !w.HasStrip && !w.KnowsVein) throw new DataException("save.search.place: nobody would have rowed there");
 
             if (raw.TryGetValue("lastFight", out object fight) && fight != null)
             {

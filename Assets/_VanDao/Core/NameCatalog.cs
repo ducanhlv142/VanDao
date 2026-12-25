@@ -93,6 +93,7 @@ namespace VanDao.Core
         public readonly List<string> WanderingTitles = new List<string>(), OrdainedTitles = new List<string>();
         public readonly List<NameRegion> Regions = new List<NameRegion>();
         public readonly List<string> TitleGroups = new List<string>();
+        public FactionCatalog Factions;
         readonly HashSet<string> avoid = new HashSet<string>();
 
         /// <summary>
@@ -135,6 +136,7 @@ namespace VanDao.Core
             foreach (object raw in root.List("regions")) cat.Regions.Add(ReadRegion(cat, new JsonObject(raw, "names.regions[" + n++ + "]")));
             if (cat.Regions.Count == 0) throw new DataException("names.regions: is empty");
             foreach (string s in Texts(root, "avoid", 0)) cat.avoid.Add(NameText.Key(s));
+            cat.Factions = FactionCatalog.Parse(root.Object("factions"), cat);
             root.Done();
             return cat;
         }
