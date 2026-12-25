@@ -147,10 +147,10 @@ namespace VanDao
                 Slot s = order[i];
                 string spriteName = Puppet.SpriteOf(s, look, f);
                 Sprite sprite = spriteName == null ? null : Puppet.Optional(s) ? bank.Find(spriteName) : bank.Get(spriteName);
-                if (strips[(int)s] is Strip strip) { strip.Wear(sprite, Puppet.Flipped(s, f)); strip.View.sortingOrder = i; continue; }
+                if (strips[(int)s] is Strip strip) { strip.Wear(sprite, Puppet.Flipped(s, look, f)); strip.View.sortingOrder = i; continue; }
                 SpriteRenderer r = parts[(int)s];
                 r.sprite = sprite;
-                r.flipX = Puppet.Flipped(s, f);
+                r.flipX = Puppet.Flipped(s, look, f);
                 r.sortingOrder = i;
             }
             face = parts[(int)Slot.Head].sprite;

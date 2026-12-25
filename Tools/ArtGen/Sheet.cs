@@ -11,7 +11,7 @@ using VanDao.Core;
 static partial class ArtGen
 {
     sealed class Piece { public Bitmap Picture; public float PivotX, PivotY, Ppu; public byte[] Raw; }
-    static readonly Dictionary<string, Piece> pieces = new Dictionary<string, Piece>();
+    static Dictionary<string, Piece> pieces = new Dictionary<string, Piece>();
 
     static void Stiff(Graphics g, Piece p, Placed at, bool flip)
     {
@@ -88,7 +88,7 @@ static partial class ArtGen
             string name = Puppet.SpriteOf(s, look, p.Facing);
             if (shut && s == Slot.Head) name += "_shut";
             if (name == null || !pieces.TryGetValue(name, out Piece piece)) { if (name != null && !Puppet.Optional(s)) throw new KeyNotFoundException(name); continue; }
-            if (Puppet.Bends(s)) Bent(g, piece, puppet, s, Puppet.Flipped(s, p.Facing)); else Stiff(g, piece, puppet.At[(int)s], Puppet.Flipped(s, p.Facing));
+            if (Puppet.Bends(s)) Bent(g, piece, puppet, s, Puppet.Flipped(s, look, p.Facing)); else Stiff(g, piece, puppet.At[(int)s], Puppet.Flipped(s, look, p.Facing));
         }
     }
 
@@ -145,7 +145,7 @@ static partial class ArtGen
                 g.ResetTransform();
                 using (var b = new SolidBrush(C(58, 66, 86))) g.FillRectangle(b, frame);
                 g.SetClip(frame);
-                At(i * step + 150, 1335 + 6.4f * (52 + 56 * cast[i].Tall), 6.4f, Facing.Front, false);
+                At(i * step + 150, 1335 + 6.4f * (46 + 56 * cast[i].Tall), 6.4f, Facing.Front, false);
                 g.ResetClip();
             }
         });

@@ -7,10 +7,11 @@ static partial class ArtGen
 {
     sealed class FaceLook
     {
+        public FaceLook Copy() => (FaceLook)MemberwiseClone();
         public string Name;
         public Color Skin = C(240, 208, 184), Iris = C(74, 92, 118), Brow = C(40, 34, 46);
         public float Open = 1, Tilt = 0.5f, BrowW = 1.1f, BrowIn = 0, Smile = 0.4f, Jaw = 0; // Tilt lifts the outer corner, BrowIn lowers the inner end
-        public bool Tired, Stubble, Scar, Freckles, Lashes;
+        public bool Woman, Beard, Tired, Stubble, Scar, Freckles, Lashes;
     }
 
     static void Neck(Graphics g, Color skin, float x, bool behind = false)
@@ -26,6 +27,7 @@ static partial class ArtGen
 
     static void Head(FaceLook f)
     {
+        faces[f.Name] = f.Copy();
         const float hi = FacePpu;
         Color skin = f.Skin, line = Mix(Ink, skin, 0.12f), blush = Mix(skin, C(214, 104, 92), 0.34f);
         float j = f.Jaw;
@@ -195,6 +197,7 @@ static partial class ArtGen
 
     static void Dress(Garb d)
     {
+        garbs[d.Name] = d;
         string n = d.Name;
         Color coat = d.Coat, hem = d.Hem, under = d.Under, shirt = d.Shirt, trim = d.Trim, cord = d.Cord, sash = d.Sash, leather = d.Leather, brass = C(204, 160, 88), trousers = d.Trousers, skin = d.Skin;
         float broad = d.Broad, tail = 1.1f * d.Length;
@@ -450,11 +453,7 @@ static partial class ArtGen
     /// <summary>Tears a notch out of what has been painted so far.</summary>
     static void Tear(Graphics g, params PointF[] pts)
     {
-        CompositingMode was = g.CompositingMode;
-        g.CompositingMode = CompositingMode.SourceCopy;
-        using (var b = new SolidBrush(Color.Transparent)) g.FillPolygon(b, pts);
-        g.CompositingMode = was;
-        for (int i = 0; i + 1 < pts.Length; i++) Line(g, Ink, 0.7f, pts[i], pts[i + 1]);
+        // the painted hem is torn already; kept so a garb can still say where
     }
 
     static readonly Color RedCord = C(172, 54, 50);
@@ -466,7 +465,7 @@ static partial class ArtGen
         foreach (string body in new[] { "player_short", "player_wide" }) { self.Name = body; Head(self); }
         Dress(new Garb
         {
-            Name = "player_short", Waist = 0.92f, Hip = 0.96f, Coat = C(74, 104, 134), Hem = C(38, 48, 82), Under = C(52, 56, 80), Shirt = C(236, 232, 222), Trim = C(222, 202, 156), Cord = RedCord, Sash = C(58, 48, 62), Leather = C(104, 74, 58), Trousers = C(66, 70, 92),
+            Name = "player_short", Waist = 0.96f, Hip = 0.98f, Leather = C(72, 68, 72), Trousers = C(84, 80, 86), Coat = C(84, 98, 136), Hem = C(66, 74, 100), Under = C(52, 56, 80), Shirt = C(236, 232, 222), Trim = C(222, 202, 156), Cord = RedCord, Sash = C(58, 48, 62),
             Token = true, Tassel = true, Waves = true
         });
         Dress(new Garb
@@ -520,7 +519,7 @@ static partial class ArtGen
 
         // Luc Nghi: straw raincoat, coins on a string, a braid going grey, eyes that have counted worse than you.
         Color straw = C(190, 160, 106), herHair = C(84, 82, 92);
-        Head(new FaceLook { Name = "ferryman", Skin = C(226, 186, 154), Iris = C(86, 112, 84), Brow = C(70, 64, 72), Open = 0.72f, Tilt = 0.3f, BrowW = 0.95f, Smile = 1.1f, Jaw = -0.2f, Tired = true });
+        Head(new FaceLook { Name = "ferryman", Woman = true, Skin = C(226, 186, 154), Iris = C(86, 112, 84), Brow = C(70, 64, 72), Open = 0.72f, Tilt = 0.3f, BrowW = 0.95f, Smile = 1.1f, Jaw = -0.2f, Tired = true });
         Dress(new Garb
         {
             Name = "ferryman", Skin = C(226, 186, 154), Bust = 1.03f, Waist = 0.9f, Hip = 1.06f, Coat = C(116, 134, 108), Hem = C(62, 82, 80), Under = C(88, 78, 70), Shirt = C(228, 218, 194), Trim = C(198, 176, 124), Cord = C(150, 108, 62), Sash = C(94, 78, 60), Leather = C(112, 86, 62), Trousers = C(92, 84, 78),
@@ -548,7 +547,7 @@ static partial class ArtGen
 
         // The net mender: scarf, rolled sleeves, a net over one shoulder and an apron that has seen fish.
         Color scarf = C(178, 98, 72), dark = C(56, 46, 50), net = C(226, 214, 180);
-        Head(new FaceLook { Name = "fisher", Skin = C(226, 182, 148), Iris = C(92, 74, 56), Brow = dark, Open = 1, Tilt = 0.2f, BrowW = 0.9f, BrowIn = 0.3f, Smile = 0.1f, Freckles = true });
+        Head(new FaceLook { Name = "fisher", Woman = true, Skin = C(226, 182, 148), Iris = C(92, 74, 56), Brow = dark, Open = 1, Tilt = 0.2f, BrowW = 0.9f, BrowIn = 0.3f, Smile = 0.1f, Freckles = true });
         Dress(new Garb
         {
             Name = "fisher", Skin = C(226, 182, 148), Bust = 1.06f, Waist = 0.84f, Hip = 1.2f, Coat = C(88, 124, 126), Hem = C(54, 80, 96), Under = C(140, 86, 70), Shirt = C(230, 220, 202), Trim = C(212, 164, 122), Cord = C(202, 168, 110), Sash = C(118, 82, 66), Leather = C(120, 96, 74), Trousers = C(98, 90, 92),
@@ -609,14 +608,13 @@ static partial class ArtGen
 
         // The porter: bare arms, a towel round the neck, rope for a belt, a grin that arrives before he does.
         Color tan = C(212, 160, 122), towel = C(232, 226, 208), black = C(44, 38, 44);
-        Head(new FaceLook { Name = "porter", Skin = tan, Iris = C(84, 56, 44), Brow = black, Open = 1.12f, Tilt = 0.1f, BrowW = 1.8f, BrowIn = -0.4f, Smile = 1.8f, Jaw = 1.1f });
+        Head(new FaceLook { Name = "porter", Beard = true, Skin = tan, Iris = C(84, 56, 44), Brow = black, Open = 1.12f, Tilt = 0.1f, BrowW = 1.8f, BrowIn = -0.4f, Smile = 1.8f, Jaw = 1.1f });
         Dress(new Garb
         {
             Name = "porter", Skin = tan, Bust = 1.05f, Waist = 1.18f, Hip = 1.08f, Coat = C(180, 118, 66), Hem = C(110, 62, 54), Under = C(98, 70, 60), Shirt = towel, Trim = C(96, 66, 54), Cord = C(218, 198, 150), Sash = C(88, 62, 54), Leather = C(110, 88, 72), Trousers = C(104, 98, 96),
             Length = 0.62f, Broad = 1.2f, Bare = true,
             Chest = g =>
             {
-                Cel(g, "M -4.8 -40.6 L 4.8 -40.6 L 5 -36 L 0.6 -16 L -5.6 -33 Z", tan, "M -5 -41 L 6 -41 L 4 -35 C 1 -34 -2 -35 -5 -37 Z M 1.4 -30 L 6 -36 L 2 -14 Z", null, 0.6f);
                 foreach (bool m in new[] { false, true }) Cel(g, "M 3.6 -41 C 7 -40.6 9.4 -39 10.4 -36.4 C 9.6 -30 8.6 -25 8.4 -19 L 3.4 -19.6 C 3.8 -26 4.4 -31 3 -36 Z", towel, "M 6.4 -40 C 7 -32 6 -26 6 -18 L 11 -18 L 12 -38 Z", null, 0.7f, m);
                 foreach (int e in new[] { -1, 1 }) Stroke(g, C(178, 74, 58), 0.8f, P(e * 3.7f, -22.4f), P(e * 6, -21.8f), P(e * 8.4f, -21.8f));
             },

@@ -9,6 +9,6 @@ $out = Join-Path $root 'Build\Tools'
 New-Item -ItemType Directory -Force $out | Out-Null
 & $csc.FullName -nologo -langversion:9 -optimize+ -warnaserror+ -nowarn:0649 -utf8output -codepage:65001 -target:exe "-out:$out\ArtGen.exe" -r:System.Drawing.dll (Join-Path $root 'Tools\ArtGen\*.cs') (Join-Path $root 'Assets\_VanDao\Runtime\Puppet.cs') (Join-Path $root 'Assets\_VanDao\Runtime\Wardrobe.cs') (Join-Path $root 'Assets\_VanDao\Core\*.cs')
 if ($LASTEXITCODE) { throw 'Bien dich that bai.' }
-if ($Sheet) { & "$out\ArtGen.exe" sheet $Sheet; exit $LASTEXITCODE }
-& "$out\ArtGen.exe" (Join-Path $root 'Assets\_VanDao\Art\Placeholder')
+if ($Sheet) { & "$out\ArtGen.exe" sheet $Sheet (Join-Path $root 'Tools\ArtGen\Source'); exit $LASTEXITCODE }
+& "$out\ArtGen.exe" (Join-Path $root 'Assets\_VanDao\Art\Placeholder') (Join-Path $root 'Tools\ArtGen\Source')
 exit $LASTEXITCODE

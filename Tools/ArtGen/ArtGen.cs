@@ -23,19 +23,23 @@ static partial class ArtGen
 
     static int Main(string[] args)
     {
-        if (args.Length > 1 && args[0] == "sheet") // a picture of one character for people to judge; leaves the game's sprites alone
+        if (args.Length > 2 && args[0] == "sheet") // a picture of one character for people to judge; leaves the game's sprites alone
         {
             args_sheet = args[1];
             Gear();
             People();
+            Paint(args[2]);
             Sheet(args_sheet);
             return 0;
         }
         if (args.Length > 2 && args[0] == "painted") { PaintedSheet(args[1], args[2]); return 0; }
-        root = args[0];
+        root = args[0]; // then the folder with the paintings
         Directory.CreateDirectory(root);
-        People();
         Gear();
+        People();
+        Paint(args[1]);
+        foreach (var one in pieces) Write(one.Key, one.Value);
+        pieces = null;
         World();
         Fx();
         File.WriteAllText(Path.Combine(root, "sprites.json"), "{\n  \"sprites\": [\n" + string.Join(",\n", manifest.Values) + "\n  ]\n}\n", new UTF8Encoding(false));
@@ -83,7 +87,8 @@ static partial class ArtGen
                 draw(g);
             }
             if (warp != null) Warp(bmp, (pad - left) * s, (x, y) => warp(x, y / s + top - pad));
-            Finish(bmp, ink * s, shade, name.GetHashCodeStable());
+            Finish(bmp, ink * s * (pieces != null ? 0.45f : 1), shade, name.GetHashCodeStable());
+            if (pieces != null) Aged(bmp, s);
             Save(bmp, name, (pad - left) * s / w, 1 - (pad - top) * s / h, ppu, shader);
         }
     }
@@ -119,10 +124,15 @@ static partial class ArtGen
 
     static void Save(Bitmap bmp, string name, float px, float py, float ppu, string shader)
     {
-        if (args_sheet != null) pieces[name] = new Piece { Picture = (Bitmap)bmp.Clone(), PivotX = px * bmp.Width, PivotY = (1 - py) * bmp.Height, Ppu = ppu };
-        if (args_sheet != null) return;
+        if (pieces != null) { pieces[name] = new Piece { Picture = (Bitmap)bmp.Clone(), PivotX = px * bmp.Width, PivotY = (1 - py) * bmp.Height, Ppu = ppu }; return; } // people and gear are finished in Paint
         bmp.Save(Path.Combine(root, name + ".png"), ImageFormat.Png);
         manifest[name] = string.Format(CultureInfo.InvariantCulture, "    {{\"name\": \"{0}\", \"pivotX\": {1:0.#####}, \"pivotY\": {2:0.#####}, \"ppu\": {3}, \"kind\": \"{4}\"}}", name, px, py, ppu, shader);
+    }
+
+    static void Write(string name, Piece p)
+    {
+        p.Picture.Save(Path.Combine(root, name + ".png"), ImageFormat.Png);
+        manifest[name] = string.Format(CultureInfo.InvariantCulture, "    {{\"name\": \"{0}\", \"pivotX\": {1:0.#####}, \"pivotY\": {2:0.#####}, \"ppu\": {3}, \"kind\": \"lit\"}}", name, p.PivotX / p.Picture.Width, 1 - p.PivotY / p.Picture.Height, p.Ppu);
     }
 
     static float Noise(int x, int y, int seed) { unchecked { int n = x * 374761393 + y * 668265263 + seed * 1274126177; n = (n ^ (n >> 13)) * 1274126177; return ((n ^ (n >> 16)) & 0xffff) / 65535f; } }

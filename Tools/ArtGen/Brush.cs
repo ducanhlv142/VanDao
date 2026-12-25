@@ -48,7 +48,7 @@ static partial class ArtGen
             if (shade != null) using (GraphicsPath s = Shape(shade, mirror)) using (var b = new SolidBrush(foot == null ? Shadow(c) : Color.FromArgb(82, 24, 18, 52))) g.FillPath(b, s);
             if (light != null) using (GraphicsPath s = Shape(light, mirror)) using (var b = new SolidBrush(foot == null ? Light(c, 0.34f) : Color.FromArgb(76, 255, 244, 220))) g.FillPath(b, s);
             g.Restore(st);
-            if (ink > 0) using (var pen = new Pen(Ink, ink) { LineJoin = LineJoin.Round }) g.DrawPath(pen, p);
+            if (ink > 0) using (var pen = new Pen(pieces != null ? Mix(Ink, Dark(c, 0.6f), 0.35f) : Ink, pieces != null ? ink * 0.42f : ink) { LineJoin = LineJoin.Round }) g.DrawPath(pen, p);
         }
     }
 
@@ -99,7 +99,8 @@ static partial class ArtGen
     {
         List<PointF> s = Curve(pts);
         float W(float t) => w / 2 * (t < 0.35f ? 0.55f + 0.45f * t / 0.35f : (float)Math.Pow(Math.Max(0, 1 - (t - 0.35f) / 0.65f), 0.95));
-        Ribbon(g, Ink, s, t => W(t) + 0.42f, t => W(t) + 0.42f);
+        float rim = pieces != null ? 0.18f : 0.42f; // people stand next to a painting, so their lines are finer than the scenery's
+        Ribbon(g, Ink, s, t => W(t) + rim, t => W(t) + rim);
         Ribbon(g, c, s, W, W);
         Ribbon(g, Shadow(Dark(c, 0.12f)), s, t => -0.1f * W(t), W);
         if (w > 2) Ribbon(g, Mix(c, C(150, 160, 200), 0.42f), s, t => W(t) * 0.66f, t => -W(t) * 0.34f, 0.16f, 0.42f);
