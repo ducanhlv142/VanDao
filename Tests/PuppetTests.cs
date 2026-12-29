@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using VanDao;
 using VanDao.Core;
 
@@ -60,6 +61,51 @@ static partial class CoreTests
             var q = new Pose { Facing = f };
             Swing.Pose(ref q, aim, -1, 0);
             Check(Math.Cos(p.BladeAngle - q.BladeAngle) > 0.999, "blade jumps at release facing " + f);
+        }
+    }
+
+    /// <summary>A short name for a picture, and a check that nothing was cut off at its edge.</summary>
+    static string Ink(PixelCanvas c)
+    {
+        uint sum = 17;
+        int dots = 0;
+        for (int y = 0; y < c.H; y++)
+            for (int x = 0; x < c.W; x++)
+            {
+                uint v = c.At(x, y);
+                sum = sum * 31 + v;
+                if (v >> 24 == 0) continue;
+                dots++;
+                Check(x > 0 && y > 0 && x < c.W - 1 && y < c.H - 1, "cut off at " + x + ", " + y);
+            }
+        Check(dots > c.W * c.H / 40, "hardly anything drawn: " + dots);
+        return sum.ToString("x") + " ";
+    }
+
+    static void EverybodyIsPainted()
+    {
+        var cast = new List<Look> { Wardrobe.Self(false, false), Wardrobe.Self(true, true), Wardrobe.Duelist, Wardrobe.Ferryman, Wardrobe.Sister, Wardrobe.Lender };
+        foreach (string trade in new[] { "fisher", "herbalist", "porter", "healer", "abbot", "novice", "wanderer", "collier", "seeker" }) cast.Add(Wardrobe.Of(trade).Look);
+        foreach (float scale in new[] { FigurePainter.PlayScale, 1, FigurePainter.CloseScale })
+        {
+            var painter = new FigurePainter(scale);
+            var puppet = new Puppet();
+            foreach (Look look in cast)
+            {
+                Check(Cast.Knows(look), "nobody can paint " + look.Body + ", " + look.Hair);
+                foreach (Facing f in Enum.GetValues(typeof(Facing)))
+                    foreach (float fallen in new[] { 0, 0.5f, 1 })
+                        for (int turn = 0; turn < (fallen > 0 ? 1 : 8); turn++) // the blade in every direction
+                        {
+                            var p = new Pose { Facing = f, Time = 1, Fallen = fallen, HasBlade = fallen == 0, BladeAngle = turn * (float)Math.PI / 4, Reaching = turn % 2 == 1, Wounds = 3, Moving = turn > 3, Stride = turn };
+                            puppet.Snap();
+                            puppet.Solve(p, look, 0);
+                            painter.Paint(puppet, look, p, fallen > 0.5f);
+                            string first = Ink(painter.Canvas);
+                            painter.Paint(puppet, look, p, fallen > 0.5f);
+                            Equal(first, Ink(painter.Canvas), "the same pose twice");
+                        }
+            }
         }
     }
 }

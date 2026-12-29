@@ -1,0 +1,121 @@
+using System;
+using System.Collections.Generic;
+
+namespace VanDao
+{
+    public enum Sleeve { Fitted, Wide, Rolled, Bare }
+    public enum Bangs { Parted, Side, Jagged, Swept, Blunt }
+    public enum Top { None, Bun, PinnedBun, Crown, Twin, Tuft, NapeBun }
+
+    /// <summary>Things worn over the coat. Each one is a mark that tells somebody apart from far away.</summary>
+    [Flags]
+    public enum Worn
+    {
+        None = 0, Pelt = 1, Straw = 2, Net = 4, Apron = 8, Towel = 16, Fern = 32, Vials = 64, Beads = 128, Strap = 256, Patches = 512,
+        Token = 1024, Tassel = 2048, Waves = 4096, Cape = 8192, Mantle = 16384, Coins = 32768, Scarf = 65536, Panel = 131072, Soot = 262144, Glove = 524288
+    }
+
+    /// <summary>The clothes of one body: a shared cut, and what makes it theirs.</summary>
+    public sealed class Garb
+    {
+        public Ramp Coat, Trim, Under, Sash, Cord, Pants, Boots, Wrap, Over, Skin = Cast.Fair;
+        public Sleeve Sleeve;
+        public float Hem = 40;
+        public bool Torn, Woman;
+        public Worn Worn;
+        public Visage Face = new Visage();
+    }
+
+    public sealed class Visage
+    {
+        public int Eyes = 0x4A5F8A;
+        public float Tilt = 0.4f, Brow = 1, Frown, Smile = 0.4f;
+        public bool Stubble, Old, Scar, Freckles, Lashes;
+        public uint Brows = 0xFF2A2436;
+    }
+
+    public sealed class HairLook
+    {
+        public Ramp Color, Band;
+        public Bangs Bangs;
+        public Top Top;
+        public float Locks = 14;   // how far the strands before the ears hang
+        public bool Long, Tail, Braid, Banded, Streak, Headscarf, Loose; // Loose: tips that stand away from the head
+        public int Pin;            // colour of a hairpin, 0 for none
+    }
+
+    /// <summary>Everybody's clothes, hair and faces by the names Wardrobe uses. Nothing here touches the rules.</summary>
+    public static class Cast
+    {
+        static Ramp R(int rgb, float contrast = 1) => Ramp.Of(rgb, contrast);
+
+        /// <summary>The palest skin. Look.Skin darkens it.</summary>
+        public static readonly Ramp Fair = new Ramp(0xFF7C4352, 0xFFD69A8A, 0xFFF7D7BE, 0xFFFFEAD6, 0xFFFFF6E8);
+        static readonly Ramp Tan = new Ramp(0xFF6A3540, 0xFFB97460, 0xFFE0A67E, 0xFFF3C49A, 0xFFFFDDB8), Umber = new Ramp(0xFF4A2632, 0xFF83503F, 0xFFAE7550, 0xFFC9936A, 0xFFE3B488), Pale = new Ramp(0xFF6A4A66, 0xFFC09CA4, 0xFFECD6D0, 0xFFFAEBE4, 0xFFFFFFFF);
+        static readonly Ramp Leather = R(0x6E4A36), Dark = R(0x3C3648), Gold = R(0xD9A94A), Red = R(0xB93A3E), Bone = R(0xE9DFC8), Black = R(0x34304A);
+
+        static readonly Dictionary<string, Garb> garbs = new Dictionary<string, Garb>
+        {
+            ["player_short"] = new Garb { Coat = R(0x4F6FA6), Trim = R(0xE4CF9A), Under = R(0x2C2E50), Sash = R(0x343052), Cord = Red, Pants = R(0x3B3F5E), Boots = Black, Wrap = R(0x4B4358), Over = Red, Worn = Worn.Token | Worn.Tassel | Worn.Waves },
+            ["player_wide"] = new Garb { Coat = R(0xDCEBEA), Trim = R(0x2E7F86), Under = R(0x2A5563), Sash = R(0x245A68), Cord = Red, Pants = R(0x5E8E9A), Boots = Black, Wrap = R(0xB8D4D6), Over = R(0x7CC0C2), Sleeve = Sleeve.Wide, Hem = 45, Worn = Worn.Token | Worn.Tassel | Worn.Panel },
+            ["player_hemp"] = new Garb { Coat = R(0xB3955F), Trim = R(0x6B4F3A), Under = R(0x59442F), Sash = R(0x5F7F55), Cord = R(0x9DBB78), Pants = R(0x6A573F), Boots = Leather, Wrap = R(0x7A5F47), Over = R(0x8FA56B), Hem = 34, Worn = Worn.Patches | Worn.Scarf },
+            ["player_night"] = new Garb { Coat = R(0x363A6E), Trim = R(0xC8413E), Under = R(0x7A2A3E), Sash = R(0x7E2636), Cord = Gold, Pants = R(0x29294A), Boots = Black, Wrap = R(0x33304C), Over = R(0x262748), Hem = 42, Worn = Worn.Tassel | Worn.Cape },
+            ["duelist"] = new Garb { Coat = R(0x9E2F35), Trim = R(0x4A2A34), Under = R(0x332A3C), Sash = R(0x2E2838), Cord = Bone, Pants = R(0x4B2C38), Boots = Leather, Wrap = R(0x55404A), Over = R(0x4C4657), Skin = Tan, Torn = true, Hem = 42, Worn = Worn.Pelt | Worn.Strap, Face = new Visage { Eyes = 0x8A5A34, Tilt = 0.9f, Brow = 1.7f, Frown = 1.2f, Smile = -0.3f, Scar = true, Stubble = true } },
+            ["ferryman"] = new Garb { Coat = R(0x5F8A6C), Trim = R(0xD8C07C), Under = R(0x3C5148), Sash = R(0x5E4634), Cord = R(0xC79A52), Pants = R(0x44584E), Boots = Leather, Wrap = R(0x6B5040), Over = R(0xCFAE66), Skin = R(0xEDBE98), Woman = true, Hem = 40, Worn = Worn.Straw | Worn.Coins, Face = new Visage { Eyes = 0x4E7F5A, Tilt = 0.3f, Old = true, Smile = 0.6f } },
+            ["fisher"] = new Garb { Coat = R(0x3F8390), Trim = R(0xD98E5E), Under = R(0x8A3F3A), Sash = R(0x70503C), Cord = Gold, Pants = R(0x5B6470), Boots = Leather, Wrap = Bone, Over = R(0xE3D3AC), Skin = Tan, Woman = true, Sleeve = Sleeve.Rolled, Hem = 32, Worn = Worn.Net | Worn.Apron, Face = new Visage { Eyes = 0x6A4632, Freckles = true, Smile = 0.8f } },
+            ["herbalist"] = new Garb { Coat = R(0x3D7B4F), Trim = R(0x8D6A3E), Under = R(0xD8D09A), Sash = R(0x5D4130), Cord = Gold, Pants = R(0x4C5540), Boots = Leather, Wrap = R(0x76573E), Over = R(0x86B85A), Hem = 46, Worn = Worn.Strap | Worn.Fern, Face = new Visage { Eyes = 0x3F8A62, Smile = 0.5f, Lashes = true } },
+            ["porter"] = new Garb { Coat = R(0xCF7E36), Trim = R(0x6D4430), Under = R(0x8A4A30), Sash = R(0x7A4F38), Cord = Bone, Pants = R(0x66606E), Boots = R(0x5C5560), Wrap = Bone, Over = Bone, Skin = Tan, Sleeve = Sleeve.Bare, Hem = 20, Worn = Worn.Towel, Face = new Visage { Eyes = 0x5A4030, Brow = 1.5f, Smile = 1.2f } },
+            ["healer"] = new Garb { Coat = R(0x2F6650), Trim = R(0xE0B454), Under = R(0x24403E), Sash = R(0xB24A34), Cord = Gold, Pants = R(0x3C4E48), Boots = R(0xA8413A), Wrap = R(0xA0402F), Over = R(0xF0CF6A), Skin = R(0xF0C4A0), Woman = true, Hem = 42, Worn = Worn.Fern | Worn.Vials, Face = new Visage { Eyes = 0x6B4A34, Smile = 0.6f, Lashes = true } },
+            ["sister"] = new Garb { Coat = R(0x7389B4), Trim = R(0x3E4668), Under = R(0xC9D2E6), Sash = Bone, Cord = Red, Pants = R(0x4C5470), Boots = Black, Wrap = R(0x545A78), Over = R(0x9DB0D2), Skin = Pale, Woman = true, Torn = true, Hem = 42, Worn = Worn.Patches | Worn.Scarf, Face = new Visage { Eyes = 0x5A78B8, Tilt = 0.1f, Smile = 0.1f, Lashes = true } },
+            ["abbot"] = new Garb { Coat = R(0x5A2A3E), Trim = R(0xE2B252), Under = R(0xE8DCC4), Sash = R(0xA8303A), Cord = Gold, Pants = R(0x3A2434), Boots = Black, Wrap = R(0x7C3A4C), Over = R(0x332238), Skin = R(0xF0CDB0), Sleeve = Sleeve.Wide, Hem = 49, Worn = Worn.Beads | Worn.Mantle | Worn.Panel, Face = new Visage { Eyes = 0x54403A, Old = true, Smile = 0.9f, Brows = 0xFF8C8894 } },
+            ["novice"] = new Garb { Coat = R(0x9A8F94), Trim = R(0x74323E), Under = R(0x5A2E3C), Sash = R(0x5C4A54), Cord = Red, Pants = R(0x5A5462), Boots = R(0x4A4048), Wrap = R(0xC7BCB0), Over = R(0xD8C49A), Sleeve = Sleeve.Rolled, Hem = 36, Worn = Worn.Apron, Face = new Visage { Eyes = 0x4E4A5C, Tilt = 0, Smile = 0 } },
+            ["wanderer"] = new Garb { Coat = R(0x7C8A54), Trim = R(0x6A3040), Under = R(0xC2B48C), Sash = R(0x8A4436), Cord = Gold, Pants = R(0x55503E), Boots = Leather, Wrap = R(0x5A4A3C), Over = R(0x5E3E48), Skin = Tan, Torn = true, Hem = 40, Worn = Worn.Patches | Worn.Cape | Worn.Coins, Face = new Visage { Eyes = 0x4A7080, Stubble = true, Smile = 0.7f } },
+            ["collier"] = new Garb { Coat = R(0x57484A), Trim = R(0x9A5A34), Under = R(0x2E2830), Sash = R(0x3E3238), Cord = R(0xD0803C), Pants = R(0x3E3A44), Boots = Black, Wrap = R(0x6A5A50), Over = R(0x8A5630), Skin = Umber, Sleeve = Sleeve.Rolled, Hem = 24, Worn = Worn.Apron | Worn.Soot | Worn.Towel, Face = new Visage { Eyes = 0x3C2C28, Brow = 1.4f, Old = true, Brows = 0xFF77737E } },
+            ["seeker"] = new Garb { Coat = R(0x3B3F9C), Trim = R(0xC44A4E), Under = R(0x24224A), Sash = R(0x8C2E3C), Cord = Gold, Pants = R(0x2C2C4C), Boots = Black, Wrap = R(0x6A2E38), Over = R(0x7E3440), Torn = true, Hem = 44, Worn = Worn.Glove | Worn.Strap | Worn.Scarf, Face = new Visage { Eyes = 0x7A5CB0, Tilt = 1, Brow = 1.2f, Frown = 0.6f, Smile = 0.2f } }
+        };
+
+        static readonly Ramp Raven = new Ramp(0xFF14122A, 0xFF1F1D3C, 0xFF2F2E52, 0xFF4C5184, 0xFF8C9BCB), Brown = R(0x6B4836), Silver = new Ramp(0xFF4C4C6C, 0xFF8E93B4, 0xFFC9CEDF, 0xFFE8ECF5, 0xFFFFFFFF), Grey = R(0x8B8794), Ash = R(0x55505E), Tea = R(0x44303A);
+
+        static readonly Dictionary<string, HairLook> hairs = new Dictionary<string, HairLook>
+        {
+            ["loose"] = new HairLook { Color = Raven, Band = Red, Bangs = Bangs.Side, Long = true, Locks = 20, Loose = true },
+            ["topknot"] = new HairLook { Color = Raven, Band = Red, Bangs = Bangs.Parted, Tail = true, Top = Top.PinnedBun, Pin = 0xE2B252, Locks = 12 },
+            ["half_up"] = new HairLook { Color = Raven, Band = R(0x3FA58C), Bangs = Bangs.Parted, Long = true, Top = Top.PinnedBun, Pin = 0x6FD6B4, Locks = 18 },
+            ["bun"] = new HairLook { Color = Raven, Band = R(0x4A6FA0), Bangs = Bangs.Swept, Top = Top.Crown, Pin = 0xB9C6D8, Locks = 0 },
+            ["braid"] = new HairLook { Color = Raven, Band = Red, Bangs = Bangs.Parted, Braid = true, Locks = 6 },
+            ["twin_buns"] = new HairLook { Color = Raven, Band = Red, Bangs = Bangs.Blunt, Top = Top.Twin, Locks = 18 },
+            ["short"] = new HairLook { Color = Raven, Band = Red, Bangs = Bangs.Jagged, Locks = 9, Loose = true },
+            ["duelist"] = new HairLook { Color = Tea, Band = Bone, Bangs = Bangs.Jagged, Tail = true, Banded = true, Top = Top.Tuft, Locks = 10, Loose = true },
+            ["ferryman"] = new HairLook { Color = Ash, Band = R(0xC79A52), Bangs = Bangs.Parted, Braid = true, Streak = true, Locks = 8 },
+            ["fisher"] = new HairLook { Color = Tea, Band = R(0xD5613E), Bangs = Bangs.Parted, Headscarf = true, Top = Top.NapeBun, Locks = 13 },
+            ["herbalist"] = new HairLook { Color = Brown, Band = R(0x6FA04A), Bangs = Bangs.Side, Long = true, Pin = 0x8FCB5A, Locks = 18, Loose = true },
+            ["porter"] = new HairLook { Color = R(0x3A2C34), Band = Red, Bangs = Bangs.Jagged, Banded = true, Top = Top.Tuft, Locks = 5 },
+            ["healer"] = new HairLook { Color = R(0x3E2E3C), Band = R(0xE0B454), Bangs = Bangs.Parted, Top = Top.NapeBun, Pin = 0xF0CF6A, Streak = true, Locks = 12 },
+            ["sister"] = new HairLook { Color = Silver, Band = Bone, Bangs = Bangs.Blunt, Long = true, Locks = 24 },
+            ["abbot"] = new HairLook { Color = Grey, Band = Red, Bangs = Bangs.Swept, Top = Top.Crown, Pin = 0xE2B252, Locks = 14 },
+            ["novice"] = new HairLook { Color = Raven, Band = Red, Bangs = Bangs.Blunt, Banded = true, Top = Top.Bun, Locks = 8 },
+            ["wanderer"] = new HairLook { Color = Brown, Band = R(0x6A3040), Bangs = Bangs.Side, Long = true, Locks = 15, Loose = true },
+            ["collier"] = new HairLook { Color = Grey, Band = R(0x9A5A34), Bangs = Bangs.Swept, Banded = true, Top = Top.Bun, Locks = 6 },
+            ["seeker"] = new HairLook { Color = R(0x3B2A50), Band = Red, Bangs = Bangs.Jagged, Long = true, Locks = 22, Loose = true }
+        };
+
+        static readonly Dictionary<string, Visage> faces = new Dictionary<string, Visage>
+        {
+            ["face_m_calm"] = new Visage { Eyes = 0x4A6FA8 },
+            ["face_m_sharp"] = new Visage { Eyes = 0x9A6A34, Tilt = 1.1f, Brow = 1.4f, Frown = 0.9f, Smile = 0.1f },
+            ["face_m_gentle"] = new Visage { Eyes = 0x5F7F54, Tilt = -0.1f, Brow = 0.9f, Smile = 0.9f },
+            ["face_m_bold"] = new Visage { Eyes = 0x3F8A74, Tilt = 0.6f, Brow = 1.9f, Frown = 0.4f, Smile = 0.7f, Stubble = true },
+            ["face_f_calm"] = new Visage { Eyes = 0x4F74B8, Lashes = true, Brow = 0.8f },
+            ["face_f_sharp"] = new Visage { Eyes = 0xA8683A, Lashes = true, Tilt = 1.2f, Brow = 0.9f, Frown = 0.8f, Smile = 0.1f },
+            ["face_f_gentle"] = new Visage { Eyes = 0x6E8F5E, Lashes = true, Tilt = 0, Brow = 0.7f, Smile = 0.9f },
+            ["face_f_bold"] = new Visage { Eyes = 0x3F9A82, Lashes = true, Tilt = 0.7f, Brow = 1.1f, Smile = 1.2f }
+        };
+
+        public static bool Knows(in Look k) => garbs.ContainsKey(k.Body) && hairs.ContainsKey(k.Hair) && (k.Face == null || faces.ContainsKey(k.Face)) && (k.Weapon == null || k.Weapon == "sword" || k.Weapon == "dao");
+        public static Garb GarbOf(in Look k) => garbs[k.Body];
+        public static HairLook HairOf(in Look k) => hairs[k.Hair];
+        public static Visage FaceOf(in Look k) => k.Face == null ? garbs[k.Body].Face : faces[k.Face];
+        public static bool IsWoman(in Look k) => k.Cut != null || garbs[k.Body].Woman;
+        public static bool Drapes(in Look k) => garbs[k.Body].Sleeve == Sleeve.Wide;
+    }
+}

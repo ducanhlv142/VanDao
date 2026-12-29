@@ -162,22 +162,28 @@ static partial class CoreTests
     static void MakerOnlyLooks()
     {
         CosmeticCatalog cat = Flow().Catalog;
-        string art = Path.Combine(dataDir, "..", "Art", "Placeholder", "sprites.json");
-        var drawn = new HashSet<string>(File.ReadAllLines(art).Where(l => l.Contains("\"name\"")).Select(l => l.Split('"')[3]));
-        var missing = new SortedSet<string>();
+        var painter = new FigurePainter(FigurePainter.PlayScale);
+        var puppet = new Puppet();
+        var seen = new HashSet<string>();
+        int people = 0;
         List<string> Ids(string slot) => cat.Parts.Where(p => p.Slot == slot).Select(p => p.Id).ToList();
         foreach (string sex in Ids("sex")) foreach (string face in Ids("face")) foreach (string hair in Ids("hair")) foreach (string outer in Ids("outer"))
         {
             Look k = Wardrobe.Player(cat, new AppearanceRecipe { SexId = sex, FaceId = face, HairId = hair, OuterId = outer });
+            Check(Cast.Knows(k), "nobody can paint " + k.Body + ", " + k.Hair + ", " + k.Face);
+            string whole = "";
             foreach (Facing facing in Enum.GetValues(typeof(Facing)))
-                for (Slot s = 0; s < Slot.Count; s++)
-                {
-                    string name = Puppet.SpriteOf(s, k, facing);
-                    if (name != null && !drawn.Contains(name) && (!Puppet.Optional(s) || s == Slot.Eyes)) missing.Add(name);
-                    if (s == Slot.Head && facing != Facing.Back && !drawn.Contains(name + "_shut")) missing.Add(name + "_shut");
-                }
+            {
+                var p = new Pose { Facing = facing, Time = 1, HasBlade = true, BladeAngle = Puppet.RestAngle(facing) };
+                puppet.Snap();
+                puppet.Solve(p, k, 0);
+                painter.Paint(puppet, k, p, false);
+                whole += Ink(painter.Canvas);
+            }
+            people++;
+            seen.Add(whole);
         }
-        Equal("", string.Join(", ", missing), "never drawn");
+        Equal(people, seen.Count, "players who look the same");
         foreach (string slot in CosmeticCatalog.Slots)
             Equal(Ids(slot).Count, Ids(slot).Select(id => { var a = new AppearanceRecipe(); a[slot] = id; return Wardrobe.Player(cat, a); }).Distinct().Count(), "choices of " + slot + " that look the same");
     }

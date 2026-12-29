@@ -45,12 +45,20 @@ namespace VanDao
             return r;
         }
 
-        /// <summary>A dark panel with a thin bronze edge, like old lacquer.</summary>
+        /// <summary>A dark panel with a square bronze frame, in the steps of the pixel art.</summary>
         RectTransform Panel(string name, Transform parent, Vector2 anchor, Vector2 pivot, Vector2 at, Vector2 size)
         {
-            RectTransform r = Box(name, parent, anchor, pivot, at, size, new Color(Bronze.r, Bronze.g, Bronze.b, 0.55f));
-            RectTransform inner = Box("fill", r, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, new Color(Ink.r, Ink.g, Ink.b, 0.94f));
-            Stretch(inner, 1.5f);
+            RectTransform r = Box(name, parent, anchor, pivot, at, size, new Color(0.055f, 0.045f, 0.10f, 0.96f));
+            RectTransform edge = Box("edge", r, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, new Color(0.60f, 0.42f, 0.25f));
+            Stretch(edge, 2);
+            RectTransform inner = Box("fill", r, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, new Color(Ink.r, Ink.g, Ink.b));
+            Stretch(inner, 4);
+            for (int i = 0; i < 4; i++) // a stud in each corner
+            {
+                var corner = new Vector2(i % 2, i / 2);
+                RectTransform stud = Box("stud", r, corner, corner, Vector2.zero, Vector2.one * 10, new Color(0.055f, 0.045f, 0.10f));
+                Box("gold", stud, Centre, Centre, Vector2.zero, Vector2.one * 6, new Color(0.94f, 0.77f, 0.46f));
+            }
             return r;
         }
 
@@ -272,7 +280,7 @@ namespace VanDao
             Say(barkPanel, bark, flow.Screen == GameScreen.Play ? stage.Bark : null);
             if (barkPanel.activeSelf)
             {
-                Vector3 s = stage.view.WorldToViewportPoint(stage.DuelistHead);
+                Vector2 s = stage.ShareOf(stage.DuelistHead);
                 Vector2 size = root.rect.size;
                 var r = (RectTransform)barkPanel.transform;
                 float half = r.sizeDelta.x / 2 + 10;

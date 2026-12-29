@@ -11,6 +11,7 @@ Tu tiên 2D vẽ tay, nhìn chéo từ trên xuống, PvE chơi đơn, offline, 
 - Chạy test sau mỗi thay đổi ở lõi: `powershell -ExecutionPolicy Bypass -File Tools/test.ps1`.
 - Kolf tự chơi thử game thật để đỡ tốn token (Kolf dặn ngày 25/12/2026). Claude build xong thì đưa một danh sách ngắn những gì cần thử. Không tự chạy `Tools/unity.ps1 -Check` hay `-Bench`, không tự soi ảnh game, trừ khi Kolf nhờ. Test logic vẫn chạy như trên.
 - Build bằng `Tools/unity.ps1 -Build`. Unity Editor phải đóng vì mỗi dự án chỉ mở được một lần.
-- `Tools/unity.ps1 -Setup` dựng lại cài đặt, sprite và cảnh từ `Assets/_VanDao/Editor/ProjectSetup.cs`, ghi đè cảnh sửa bằng tay. Hình tạm vẽ bằng `Tools/art.ps1`.
+- `Tools/unity.ps1 -Setup` dựng lại cài đặt, sprite và cảnh từ `Assets/_VanDao/Editor/ProjectSetup.cs`, ghi đè cảnh sửa bằng tay. Hình vẽ bằng `Tools/art.ps1`. `-Build` tự gọi `-Setup` khi danh sách hình đã đổi.
+- Đồ hoạ là pixel (Kolf chọn ngày 29/12/2026): 42 điểm ảnh mỗi đơn vị. Đồ vật, cảnh, biểu tượng vẽ trong `Tools/ArtGen`. Người do game tự vẽ lúc chạy bằng `Assets/_VanDao/Runtime/Pixel` (C# thuần). Không phóng to thu nhỏ hình trong cảnh, cần cỡ khác thì vẽ hình khác.
 - Không ghi "đạt" cho thứ chưa chạy. Phân biệt test logic, xem ảnh và người thật chơi.
 - Được commit và push lên `origin` sau mỗi mốc chạy được (Kolf đồng ý ngày 25/12/2026).

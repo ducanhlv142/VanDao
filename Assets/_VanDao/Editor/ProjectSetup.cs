@@ -68,7 +68,7 @@ namespace VanDao.EditorTools
                 AssetDatabase.CreateAsset(pipeline, pipelinePath);
             }
             pipeline.supportsHDR = false;
-            pipeline.msaaSampleCount = 4; // smooths the edges of danger shapes and blade trails
+            pipeline.msaaSampleCount = 1; // whole pixels, no smoothed edges
             pipeline.supportsCameraDepthTexture = false;
             pipeline.supportsCameraOpaqueTexture = false;
             EditorUtility.SetDirty(pipeline);
@@ -98,16 +98,17 @@ namespace VanDao.EditorTools
                     s.spritePixelsPerUnit = e.ppu;
                     s.spriteAlignment = (int)SpriteAlignment.Custom;
                     s.spritePivot = new Vector2(e.pivotX, e.pivotY);
-                    s.spriteMeshType = Alone.Contains(e.name) ? SpriteMeshType.FullRect : SpriteMeshType.Tight;
+                    s.spriteMeshType = SpriteMeshType.FullRect;
                     s.spriteGenerateFallbackPhysicsShape = false;
-                    s.mipmapEnabled = true; // drawn three to four times smaller in play than in portraits
-                    s.filterMode = FilterMode.Bilinear;
+                    bool ui = e.kind == "ui"; // its pixels are already enlarged and it is shown at any size; the scene is shown one to one
+                    s.mipmapEnabled = ui;
+                    s.filterMode = ui ? FilterMode.Bilinear : FilterMode.Point;
                     s.alphaIsTransparency = true;
                     s.sRGBTexture = true;
                     s.wrapMode = e.name == Repeating ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
                     importer.SetTextureSettings(s);
                     importer.maxTextureSize = 4096;
-                    importer.textureCompression = TextureImporterCompression.CompressedHQ;
+                    importer.textureCompression = TextureImporterCompression.Uncompressed; // compression smears single pixels
                     importer.SaveAndReimport();
                 }
             }
@@ -117,32 +118,46 @@ namespace VanDao.EditorTools
             string missing = string.Join(", ", entries.Where((e, i) => sprites[i] == null).Select(e => e.name));
             if (missing != "") throw new Exception("Sprites did not import: " + missing);
 
-            string atlasPath = Settings + "/Placeholder.spriteatlasv2";
-            var atlas = new SpriteAtlasAsset();
-            atlas.Add(entries.Select((e, i) => (e, i)).Where(x => !Alone.Contains(x.e.name)).Select(x => (Object)sprites[x.i]).ToArray());
-            SpriteAtlasAsset.Save(atlas, atlasPath);
-            AssetDatabase.ImportAsset(atlasPath);
-            var packer = (SpriteAtlasImporter)AssetImporter.GetAtPath(atlasPath);
-            packer.packingSettings = new SpriteAtlasPackingSettings { enableRotation = false, enableTightPacking = false, enableAlphaDilation = true, padding = 8 };
-            packer.textureSettings = new SpriteAtlasTextureSettings { generateMipMaps = true, filterMode = FilterMode.Bilinear, sRGB = true, readable = false, anisoLevel = 1 };
-            TextureImporterPlatformSettings platform = packer.GetPlatformSettings("DefaultTexturePlatform");
-            platform.maxTextureSize = 4096;
-            platform.textureCompression = TextureImporterCompression.CompressedHQ;
-            packer.SetPlatformSettings(platform);
-            packer.SaveAndReimport();
+            Pack(Settings + "/Placeholder.spriteatlasv2", false, entries.Select((e, i) => (e, i)).Where(x => x.e.kind != "ui" && !Alone.Contains(x.e.name)).Select(x => (Object)sprites[x.i]).ToArray());
+            Pack(Settings + "/Interface.spriteatlasv2", true, entries.Select((e, i) => (e, i)).Where(x => x.e.kind == "ui").Select(x => (Object)sprites[x.i]).ToArray());
 
             var bank = AssetDatabase.LoadAssetAtPath<SpriteBank>(BankPath);
             if (bank == null) { bank = ScriptableObject.CreateInstance<SpriteBank>(); AssetDatabase.CreateAsset(bank, BankPath); }
             bank.sprites = sprites;
             bank.lit = Paint("SpriteLit", "Universal Render Pipeline/2D/Sprite-Lit-Default");
-            bank.limb = Paint("LimbLit", "VanDao/LimbLit");
             bank.unlit = Paint("SpriteUnlit", "Universal Render Pipeline/2D/Sprite-Unlit-Default");
             bank.flat = Paint("Flat", "VanDao/Flat");
             bank.flash = Paint("Flash", "VanDao/Flat");
             bank.flash.SetFloat("_Flash", 0.85f);
             bank.rain = Paint("Rain", "VanDao/Rain");
+            bank.crisp = Paint("Crisp", "VanDao/Crisp");
             EditorUtility.SetDirty(bank);
             AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>True when the drawn files have changed since the setup last ran, so an old scene is never built with new pictures.</summary>
+        static bool Stale()
+        {
+            var bank = AssetDatabase.LoadAssetAtPath<SpriteBank>(BankPath);
+            if (bank == null || bank.crisp == null || !File.Exists(ScenePath)) return true;
+            var have = new System.Collections.Generic.HashSet<string>(bank.sprites.Where(s => s != null).Select(s => s.name));
+            return !have.SetEquals(JsonUtility.FromJson<Sheet>(File.ReadAllText(Art + "/sprites.json")).sprites.Select(e => e.name));
+        }
+
+        static void Pack(string path, bool ui, Object[] pictures)
+        {
+            var atlas = new SpriteAtlasAsset();
+            atlas.Add(pictures);
+            SpriteAtlasAsset.Save(atlas, path);
+            AssetDatabase.ImportAsset(path);
+            var packer = (SpriteAtlasImporter)AssetImporter.GetAtPath(path);
+            packer.packingSettings = new SpriteAtlasPackingSettings { enableRotation = false, enableTightPacking = false, enableAlphaDilation = true, padding = 8 };
+            packer.textureSettings = new SpriteAtlasTextureSettings { generateMipMaps = ui, filterMode = ui ? FilterMode.Bilinear : FilterMode.Point, sRGB = true, readable = false, anisoLevel = 1 };
+            TextureImporterPlatformSettings platform = packer.GetPlatformSettings("DefaultTexturePlatform");
+            platform.maxTextureSize = 4096;
+            platform.textureCompression = TextureImporterCompression.Uncompressed;
+            packer.SetPlatformSettings(platform);
+            packer.SaveAndReimport();
         }
 
         static Material Paint(string name, string shaderName)
@@ -245,13 +260,13 @@ namespace VanDao.EditorTools
             var random = new System.Random(5);
             float R(float a, float b) => a + (b - a) * (float)random.NextDouble();
             var spots = Enumerable.Range(0, 11).Select(i => new Vector2(6.6f + i * 1.65f + R(-0.4f, 0.4f), R(10.5f, 11.4f))).Concat(new[] { new Vector2(-4.7f, 8.8f), new Vector2(-3.4f, 9.1f), new Vector2(-2.1f, 8.75f), new Vector2(18.9f, 8.8f), new Vector2(20.2f, 9.0f), new Vector2(21.6f, 8.75f), new Vector2(22.9f, 9.1f), new Vector2(-1.6f, 11.1f), new Vector2(-4.0f, 11.3f) });
-            stage.reeds = spots.Select((s, i) => { SpriteRenderer r = Put("reeds_" + i % 3, bank2, s, Order(s.y)); r.flipX = i % 2 == 1; r.transform.localScale = Vector3.one * R(0.85f, 1.2f); return r.transform; }).ToArray();
+            stage.reeds = spots.Select((s, i) => { SpriteRenderer r = Put("reeds_" + i % 3, bank2, s, Order(s.y)); r.flipX = i % 2 == 1; return r.transform; }).ToArray();
 
             // Three bunches in front of each hiding place, and loose ones that hide nobody.
             stage.thickets = search.Spots.Select(s =>
             {
                 Transform t = Group("Thicket", stage.flats, s.ToUnityPoint());
-                for (int i = 0; i < 3; i++) Put("reeds_" + i, t, new Vector2((i - 1) * 0.55f, -0.12f - 0.1f * (i % 2)), Order(s.Y - 0.12f) + 1 + i % 2).transform.localScale = new Vector3(i == 1 ? -1.1f : 1.1f, 1.35f + 0.1f * i, 1);
+                for (int i = 0; i < 3; i++) Put("reeds_tall_" + i, t, new Vector2((i - 1) * 0.55f, -0.12f - 0.1f * (i % 2)), Order(s.Y - 0.12f) + 1 + i % 2).flipX = i == 1;
                 return t;
             }).ToArray();
             for (int i = 0; i < 34; i++)
@@ -259,9 +274,8 @@ namespace VanDao.EditorTools
                 var at = new Vector2(R(-5.5f, 23.5f), R(-3.4f, 8.1f));
                 bool inside = at.x > -0.3f && at.x < 18.3f && at.y > -0.3f;
                 if (inside && (i % 3 != 0 || search.Spots.Any(s => (s.ToUnityPoint() - at).magnitude < 2) || (at - new Vector2(2.6f, 7)).magnitude < 2.5f)) continue;
-                SpriteRenderer r = Put("reeds_" + i % 3, stage.flats, at, Order(at.y));
+                SpriteRenderer r = Put((inside || i % 2 == 0 ? "reeds_" : "reeds_tall_") + i % 3, stage.flats, at, Order(at.y));
                 r.flipX = i % 2 == 1;
-                r.transform.localScale = Vector3.one * (inside ? R(0.7f, 0.95f) : R(1, 1.5f));
             }
 
             var warm = new Color(1, 0.72f, 0.40f);
@@ -385,6 +399,7 @@ namespace VanDao.EditorTools
         [MenuItem("Van Dao/Build Windows player")]
         public static void Build()
         {
+            if (Stale()) All();
             BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = new[] { ScenePath }, locationPathName = "Build/" + (Environment.GetEnvironmentVariable("VANDAO_BUILD") ?? "Windows") + "/VanDao.exe", target = BuildTarget.StandaloneWindows64, targetGroup = BuildTargetGroup.Standalone,

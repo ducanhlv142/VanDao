@@ -12,7 +12,7 @@ namespace VanDao
     {
         public SpriteBank bank;
         public Camera view;
-        readonly FigureRig[] rigs = new FigureRig[4];
+        readonly FigureRig[] rigs = new FigureRig[3];
         readonly Dictionary<string, FigureRig> talkers = new Dictionary<string, FigureRig>();
         RenderTexture picture;
         public Texture Picture => picture;
@@ -21,7 +21,7 @@ namespace VanDao
 
         public void Begin()
         {
-            for (int i = 0; i < 4; i++) rigs[i] = FigureRig.Create(bank, "Fitting " + Order[i], transform);
+            for (int i = 0; i < rigs.Length; i++) rigs[i] = FigureRig.Create(bank, "Fitting " + Order[i], transform, FigurePainter.CloseScale);
             Hide();
         }
 
@@ -30,7 +30,7 @@ namespace VanDao
             if (picture == null || picture.width != width || picture.height != height)
             {
                 if (picture != null) { view.targetTexture = null; picture.Release(); Destroy(picture); }
-                picture = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32) { name = "portrait", antiAliasing = 4 };
+                picture = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32) { name = "portrait", antiAliasing = 1, useMipMap = true, autoGenerateMips = true, filterMode = FilterMode.Trilinear };
                 view.targetTexture = picture;
             }
             view.orthographicSize = halfHeight;
@@ -43,7 +43,7 @@ namespace VanDao
         {
             Frame(720, 720, 0.92f, new Vector2(0, 0.79f));
             foreach (FigureRig r in talkers.Values) r.gameObject.SetActive(false);
-            for (int i = 0; i < 4; i++) rigs[i].gameObject.SetActive(i == 0);
+            for (int i = 0; i < rigs.Length; i++) rigs[i].gameObject.SetActive(i == 0);
             Facing f = turning ? Round[(int)(time / 1.6f) % 4] : Facing.Front;
             rigs[0].Dress(Wardrobe.Player(flow.Catalog, flow.Session.Appearance));
             rigs[0].Show(Vector2.zero, 10, new Pose { Facing = f, Time = time, HasBlade = true, BladeAngle = FigureRig.RestAngle(f) });
@@ -56,15 +56,14 @@ namespace VanDao
             Frame(MakerWide, MakerTall, MakerHalf, new Vector2(0, 0.8f));
             Look look = Wardrobe.Player(flow.Catalog, flow.Draft);
             foreach (FigureRig r in talkers.Values) r.gameObject.SetActive(false);
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < rigs.Length; i++)
             {
-                rigs[i].gameObject.SetActive(i < 3);
-                if (i == 3) break;
+                rigs[i].gameObject.SetActive(true);
                 Facing f = i == 0 ? Facing.Front : i == 1 ? Facing.Right : Facing.Back;
                 rigs[i].Dress(look);
                 rigs[i].Show(new Vector2(MakerX(i), 0), 10 + i, new Pose { Facing = f, Time = time });
             }
-            headY = 1.24f + (look.Tall - 1) * 1.06f;
+            headY = 1.2f + (look.Tall - 1) * 1.06f;
         }
 
         const int MakerWide = 1800, MakerTall = 1200;
@@ -84,11 +83,11 @@ namespace VanDao
         /// <summary>The person being spoken to, in the clothes they wear on the landing.</summary>
         public void ShowTalker(World world, string id, float time)
         {
-            Frame(640, 640, Wardrobe.FromPaintings ? 0.36f : 0.4f, new Vector2(0.02f, (Wardrobe.FromPaintings ? 1.17f : 1.24f) + (Wardrobe.Person(world, id).Tall - 1) * 1.06f));
+            Frame(640, 640, 0.4f, new Vector2(0.02f, 1.22f + (Wardrobe.Person(world, id).Tall - 1) * 1.06f));
             foreach (FigureRig r in rigs) r.gameObject.SetActive(false);
             if (!talkers.TryGetValue(id, out FigureRig who))
             {
-                talkers[id] = who = FigureRig.Create(bank, "Portrait " + id, transform);
+                talkers[id] = who = FigureRig.Create(bank, "Portrait " + id, transform, FigurePainter.CloseScale);
             }
             who.Dress(Wardrobe.Person(world, id)); // somebody else may hold the trade by now
             foreach (FigureRig r in talkers.Values) r.gameObject.SetActive(r == who);

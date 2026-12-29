@@ -116,6 +116,7 @@ static partial class CoreTests
             ("Tạo nhân vật: gõ tên bằng bộ gõ tiếng Việt, Telex, VNI, dựng sẵn và tổ hợp", MakerTyping),
             ("Tạo nhân vật: lưu, nạp, bản lưu cũ giữ nguyên người và đặt tên sau được", MakerSaved),
             ("Tạo nhân vật: chọn gì cũng không đổi trận đánh, chọn gì cũng có hình", MakerOnlyLooks),
+            ("Vẽ pixel: ai cũng vẽ được ở mọi hướng, mọi thế, không cụt hình", EverybodyIsPainted),
             ("Cảnh giới: nạp khí phải đứng yên, dòng khí cho nhiều hơn", RealmsBreath),
             ("Cảnh giới: vòng khí công ra kiếm khí, vòng khí thủ đỡ thay thân", RealmsCircuit),
             ("Cảnh giới: đan khí đầy theo nhịp đánh, che thân hoặc xả ra", RealmsCore),
