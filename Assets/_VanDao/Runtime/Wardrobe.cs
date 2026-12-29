@@ -19,6 +19,19 @@ namespace VanDao
         public static Look Player(CosmeticCatalog catalog, AppearanceRecipe a) =>
             Self(catalog.ResolvePart("sex", a.SexId), catalog.ResolvePart("face", a.FaceId), catalog.ResolvePart("skin", a.SkinId), catalog.ResolvePart("hair", a.HairId), catalog.ResolvePart("build", a.BuildId), catalog.ResolvePart("outer", a.OuterId));
 
+        /// <summary>The same with what they really wear on top, as far as the player lets it show.</summary>
+        public static Look Player(CosmeticCatalog catalog, AppearanceRecipe a, World w)
+        {
+            Look k = Player(catalog, a);
+            if (w.Goods == null) return k;
+            string On(GearSlot slot) => w.ShowsGear(slot, a) ? w.Worn(slot).Def.Id : null;
+            k.Robe = On(GearSlot.Robe); k.Head = On(GearSlot.Head); k.Hands = On(GearSlot.Hands); k.Belt = On(GearSlot.Belt); k.Feet = On(GearSlot.Feet); k.Ring = On(GearSlot.Ring); k.Charm = On(GearSlot.Charm);
+            k.Weapon = On(GearSlot.Weapon) ?? k.Weapon;
+            k.Hat = k.Head == "head.hat";
+            if (Gear.Weapons[k.Weapon].Sheath == null) { k.Scabbard = false; k.Habit = Habit.Plain; }
+            return k;
+        }
+
         public static Look Self(bool wideSleeves, bool topknot) =>
             Self("sex.male", "face.calm", "skin_tone.ivory", topknot ? "hair.topknot" : "hair.loose_long", "build.even", wideSleeves ? "outer.wide_sleeve" : "outer.ferry_short");
 

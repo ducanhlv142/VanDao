@@ -15,7 +15,7 @@ namespace VanDao.Core
         Unseen, SoftStep, BoltWard, TendPercent, Afloat
     }
 
-    /// <summary>A real thing with an owner and a past. It has no look on the body: that belongs to AppearanceRecipe, which the world cannot see.</summary>
+    /// <summary>A real thing with an owner and a past. The rules know nothing of its look: Gear in the runtime draws it by its id, and AppearanceRecipe says what is hidden.</summary>
     public sealed class ItemDef
     {
         public string Id;
@@ -240,6 +240,9 @@ namespace VanDao.Core
 
         public Item Worn(GearSlot slot) => worn[(int)slot];
         public bool IsWorn(Item i) => i.Def.Slot is GearSlot s && worn[(int)s] == i;
+        /// <summary>Whether what is in this place is seen on the body. What everybody starts with leaves the chosen clothes in sight.</summary>
+        public bool ShowsGear(GearSlot slot, AppearanceRecipe a) => HasOwnLook(slot) && !(slot == GearSlot.Robe && a.CoversRobe) && !(slot == GearSlot.Head && a.HidesHead);
+        public bool HasOwnLook(GearSlot slot) => Worn(slot) is Item i && !Goods.Start.Contains(i.Def.Id);
         /// <summary>The sum of one effect over everything worn. 0 without any gear.</summary>
         public int Fx(Effect e) => effects[(int)e];
         /// <summary>More than what everybody starts with.</summary>

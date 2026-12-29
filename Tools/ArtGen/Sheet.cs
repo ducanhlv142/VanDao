@@ -73,6 +73,39 @@ static partial class ArtGen
         Png(file, s.Px, s.W, s.H, 1);
     }
 
+    /// <summary>One thing at a time on the same person: "weapons", "robes", "small" or "sets".</summary>
+    static void GearSheet(string what, string file)
+    {
+        var looks = new List<Look>();
+        void Wear(int i, Func<Look, Look> put) => looks.Add(put(i % 2 == 0 ? Wardrobe.Self("sex.male", "face.calm", "skin_tone.ivory", "hair.topknot", "build.even", "outer.ferry_short") : Wardrobe.Self("sex.female", "face.gentle", "skin_tone.fair", "hair.half_up", "build.even", "outer.hemp")));
+        int n = 0;
+        if (what == "weapons") foreach (string id in Gear.Weapons.Keys) Wear(n++, k => { k.Weapon = id; k.Scabbard = Gear.Weapons[id].Sheath != null; if (!k.Scabbard) k.Habit = Habit.Plain; return k; });
+        if (what == "robes") for (int sex = 0; sex < 2; sex++) foreach (string id in Gear.Robes.Keys) Wear(sex, k => { k.Robe = id; return k; });
+        if (what == "small")
+        {
+            foreach (string id in Gear.Heads) Wear(n++, k => { k.Head = id; k.Hat = id == "head.hat"; return k; });
+            foreach (string id in Gear.Hands.Keys) Wear(n++, k => { k.Hands = id; return k; });
+            foreach (string id in Gear.Belts.Keys) Wear(n++, k => { k.Belt = id; return k; });
+            foreach (string id in Gear.Feet.Keys) Wear(n++, k => { k.Feet = id; return k; });
+            foreach (string id in Gear.Charms) Wear(n++, k => { k.Charm = id; return k; });
+        }
+        if (what == "sets")
+        {
+            Look Set(Look k, string set) { string[] s = set.Split(' '); k.Weapon = "weapon." + s[0]; k.Robe = "robe." + s[1]; k.Head = "head." + s[2]; k.Hands = "hands." + s[3]; k.Belt = "belt." + s[4]; k.Feet = "feet." + s[5]; k.Charm = "charm." + s[6]; k.Hat = s[2] == "hat"; k.Scabbard = Gear.Weapons[k.Weapon].Sheath != null; if (!k.Scabbard) k.Habit = Habit.Plain; return k; }
+            foreach (string s in new[] { "harpoon eel diver net floats sedge conch", "sickle bark leaf right vine goat heron", "halberd black band inked clapper cloth redlamp", "spade raincoat hat wrap rope mud toad", "willow disciple pin cinnabar keys felt cup", "tide sail mourning diver chain clogs sealamp", "ladle quilt scholar porter hammer stilts dice", "leech moss hat glove drum field vein" }) Wear(n++, k => Set(k, s));
+        }
+        int cols = what == "sets" ? 4 : what == "small" ? 13 : 8, rows = (looks.Count + cols - 1) / cols;
+        PixelCanvas play = Paper(looks.Count * 74 + 10, 300, 0xFF6E7A92), big = Paper(cols * 250, rows * 350, 0xFF4A5876);
+        for (int i = 0; i < looks.Count; i++)
+        {
+            int x = 42 + i * 74;
+            Stand(play, looks[i], Facing.Front, x, 90); Stand(play, looks[i], Facing.Right, x, 184); Stand(play, looks[i], Facing.Back, x, 278);
+            Stand(big, looks[i], Facing.Front, 125 + i % cols * 250, 310 + i / cols * 350, true);
+        }
+        Png(file, play.Px, play.W, play.H, 2);
+        Png(file.Replace(".png", "-gan.png"), big.Px, big.W, big.H, 1);
+    }
+
     static void MoveSheet(string file)
     {
         PixelCanvas s = Paper(12 * 70, 6 * 84);

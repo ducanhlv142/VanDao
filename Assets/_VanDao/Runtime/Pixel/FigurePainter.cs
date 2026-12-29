@@ -8,11 +8,11 @@ namespace VanDao
     /// Paints one person into a canvas of whole pixels, from the joints a Puppet solved. Two sizes share every shape:
     /// Play is what walks about, Close is four times finer for portraits and has room for lines and a full face.
     /// </summary>
-    public sealed class FigurePainter
+    public sealed partial class FigurePainter
     {
         public const float PlayScale = 0.5f, CloseScale = 2; // pixels per figure pixel, 84 of which make a unit
         /// <summary>What the canvas covers, in figure pixels round the feet.</summary>
-        public const int Left = 124, Right = 124, Up = 196, Down = 44;
+        public const int Left = 124, Right = 124, Up = 220, Down = 44;
 
         public readonly PixelCanvas Canvas;
         readonly bool close;
@@ -37,8 +37,9 @@ namespace VanDao
         {
             PixelCanvas c = Canvas;
             c.Clear();
+            if (g == null || !SameClothes(k)) { g = Cast.GarbOf(k); h = Cast.HairOf(k); }
             puppet = solved; look = k; facing = p.Facing;
-            g = Cast.GarbOf(k); h = Cast.HairOf(k); v = Cast.FaceOf(k);
+            v = Cast.FaceOf(k);
             woman = Cast.IsWoman(k);
             skin = k.Skin is Tone t ? g.Skin.Toned(t) : g.Skin;
             side = facing == Facing.Left || facing == Facing.Right; front = facing == Facing.Front; back = facing == Facing.Back;
@@ -58,7 +59,7 @@ namespace VanDao
                     case Slot.Scabbard: if (k.Scabbard) { c.Set(puppet.At[(int)s]); Scabbard(); } break;
                     case Slot.Skirt: Skirt(); break;
                     case Slot.LegL: case Slot.LegR: Leg(s); break;
-                    case Slot.BootL: case Slot.BootR: c.Set(puppet.At[(int)s], side ? dir : 1); Boot(); break;
+                    case Slot.BootL: case Slot.BootR: c.Set(puppet.At[(int)s], side ? dir : 1); Boot(side && s == (dir > 0 ? Slot.BootL : Slot.BootR)); break;
                     case Slot.Torso: c.Set(puppet.At[(int)s], side ? dir : 1); Torso(); break;
                     case Slot.Wound0: case Slot.Wound1: case Slot.Wound2:
                         if (s - Slot.Wound0 < p.Wounds && !back) { c.Set(puppet.At[(int)s]); c.Stroke(2.2f, 1.6f, -4, -3, 4, 3).Fill(0xC4283A); }
@@ -66,16 +67,19 @@ namespace VanDao
                     case Slot.ArmL: case Slot.ArmR: Arm(s); break;
                     case Slot.DrapeL: case Slot.DrapeR: if (g.Sleeve == Sleeve.Wide) Drape(s); break;
                     case Slot.HandL: case Slot.HandR: c.Set(puppet.At[(int)s]); Hand(s); break;
-                    case Slot.Weapon: if (k.Weapon != null && p.HasBlade) { c.Set(puppet.At[(int)s]); if (k.Weapon == "dao") Dao(c); else Sword(c); } break;
+                    case Slot.Weapon: if (k.Weapon != null && p.HasBlade) { c.Set(puppet.At[(int)s]); Blade(c, k.Weapon); } break;
                     case Slot.Head: c.Set(puppet.At[(int)s], side ? dir : 1); Head(shut); break;
-                    case Slot.Hair: c.Set(puppet.At[(int)s], side ? dir : 1); Hair(); break;
-                    case Slot.Knot: if (!k.Hat) { c.Set(puppet.At[(int)s], side ? dir : 1); Knot(); } break;
+                    case Slot.Hair: c.Set(puppet.At[(int)s], side ? dir : 1); Hair(); HeadDress(); break;
+                    case Slot.Knot: if (!k.Hat) { c.Set(puppet.At[(int)s], side ? dir : 1); Knot(); PinDress(); } break;
                     case Slot.Hat: if (k.Hat) { c.Set(puppet.At[(int)s]); Hat(); } break;
                 }
             }
             c.Reset();
             c.Outline();
         }
+
+        /// <summary>Clothes are put together once and kept until something is changed.</summary>
+        bool SameClothes(in Look k) => k.Body == look.Body && k.Hair == look.Hair && k.Robe == look.Robe && k.Head == look.Head && k.Hands == look.Hands && k.Belt == look.Belt && k.Feet == look.Feet && k.Charm == look.Charm;
 
         // ---- helpers ----
 
@@ -141,6 +145,7 @@ namespace VanDao
                     Tube(s, 20.5f, 24.5f, 5.5f * k, 5.6f * k, g.Trim);
                     break;
             }
+            Bracer(s, far);
             if (close && g.Sleeve != Sleeve.Bare) { Line(s, coat.Dark, 0.7f, -3.5f, 13, 1, 15); Line(s, coat.Dark, 0.7f, 3.5f, 16, 0, 18.5f); }
             Vec2 at = puppet.Bend(s, 0, 0);
             Canvas.Oval(at.X, at.Y + 0.6f, 4.8f * k, 4.6f).Shade(g.Sleeve == Sleeve.Bare ? flesh : coat, 0.5f);
@@ -162,9 +167,12 @@ namespace VanDao
         void Hand(Slot s)
         {
             bool far = side && s == (dir > 0 ? Slot.HandL : Slot.HandR);
-            Ramp r = Has(Worn.Glove) && s == Slot.HandL ? g.Over : far ? skin.Darker(0.2f) : skin;
+            bool left = s == Slot.HandL;
+            Ramp r = Has(Worn.Glove) && left ? g.Over : far ? skin.Darker(0.2f) : skin;
+            if (Gloved(left, out Ramp worn) && g.Gloves.Palm) r = far ? worn.Darker(0.2f) : worn;
             Canvas.Oval(0, 1.6f, 3.4f, 3.7f).Shade(r, 0.7f, close, 0.3f, 0.66f);
             if (close) { Line(r.Dark, 0.6f, -1.2f, 2, -1.2f, 4.6f); Line(r.Dark, 0.6f, 0.9f, 2, 0.9f, 4.6f); }
+            HandDress(left);
         }
 
         void Leg(Slot s)
@@ -172,12 +180,14 @@ namespace VanDao
             bool far = side && s == (dir > 0 ? Slot.LegL : Slot.LegR);
             Ramp r = far ? g.Pants.Darker(0.3f) : g.Pants;
             Tube(s, 0, 40, 6, 4.8f, r);
-            Tube(s, 34, 52, 4.6f, 4.2f, far ? g.Boots.Darker(0.25f) : g.Boots);
+            Ramp shin = g.Shoes == null ? g.Boots : g.Shoes.Bare ? skin : g.Shoes.Shin ?? g.Shoes.Shoe;
+            Tube(s, 34, 52, 4.6f, 4.2f, far ? shin.Darker(0.25f) : shin);
             Tube(s, 33, 36, 5, 5, far ? g.Wrap.Darker(0.25f) : g.Wrap);
         }
 
-        void Boot()
+        void Boot(bool far)
         {
+            if (g.Shoes != null) { Shoe(far); return; }
             if (side) Canvas.Blob(-5, -8, 5, -8, 5, -2, 11, 0, 11, 4.6f, -5.5f, 4.6f).Shade(g.Boots, 0.4f, close);
             else Canvas.Blob(-5, -8, 5, -8, 6, 5, -6, 5).Shade(g.Boots, 0.5f, close);
             if (close) Canvas.Box(side ? -5 : -5.4f, 3, side ? 15 : 10.8f, 1.2f).Within().Fill(g.Boots.Line);
@@ -215,6 +225,7 @@ namespace VanDao
                 Line(S, g.Trim.Base, 2.6f, -open + 0.4f, len - 1.6f, -open * 0.3f, len - 0.8f, open * 0.3f, len - 0.8f, open - 0.4f, len - 1.6f);
                 Line(S, g.Trim.Dark, 1.2f, open * 0.35f, len - 0.8f, open - 0.4f, len - 1.6f);
             }
+            RobeSkirt(w, open, len);
             if (Has(Worn.Waves) && !back) for (int i = -2; i <= 2; i++) if (i != 0) Line(S, g.Trim.Lite, 1, i * open * 0.34f - 2, len - 6, i * open * 0.34f, len - 8.5f, i * open * 0.34f + 2, len - 6);
             if (Has(Worn.Apron) && !back)
             {
@@ -236,6 +247,7 @@ namespace VanDao
             // sash ends
             if (front && (Has(Worn.Tassel) || g.Torn)) { Line(S, g.Cord.Base, 1.6f, 4, 1, 5, 15); Bent(S, 3.4f, 14, 6.8f, 14, 7, 22, 3.6f, 22).Shade(g.Cord, 0.2f, close); }
             if (front && Has(Worn.Coins)) for (int i = 0; i < 5; i++) { Vec2 q = puppet.Bend(S, -6, 5 + i * 5); Canvas.Oval(q.X, q.Y, 1.9f, 1.9f).Shade(Ramp.Of(0xE0B04A), 0.8f, false); }
+            SashHangings(w);
         }
 
         void Hem(Slot s, float x0, float x1, float h0, float h1, float len)
@@ -282,12 +294,14 @@ namespace VanDao
                     c.Poly(6, -39.5f, 3, -40, 0.2f, -30.5f, 1.5f, -26.5f).Shade(g.Trim, 0.1f, close);
                 }
             }
+            RobeChest(b);
             Over(b);
             // sash
             float q = side ? 6.8f : w + 0.3f;
             c.Poly(-q + 0.6f, -9.5f, q - 0.6f, -9.5f, q, 1.5f, -q, 1.5f).Shade(g.Sash, 0.1f, close);
             Line(g.Cord.Base, 2, -q + 0.4f, -4, q - 0.4f, -4);
             if (close) for (float x = -q + 1; x < q - 1; x += 2.4f) Line(g.Cord.Dark, 0.7f, x, -3, x + 1, -5);
+            SashFront(q);
             if (front && Has(Worn.Token)) c.Oval(4, -4, 2.7f, 2.9f).Shade(Ramp.Of(0xE2B252), 0.7f, close);
             if (Has(Worn.Vials) && !back) { c.Box(side ? 1 : 5, -4, 6, 7.5f).Shade(Ramp.Of(0x7A4F34), 0.2f, close); Line(0xFFF0A64A, 1.4f, side ? 2.5f : 6.5f, -6, side ? 2.5f : 6.5f, -4); c.Stroke(1.6f, 1.6f, side ? 5 : 9.4f, -7, side ? 5 : 9.4f, -4).Fill(0x9FE0C0); }
         }
@@ -400,9 +414,12 @@ namespace VanDao
 
         void Scabbard()
         {
-            Canvas.Stroke(5, 4, 0, -5, 0, 48).Shade(Ramp.Of(0x4A3040), 0, close, 0.34f, 0.62f);
+            WeaponWear w = Gear.Weapons[look.Weapon ?? "sword"];
+            if (!(w.Sheath is Ramp r)) return;
+            float l = w.Length;
+            Canvas.Stroke(5, 4, 0, -5, 0, l).Shade(r, 0, close, 0.34f, 0.62f);
             Canvas.Stroke(5.4f, 5.4f, 0, 4, 0, 7).Shade(Ramp.Of(0xE2B252), 0, false);
-            Canvas.Stroke(5.4f, 5, 0, 44, 0, 49).Shade(Ramp.Of(0xE2B252), 0, false);
+            Canvas.Stroke(5.4f, 5, 0, l - 4, 0, l + 1).Shade(Ramp.Of(0xE2B252), 0, false);
         }
 
         static readonly Ramp Steel = new Ramp(0xFF46536E, 0xFF7E93AE, 0xFFB9CCDC, 0xFFE4F0F6, 0xFFFFFFFF);
@@ -699,6 +716,7 @@ namespace VanDao
             c.Poly(0, -26, 4, -22, 29, 3, 27, 6, 14, 8.6f, 0, 9.4f, -14, 8.6f, -27, 6, -29, 3, -4, -22).Shade(straw, 0.25f, close, 0.24f, 0.62f, true);
             for (int i = -2; i <= 2; i++) Line(straw.Dark, 0.8f, i * 1.2f, -22, i * 11, 8);
             Line(straw.Dark, 0.8f, -11, -13, 0, -10.6f, 11, -13); Line(straw.Dark, 0.8f, -21, -3, 0, 1, 21, -3);
+            if (look.Head == "head.hat") { c.Poly(9, -7, 15, -5, 17, 1, 11, 0).Fill(straw.Line); Line(straw.Lite, 0.8f, 10, -7.4f, 16, -4); } // the hole
             Line(straw.Line, 1.2f, -28, 4.4f, -14, 7.8f, 0, 8.8f, 14, 7.8f, 28, 4.4f);
         }
     }

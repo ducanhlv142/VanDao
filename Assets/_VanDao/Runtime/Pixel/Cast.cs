@@ -24,6 +24,9 @@ namespace VanDao
         public bool Torn, Woman;
         public Worn Worn;
         public Visage Face = new Visage();
+        public HandWear Gloves;   // real things over the clothes, null for none. See Gear.
+        public FootWear Shoes;
+        public Garb Copy() => (Garb)MemberwiseClone();
     }
 
     public sealed class Visage
@@ -42,6 +45,7 @@ namespace VanDao
         public float Locks = 14;   // how far the strands before the ears hang
         public bool Long, Tail, Braid, Banded, Streak, Headscarf, Loose; // Loose: tips that stand away from the head
         public int Pin;            // colour of a hairpin, 0 for none
+        public HairLook Copy() => (HairLook)MemberwiseClone();
     }
 
     /// <summary>Everybody's clothes, hair and faces by the names Wardrobe uses. Nothing here touches the rules.</summary>
@@ -147,11 +151,12 @@ namespace VanDao
             ["face_f_bold"] = new Visage { Eyes = 0x3F9A82, Lashes = true, Tilt = 0.7f, Brow = 1.1f, Smile = 1.2f }
         };
 
-        public static bool Knows(in Look k) => garbs.ContainsKey(k.Body) && hairs.ContainsKey(k.Hair) && (k.Face == null || faces.ContainsKey(k.Face)) && (k.Weapon == null || k.Weapon == "sword" || k.Weapon == "dao");
-        public static Garb GarbOf(in Look k) => garbs[k.Body];
-        public static HairLook HairOf(in Look k) => hairs[k.Hair];
+        public static bool Knows(in Look k) => garbs.ContainsKey(k.Body) && hairs.ContainsKey(k.Hair) && (k.Face == null || faces.ContainsKey(k.Face)) && (k.Weapon == null || Gear.Weapons.ContainsKey(k.Weapon)) && (k.Robe == null || Gear.Robes.ContainsKey(k.Robe)) && (k.Head == null || Gear.Heads.Contains(k.Head))
+            && (k.Hands == null || Gear.Hands.ContainsKey(k.Hands)) && (k.Belt == null || Gear.Belts.ContainsKey(k.Belt)) && (k.Feet == null || Gear.Feet.ContainsKey(k.Feet)) && (k.Ring == null || Gear.Rings.ContainsKey(k.Ring)) && (k.Charm == null || Gear.Charms.Contains(k.Charm));
+        public static Garb GarbOf(in Look k) => Gear.Over(garbs[k.Body], k);
+        public static HairLook HairOf(in Look k) => Gear.Over(hairs[k.Hair], k);
         public static Visage FaceOf(in Look k) => k.Face == null ? garbs[k.Body].Face : faces[k.Face];
         public static bool IsWoman(in Look k) => k.Cut != null || garbs[k.Body].Woman;
-        public static bool Drapes(in Look k) => garbs[k.Body].Sleeve == Sleeve.Wide;
+        public static bool Drapes(in Look k) => (k.Robe == null ? garbs[k.Body] : Gear.Robes[k.Robe]).Sleeve == Sleeve.Wide;
     }
 }

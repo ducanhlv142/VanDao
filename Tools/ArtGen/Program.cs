@@ -21,6 +21,7 @@ static partial class ArtGen
         if (args.Length > 1 && args[0] == "sheet") { SheetOf(args[1]); return 0; }
         if (args.Length > 1 && args[0] == "self") { SelfSheet(args[1]); return 0; }
         if (args.Length > 1 && args[0] == "moves") { MoveSheet(args[1]); return 0; }
+        if (args.Length > 2 && args[0] == "gear") { GearSheet(args[1], args[2]); return 0; }
         if (args.Length > 2 && args[0] == "scene") { SceneSheet(args[1], args[2]); return 0; }
         if (args.Length > 3 && args[0] == "plain") { PlainScene(args[1], args[2], args[3]); return 0; } // a seed, then the name of a landmark or "all"
         if (args.Length > 4 && args[0] == "coast") { CoastScene(args[1], args[2], args[3], args[4]); return 0; } // the same, then low, half, high or spring

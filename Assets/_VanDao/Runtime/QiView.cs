@@ -257,7 +257,7 @@ namespace VanDao
             if (shade.gameObject.activeSelf != here) shade.gameObject.SetActive(here);
             if (!here) return;
             Look wears = rival ? Wardrobe.Person(w, w.RivalId) : default;
-            shade.Dress(rival ? wears : w.ShadeOf == "duelist" ? Wardrobe.Duelist : w.ShadeOf == "lender" ? Wardrobe.Lender : Wardrobe.Player(flow.Catalog, flow.Session.Appearance));
+            shade.Dress(rival ? wears : w.ShadeOf == "duelist" ? Wardrobe.Duelist : w.ShadeOf == "lender" ? Wardrobe.Lender : Wardrobe.Player(flow.Catalog, flow.Session.Appearance, w));
             Vector2 at = w.ShadePos.ToUnity();
             if (came) lastShade = at;
             float gone = Vector2.Distance(at, lastShade);

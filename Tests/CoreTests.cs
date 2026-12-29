@@ -163,6 +163,9 @@ static partial class CoreTests
             ("Đồ đạc: trộm có người thấy, người chỉ thấy mất, trả và đền", ItemsStolen),
             ("Đồ đạc: có người nhận ra món thật, thời trang thì không ai nhận ra gì", ItemsRecognised),
             ("Đồ đạc: túi mở bằng I, thời trang ở trang bên cạnh", ItemsBoard),
+            ("Đồ đạc: món nào mặc vào cũng hiện trên người, không món nào giống món nào", GearIsSeen),
+            ("Đồ đạc: giấu áo và mũ đang mặc không đổi chỉ số", GearCovered),
+            ("Đồ đạc: bản lưu thật của phiên bản trước mặc đúng đồ, nhớ thứ đã giấu", GearSaved),
             ("Đồ đạc: lưu và nạp không mất không nhân đôi, bản lưu cũ có đồ ban đầu", ItemsSaved),
             ("Chiêu mới: dữ liệu đủ chữ, đủ hình, chiêu nào cũng có chỗ học", ArtsWhole),
             ("Chiêu mới: chưa học thì không dùng được, không đổi trận đánh cũ", ArtsNeedLearning),
@@ -929,7 +932,7 @@ static partial class CoreTests
         map.Remove("wilds"); map.Remove("seclusion");
         Check(map.Remove("items") && map.Remove("arts"), "no things to take out");
         var a = (Dictionary<string, object>)map["appearance"];
-        foreach (string k in new[] { "sexId", "faceId", "skinId", "buildId" }) Check(a.Remove(k), "no " + k + " to take out");
+        foreach (string k in new[] { "sexId", "faceId", "skinId", "buildId", "coversRobe", "hidesHead" }) Check(a.Remove(k), "no " + k + " to take out");
     }
 
     static void OldSaveStillLoads() => WithStore(store =>

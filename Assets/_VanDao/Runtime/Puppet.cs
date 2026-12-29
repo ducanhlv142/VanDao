@@ -22,7 +22,8 @@ namespace VanDao
         public string Hair;      // sprite prefix; long hair, a tail and a knot are worn when they exist
         public string Pack;      // carried on the back, or null
         public bool Hat, Pole, Scabbard;
-        public string Weapon;    // sword, dao or null
+        public string Weapon;    // sword, dao, the id of an item, or null
+        public string Robe, Head, Hands, Belt, Feet, Ring, Charm; // ids of real things that show over the clothes, null for none. See Gear
         public float Stance;     // half distance between the feet, figure pixels
         public float Broad;      // shoulder width, 1 for most people
         public float Tall;       // body length without the head, 1 for most people

@@ -45,7 +45,7 @@ namespace VanDao
             foreach (FigureRig r in talkers.Values) r.gameObject.SetActive(false);
             for (int i = 0; i < rigs.Length; i++) rigs[i].gameObject.SetActive(i == 0);
             Facing f = turning ? Round[(int)(time / 1.6f) % 4] : Facing.Front;
-            rigs[0].Dress(Wardrobe.Player(flow.Catalog, flow.Session.Appearance));
+            rigs[0].Dress(Wardrobe.Player(flow.Catalog, flow.Session.Appearance, flow.World));
             rigs[0].Show(Vector2.zero, 10, new Pose { Facing = f, Time = time, HasBlade = true, BladeAngle = FigureRig.RestAngle(f) });
         }
         static readonly Facing[] Round = { Facing.Front, Facing.Right, Facing.Back, Facing.Left };

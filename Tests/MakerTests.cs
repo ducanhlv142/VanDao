@@ -146,13 +146,13 @@ static partial class CoreTests
         Check(Wardrobe.Player(old.Catalog, a).Equals(Wardrobe.Self(true, true)), "the old save looks like somebody else");
         old.Press(GameAction.Inventory);
         old.Press(GameAction.SwapOutfit);
-        old.Press(GameAction.Choice4);
+        old.Press(GameAction.Choice6);
         Check(old.Screen == GameScreen.Maker && !old.MakesNewLife, "no way to get a name");
         old.Type("Lê Vô Danh");
         old.Turn(2, 1);
         old.Press(GameAction.Interact);
         Check(old.Screen == GameScreen.Wardrobe && ReferenceEquals(w, old.World) && old.PlayerName == "Lê Vô Danh" && a.FaceId == "face.sharp" && a.HairId == "hair.topknot", "named later");
-        old.Press(GameAction.Choice4);
+        old.Press(GameAction.Choice6);
         Equal(GameScreen.Wardrobe, old.Screen, "a name is chosen once");
         old.Press(GameAction.Save);
         old.Press(GameAction.Load);

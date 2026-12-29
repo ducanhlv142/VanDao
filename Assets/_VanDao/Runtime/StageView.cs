@@ -65,6 +65,8 @@ namespace VanDao
         LineRenderer dangerShade, dangerEdge, castRing, tendRing;
         LineRenderer[] shapes;
         SpriteRenderer sword;
+        readonly HeldBlades blades = new HeldBlades();
+        string bladeShown; // the weapon on the pictures of the thrown and the ridden blade
         readonly SpriteRenderer[] ripples = new SpriteRenderer[Ripples];
         readonly Stain[] stains = new Stain[MaxStains];
         readonly Vector3[] outline = new Vector3[FanMesh.Rays + 1];
@@ -413,7 +415,9 @@ namespace VanDao
 
         void ShowPeople(World w)
         {
-            player.Dress(Wardrobe.Player(flow.Catalog, flow.Session.Appearance));
+            Look self = Wardrobe.Player(flow.Catalog, flow.Session.Appearance, w);
+            player.Dress(self);
+            if (self.Weapon != bladeShown) { bladeShown = self.Weapon; sword.sprite = mount.sprite = blades.Of(bladeShown); }
             float aim = AngleOf(w.PlayerFacing);
             var p = new Pose
             {
@@ -748,7 +752,7 @@ namespace VanDao
         public Vector2 ShareOf(Vector2 world) => screen.ToShare(world);
         public Vector2 WindowOf(Vector2 world) => screen.ToWindow(world);
 
-        void OnDestroy() => screen?.Release();
+        void OnDestroy() { screen?.Release(); blades.Forget(); }
 
         /// <summary>Where the pointer touches the ground. Pointing at the duelist's body counts as pointing at his feet.</summary>
         public Vector2 AimAt(Vector2 window)

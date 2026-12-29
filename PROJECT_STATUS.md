@@ -27,9 +27,10 @@ Mốc hiện tại: P0 xong trên Unity 6.3 LTS (6000.3.31f1), đang ở bước
 | P2 vùng rộng thứ hai: Bãi Vọng Triều, thuỷ triều thật, bốn người mới, mười ba món đồ, một chuyện dài | Đạt (170/170) | Đã build trên máy Kolf ngày 29/12/2026. Bản Windows tự đi qua mọi nơi (`-vdstart`, 162/162, có và không có card hình), log sạch. **Chưa ai xem hình trong game**. Nhất là mặt nước cắt bằng SpriteMask | Chờ Kolf |
 | P2 vùng rộng thứ ba: Trấn Cầm Canh, ngày và đêm, giới nghiêm, lính tuần, năm người mới, mười lăm món đồ, một chuyện dài | Đạt (181/181) | Đã build trên máy Kolf ngày 29/12/2026. Bản Windows tự đi qua mọi nơi kể cả trấn (`-vdstart`, 190/190, có và không có card hình), log sạch. Bản lưu cũ của Kolf (schema 10) và bản mẫu schema 16 mở được, lưu lại được (`-vdload`). **Chưa ai xem hình trong game** | Chờ Kolf |
 | P2 linh mạch dưới cả ba vùng rộng: vọng khí, linh nhãn, đi theo mạch, đạp kiếm, ba tu sĩ so chiêu, sáu món đồ, một chuyện dài nối ba vùng | Đạt (191/191) | Đã build trên máy Kolf ngày 29/12/2026. Bản Windows tự đi qua mọi nơi, bấm V và G thật, ngồi và đi giữa các linh nhãn, so chiêu ở đồng và bãi (`-vdstart`, 263/263, có và không có card hình), log sạch. Bản lưu cũ của Kolf (schema 10) và bản mẫu schema 17 mở được, lưu lại được. So chiêu ở trấn mới có test logic. **Chưa ai xem hình trong game** | Chờ Kolf |
+| P2 đồ thật hiện lên người: 14 vũ khí, 8 áo, mũ khăn, bao tay, đai, giày, nhẫn, vật đeo; giấu được áo và mũ ở trang thời trang | Đạt (194/194) | **Chưa build trong Unity** (làm trên máy đám mây). Hình chỉ xem trên bảng ghép (`Tools\art.ps1 -Gear sets -Out <file.png>`) | Chờ Kolf |
 | P0.4 cảnh sạch và cảnh nhiều hiệu ứng ở 900p | | Cùng nhật ký đòn, có ảnh cả hai | Chờ Kolf |
 
-- Test logic: 191/191 trên .NET 8. Chạy một nhóm: `Tools\test.ps1 only "Bến cũ"`. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi. Trên Mono của Unity cũng 191/191, và 420 bản đồ của 60 thế giới giống hệt nhau trên hai runtime. `Tools\test-both.ps1` chạy cả hai bên rồi so bản đồ. Mono tính số thực khác .NET một chút: so sánh khít số phải chừa sai số, rút vị trí khi vẽ bản đồ thì dùng `StableRandom.Cm` và ép `(float)` ở mỗi bước tính khoảng rút. `Tools\try-build.ps1` cho bản build tự đi qua mọi nơi và mở bản sao của bản lưu cũ, khoảng một phút, không mở cửa sổ.
+- Test logic: 194/194 trên .NET 8 (ba test mới về đồ hiện trên người chưa chạy trên Mono). Chạy một nhóm: `Tools\test.ps1 only "Bến cũ"`. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi. Trên Mono của Unity cũng 191/191, và 420 bản đồ của 60 thế giới giống hệt nhau trên hai runtime. `Tools\test-both.ps1` chạy cả hai bên rồi so bản đồ. Mono tính số thực khác .NET một chút: so sánh khít số phải chừa sai số, rút vị trí khi vẽ bản đồ thì dùng `StableRandom.Cm` và ép `(float)` ở mỗi bước tính khoảng rút. `Tools\try-build.ps1` cho bản build tự đi qua mọi nơi và mở bản sao của bản lưu cũ, khoảng một phút, không mở cửa sổ.
 - Hình nhân vật mới đã xem trên bảng ghép (`Tools\art.ps1 -Sheet`), chưa xem trong cảnh game.
 - Kolf đã chơi tay bản Unity ngày 25/12/2026 và nói "ok r". Chưa có nhận xét riêng cho tủ đồ, chân dung Lục Nghi, lưu và nạp.
 - Khung hình trên máy của Kolf, đọc từ màn F3 khi chơi thật, 1600×900, cảnh nhiều hiệu ứng: trung bình 143,9 FPS, 1% low 132,8, p95 7,0 ms, p99 7,0 ms, chậm nhất 13,9 ms trên 3600 khung. Đây là một lần chụp, **chưa đo theo cách của đặc tả** (làm nóng 30 giây, ba lượt 60 giây). Lệnh đo có sẵn: `Tools\unity.ps1 -Bench`.
@@ -205,6 +206,13 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 | Ba vở rối chạy theo ngày ở sân khấu, con rối chạy thư để lại sau vở thứ ba | | Người dựng vở thứ ba nghe chuyện ấy từ ai |
 | Bài vị để trống trong môn phái | | Chưa có cảnh trả |
 
+- **Đồ thật hiện lên người** (hình ở `Runtime/Pixel/Gear.cs` và `FigureGear.cs`, tra theo id trong `items.p1.json`). Lõi không biết gì về hình: nó chỉ trả lời món ở ô này có được hiện hay không (`World.ShowsGear`).
+  - Ba món ai cũng có từ đầu (kiếm vỏ vải, áo đi đường, giày cỏ) không có hình riêng, nên y phục đã chọn vẫn hiện. Mặc áo khác thì áo ấy thay y phục.
+  - Trang Thời trang: phím 4 giấu hoặc hiện áo đang mặc, phím 5 mũ khăn, phím 6 đặt tên (trước là 4). Đổi y phục thì áo đang mặc tự giấu đi để thấy cái vừa chọn. Giấu không đổi chỉ số, và NPC vẫn nhận ra đồ như cũ.
+  - Vũ khí không có vỏ (sào, liềm, néo) thì không vẽ vỏ kiếm. Chiêu ném kiếm và lúc đạp kiếm dùng đúng hình vũ khí đang cầm (`Runtime/HeldBlades.cs`).
+  - Thêm món mặc được thì phải thêm hình trong `Gear.cs`, có test bắt nếu quên hoặc nếu hai món trông giống nhau.
+  - Bản lưu schema 19, `save-v18.json` do bản f429fa9 ghi ra thật.
+
 ## Giả thuyết đang thử
 
 - Kẻ chặn bến có thể dễ quá: bấm bừa nhưng luôn ngắm đúng vẫn thắng 165/200 trận mô phỏng.
@@ -219,6 +227,7 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 
 ## Việc kế
 
+- Kolf nhìn trước nhất ở đồ trên người: vũ khí dài lúc chém và lúc đứng yên, giày cà kheo, vật đeo ở hông có rối mắt không.
 - Kolf nhìn trước nhất ở linh mạch: sợi khí khi bấm V, độ cao lúc đạp kiếm, camera khi trồi lên ở vùng khác, tu sĩ lúc so chiêu.
 - Kolf nhìn trước nhất ở Trấn Cầm Canh: độ tối ban đêm, hình quạt của lính, đèn đường.
 - Xem mặt nước ở Bãi Vọng Triều lên xuống có đúng không (SpriteMask, chưa thử trong Unity).

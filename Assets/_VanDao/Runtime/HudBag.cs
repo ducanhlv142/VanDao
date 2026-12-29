@@ -98,7 +98,8 @@ namespace VanDao
                 Show(detail.gameObject, false);
                 AppearanceRecipe a = flow.Session.Appearance;
                 Put(looksText, (flow.PlayerName == null ? "" : flow.T("ui.wardrobe.name") + flow.PlayerName + "\n") + flow.T("ui.wardrobe.outer") + flow.T("part." + flow.Catalog.ResolvePart("outer", a.OuterId)) + "\n" + flow.T("ui.wardrobe.hair") + flow.T("part." + flow.Catalog.ResolvePart("hair", a.HairId))
-                    + "\n" + flow.T("ui.wardrobe.skin") + flow.T(Wardrobe.SkinOf(flow.Catalog, a).Id) + (flow.PlayerName == null ? "\n" + flow.T("ui.wardrobe.nameless") : ""));
+                    + "\n" + flow.T("ui.wardrobe.skin") + flow.T(Wardrobe.SkinOf(flow.Catalog, a).Id)
+                    + "\n" + flow.T("ui.wardrobe.robe") + flow.ShownLine(GearSlot.Robe) + "\n" + flow.T("ui.wardrobe.head") + flow.ShownLine(GearSlot.Head) + (flow.PlayerName == null ? "\n" + flow.T("ui.wardrobe.nameless") : ""));
                 Put(bagKeys, flow.T("ui.wardrobe.note"));
                 bagPanel.sizeDelta = new Vector2(BagWidth, 340 + looksText.preferredHeight + 16 + bagKeys.preferredHeight + 14);
                 return;

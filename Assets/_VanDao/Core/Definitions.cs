@@ -201,6 +201,8 @@ namespace VanDao.Core
         public string OuterId = "outer.ferry_short";
         public string HairId = "hair.loose_long";
         public string ReturningWindSkinId = "skin.returning_wind.ink_tide";
+        /// <summary>The chosen coat covers the robe that is worn; what is on the head stays out of sight. Neither changes what the gear does or who knows it.</summary>
+        public bool CoversRobe, HidesHead;
         public string this[string slot]
         {
             get => slot == "sex" ? SexId : slot == "face" ? FaceId : slot == "skin" ? SkinId : slot == "build" ? BuildId : slot == "outer" ? OuterId : slot == "hair" ? HairId : throw new ArgumentException("no such slot: " + slot);

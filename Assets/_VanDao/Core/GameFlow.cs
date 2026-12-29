@@ -206,7 +206,7 @@ namespace VanDao.Core
                             OpenBag();
                             break;
                         case GameAction.SwapOutfit:
-                            look.OuterId = Catalog.NextPart("outer", look.OuterId);
+                            NextCoat(look);
                             look.HairId = Catalog.NextPart("hair", look.HairId);
                             break;
                         case GameAction.Retry: if (FightEnded && !Settled) Restart(); break;
@@ -226,10 +226,12 @@ namespace VanDao.Core
                     else if (a == GameAction.Choice1) ToggleKeys();
                     break;
                 case GameScreen.Wardrobe:
-                    if (a == GameAction.Choice1) look.OuterId = Catalog.NextPart("outer", look.OuterId);
+                    if (a == GameAction.Choice1) NextCoat(look);
                     else if (a == GameAction.Choice2) look.HairId = Catalog.NextPart("hair", look.HairId);
                     else if (a == GameAction.Choice3) look.ReturningWindSkinId = Catalog.NextSkin(look.ReturningWindSkinId);
-                    else if (a == GameAction.Choice4 && PlayerName == null) OpenMaker();
+                    else if (a == GameAction.Choice4) { if (World.HasOwnLook(GearSlot.Robe)) look.CoversRobe = !look.CoversRobe; }
+                    else if (a == GameAction.Choice5) { if (World.HasOwnLook(GearSlot.Head)) look.HidesHead = !look.HidesHead; }
+                    else if (a == GameAction.Choice6 && PlayerName == null) OpenMaker();
                     else if (a == GameAction.SwapOutfit) OpenBag();
                     else if (a == GameAction.Inventory || a == GameAction.Back) Open(GameScreen.Play);
                     break;
@@ -250,6 +252,20 @@ namespace VanDao.Core
                     if (a == GameAction.Map || a == GameAction.Back || a == GameAction.Interact) Open(GameScreen.Play);
                     break;
             }
+        }
+
+        /// <summary>Who changes coats wants to see the coat, so it goes over the robe that is worn.</summary>
+        void NextCoat(AppearanceRecipe look)
+        {
+            look.OuterId = Catalog.NextPart("outer", look.OuterId);
+            look.CoversRobe = World.HasOwnLook(GearSlot.Robe);
+        }
+
+        /// <summary>What the page of clothes says about the robe and the head: the worn thing shows, or it is covered.</summary>
+        public string ShownLine(GearSlot slot)
+        {
+            if (!World.HasOwnLook(slot)) return T("ui.wardrobe.shown.none");
+            return T(World.ShowsGear(slot, Session.Appearance) ? "ui.wardrobe.shown.yes" : "ui.wardrobe.shown.no") + NameOf(World.Worn(slot).Def);
         }
 
         public void Update(double seconds)

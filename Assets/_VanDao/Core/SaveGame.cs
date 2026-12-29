@@ -23,7 +23,7 @@ namespace VanDao.Core
 
     public static class SaveCodec
     {
-        public const int Schema = 18; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier, 14 added seclusion and the history of the world, 15 added the plain, 16 added the coast, 17 added the town, 18 added the veins
+        public const int Schema = 19; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier, 14 added seclusion and the history of the world, 15 added the plain, 16 added the coast, 17 added the town, 18 added the veins, 19 added which gear is hidden
         public const string Content = "p0";
         const long MaxTime = 1L << 50;
 
@@ -75,7 +75,8 @@ namespace VanDao.Core
                 ["appearance"] = new Dictionary<string, object>
                 {
                     ["sexId"] = s.Appearance.SexId, ["faceId"] = s.Appearance.FaceId, ["skinId"] = s.Appearance.SkinId, ["buildId"] = s.Appearance.BuildId,
-                    ["outerId"] = s.Appearance.OuterId, ["hairId"] = s.Appearance.HairId, ["returningWindSkinId"] = s.Appearance.ReturningWindSkinId
+                    ["outerId"] = s.Appearance.OuterId, ["hairId"] = s.Appearance.HairId, ["returningWindSkinId"] = s.Appearance.ReturningWindSkinId,
+                    ["coversRobe"] = s.Appearance.CoversRobe, ["hidesHead"] = s.Appearance.HidesHead
                 }
             });
         }
@@ -662,6 +663,7 @@ namespace VanDao.Core
             JsonObject a = root.Object("appearance");
             var look = new AppearanceRecipe { OuterId = a.String("outerId"), HairId = a.String("hairId"), ReturningWindSkinId = a.String("returningWindSkinId") };
             if (schema >= 9) { look.SexId = a.String("sexId"); look.FaceId = a.String("faceId"); look.SkinId = a.String("skinId"); look.BuildId = a.String("buildId"); } // an older save keeps the one body there was
+            if (schema >= 19) { look.CoversRobe = a.Bool("coversRobe"); look.HidesHead = a.Bool("hidesHead"); }
             a.Done();
             if (fight == null) root.Ignore("lastFight");
             root.Done();
