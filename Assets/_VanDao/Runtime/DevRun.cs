@@ -307,6 +307,7 @@ namespace VanDao
                     World.WaitHour(TownHour.Night);
                     for (int i = 0; i < 60; i++) yield return null;
                     Check(World.CurfewOn && World.Watch.Count == World.Town.Watchmen, "the watch is out");
+                    yield return AlongTheVein();
                     yield return LookAtMap();
                     continue;
                 }
@@ -323,6 +324,7 @@ namespace VanDao
                 Check(World.InLand && !World.InTrial, "beaten in " + to);
                 Flow.Autopilot = Still;
                 for (int i = 0; i < 600 && !World.IsSafePoint; i++) yield return null;
+                yield return AlongTheVein();
                 yield return LookAtMap();
             }
             foreach (string thing in new[] { "stele", "seal_2" })
@@ -365,6 +367,96 @@ namespace VanDao
             Command c = t % 2800 == 300 ? Command.Skill : t % 1700 == 900 ? Command.Dash : t % 1400 == 700 && gap < 1.6f ? Command.Slash : Command.None;
             Core.Vec2 to = (w.DuelistPos - w.PlayerPos).NormalizedOr(Core.Vec2.Zero);
             return new PlayerInput { AimPoint = w.DuelistPos, Press = c, Move = gap > 2.4f ? to : new Core.Vec2(-to.Y, to.X) * 0.8f };
+        }
+
+        /// <summary>Qi sight and the sword by their own keys, the nail, both open eyes, the way between them, and a bout with whoever lives there.</summary>
+        IEnumerator AlongTheVein()
+        {
+            Place land = World.Place;
+            Keyboard board = Keyboard.current;
+            IEnumerator Tapped(Key key) { InputSystem.QueueStateEvent(board, new KeyboardState(key)); yield return null; yield return null; InputSystem.QueueStateEvent(board, new KeyboardState()); yield return null; yield return null; }
+            void Answer(string key) { foreach (TalkOption o in Flow.TalkOptions) if (o.Text.StartsWith(Flow.T(key).Split('{')[0])) { o.Pick(); return; } var had = new StringBuilder(); foreach (TalkOption o in Flow.TalkOptions) had.Append(" | ").Append(o.Text); Check(false, "an answer in " + land + ": " + key + " among" + had + " (hour " + World.Hour + ", safe " + World.IsSafePoint + ", " + (Flow.TalkingTo is string id ? id + ", heir " + World.IsHeir(id) + ", shuns " + World.Shuns(id) : "nobody") + ")"); }
+            IEnumerator Close() { for (int i = 0; i < 6 && Flow.Screen == GameScreen.Talk; i++) { Flow.Press(GameAction.Back); yield return null; } Check(Flow.Screen == GameScreen.Play, "back to the land from " + Flow.Screen); }
+
+            World.RehearseEye(0);
+            for (int i = 0; i < 10; i++) yield return null;
+            yield return Tapped(Key.V);
+            Check(World.Gazing, "V looks at qi in " + land + ": " + Flow.Message);
+            Flow.Autopilot = w => new PlayerInput { AimPoint = w.PlayerPos + new Core.Vec2(1, 0), Move = new Core.Vec2(1, 0) };
+            for (int i = 0; i < 40; i++) yield return null;
+            Flow.Autopilot = Still;
+            yield return Tapped(Key.V);
+            Check(!World.Gazing, "V again looks away");
+
+            World.RehearseQi();
+            for (int i = 0; i < 600 && !World.IsSafePoint; i++) yield return null;
+            yield return Tapped(Key.G);
+            if (land == Place.Town) Check(!World.Riding, "nobody rides in the town: " + Flow.Message);
+            else
+            {
+                Check(World.Riding, "G rides in " + land + ": " + Flow.Message);
+                Core.Vec2 from = World.PlayerPos;
+                Flow.Autopilot = w => new PlayerInput { AimPoint = w.Floor * 0.5f, Move = (w.Floor * 0.5f - w.PlayerPos).NormalizedOr(new Core.Vec2(1, 0)) };
+                for (int i = 0; i < 40; i++) yield return null;
+                Flow.Autopilot = Still;
+                Check(Core.Vec2.Distance(from, World.PlayerPos) > 1, "it goes somewhere");
+                yield return Tapped(Key.G);
+                Check(!World.Riding, "G again comes down");
+            }
+
+            for (int eye = 0; eye < World.Veins.Eyes; eye++)
+            {
+                World.RehearseEye(eye);
+                for (int i = 0; i < 6; i++) yield return null;
+                Check(World.WildThing == "eye." + eye, "eye " + eye + " is in reach in " + land + ", not " + World.WildThing);
+                Flow.Press(GameAction.Interact);
+                yield return null;
+                Check(Flow.Screen == GameScreen.Talk, "the board of eye " + eye);
+                if (eye > 0) { Answer("ui.eye.sit"); for (int i = 0; i < 6; i++) yield return null; Check(World.HasOpened(land, eye), "sat at eye " + eye); }
+                yield return Close();
+            }
+
+            // Once within the land, and from the town also down to the flats and back.
+            foreach (Place to in land == Place.Town ? new[] { Place.Town, Place.Coast, Place.Town } : new[] { land })
+            {
+                World.RehearseQi();
+                for (int i = 0; i < 600 && !World.IsSafePoint; i++) yield return null;
+                if (World.AtCoast) World.WaitTide(TidePhase.Low);
+                int before = World.VeinArrivals;
+                Flow.Press(GameAction.Interact);
+                yield return null;
+                Answer("ui.eye.go");
+                yield return null;
+                Answer("ui.eye.ways." + to.ToString().ToLowerInvariant());
+                yield return null;
+                Check(Flow.TalkOptions.Count > 1, "an eye to come up at in " + to);
+                Flow.TalkOptions[0].Pick();
+                for (int i = 0; i < 20; i++) yield return null;
+                Check(World.VeinArrivals == before + 1 && World.Place == to && Flow.Screen == GameScreen.Play, "along the vein to " + to + ", now " + World.Place);
+                if (World.Place != to) yield break;
+            }
+
+            string rival = World.Veins.Rivals.Find(r => r.Land == land).Person.Id;
+            World.RehearseEye(1); // whoever lives here is at the other one, and nobody is under curfew
+            for (int i = 0; i < 6; i++) yield return null;
+            World.RehearseStand(World.PersonOf(rival).Position + new Core.Vec2(0.7f, 0));
+            for (int i = 0; i < 6; i++) yield return null;
+            Flow.Press(GameAction.Interact);
+            yield return null;
+            Check(Flow.TalkingTo == rival, "somebody to talk to at the vein in " + land);
+            if (World.IsHeir(rival)) Check(!World.CanChallenge(rival), "after ten years somebody else lives there, who does not fight"); // the run shut itself in the cave before
+            else if (Flow.TalkingTo == rival)
+            {
+                Answer("talk.ask.bout");
+                yield return null;
+                Check(World.RivalId == rival && World.InTrial, "a bout in " + land);
+                Flow.Autopilot = Dodge;
+                for (int i = 0; i < 6000 && World.InTrial; i++) { World.RehearseHealth(); yield return null; }
+                Check(!World.InTrial && World.HasWon(rival), "the bout ends");
+                Flow.Autopilot = Still;
+                for (int i = 0; i < 60; i++) yield return null;
+            }
+            yield return Close();
         }
 
         IEnumerator LookAtMap()

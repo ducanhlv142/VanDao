@@ -40,6 +40,7 @@ static partial class CoreTests
                 foreach (Vec2 v in m.Gates.Values) Add(v);
                 foreach (Vec2 v in m.Points.Values) Add(v);
                 foreach (Vec2 v in m.Nooks) Add(v);
+                if (p >= Place.Plain) foreach (Vec2 v in w.VeinOf(p).Eyes) Add(v);
                 uint hash = 2166136261;
                 foreach (char c in said.ToString()) hash = (hash ^ c) * 16777619;
                 all.Append(i + " " + p + " " + m.Attempts + " " + m.Solid.Count + " " + hash.ToString("x8") + "\n");

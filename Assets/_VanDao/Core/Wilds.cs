@@ -183,7 +183,17 @@ namespace VanDao.Core
         {
             int w = (int)(floor.X / Cell), h = (int)(floor.Y / Cell);
             Vec2 At(int x, int y) => new Vec2((x + 0.5f) * Cell, (y + 0.5f) * Cell);
-            bool Open(int x, int y) { Vec2 p = At(x, y); return p.X >= radius && p.X <= floor.X - radius && p.Y >= radius && p.Y <= floor.Y - radius && !Solid.Exists(c => Vec2.Distance(c.Position, p) < c.Radius + radius + 0.05f); }
+            // Each solid thing marks the few cells round it. Asking every cell about every thing took a second on the wide lands.
+            var shut = new bool[w, h];
+            foreach (Column c in Solid)
+            {
+                float reach = c.Radius + radius + 0.05f;
+                int x1 = Math.Min(w - 1, (int)((c.Position.X + reach) / Cell) + 1), y1 = Math.Min(h - 1, (int)((c.Position.Y + reach) / Cell) + 1);
+                for (int x = Math.Max(0, (int)((c.Position.X - reach) / Cell) - 1); x <= x1; x++)
+                    for (int y = Math.Max(0, (int)((c.Position.Y - reach) / Cell) - 1); y <= y1; y++)
+                        if (Vec2.Distance(c.Position, At(x, y)) < reach) shut[x, y] = true;
+            }
+            bool Open(int x, int y) { Vec2 p = At(x, y); return p.X >= radius && p.X <= floor.X - radius && p.Y >= radius && p.Y <= floor.Y - radius && !shut[x, y]; }
             var seen = new bool[w, h];
             var next = new Queue<(int x, int y)>();
             void Step(int x, int y) { if (x < 0 || y < 0 || x >= w || y >= h || seen[x, y] || !Open(x, y)) return; seen[x, y] = true; next.Enqueue((x, y)); }
@@ -538,6 +548,23 @@ namespace VanDao.Core
         public void RehearseGate(Place to) => RehearseStand(GatesHere[to]);
         public void RehearseStand(Vec2 at) => PlayerPos = Resolve(at, Tuning.PlayerRadius);
         public void RehearseHealth() => PlayerHp = MaxHp;
+        public void RehearseQi() => QiMilli = MaxQi * 1000;
+        /// <summary>To an eye that is known, open and has nobody at it.</summary>
+        public void RehearseEye(int i)
+        {
+            Heard.Add("eye." + EyeId(Place, i));
+            for (int k = 0; k < 60; k++)
+            {
+                if (AtCoast) WaitTide(TidePhase.Low);
+                if (InTown && Hour == TownHour.Night) PassDays(1);
+                if (InTown) WaitHour(TownHour.Dusk);
+                if (AtPlain) LairDays[DrinkerOf(i)] = Day;
+                if (i == 0 || StateOfEye(Place, i) == EyeState.Open && SitterAt(Place, i) == null) break;
+                PassDays(1);
+            }
+            RehearseQi();
+            RehearseStand(VeinOf(Place).Eyes[i]);
+        }
 
         // ---- the rift ----
 

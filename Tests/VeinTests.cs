@@ -81,6 +81,7 @@ static partial class CoreTests
             Vec2 e = w.VeinOf(land).Eyes[1]; Stand(f, e); Check(w.WildThing != "eye.1" && w.CurrentsHere.Count == 0, "found without looking");
             int hub = w.QiMilli; f.Press(GameAction.Gaze); Check(w.Gazing, "does not look"); Frames(f, 30);
             Equal("eye.1", w.WildThing, "not found on " + land); Whole(f.Message); Check(f.EyeMarks().Single().name == f.T("ui.eye." + World.EyeId(land, 1)), "the map"); Check(w.QiMilli < hub, "costs nothing");
+            int given = 0; foreach (Vec2 at in w.CurrentsHere) { Check(w.InCurrent, "not in it"); given++; } Equal(1, given, "what gives something"); // the view asks the second while it walks through the first
             f.Press(GameAction.Gaze); Check(!w.Gazing, "cannot stop");
             w.QiMilli = 3000; f.Press(GameAction.Gaze); Frames(f, 200); Check(!w.Gazing && w.QiMilli >= 0, "goes on for nothing"); Equal(f.T("ui.eye.dim"), f.Message, "why it stopped");
             w.QiMilli = 0; f.Press(GameAction.Gaze); Check(!w.Gazing, "from nothing"); Equal(f.T("ui.refused.no_qi"), f.Message, "why not");

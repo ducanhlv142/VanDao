@@ -71,8 +71,8 @@ namespace VanDao.Core
             {
                 float slack = (float)Math.Pow(0.995, Math.Max(0, i - 200)); // whatever is asked for, it ends
                 // The first lies towards the middle, for everything runs through it.
-                float edge = m.Eyes.Count == 0 ? 0.28f * slack : 0.08f;
-                var at = new Vec2(floor.X * edge + r.Cm(floor.X * (1 - 2 * edge)), floor.Y * edge + r.Cm(floor.Y * (1 - 2 * edge)));
+                float edge = m.Eyes.Count == 0 ? (float)(0.28f * slack) : 0.08f, inside = (float)(1 - (float)(2 * edge)); // the casts keep the draw the same on every runtime, as in Cm
+                var at = new Vec2((float)(floor.X * edge) + r.Cm((float)(floor.X * inside)), (float)(floor.Y * edge) + r.Cm((float)(floor.Y * inside)));
                 if (land.Tide != null) { float h = land.Tide.HeightAt(at), room = (1 - slack) * 0.1f; if (h < v.WetFrom - room * 0.3f || h > v.WetTo + room) continue; }
                 if (m.Eyes.Exists(e => Vec2.Distance(e, at) < v.Apart * slack)) continue;
                 bool free = true;

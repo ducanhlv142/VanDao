@@ -128,13 +128,12 @@ namespace VanDao.Core
         public bool Drawing { get; private set; }
         /// <summary>Where the ground gives more than the air does.</summary>
         public List<Vec2> CurrentsHere => Way == null ? NoSpots : Place == Place.Cave ? Map(Place.Cave).Seats : AtPier ? Warden == WardenState.Freed ? pierSpring ??= new List<Vec2> { Pier.Stand } : NoSpots : InLand ? EyesBreathing() : Way.Currents.TryGetValue(Place, out List<Vec2> spots) ? spots : NoSpots;
-        readonly List<Vec2> breathing = new List<Vec2>();
-        /// <summary>The eyes that give something now, as far as the player has seen them.</summary>
+        /// <summary>The eyes that give something now, as far as the player has seen them. A list of its own each time: whoever goes through one may ask again halfway.</summary>
         List<Vec2> EyesBreathing()
         {
-            breathing.Clear();
-            if (Veins != null) for (int i = 0; i < Veins.Eyes; i++) if (HasFound(Place, i) && StateOfEye(Place, i) == EyeState.Open) breathing.Add(VeinOf(Place).Eyes[i]);
-            return breathing;
+            List<Vec2> breathing = null;
+            if (Veins != null) for (int i = 0; i < Veins.Eyes; i++) if (HasFound(Place, i) && StateOfEye(Place, i) == EyeState.Open) (breathing ??= new List<Vec2>()).Add(VeinOf(Place).Eyes[i]);
+            return breathing ?? NoSpots;
         }
         List<Vec2> pierSpring;
         static readonly List<Vec2> NoSpots = new List<Vec2>();
