@@ -1,4 +1,4 @@
-# Runs the built game by itself, without a window: every area with and without the graphics card, and copies of old saves. About a minute.
+# Runs the built game by itself, without a window: every area with and without the graphics card, and copies of old saves. Two to four minutes.
 # Usage: Tools\try-build.ps1 [-Aside]   -Aside takes Build\Next instead of Build\Windows. The player's own save is only ever copied.
 param([switch]$Aside)
 $ErrorActionPreference = 'Stop'
@@ -27,7 +27,7 @@ foreach ($r in $runs) {
 }
 $bad = 0
 foreach ($r in $runs) {
-    if ($r.Process.WaitForExit(240000)) { $said = "exit $($r.Process.ExitCode)"; if ($r.Process.ExitCode) { $bad = 1 } } else { $r.Process.Kill(); $said = 'TIMEOUT'; $bad = 1 }
+    if ($r.Process.WaitForExit(480000)) { $said = "exit $($r.Process.ExitCode)"; if ($r.Process.ExitCode) { $bad = 1 } } else { $r.Process.Kill(); $said = 'TIMEOUT'; $bad = 1 }
     $lines = @(if (Test-Path $r.Report) { Get-Content $r.Report -Encoding UTF8 })
     Write-Output "== $($r.Name): $said, $(@($lines -match '^PASS').Count) pass"
     $lines | Where-Object { $_ -and $_ -notmatch '^PASS' } | Select-Object -First 30

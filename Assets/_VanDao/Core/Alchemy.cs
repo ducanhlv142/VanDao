@@ -481,10 +481,21 @@ namespace VanDao.Core
         }
 
 #if VANDAO_DEV
+        (Realm realm, int progress, bool ward) stood;
+        /// <summary>For the start-up check only: a body that still has a storm before it, then the one it was. By the time it comes to the furnaces it has been through them all.</summary>
+        public void RehearseYounger(bool younger)
+        {
+            if (younger) { stood = (Realm, Progress, HasPill); Realm = Realm.Foundation; Progress = 0; HasPill = false; }
+            else (Realm, Progress, HasPill) = stood;
+            Refresh();
+        }
         /// <summary>For the start-up check only.</summary>
         public void RehearseFurnace()
         {
             foreach (HerbDef h in Alchemy.Herbs) for (int i = 0; i < 2; i++) Gain(h.Id, "found", null);
+            if (InTown && Hour == TownHour.Night) PassDays(1);
+            if (InTown) WaitHour(TownHour.Dusk); // nobody comes to ask
+            Toxin = 0; // or a few pills in a row would have to wait for weeks
             RehearseQi();
             RehearseStand(HerbsOf(Place).Furnace + new Vec2(0, -0.4f));
         }

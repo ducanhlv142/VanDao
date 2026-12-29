@@ -386,27 +386,108 @@ namespace VanDao
         }
 
         /// <summary>The board of the furnace, one batch tended to the end, and what came of it swallowed.</summary>
+        IEnumerator Tapped(Key key)
+        {
+            InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(key)); yield return null; yield return null;
+            InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState()); yield return null; yield return null;
+        }
+
+        /// <summary>Every bed of the land at its own hour, by the key.</summary>
+        IEnumerator EveryHerb()
+        {
+            Place land = World.Place;
+            for (int bed = 0; bed < World.HerbsOf(land).Beds.Count; bed++)
+            {
+                HerbDef herb = World.HerbsOf(land).Beds[bed].herb;
+                string what = herb.Id + " (bed " + bed + ") in " + land;
+                for (int i = 0; i < 600 && !World.IsSafePoint; i++) yield return null;
+                World.RehearseBed(bed);
+                yield return null;
+                if (herb.Need == HerbNeed.Gaze) yield return Tapped(Key.V);
+                int had = World.CountHerb(herb.Id);
+                Check(World.BedHere == bed && World.StateOfBed(bed) == BedState.Open, what + " is open and in reach: " + World.StateOfBed(bed) + ", " + World.WildThing);
+                yield return Tapped(Key.E);
+                Check(World.CountHerb(herb.Id) == had + 1 && World.StateOfBed(bed) == BedState.Picked, "E picks " + what + ": " + Flow.Message);
+                if (World.Gazing) yield return Tapped(Key.V);
+            }
+        }
+
+        /// <summary>The seven pills, shared out over the three furnaces. The first of each fire goes over the board and by the real keys to the third turn, the others come out after one.</summary>
+        static readonly string[][] Batches = { new[] { "pill.mend", "pill.fury" }, new[] { "pill.tide", "pill.hush" }, new[] { "pill.origin", "pill.barrier", "pill.form" } };
+
         IEnumerator AtTheFurnace()
         {
             Place land = World.Place;
-            if (land == Place.Town) World.WaitHour(TownHour.Dusk); // nobody comes to ask
-            for (int i = 0; i < 600 && !World.IsSafePoint; i++) yield return null;
-            World.RehearseFurnace();
-            for (int i = 0; i < 10; i++) yield return null;
-            Check(World.WildThing == "furnace", "the furnace is in reach in " + land + ", not " + World.WildThing);
-            Flow.Press(GameAction.Interact);
-            yield return null;
-            Check(Flow.Screen == GameScreen.Talk, "the board of the furnace");
-            for (int i = 0; i < 6 && Flow.Screen == GameScreen.Talk; i++) { Flow.Press(GameAction.Back); yield return null; }
-            Check(World.BeginBrew("herb.dike", "herb.brine"), "a fire in " + land);
-            Flow.Autopilot = w => new PlayerInput { AimPoint = w.PlayerPos + new Core.Vec2(0, 1), Draw = w.Batch != null && w.Batch.Heat + w.Batch.Speed * 0.15f < w.Batch.Center };
-            for (int i = 0; i < 6000 && World.Batch != null; i++) yield return null;
-            Flow.Autopilot = Still;
-            Item pill = World.Bag.Find(i => i.Turns > 0);
-            Check(World.Batch == null && pill != null, "a pill in " + land + ": " + Flow.Message);
-            for (int i = 0; i < 600 && !World.IsSafePoint; i++) yield return null;
-            if (pill != null) World.Swallow(pill);
-            for (int i = 0; i < 20; i++) yield return null;
+            Keyboard board = Keyboard.current;
+            bool Choose(string text) { foreach (TalkOption o in Flow.TalkOptions) if (o.Text.StartsWith(text)) { o.Pick(); return true; } Check(false, "an answer at the furnace in " + land + ": " + text); return false; }
+            IEnumerator Close() { for (int i = 0; i < 6 && Flow.Screen == GameScreen.Talk; i++) { Flow.Press(GameAction.Back); yield return null; } }
+
+            yield return EveryHerb();
+            int visit = World.MarksRead;
+            foreach (string id in Batches[Mathf.Min(visit, 2)])
+            {
+                PillDef def = World.Alchemy.Pill(id);
+                bool first = id == Batches[Mathf.Min(visit, 2)][0];
+                string what = id + " in " + land;
+                for (int i = 0; i < 600 && !World.IsSafePoint; i++) yield return null;
+                World.RehearseFurnace();
+                for (int i = 0; i < 10; i++) yield return null;
+                Check(World.WildThing == "furnace", "the furnace is in reach in " + land + ", not " + World.WildThing);
+                if (first)
+                {
+                    yield return Tapped(Key.E);
+                    Check(Flow.Screen == GameScreen.Talk, "the board of the furnace");
+                    Choose(Flow.T("ui.furnace.marks"));
+                    yield return null;
+                    yield return Close();
+                    Check(World.MarksRead == visit + 1, "the marks in " + land);
+                    yield return Tapped(Key.E);
+                    if (Choose(Flow.T("ui.furnace.brew"))) { yield return null; if (Choose(Flow.NameOf(World.Goods.Find(def.First)))) { yield return null; Choose(Flow.NameOf(World.Goods.Find(def.Second))); } }
+                    Check(World.Batch != null && Flow.Screen == GameScreen.Play, "a fire from the board for " + what);
+                }
+                else Check(World.BeginBrew(def.First, def.Second), "a fire for " + what);
+
+                Flow.Autopilot = null; // F is the real key from here on
+                bool held = false;
+                int turns = 0;
+                for (int i = 0; i < 12000 && World.Batch != null; i++)
+                {
+                    Brewing b = World.Batch;
+                    turns = b.Turns;
+                    bool wanted = b.Heat + b.Speed * 0.15f < b.Center, open = !first && b.Turns > 0;
+                    if (open) { InputSystem.QueueStateEvent(board, new KeyboardState(Key.E)); held = false; }
+                    else if (wanted != held) { InputSystem.QueueStateEvent(board, wanted ? new KeyboardState(Key.F) : new KeyboardState()); held = wanted; }
+                    if (Flow.Screen != GameScreen.Play) { Check(false, "the fire is interrupted by " + Flow.Screen); break; }
+                    yield return null;
+                }
+                InputSystem.QueueStateEvent(board, new KeyboardState());
+                Flow.Autopilot = Still;
+                yield return null;
+                yield return null;
+                Item pill = World.Bag.Find(i => i.Def.Id == id && i.Turns > 0);
+                Check(World.Batch == null && pill != null && pill.Turns == (first ? 3 : 1), "F and E make " + what + ": " + (pill == null ? "nothing after " + turns + " turns" : pill.Turns + " turns") + ", " + Flow.Message);
+                if (pill == null) continue;
+
+                for (int i = 0; i < 600 && !World.IsSafePoint; i++) yield return null;
+                bool younger = def.Ward || def.Practice > 0;
+                if (younger) World.RehearseYounger(true);
+                Flow.Press(GameAction.Inventory);
+                yield return null;
+                Flow.PointAt(pill);
+                yield return null;
+                yield return null;
+                string why = World.WhyNotSwallow(pill);
+                Flow.Press(GameAction.Interact);
+                yield return null;
+                yield return null;
+                Check(!World.Bag.Contains(pill), "taking " + what + ": " + (why ?? "taken") + ", " + Flow.Message);
+                Check(!def.Ward || World.HasPill, "it stands before the next storm");
+                Check(def.Practice == 0 || World.Progress > 0, "it adds to the practice");
+                Flow.Press(GameAction.Back);
+                for (int i = 0; i < 20; i++) yield return null;
+                if (younger) World.RehearseYounger(false);
+                Check(Flow.Screen == GameScreen.Play && (def.LastMs == 0 || World.ActivePill == def), id + " is at work: " + Flow.PillLine);
+            }
         }
 
         /// <summary>Qi sight and the sword by their own keys, the nail, both open eyes, the way between them, and a bout with whoever lives there.</summary>
@@ -414,7 +495,6 @@ namespace VanDao
         {
             Place land = World.Place;
             Keyboard board = Keyboard.current;
-            IEnumerator Tapped(Key key) { InputSystem.QueueStateEvent(board, new KeyboardState(key)); yield return null; yield return null; InputSystem.QueueStateEvent(board, new KeyboardState()); yield return null; yield return null; }
             void Answer(string key) { foreach (TalkOption o in Flow.TalkOptions) if (o.Text.StartsWith(Flow.T(key).Split('{')[0])) { o.Pick(); return; } var had = new StringBuilder(); foreach (TalkOption o in Flow.TalkOptions) had.Append(" | ").Append(o.Text); Check(false, "an answer in " + land + ": " + key + " among" + had + " (hour " + World.Hour + ", safe " + World.IsSafePoint + ", " + (Flow.TalkingTo is string id ? id + ", heir " + World.IsHeir(id) + ", shuns " + World.Shuns(id) : "nobody") + ")"); }
             IEnumerator Close() { for (int i = 0; i < 6 && Flow.Screen == GameScreen.Talk; i++) { Flow.Press(GameAction.Back); yield return null; } Check(Flow.Screen == GameScreen.Play, "back to the land from " + Flow.Screen); }
 

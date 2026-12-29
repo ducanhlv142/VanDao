@@ -552,6 +552,23 @@ namespace VanDao.Core
         public void RehearseStand(Vec2 at) => PlayerPos = Resolve(at, Tuning.PlayerRadius);
         public void RehearseHealth() => PlayerHp = MaxHp;
         public void RehearseQi() => QiMilli = MaxQi * 1000;
+        /// <summary>To a bed of herbs, at a moment when it is open. The one that wants the sight still has to be looked at.</summary>
+        public void RehearseBed(int i)
+        {
+            (HerbDef herb, Vec2 at) = HerbsOf(Place).Beds[i];
+            if (InTown && Hour == TownHour.Night && herb.Need != HerbNeed.Night) PassDays(1);
+            if (InTown) { WaitHour(herb.Need == HerbNeed.Night ? TownHour.Night : TownHour.Dusk); Watch.Clear(); }
+            for (int k = 0; k < LandMap.Lairs.Count; k++) LairDays[k] = Day;
+            if (AtCoast) WaitTide(TidePhase.Low);
+            if (herb.Need == HerbNeed.Tide)
+            {
+                int round = 0;
+                foreach (int ms in Coast.PhaseMs) round += ms;
+                while (TideMs < round - 100 && !(DepthAt(at) > 0.02f && !IsSunk(at))) TideMs += 100;
+            }
+            RehearseQi();
+            RehearseStand(at);
+        }
         /// <summary>To an eye that is known, open and has nobody at it.</summary>
         public void RehearseEye(int i)
         {
