@@ -23,7 +23,7 @@ namespace VanDao.Core
 
     public static class SaveCodec
     {
-        public const int Schema = 15; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier, 14 added seclusion and the history of the world
+        public const int Schema = 16; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier, 14 added seclusion and the history of the world, 15 added the plain, 16 added the coast
         public const string Content = "p0";
         const long MaxTime = 1L << 50;
 
@@ -121,23 +121,52 @@ namespace VanDao.Core
             foreach (var kv in w.Slain) slain[kv.Key.ToString()] = kv.Value;
             return new Dictionary<string, object> { ["root"] = w.Root.ToString(), ["rootDay"] = w.RootDay, ["patient"] = w.Patient.ToString(), ["patientDay"] = w.PatientDay, ["slain"] = slain, ["people"] = folk,
                 ["pier"] = new Dictionary<string, object> { ["warden"] = w.Warden.ToString(), ["day"] = w.PierDay, ["lampBroken"] = w.GuideLampBroken, ["hasRing"] = w.WardenHasRing },
-                ["plain"] = PlainOf(w) };
+                ["plain"] = PlainOf(w), ["coast"] = CoastOf(w) };
+        }
+
+        static Dictionary<string, object> LandOf(LandState land)
+        {
+            var lairs = new Dictionary<string, object>();
+            foreach (var kv in land.LairDays) lairs[kv.Key.ToString(CultureInfo.InvariantCulture)] = kv.Value;
+            return new Dictionary<string, object> { ["explored"] = land.WriteExplored(), ["lairs"] = lairs };
+        }
+
+        static void ReadLand(JsonObject o, LandState land, int today)
+        {
+            land.ReadExplored(o.String("explored"), o.Where + ".explored");
+            JsonObject lairs = o.Object("lairs");
+            foreach (string key in lairs.Keys) land.LairDays[int.TryParse(key, NumberStyles.None, CultureInfo.InvariantCulture, out int i) && i <= land.Def.Lairs.Count ? i : throw new DataException(lairs.Where + ": no such lair " + key)] = lairs.Int(key, 0, today);
+            lairs.Done();
         }
 
         static Dictionary<string, object> PlainOf(World w)
         {
-            var lairs = new Dictionary<string, object>();
-            foreach (var kv in w.LairDays) lairs[kv.Key.ToString(CultureInfo.InvariantCulture)] = kv.Value;
-            return new Dictionary<string, object> { ["explored"] = w.WriteExplored(), ["kilnDay"] = w.KilnDay, ["lairs"] = lairs };
+            Dictionary<string, object> d = LandOf(w.StateOf(Place.Plain));
+            d["kilnDay"] = w.KilnDay;
+            return d;
         }
 
         static void ReadPlain(JsonObject o, World w)
         {
-            w.ReadExplored(o.String("explored"), o.Where + ".explored");
+            ReadLand(o, w.StateOf(Place.Plain), w.Day);
             w.KilnDay = o.Int("kilnDay", -1, w.Day);
-            JsonObject lairs = o.Object("lairs");
-            foreach (string key in lairs.Keys) w.LairDays[int.TryParse(key, NumberStyles.None, CultureInfo.InvariantCulture, out int i) && i <= w.Plain.Lairs.Count ? i : throw new DataException(lairs.Where + ": no such lair " + key)] = lairs.Int(key, 0, w.Day);
-            lairs.Done();
+            o.Done();
+        }
+
+        static Dictionary<string, object> CoastOf(World w)
+        {
+            Dictionary<string, object> d = LandOf(w.StateOf(Place.Coast));
+            d["tideMs"] = w.TideMs; d["calfDay"] = w.CalfDay; d["netDay"] = w.NetDay;
+            return d;
+        }
+
+        static void ReadCoast(JsonObject o, World w)
+        {
+            ReadLand(o, w.StateOf(Place.Coast), w.Day);
+            w.TideMs = o.Int("tideMs", 0, w.Coast.CycleMs - 1);
+            if (w.TideMs % World.TickMs != 0) throw new DataException(o.Where + ".tideMs: must be a multiple of " + World.TickMs + " ms");
+            w.CalfDay = o.Int("calfDay", -1, w.Day);
+            w.NetDay = o.Int("netDay", -1, w.Day);
             o.Done();
         }
 
@@ -150,7 +179,7 @@ namespace VanDao.Core
             w.PatientDay = o.Int("patientDay", -1, Many);
             if (w.RootDay < 0 != w.PatientDay < 0 || w.RootDay < 0 && (w.Root != RootState.Growing || w.Patient != PatientState.Waiting)) throw new DataException(o.Where + ".rootDay: nobody has heard of the root yet");
             JsonObject slain = o.Object("slain");
-            foreach (string key in slain.Keys) w.Slain[Enum.TryParse(key, out Place p) && p > Place.Crossing && p != Place.Plain ? p : throw new DataException(slain.Where + ": no such place " + key)] = slain.Int(key, 0, w.Day);
+            foreach (string key in slain.Keys) w.Slain[Enum.TryParse(key, out Place p) && p > Place.Crossing && p < Place.Plain ? p : throw new DataException(slain.Where + ": no such place " + key)] = slain.Int(key, 0, w.Day);
             slain.Done();
             int n = 0;
             foreach (object item in o.List("people"))
@@ -172,6 +201,7 @@ namespace VanDao.Core
                 p.Done();
             }
             if (schema >= 15) ReadPlain(o.Object("plain"), w);
+            if (schema >= 16) ReadCoast(o.Object("coast"), w);
             o.Done();
         }
 

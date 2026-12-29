@@ -76,7 +76,11 @@ namespace VanDao
             ["noodle"] = new Garb { Coat = R(0xC8606A), Trim = R(0xF0DCB4), Under = R(0x7A3248), Sash = R(0x5A3446), Cord = Gold, Pants = R(0x4A3E58), Boots = Leather, Wrap = Bone, Over = R(0xF0E6D0), Skin = R(0xF0C4A0), Woman = true, Sleeve = Sleeve.Rolled, Hem = 36, Worn = Worn.Apron | Worn.Towel, Face = new Visage { Eyes = 0x6A4632, Smile = 1.1f, Brow = 1.1f } },
             ["thatcher"] = new Garb { Coat = R(0xB8A268), Trim = R(0x5E6E3E), Under = R(0x6E5A3C), Sash = R(0x5E6E3E), Cord = R(0xE0C878), Pants = R(0x5E5648), Boots = R(0x7A6248), Wrap = R(0x9A8658), Over = R(0xD8BE74), Skin = Tan, Sleeve = Sleeve.Bare, Hem = 28, Worn = Worn.Strap | Worn.Glove, Face = new Visage { Eyes = 0x5A6A3C, Brow = 1.3f, Smile = 0.5f, Stubble = true } },
             ["drummer"] = new Garb { Coat = R(0x4A4E7E), Trim = R(0xE0B454), Under = R(0x9A3A4A), Sash = Red, Cord = Gold, Pants = R(0x33344E), Boots = Black, Wrap = R(0x6A3A4C), Over = R(0x8A3A48), Skin = Pale, Hem = 46, Worn = Worn.Tassel | Worn.Panel | Worn.Coins, Face = new Visage { Eyes = 0x6A6E8A, Tilt = 0.2f, Smile = 0.7f, Lashes = true } },
-            ["peddler"] = new Garb { Coat = R(0x5E9A94), Trim = R(0xD87A4A), Under = R(0x3A4E62), Sash = R(0xD8A84A), Cord = Red, Pants = R(0x5A4A62), Boots = Leather, Wrap = R(0x8A6A50), Over = R(0xC8506A), Skin = Tan, Woman = true, Hem = 34, Worn = Worn.Scarf | Worn.Vials | Worn.Patches, Face = new Visage { Eyes = 0x3F7A72, Tilt = 0.7f, Freckles = true, Smile = 0.9f } }
+            ["peddler"] = new Garb { Coat = R(0x5E9A94), Trim = R(0xD87A4A), Under = R(0x3A4E62), Sash = R(0xD8A84A), Cord = Red, Pants = R(0x5A4A62), Boots = Leather, Wrap = R(0x8A6A50), Over = R(0xC8506A), Skin = Tan, Woman = true, Hem = 34, Worn = Worn.Scarf | Worn.Vials | Worn.Patches, Face = new Visage { Eyes = 0x3F7A72, Tilt = 0.7f, Freckles = true, Smile = 0.9f } },
+            ["saltmaker"] = new Garb { Coat = R(0xE6DCC8), Trim = R(0x4E8AA8), Under = R(0x6A8CA0), Sash = R(0x4E8AA8), Cord = Red, Pants = R(0x7A8494), Boots = Leather, Wrap = Bone, Over = R(0xD8E4EA), Skin = Tan, Woman = true, Sleeve = Sleeve.Rolled, Hem = 32, Worn = Worn.Apron | Worn.Straw, Face = new Visage { Eyes = 0x4A7A94, Tilt = 0.4f, Freckles = true, Smile = 0.6f } },
+            ["lampman"] = new Garb { Coat = R(0x3A4468), Trim = R(0xC8A04A), Under = R(0xC8CCD8), Sash = R(0x5A4A3E), Cord = Gold, Pants = R(0x33364C), Boots = Black, Wrap = R(0x5A5468), Over = R(0x4C5880), Skin = Pale, Hem = 46, Worn = Worn.Cape | Worn.Token | Worn.Towel, Face = new Visage { Eyes = 0x6A7488, Old = true, Tilt = 0.1f, Smile = 0 } },
+            ["diver"] = new Garb { Coat = R(0x2E6E7E), Trim = R(0xE8875A), Under = R(0x1E3E54), Sash = R(0xE8875A), Cord = Bone, Pants = R(0x274A5C), Boots = Leather, Wrap = R(0x3E8A8E), Over = R(0x5AB0A8), Skin = Umber, Woman = true, Sleeve = Sleeve.Bare, Hem = 20, Worn = Worn.Strap | Worn.Net | Worn.Glove, Face = new Visage { Eyes = 0x3E9A92, Tilt = 0.8f, Smile = 0.9f } },
+            ["shrinekeeper"] = new Garb { Coat = R(0x4A4650), Trim = R(0xE8E4DC), Under = R(0xE8E4DC), Sash = R(0xC24A3C), Cord = Bone, Pants = R(0x3A3844), Boots = Black, Wrap = R(0x6A6670), Over = R(0x6E8AA8), Skin = Tan, Sleeve = Sleeve.Wide, Hem = 47, Worn = Worn.Beads | Worn.Panel | Worn.Waves, Face = new Visage { Eyes = 0x4A4A5A, Old = true, Smile = 0.6f } }
         };
 
         static readonly Ramp Raven = new Ramp(0xFF14122A, 0xFF1F1D3C, 0xFF2F2E52, 0xFF4C5184, 0xFF8C9BCB), Brown = R(0x6B4836), Silver = new Ramp(0xFF4C4C6C, 0xFF8E93B4, 0xFFC9CEDF, 0xFFE8ECF5, 0xFFFFFFFF), Grey = R(0x8B8794), Ash = R(0x55505E), Tea = R(0x44303A);
@@ -106,7 +110,11 @@ namespace VanDao
             ["noodle"] = new HairLook { Color = R(0x35263A), Band = R(0xE8C25A), Bangs = Bangs.Side, Top = Top.NapeBun, Headscarf = true, Locks = 9 },
             ["thatcher"] = new HairLook { Color = Tea, Band = R(0xE0C878), Bangs = Bangs.Jagged, Tail = true, Banded = true, Locks = 7, Loose = true },
             ["drummer"] = new HairLook { Color = Ash, Band = Red, Bangs = Bangs.Parted, Long = true, Top = Top.PinnedBun, Pin = 0xE2B252, Locks = 16 },
-            ["peddler"] = new HairLook { Color = Brown, Band = R(0xC8506A), Bangs = Bangs.Blunt, Braid = true, Banded = true, Locks = 10 }
+            ["peddler"] = new HairLook { Color = Brown, Band = R(0xC8506A), Bangs = Bangs.Blunt, Braid = true, Banded = true, Locks = 10 },
+            ["saltmaker"] = new HairLook { Color = Brown, Band = R(0x4E8AA8), Bangs = Bangs.Parted, Headscarf = true, Braid = true, Locks = 9 },
+            ["lampman"] = new HairLook { Color = Grey, Band = R(0xC8A04A), Bangs = Bangs.Side, Long = true, Tail = true, Locks = 16 },
+            ["diver"] = new HairLook { Color = R(0x2E3A4C), Band = R(0xE8875A), Bangs = Bangs.Swept, Banded = true, Top = Top.NapeBun, Locks = 6, Loose = true },
+            ["shrinekeeper"] = new HairLook { Color = Silver, Band = R(0xC24A3C), Bangs = Bangs.Swept, Top = Top.PinnedBun, Pin = 0xE9DFC8, Locks = 10 }
         };
 
         static readonly Dictionary<string, Visage> faces = new Dictionary<string, Visage>

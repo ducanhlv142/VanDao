@@ -74,6 +74,7 @@ namespace VanDao.Core
             if (World.Shuns(id) && TradeOf(id) != "porter") return list;
             WildOptions(id, list);
             PlainOptions(id, list);
+            CoastOptions(id, list);
             PierOptions(id, list);
             WayOptions(id, list);
             PathOptions(id, list);

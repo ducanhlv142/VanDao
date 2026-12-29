@@ -204,7 +204,7 @@ namespace VanDao.Core
                         if (!clear) { threadsCut++; CutThread("blocked"); break; }
                         if (gap > Blow.Range + 0.8f) { CutThread("far"); break; }
                     }
-                    if (ShadeElapsedMs >= Blow.TelegraphMs) Land(gap, clear);
+                    if (ShadeElapsedMs >= Blow.TelegraphMs) BlowLands(gap, clear);
                     break;
                 case ShadePhase.Recover:
                     if (pullNext && ShadeElapsedMs >= 250 && !FoeHeld) { pullNext = false; StartMove(WardenMove.Pull); break; }
@@ -284,7 +284,7 @@ namespace VanDao.Core
             return AtPier && Hunted;
         }
 
-        void Land(float gap, bool clear)
+        void BlowLands(float gap, bool clear)
         {
             BlowDef b = Blow;
             WardenMove move = Move;

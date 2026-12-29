@@ -70,6 +70,10 @@ namespace VanDao
                 case "thatcher": return new Workplace { Look = new Look { Body = "thatcher", Hair = "thatcher", Stance = 9, Broad = 1.06f, Tall = 1.05f, Habit = Habit.Strap }, Prop = "plain_bundles", PropAt = new Vec2(-1.1f, 0.3f), Facing = Facing.Left };
                 case "drummer": return new Workplace { Look = new Look { Body = "drummer", Hair = "drummer", Stance = 6.5f, Broad = 0.92f, Tall = 0.99f, Habit = Habit.Folded }, Prop = "plain_drum", PropAt = new Vec2(-0.95f, 0.1f), Facing = Facing.Front };
                 case "peddler": return new Workplace { Look = new Look { Body = "peddler", Hair = "peddler", Pack = "pack_basket", Stance = 7, Broad = 0.88f, Tall = 0.96f, Habit = Habit.Strap }, Facing = Facing.Front };
+                case "saltmaker": return new Workplace { Look = new Look { Body = "saltmaker", Hair = "saltmaker", Stance = 7.5f, Broad = 0.95f, Tall = 0.95f, Habit = Habit.Akimbo }, Facing = Facing.Front };
+                case "lampman": return new Workplace { Look = new Look { Body = "lampman", Hair = "lampman", Stance = 6.5f, Broad = 0.94f, Tall = 1.04f, Habit = Habit.Folded }, Prop = "coast_oilcan", PropAt = new Vec2(0.8f, 0.15f), Facing = Facing.Left };
+                case "diver": return new Workplace { Look = new Look { Body = "diver", Hair = "diver", Stance = 7, Broad = 0.86f, Tall = 0.95f, Habit = Habit.Akimbo }, Prop = "loot_basket", PropAt = new Vec2(-0.8f, 0.15f), Facing = Facing.Right };
+                case "shrinekeeper": return new Workplace { Look = new Look { Body = "shrinekeeper", Hair = "shrinekeeper", Stance = 6.5f, Broad = 0.98f, Tall = 0.93f, Habit = Habit.Folded }, Facing = Facing.Front };
                 default: throw new DataException("Nobody has drawn the trade " + trade);
             }
         }

@@ -218,7 +218,7 @@ namespace VanDao
         {
             World w = flow.World;
             shownPlace = w.Place;
-            deep = w.AtPlain ? w.Floor.Y : tuning.Height;
+            deep = w.InLand ? w.Floor.Y : tuning.Height;
             landing.gameObject.SetActive(w.AtLanding);
             flats.gameObject.SetActive(w.Place == Place.Reeds);
             temple.gameObject.SetActive(w.Place == Place.Temple);
@@ -393,7 +393,7 @@ namespace VanDao
             zoom = snap ? zoomWanted : Mathf.Lerp(zoom, zoomWanted, 1 - Mathf.Exp(-12 * Time.unscaledDeltaTime));
             float halfH = HalfHeight * zoom, halfW = halfH * Screen.width / Mathf.Max(1, Screen.height);
             Vector2 want = playerAt + w.PlayerFacing.ToUnity() * 0.6f + new Vector2(0, 0.6f);
-            float side = w.AtPlain ? PlainMargin : MarginX, wide = w.AtPlain ? w.Floor.X : tuning.Width;
+            float side = w.InLand ? PlainMargin : MarginX, wide = w.InLand ? w.Floor.X : tuning.Width;
             want.x = Within(want.x, halfW - side, wide + side - halfW);
             want.y = Within(want.y, halfH - 1, deep + 1.8f - halfH);
             focus = snap ? want : Vector2.Lerp(focus, want, 1 - Mathf.Exp(-6 * dt));
@@ -417,7 +417,7 @@ namespace VanDao
             PoseArt(w, ref p, aim);
             if (w.Action == PlayerAction.CastWindup || w.Action == PlayerAction.CastRecovery) { p.Reaching = true; p.BladeAngle = aim; p.Twist = w.Action == PlayerAction.CastWindup ? -0.7f : 0.8f; }
             if (w.Action == PlayerAction.Dash) p.Lean = Mathf.Sign(w.PlayerPos.X - prevPlayer.X) * 10;
-            player.Show(playerAt + new Vector2(0, Aloft), OrderAt(w.PlayerAlive ? playerAt.y : playerAt.y + 0.6f), p);
+            player.Show(playerAt + new Vector2(0, Aloft - SunkBy(w)), OrderAt(w.PlayerAlive ? playerAt.y : playerAt.y + 0.6f), p);
             heldLamp.enabled = heldStrip.enabled = w.Action == PlayerAction.RaiseLamp;
             if (heldLamp.enabled)
             {
@@ -494,7 +494,7 @@ namespace VanDao
                 if (changed) one.Rig.gameObject.SetActive(here);
                 if (one.Prop != null) one.Prop.enabled = i < w.Villagers.Count ? w.AtLanding : i < w.Villagers.Count + w.TempleFolk.Count ? w.Place == Place.Temple : w.IsHere(v);
                 if (!here) continue;
-                if (one.Prop != null && w.AtPlain && (snap || changed)) { Vector2 beside = v.Position.ToUnity() + one.Work.PropAt.ToUnity(); one.Prop.transform.localPosition = beside; one.Prop.sortingOrder = OrderAt(beside.y); }
+                if (one.Prop != null && w.InLand && (snap || changed)) { Vector2 beside = v.Position.ToUnity() + one.Work.PropAt.ToUnity(); one.Prop.transform.localPosition = beside; one.Prop.sortingOrder = OrderAt(beside.y); }
                 if (changed) { one.Before = v.Position; one.Last = v.Position.ToUnity(); }
                 Vector2 at = Vector2.Lerp(one.Before.ToUnity(), v.Position.ToUnity(), flow.TickFraction);
                 one.Stride += snap ? 0 : Vector2.Distance(at, one.Last) * 4.2f;
@@ -514,8 +514,8 @@ namespace VanDao
             for (int i = 0; i < finds.Count; i++)
             {
                 if (finds[i] == null) continue;
-                finds[i].enabled = w.IsHere(w.Spots[i]);
-                if (w.AtPlain && w.Spots[i].Def.OwnerId != null && finds[i].enabled) { Vector2 beside = w.SpotAt(w.Spots[i]).ToUnity(); finds[i].transform.localPosition = beside; finds[i].sortingOrder = OrderAt(beside.y); } // goods go where their owner goes
+                finds[i].enabled = w.IsHere(w.Spots[i]) && !w.IsSunk(w.SpotAt(w.Spots[i]));
+                if (w.InLand && w.Spots[i].Def.OwnerId != null && finds[i].enabled) { Vector2 beside = w.SpotAt(w.Spots[i]).ToUnity(); finds[i].transform.localPosition = beside; finds[i].sortingOrder = OrderAt(beside.y); } // goods go where their owner goes
                 finds[i].color = w.Spots[i].Empty ? new Color(0.58f, 0.58f, 0.64f) : Color.white;
             }
             SpriteRenderer[] columns = w.AtLanding ? this.columns : w.Place == Place.Temple ? pillars : w.InWilds ? wildWood : snags;
@@ -523,9 +523,9 @@ namespace VanDao
             {
                 Column c = w.Columns[i];
                 columns[i].transform.localPosition = c.Position.ToUnity();
-                bool flat = w.AtPlain && w.PlainLand.Props[i] == "plain_pond";
-                columns[i].sortingOrder = flat ? GroundOrder + 6 : OrderAt(c.Position.Y);
-                float tall = w.AtPlain ? 3.4f : 2.4f, wider = w.AtPlain ? 0.6f : 0.35f;
+                bool flat = w.InLand && CoastGround.IsFlat(w.LandMap.Props[i]);
+                columns[i].sortingOrder = flat ? w.AtCoast ? ShoreOrder(CoastGround.Flat) : GroundOrder + 6 : OrderAt(c.Position.Y);
+                float tall = w.InLand ? 3.4f : 2.4f, wider = w.InLand ? 0.6f : 0.35f;
                 bool Hides(Vector2 q) => !flat && q.y > c.Position.Y && q.y < c.Position.Y + tall && Mathf.Abs(q.x - c.Position.X) < c.Radius + wider;
                 Color tint = columns[i].color;
                 float burnt = w.Place == Place.Reeds && w.BurntWood.Contains(i) ? 0.35f : 1;
@@ -699,7 +699,7 @@ namespace VanDao
             for (int i = 0; i < mist.Length; i++)
             {
                 float span = mist[i].size.x / 2;
-                mist[i].enabled = !w.AtPlain; // it hangs over the river
+                mist[i].enabled = !w.InLand; // it hangs over the river
                 mist[i].transform.localPosition = new Vector3(tuning.Width / 2 - Mathf.Repeat(time * (0.14f + 0.1f * i), span), mist[i].transform.localPosition.y, 0);
             }
             rain.GetPropertyBlock(rainBlock);
@@ -721,7 +721,7 @@ namespace VanDao
             void Circle(Core.Vec2 at, float r, Color c) => Lines.Ellipse(shapes[n++], at.ToUnity(), r, r, 0.025f, c);
             Circle(w.PlayerPos, tuning.PlayerRadius, w.PlayerInvulnerable ? cyan : green);
             if (w.AtLanding) { Circle(w.DuelistPos, tuning.DuelistRadius, green); Circle(tuning.Lamp, tuning.LampHitRadius, green); }
-            foreach (Column c in w.Columns) if (n < shapes.Length - 3 && (!w.AtPlain || Core.Vec2.Distance(c.Position, w.PlayerPos) < 12)) Circle(c.Position, c.Radius, green);
+            foreach (Column c in w.Columns) if (n < shapes.Length - 3 && (!w.InLand || Core.Vec2.Distance(c.Position, w.PlayerPos) < 12)) Circle(c.Position, c.Radius, green);
             if (w.Sword != SwordLeg.None) Circle(w.SwordPos, w.Skill.Radius, cyan);
             LineRenderer sector = shapes[n++], yard = shapes[n++];
             float aim = AngleOf(w.PlayerFacing), half = w.SlashArc * Mathf.Deg2Rad / 2;

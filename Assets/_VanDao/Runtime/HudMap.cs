@@ -18,12 +18,15 @@ namespace VanDao
         int mapKey;
         readonly List<Text> mapNames = new List<Text>();
 
-        float MapScale => MapWide / flow.World.Plain.Width;
+        /// <summary>The lands are not all of one shape: each is as large as fits the board.</summary>
+        float MapScale => Mathf.Min(MapWide / flow.World.Land.Def.Width, mapHigh / flow.World.Land.Def.Height);
+        float mapHigh = 540;
 
         void BuildMap()
         {
             mapScreen = Screen("Map");
-            float high = flow.World.Plain == null ? 540 : MapWide * flow.World.Plain.Height / flow.World.Plain.Width;
+            if (flow.World.Plain != null) mapHigh = MapWide * flow.World.Plain.Height / flow.World.Plain.Width;
+            float high = mapHigh;
             RectTransform board = Panel("Board", mapScreen.transform, Centre, Centre, new Vector2(0, 0), new Vector2(MapWide + 48, high + 196));
             Write(flow.T("ui.map"), board, TopMid, TopMid, new Vector2(0, -10), new Vector2(MapWide, 48), 32, Paper, TextAnchor.MiddleCenter, title);
             mapNote = Write("", board, TopMid, TopMid, new Vector2(0, -58), new Vector2(MapWide, 48), 17, Bronze, TextAnchor.UpperCenter);
@@ -38,14 +41,14 @@ namespace VanDao
         void RenderMap()
         {
             World w = flow.World;
-            bool any = w.Plain != null && w.KnowsPlain;
+            bool any = w.Plain != null && w.KnowsLand;
             Put(mapNote, flow.MapNote);
             Show(mapPicture.gameObject, any);
             Show(mapLegend.gameObject, any);
             if (!any) return;
             int key = PlainPaper.Key(w);
             if (mapWorld != w || mapKey != key || mapTexture == null) { mapWorld = w; mapKey = key; DrawMap(w); }
-            Show(mapDot.gameObject, w.AtPlain);
+            Show(mapDot.gameObject, w.InLand);
             mapDot.SetAsLastSibling();
             mapDot.anchoredPosition = new Vector2(w.PlayerPos.X, w.PlayerPos.Y) * MapScale;
             mapDot.localScale = Vector3.one * (time % 1 < 0.5f ? 1 : 0.75f);
@@ -55,6 +58,8 @@ namespace VanDao
         {
             var marks = new List<(string id, string name, Core.Vec2 at, bool seen)>(flow.Marks());
             PixelCanvas c = PlainPaper.Paint(w, marks);
+            if (mapTexture != null && (mapTexture.width != c.W || mapTexture.height != c.H)) { Object.Destroy(mapTexture); mapTexture = null; }
+            mapPaper.sizeDelta = new Vector2(w.Land.Def.Width, w.Land.Def.Height) * MapScale;
             if (mapTexture == null) mapTexture = new Texture2D(c.W, c.H, TextureFormat.RGBA32, false) { name = "map", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
             var dots = new Color32[c.Px.Length];
             for (int y = 0; y < c.H; y++)
@@ -75,11 +80,11 @@ namespace VanDao
                 Show(t.gameObject, true);
                 Put(t, s);
                 t.color = ink;
-                float half = t.preferredWidth / 2 + 6, x = Mathf.Clamp(at.X * MapScale, half, MapWide - half), y = at.Y * MapScale;
+                float half = t.preferredWidth / 2 + 6, x = Mathf.Clamp(at.X * MapScale, half, mapPaper.sizeDelta.x - half), y = at.Y * MapScale;
                 t.rectTransform.anchoredPosition = new Vector2(x, y > 50 ? y - 28 : y + 28);
             }
             foreach (var m in marks) Name(m.name, m.at, m.seen ? Paper : Dull);
-            foreach (var g in w.PlainLand.Ground.Gates) Name(flow.T("ui.map.gate." + g.Key.ToString().ToLowerInvariant()), g.Value, new Color(0.62f, 0.88f, 0.84f));
+            foreach (var g in w.LandMap.Ground.Gates) Name(flow.T("ui.map.gate." + g.Key.ToString().ToLowerInvariant()), g.Value, new Color(0.62f, 0.88f, 0.84f));
             for (int i = n; i < mapNames.Count; i++) Show(mapNames[i].gameObject, false);
         }
     }

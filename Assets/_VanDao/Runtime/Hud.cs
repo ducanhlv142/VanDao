@@ -290,6 +290,7 @@ namespace VanDao
 
             string todo = flow.ErrandLine ?? "", standing = flow.StandingLine;
             if (standing != null) todo += (todo == "" ? "" : "\n\n") + standing;
+            if (flow.TideLine != null) todo = flow.TideLine + (todo == "" ? "" : "\n\n") + todo;
             todo = flow.TrialLine ?? todo;
             if (errand.text != todo) errand.text = todo;
             // The row across is a moment of dark: one place goes, the other comes up out of it.

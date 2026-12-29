@@ -6,7 +6,12 @@ using System.Text;
 namespace VanDao.Core
 {
     /// <summary>Something solid that stands in the plain, and the picture of it.</summary>
-    public sealed class PlainBody { public Vec2 Offset; public float Radius; public string Prop; }
+    public sealed class PlainBody
+    {
+        public Vec2 Offset; public float Radius; public string Prop;
+        /// <summary>Only on dry land, only where the tide comes, or null for anywhere.</summary>
+        public bool? Dry;
+    }
 
     /// <summary>A place with a name. It is somewhere else in every world, and what stands around it stays the same.</summary>
     public sealed class LandmarkDef
@@ -14,16 +19,24 @@ namespace VanDao.Core
         public string Id;
         /// <summary>Nothing grows this close, and no beast lairs near it.</summary>
         public float Clear;
+        /// <summary>How high it lies where there is a tide, or null for whatever the ground does there. The band says how far from the lower edge it may be, 0 to 1.</summary>
+        public float? Rise;
+        public float From, To = 1;
         public readonly List<PlainBody> Bodies = new List<PlainBody>();
     }
 
-    /// <summary>The wide land outside the dike: many screens across, walked freely, with roads between the places people know.</summary>
-    public sealed class PlainDef
+    /// <summary>A wide land: many screens across, walked freely, drawn anew for each world, with places in it that people know by name.</summary>
+    public abstract class LandDef
     {
-        public const string Market = "market", Sluice = "sluice";
+        public abstract Place Place { get; }
+        /// <summary>The landmark people live at, where somebody coming in finds them soon and where whoever fell wakes up.</summary>
+        public abstract string Hub { get; }
+        /// <summary>Where the first way in comes from.</summary>
+        public abstract Place EntryFrom { get; }
+        public string Key => Place.ToString().ToLowerInvariant();
         public float Width, Height, Stride, Sight, FindAt, LeashGap, LeashHome;
-        public Vec2 LandingGate, Entry;
-        public int Scatter, Nooks, LairDays, InnCoins, BadInnCoins, DownDays, DownCoins, DrumCoins, KilnCoins, ReportCoins, KilnDays, PeddlerDays, NewsCoins, LotusDensity, LotusDays, StockDays;
+        public Vec2 Entry;
+        public int Scatter, Nooks, LairDays, DownDays, DownCoins;
         public readonly List<LandmarkDef> Landmarks = new List<LandmarkDef>();
         public readonly List<PlainBody> Wood = new List<PlainBody>();
         public readonly List<string> Lairs = new List<string>();
@@ -33,17 +46,22 @@ namespace VanDao.Core
         public LandmarkDef Landmark(string id) => Landmarks.Find(l => l.Id == id);
         public string Who(string trade) => People.Find(v => v.Trade == trade).Id;
 
-        public static PlainDef Parse(JsonObject o, CombatTuning tuning, Func<JsonObject, VillagerDef> person)
+        protected static Vec2 At(JsonObject p, float w, float h) { var v = new Vec2(p.Float("x", 0.3f, w - 0.3f), p.Float("y", 0.3f, h - 0.3f)); p.Done(); return v; }
+
+        /// <summary>What every wide land has, whatever else is true of it.</summary>
+        protected void ReadLand(JsonObject o, CombatTuning tuning, Func<JsonObject, VillagerDef> person, string[] places, string[] trades)
         {
-            var d = new PlainDef { Width = o.Float("width", 24, 200), Height = o.Float("height", 16, 200), Scatter = o.Int("scatter", 0, 200), Nooks = o.Int("nooks", 0, 30) };
-            Vec2 At(JsonObject p, float w, float h) { var v = new Vec2(p.Float("x", 0.3f, w - 0.3f), p.Float("y", 0.3f, h - 0.3f)); p.Done(); return v; }
-            d.LandingGate = At(o.Object("landingGate"), tuning.Width, tuning.WaterEdgeY);
-            d.Entry = At(o.Object("entry"), d.Width, d.Height);
+            Width = o.Float("width", 24, 200); Height = o.Float("height", 16, 200); Scatter = o.Int("scatter", 0, 200); Nooks = o.Int("nooks", 0, 30);
+            Entry = At(o.Object("entry"), Width, Height);
             foreach (object raw in o.List("landmarks"))
             {
-                var p = new JsonObject(raw, o.Where + ".landmarks[" + d.Landmarks.Count + "]");
+                var p = new JsonObject(raw, o.Where + ".landmarks[" + Landmarks.Count + "]");
                 var l = new LandmarkDef { Id = p.String("id"), Clear = p.Float("clear", 1, 12) };
-                if (d.Landmark(l.Id) != null) throw new DataException(p.Where + ".id: duplicate " + l.Id);
+                if (Landmark(l.Id) != null) throw new DataException(p.Where + ".id: duplicate " + l.Id);
+                if (p.Has("rise")) l.Rise = p.Float("rise", 0, 2);
+                if (p.Has("from")) l.From = p.Float("from", 0, 1);
+                if (p.Has("to")) l.To = p.Float("to", 0, 1);
+                if (l.To <= l.From) throw new DataException(p.Where + ".to: leaves no room");
                 foreach (object b in p.List("bodies"))
                 {
                     var q = new JsonObject(b, p.Where + ".bodies[" + l.Bodies.Count + "]");
@@ -53,40 +71,66 @@ namespace VanDao.Core
                     l.Bodies.Add(body);
                 }
                 p.Done();
-                d.Landmarks.Add(l);
+                Landmarks.Add(l);
             }
-            foreach (string id in new[] { Market, Sluice, "roof", "graves", "well", "banyan", "kiln", "tower", "lotus" }) if (d.Landmark(id) == null) throw new DataException(o.Where + ".landmarks: no " + id);
+            foreach (string id in places) if (Landmark(id) == null) throw new DataException(o.Where + ".landmarks: no " + id);
             foreach (object raw in o.List("wood"))
             {
-                var p = new JsonObject(raw, o.Where + ".wood[" + d.Wood.Count + "]");
-                d.Wood.Add(new PlainBody { Prop = p.String("prop"), Radius = p.Float("radius", 0.2f, 3) });
+                var p = new JsonObject(raw, o.Where + ".wood[" + Wood.Count + "]");
+                var w = new PlainBody { Prop = p.String("prop"), Radius = p.Float("radius", 0.2f, 3) };
+                if (p.Has("dry")) w.Dry = p.Bool("dry");
+                Wood.Add(w);
                 p.Done();
             }
-            if (d.Wood.Count == 0) throw new DataException(o.Where + ".wood: nothing grows here");
-            foreach (object raw in o.List("lairs")) d.Lairs.Add(raw as string ?? throw new DataException(o.Where + ".lairs: must hold text"));
+            if (Wood.Count == 0) throw new DataException(o.Where + ".wood: nothing grows here");
+            foreach (object raw in o.List("lairs")) Lairs.Add(raw as string ?? throw new DataException(o.Where + ".lairs: must hold text"));
             foreach (object raw in o.List("people"))
             {
-                var p = new JsonObject(raw, o.Where + ".people[" + d.People.Count + "]");
+                var p = new JsonObject(raw, o.Where + ".people[" + People.Count + "]");
                 string home = p.StringOrNull("home");
-                if (home != null && d.Landmark(home) == null) throw new DataException(p.Where + ".home: no place " + home);
+                if (home != null && Landmark(home) == null) throw new DataException(p.Where + ".home: no place " + home);
                 VillagerDef v = person(p.Object("person"));
                 p.Done();
-                d.People.Add(v);
-                if (home != null) d.Homes[v.Id] = home;
+                People.Add(v);
+                if (home != null) Homes[v.Id] = home;
             }
-            foreach (string trade in new[] { "dikekeeper", "noodle", "thatcher", "drummer", "peddler" }) if (!d.People.Exists(v => v.Trade == trade)) throw new DataException(o.Where + ".people: nobody is the " + trade);
+            foreach (string trade in trades) if (!People.Exists(v => v.Trade == trade)) throw new DataException(o.Where + ".people: nobody is the " + trade);
+        }
+
+        protected static int N(JsonObject n, string key, int min = 0) => n.Int(key, min, 100000);
+        protected void ReadPace(JsonObject n)
+        {
+            Stride = n.Float("stride", 1, 3); Sight = n.Float("sight", 1, 40); FindAt = n.Float("findAt", 1, 20); LeashGap = n.Float("leashGap", 2, 60); LeashHome = n.Float("leashHome", 5, 100);
+            LairDays = N(n, "lairDays", 1); DownDays = N(n, "downDays", 1); DownCoins = N(n, "downCoins");
+        }
+    }
+
+    /// <summary>The fields outside the dike.</summary>
+    public sealed class PlainDef : LandDef
+    {
+        public const string Market = "market", Sluice = "sluice";
+        public override Place Place => Place.Plain;
+        public override string Hub => Market;
+        public override Place EntryFrom => Place.Landing;
+        public Vec2 LandingGate;
+        public int InnCoins, BadInnCoins, DrumCoins, KilnCoins, ReportCoins, KilnDays, PeddlerDays, NewsCoins, LotusDensity, LotusDays, StockDays;
+
+        public static PlainDef Parse(JsonObject o, CombatTuning tuning, Func<JsonObject, VillagerDef> person)
+        {
+            var d = new PlainDef();
+            d.LandingGate = At(o.Object("landingGate"), tuning.Width, tuning.WaterEdgeY);
+            d.ReadLand(o, tuning, person, new[] { Market, Sluice, "roof", "graves", "well", "banyan", "kiln", "tower", "lotus" }, new[] { "dikekeeper", "noodle", "thatcher", "drummer", "peddler" });
             JsonObject n = o.Object("numbers");
-            d.Stride = n.Float("stride", 1, 3); d.Sight = n.Float("sight", 1, 40); d.FindAt = n.Float("findAt", 1, 20); d.LeashGap = n.Float("leashGap", 2, 60); d.LeashHome = n.Float("leashHome", 5, 100);
-            int N(string key, int min = 0) => n.Int(key, min, 100000);
-            d.LairDays = N("lairDays", 1); d.InnCoins = N("innCoins"); d.BadInnCoins = N("badInnCoins"); d.DownDays = N("downDays", 1); d.DownCoins = N("downCoins"); d.DrumCoins = N("drumCoins"); d.KilnCoins = N("kilnCoins"); d.ReportCoins = N("reportCoins");
-            d.KilnDays = N("kilnDays", 1); d.PeddlerDays = N("peddlerDays", 1); d.NewsCoins = N("newsCoins"); d.LotusDensity = N("lotusDensity", 1); d.LotusDays = N("lotusDays", 1); d.StockDays = N("stockDays", 1);
+            d.ReadPace(n);
+            d.InnCoins = N(n, "innCoins"); d.BadInnCoins = N(n, "badInnCoins"); d.DrumCoins = N(n, "drumCoins"); d.KilnCoins = N(n, "kilnCoins"); d.ReportCoins = N(n, "reportCoins");
+            d.KilnDays = N(n, "kilnDays", 1); d.PeddlerDays = N(n, "peddlerDays", 1); d.NewsCoins = N(n, "newsCoins"); d.LotusDensity = N(n, "lotusDensity", 1); d.LotusDays = N(n, "lotusDays", 1); d.StockDays = N(n, "stockDays", 1);
             n.Done();
             o.Done();
             return d;
         }
     }
 
-    /// <summary>The plain of one world. The same seed always draws the same land.</summary>
+    /// <summary>One wide land in one world. The same seed always draws the same land.</summary>
     public sealed class PlainMap
     {
         /// <summary>Gates, landmarks, hollows and everything solid, in the same shape as any other wild place.</summary>
@@ -95,23 +139,25 @@ namespace VanDao.Core
         public readonly List<string> Props = new List<string>();
         public readonly List<(Vec2 at, string foe)> Lairs = new List<(Vec2, string)>();
         public readonly List<Vec2[]> Roads = new List<Vec2[]>();
+        /// <summary>How high the ground lies, where there is a tide. Null where there is none.</summary>
+        public TideGround Tide { get; private set; }
 
         const float Apart = 14, Edge = 3.4f;
 
-        public static PlainMap Draw(string seed, PlainDef def, CombatTuning tuning)
+        public static PlainMap Draw(string seed, LandDef def, CombatTuning tuning)
         {
             var floor = new Vec2(def.Width, def.Height);
             for (int attempt = 0; ; attempt++)
             {
-                var r = new StableRandom(seed, "plain", attempt.ToString(CultureInfo.InvariantCulture));
+                var r = new StableRandom(seed, def.Key, attempt.ToString(CultureInfo.InvariantCulture));
                 float slack = (float)Math.Pow(0.97, attempt); // whatever is asked for, it ends
                 var m = new PlainMap();
                 WildMap g = m.Ground;
                 g.Attempts = attempt;
                 Vec2 Any(float edge) => new Vec2(edge + r.Next((int)((floor.X - edge * 2) * 100)) / 100f, edge + r.Next((int)((floor.Y - edge * 2) * 100)) / 100f);
 
-                g.Gates[Place.Landing] = def.Entry;
-                g.Gates[Place.Slope] = new Vec2(floor.X - 0.8f, Edge + 2 + r.Next((int)((floor.Y - Edge * 2 - 4) * 100)) / 100f);
+                g.Gates[def.EntryFrom] = def.Entry;
+                if (def.Place == Place.Plain) g.Gates[Place.Slope] = new Vec2(floor.X - 0.8f, Edge + 2 + r.Next((int)((floor.Y - Edge * 2 - 4) * 100)) / 100f);
                 bool whole = true;
                 foreach (LandmarkDef l in def.Landmarks)
                 {
@@ -120,7 +166,8 @@ namespace VanDao.Core
                     {
                         Vec2 at = Any(Math.Max(Edge, l.Clear));
                         // The people live where somebody coming in finds them, not at the other end of the world.
-                        if (l.Id == PlainDef.Market && (Vec2.Distance(at, def.Entry) < 12 || Vec2.Distance(at, def.Entry) > 24)) continue;
+                        if (at.Y < def.Height * l.From || at.Y > def.Height * l.To) continue;
+                        if (l.Id == def.Hub && (Vec2.Distance(at, def.Entry) < 12 || Vec2.Distance(at, def.Entry) > 24)) continue;
                         put = true;
                         foreach (Vec2 p in g.Points.Values) put &= Vec2.Distance(p, at) >= Apart * slack;
                         foreach (Vec2 p in g.Gates.Values) put &= Vec2.Distance(p, at) >= (l.Clear + 2.5f) * slack;
@@ -132,6 +179,7 @@ namespace VanDao.Core
                 foreach (LandmarkDef l in def.Landmarks)
                     foreach (PlainBody b in l.Bodies) { g.Solid.Add(new Column { Position = g.Points[l.Id] + b.Offset, Radius = b.Radius }); m.Props.Add(b.Prop); }
                 m.LayRoads(r);
+                var shore = def as CoastDef;
 
                 bool Free(Vec2 at, float room)
                 {
@@ -148,7 +196,7 @@ namespace VanDao.Core
                     for (int i = 0; i < 300 && !put; i++)
                     {
                         Vec2 at = Any(Edge);
-                        if (!Free(at, 4.5f * slack) || m.Lairs.Exists(x => Vec2.Distance(x.at, at) < 18 * slack) || m.FromRoad(at) < 3.2f * slack) continue;
+                        if (!Free(at, 4.5f * slack) || m.Lairs.Exists(x => Vec2.Distance(x.at, at) < 18 * slack) || m.FromRoad(at) < 3.2f * slack || shore != null && at.Y > shore.Height * shore.LairTop) continue;
                         m.Lairs.Add((at, foe));
                         put = true;
                     }
@@ -167,10 +215,12 @@ namespace VanDao.Core
                     whole &= put;
                 }
                 if (!whole) continue;
+                if (shore != null) m.Tide = new TideGround(r, shore, m);
                 for (int i = 0, tries = 0; i < def.Scatter && tries < def.Scatter * 12; tries++)
                 {
                     PlainBody w = def.Wood[r.Next(def.Wood.Count)];
                     Vec2 at = Any(1);
+                    if (w.Dry is bool dry && m.Tide != null && m.Tide.HeightAt(at) >= 1 != dry) continue;
                     if (!Free(at, w.Radius) || m.FromRoad(at) < w.Radius + 0.9f || m.Lairs.Exists(x => Vec2.Distance(x.at, at) < w.Radius + 2.2f) || g.Nooks.Exists(x => Vec2.Distance(x, at) < w.Radius + 0.75f) || g.Solid.Exists(x => Vec2.Distance(x.Position, at) < w.Radius + x.Radius + 0.9f)) continue;
                     g.Solid.Add(new Column { Position = at, Radius = w.Radius });
                     m.Props.Add(w.Prop);
@@ -226,41 +276,18 @@ namespace VanDao.Core
         }
     }
 
-    /// <summary>What the player has walked through, what lives out there, who lives there, and one long question about a night thirty-one years ago.</summary>
-    public sealed partial class World
+    /// <summary>What has become of one wide land in one world: how much of it is known, and which lairs are empty.</summary>
+    public sealed class LandState
     {
-        public const string SluiceKey = "charm.sluice", BoatKnot = "ring.knot", PaperKite = "charm.kite";
-        public const float ExploreCell = 2;
-        /// <summary>The three who could be the one nobody counted.</summary>
-        public static readonly string[] Suspects = { "noodle", "thatcher", "drummer" };
-        /// <summary>What each clue place can tell, and whose habit that is. Every one of the three has two of the three habits.</summary>
-        public static readonly string[] CluePlaces = { "roof", "well", "graves" };
-
-        public PlainDef Plain => Wilds?.Plain;
-        public bool AtPlain => Place == Place.Plain;
-        PlainMap plainMap;
-        public PlainMap PlainLand => plainMap ??= PlainMap.Draw(Seed, Plain, Tuning);
-        /// <summary>How far the ground goes here.</summary>
-        public Vec2 Floor => AtPlain ? new Vec2(Plain.Width, Plain.Height) : new Vec2(Tuning.Width, Tuning.WaterEdgeY);
-
-        public int ExploreColumns => (int)Math.Ceiling(Plain.Width / ExploreCell);
-        public int ExploreRows => (int)Math.Ceiling(Plain.Height / ExploreCell);
+        public readonly LandDef Def;
+        internal PlainMap Map;
         bool[] explored;
-        /// <summary>Goes up whenever more of the land is known, so a map only has to be painted again then.</summary>
-        public int ExploreCount { get; private set; }
-        int exploredFrom = -1;
-        /// <summary>The day each lair was last emptied.</summary>
+        public int Known { get; private set; }
         internal readonly SortedDictionary<int, int> LairDays = new SortedDictionary<int, int>();
-        public int KilnDay { get; internal set; } = -1;
-        int lair = -1;
-
-        public bool Explored(int column, int row) => explored != null && column >= 0 && row >= 0 && column < ExploreColumns && row < ExploreRows && explored[row * ExploreColumns + column];
-        public bool Explored(Vec2 at) => Explored((int)(at.X / ExploreCell), (int)(at.Y / ExploreCell));
-        public bool HasSeen(string landmark) => Heard.Contains("seen." + landmark);
-        /// <summary>Somebody said where it is, and the player has not been there.</summary>
-        public bool HasHeardOf(string landmark) => !HasSeen(landmark) && Heard.Contains("told." + landmark);
-        public bool KnowsLairs => Heard.Contains("lairs_told");
-        public bool KnowsPlain => explored != null;
+        public int Columns => (int)Math.Ceiling(Def.Width / World.ExploreCell);
+        public int Rows => (int)Math.Ceiling(Def.Height / World.ExploreCell);
+        public LandState(LandDef def) { Def = def; }
+        public bool Explored(int column, int row) => explored != null && column >= 0 && row >= 0 && column < Columns && row < Rows && explored[row * Columns + column];
 
         internal string WriteExplored()
         {
@@ -278,10 +305,9 @@ namespace VanDao.Core
         internal void ReadExplored(string s, string where)
         {
             explored = null;
-            exploredFrom = -1;
-            ExploreCount = 0;
+            Known = 0;
             if (s == "") return;
-            int cells = ExploreColumns * ExploreRows;
+            int cells = Columns * Rows;
             if (s.Length != (cells + 3) / 4) throw new DataException(where + ": is the map of another land");
             explored = new bool[cells];
             for (int i = 0; i < s.Length; i++)
@@ -289,29 +315,84 @@ namespace VanDao.Core
                 int n = "0123456789abcdef".IndexOf(s[i]);
                 if (n < 0) throw new DataException(where + ": unknown sign " + s[i]);
                 for (int k = 0; k < 4; k++)
-                    if ((n >> k & 1) != 0) { if (i * 4 + k >= cells) throw new DataException(where + ": reaches past the edge"); explored[i * 4 + k] = true; ExploreCount++; }
+                    if ((n >> k & 1) != 0) { if (i * 4 + k >= cells) throw new DataException(where + ": reaches past the edge"); explored[i * 4 + k] = true; Known++; }
             }
         }
 
-        /// <summary>For automatic runs and previews: as if the player had walked past here.</summary>
-        public void RehearseExplore(Vec2 at) => Explore(at, Plain.Sight);
-
-        void Explore(Vec2 at, float far)
+        internal void Explore(Vec2 at, float far)
         {
-            explored ??= new bool[ExploreColumns * ExploreRows];
-            for (int y = 0; y < ExploreRows; y++)
-                for (int x = 0; x < ExploreColumns; x++)
+            explored ??= new bool[Columns * Rows];
+            for (int y = 0; y < Rows; y++)
+                for (int x = 0; x < Columns; x++)
                 {
-                    int i = y * ExploreColumns + x;
-                    if (explored[i] || Vec2.Distance(new Vec2((x + 0.5f) * ExploreCell, (y + 0.5f) * ExploreCell), at) > far) continue;
+                    int i = y * Columns + x;
+                    if (explored[i] || Vec2.Distance(new Vec2((x + 0.5f) * World.ExploreCell, (y + 0.5f) * World.ExploreCell), at) > far) continue;
                     explored[i] = true;
-                    ExploreCount++;
+                    Known++;
                 }
         }
+    }
+
+    /// <summary>What the player has walked through, what lives out there, who lives there, and one long question about a night thirty-one years ago.</summary>
+    public sealed partial class World
+    {
+        public const string SluiceKey = "charm.sluice", BoatKnot = "ring.knot", PaperKite = "charm.kite";
+        public const float ExploreCell = 2;
+        /// <summary>The three who could be the one nobody counted.</summary>
+        public static readonly string[] Suspects = { "noodle", "thatcher", "drummer" };
+        /// <summary>What each clue place can tell, and whose habit that is. Every one of the three has two of the three habits.</summary>
+        public static readonly string[] CluePlaces = { "roof", "well", "graves" };
+
+        public PlainDef Plain => Wilds?.Plain;
+        public bool AtPlain => Place == Place.Plain;
+        /// <summary>In one of the wide lands.</summary>
+        public bool InLand => Place == Place.Plain || Place == Place.Coast;
+        LandState plainState, coastState, shownLand;
+        /// <summary>The wide land the player is in, or was in last. This is what the map shows.</summary>
+        public LandState Land => InLand ? StateOf(Place) : shownLand ?? StateOf(Place.Plain);
+        internal LandState StateOf(Place p) => p == Place.Coast ? coastState ??= new LandState(Coast) : plainState ??= new LandState(Plain);
+        LandDef LandOf(string person) => Plain == null ? null : Plain.People.Exists(v => v.Id == person) ? Plain : Coast.People.Exists(v => v.Id == person) ? (LandDef)Coast : null;
+
+        public PlainMap MapOf(LandState land)
+        {
+            if (land.Map != null) return land.Map;
+            land.Map = PlainMap.Draw(Seed, land.Def, Tuning);
+            if (land.Def.Place != Place.Plain) return land.Map;
+            // The way down to the sea was opened later. Drawn apart, so nothing else in an older world moves.
+            var taken = new List<Vec2>();
+            foreach (var l in land.Map.Lairs) taken.Add(l.at);
+            land.Map.Ground.OpenGate(Seed, Place.Plain, Place.Coast, taken, Tuning, new Vec2(Plain.Width * 0.2f, 0.7f), new Vec2(Plain.Width * 0.7f, 1.7f), new Vec2(Plain.Width, Plain.Height));
+            return land.Map;
+        }
+        public PlainMap PlainLand => MapOf(StateOf(Place.Plain));
+        public PlainMap LandMap => MapOf(Land);
+        /// <summary>How far the ground goes here.</summary>
+        public Vec2 Floor => InLand ? new Vec2(Land.Def.Width, Land.Def.Height) : new Vec2(Tuning.Width, Tuning.WaterEdgeY);
+
+        public int ExploreColumns => Land.Columns;
+        public int ExploreRows => Land.Rows;
+        /// <summary>Goes up whenever more of the land is known, so a map only has to be painted again then.</summary>
+        public int ExploreCount => Land.Known;
+        int exploredFrom = -1;
+        /// <summary>The day each lair here was last emptied.</summary>
+        internal SortedDictionary<int, int> LairDays => Land.LairDays;
+        public int KilnDay { get; internal set; } = -1;
+        int lair = -1;
+
+        public bool Explored(Vec2 at) => Land.Explored((int)(at.X / ExploreCell), (int)(at.Y / ExploreCell));
+        public bool HasSeen(string landmark) => Heard.Contains("seen." + landmark);
+        /// <summary>Somebody said where it is, and the player has not been there.</summary>
+        public bool HasHeardOf(string landmark) => !HasSeen(landmark) && Heard.Contains("told." + landmark);
+        /// <summary>Somebody has marked the lairs on the map that is shown.</summary>
+        public bool KnowsLairs => Heard.Contains(Land.Def.Place == Place.Plain ? "lairs_told" : "lairs_told." + Land.Def.Key);
+        public bool KnowsPlain => plainState != null && plainState.Known > 0;
+        public bool KnowsLand => Land.Known > 0;
+
+        /// <summary>For automatic runs and previews: as if the player had walked past here.</summary>
+        public void RehearseExplore(Vec2 at) => Land.Explore(at, Land.Def.Sight);
 
         // ---- who is where ----
 
-        bool IsOfPlain(string id) => Plain != null && Plain.People.Exists(v => v.Id == id);
         /// <summary>The one of the three who was on the boat.</summary>
         public string Stranger => Plain.Who(Suspects[Fate("stranger", 3)]);
         public bool HasGone(string id) => Heard.Contains("gone." + id) && !IsHeir(id);
@@ -326,58 +407,62 @@ namespace VanDao.Core
             }
         }
 
-        Vec2 PlainSpotOf(VillagerDef v) => (Plain.Homes.TryGetValue(v.Id, out string home) ? PlainLand.Ground.Points[home] : PlainLand.Ground.Points[PeddlerAt]) + v.Work - new Vec2(Tuning.Width / 2, Tuning.WaterEdgeY / 2);
+        Vec2 LandSpotOf(VillagerDef v) => LandMap.Ground.Points[AtPlain ? Plain.Homes.TryGetValue(v.Id, out string home) ? home : PeddlerAt : CoastHomeOf(v)] + v.Work - new Vec2(Tuning.Width / 2, Tuning.WaterEdgeY / 2);
         /// <summary>Goods stand next to whoever sells them.</summary>
         Vec2 WaresAt(SpotDef s) => PersonOf(s.OwnerId).Position + new Vec2(1.15f, 0.25f);
 
         // ---- the ground under the player ----
 
-        void TickPlain()
+        void TickLand()
         {
-            if (!AtPlain) return;
-            int cell = (int)(PlayerPos.Y / ExploreCell) * ExploreColumns + (int)(PlayerPos.X / ExploreCell);
+            if (!InLand) return;
+            LandState land = Land;
+            shownLand = land;
+            int cell = (int)(PlayerPos.Y / ExploreCell) * land.Columns + (int)(PlayerPos.X / ExploreCell);
             if (cell != exploredFrom)
             {
                 exploredFrom = cell;
-                Explore(PlayerPos, Plain.Sight);
+                land.Explore(PlayerPos, land.Def.Sight);
             }
             if (!Hunted)
-                foreach (var p in PlainLand.Ground.Points)
-                    if (Vec2.Distance(p.Value, PlayerPos) <= Plain.FindAt && Heard.Add("seen." + p.Key)) Emit(EventKind.PlaceFound, p.Value, 0, p.Key);
+                foreach (var p in LandMap.Ground.Points)
+                    if (Vec2.Distance(p.Value, PlayerPos) <= land.Def.FindAt && Heard.Add("seen." + p.Key)) Emit(EventKind.PlaceFound, p.Value, 0, p.Key);
             TickLairs();
         }
 
         /// <summary>A step on an open road is longer, as long as nothing is behind.</summary>
-        float Stride => AtPlain && !InTrial ? Plain.Stride : 1;
+        float Stride => !InLand ? 1 : (InTrial ? 1 : Land.Def.Stride) * Wading;
 
-        public bool IsLairEmpty(int i) => LairDays.TryGetValue(i, out int day) && Day - day < Plain.LairDays;
+        public bool IsLairEmpty(int i) => LairDays.TryGetValue(i, out int day) && Day - day < Land.Def.LairDays;
         /// <summary>The lair whose beast is awake or closest to waking, or -1.</summary>
         public int NearLair => lair;
 
         void TickLairs()
         {
             if (Way == null) return;
+            List<(Vec2 at, string foe)> lairs = LandMap.Lairs;
+            LandDef def = Land.Def;
             if (Hunted)
             {
-                Vec2 home = PlainLand.Lairs[lair].at;
-                if (Shade != ShadePhase.Chase || Vec2.Distance(PlayerPos, ShadePos) <= Plain.LeashGap && Vec2.Distance(ShadePos, home) <= Plain.LeashHome) return;
+                Vec2 home = lairs[lair].at;
+                if (Shade != ShadePhase.Chase || !IsLairAsleep(lair) && Vec2.Distance(PlayerPos, ShadePos) <= def.LeashGap && Vec2.Distance(ShadePos, home) <= def.LeashHome) return;
                 Emit(EventKind.ShadeLost, ShadePos, 0, beast.Id);
                 LeaveLair();
             }
             int near = -1;
             float best = float.MaxValue;
-            for (int i = 0; i < PlainLand.Lairs.Count; i++)
+            for (int i = 0; i < lairs.Count; i++)
             {
-                float d = Vec2.Distance(PlainLand.Lairs[i].at, PlayerPos);
-                if (d < best && !IsLairEmpty(i)) { best = d; near = i; }
+                float d = Vec2.Distance(lairs[i].at, PlayerPos);
+                if (d < best && !IsLairEmpty(i) && !IsLairAsleep(i)) { best = d; near = i; }
             }
             if (near == lair) return;
             LeaveLair();
             if (near < 0) return;
             lair = near;
-            beast = Wilds.Foe(PlainLand.Lairs[near].foe);
+            beast = Wilds.Foe(lairs[near].foe);
             ShadeHp = beast.Hp;
-            ShadePos = PlainLand.Lairs[near].at;
+            ShadePos = lairs[near].at;
             ShadeFacing = new Vec2(-1, 0);
             SetShade(ShadePhase.Idle);
         }
@@ -399,18 +484,21 @@ namespace VanDao.Core
             if (Goods == null) return;
             if (fallen.Id == "buffalo") { Gain("heal.meat", "found", null); Gain("heal.meat", "found", null); }
             else if (fallen.Id == "scarecrow") Coins += 4;
+            else if (fallen.Id == "crab") Gain("heal.meat", "found", null);
+            else if (fallen.Id == "drowned") Coins += 5;
         }
 
-        /// <summary>Somebody from the market finds whoever lies in the field.</summary>
-        void PlainDown()
+        /// <summary>Somebody finds whoever lies out there and brings them to where people are.</summary>
+        void LandDown()
         {
+            LandDef def = Land.Def;
             EndTrial();
             lair = -1;
-            PassDays(Plain.DownDays);
-            Coins -= Math.Min(Coins, Plain.DownCoins);
-            PlayerPos = Resolve(PlainLand.Ground.Points[PlainDef.Market], Tuning.PlayerRadius);
+            PassDays(def.DownDays);
+            Coins -= Math.Min(Coins, def.DownCoins);
+            PlayerPos = Resolve(LandMap.Ground.Points[def.Hub], Tuning.PlayerRadius);
             PlayerHp = Math.Max(1, MaxHp / 3);
-            Emit(EventKind.TrialEnded, PlayerPos, 0, "wild_market");
+            Emit(EventKind.TrialEnded, PlayerPos, 0, "wild_" + def.Hub);
         }
 
         void DaysOfPlain(int from, int to)
@@ -451,7 +539,7 @@ namespace VanDao.Core
         public void ClimbTower()
         {
             if (!Reaches("tower")) return;
-            Explore(PlayerPos, Plain.Sight * 2.4f);
+            Land.Explore(PlayerPos, Plain.Sight * 2.4f);
             foreach (var p in PlainLand.Ground.Points) if (!HasSeen(p.Key) && Explored(p.Value)) Heard.Add("told." + p.Key);
         }
 
@@ -524,6 +612,7 @@ namespace VanDao.Core
     {
         void SayFromPlain(GameEvent e)
         {
+            SayFromCoast(e);
             if (e.Kind == EventKind.PlaceFound) { Message = T("ui.plain.found") + " " + T("ui.mark." + e.Tag) + ". " + T("ui.mark." + e.Tag + ".first"); MessageLeft = 6; }
             else if (e.Kind == EventKind.ShadeLost) Say("ui.plain.lost_it", 4);
         }
@@ -596,7 +685,7 @@ namespace VanDao.Core
             Board(title, text, list);
         }
 
-        string PlainTodo => !World.CountOpen ? null : World.Clues3 == 0 ? T("ui.plain.todo") : World.Clues3 < 3 ? Fill(T("ui.plain.todo_clues"), World.Clues3) : T("ui.plain.todo_all");
+        string PlainTodo => CoastTodo is string sea ? sea : !World.CountOpen ? null : World.Clues3 == 0 ? T("ui.plain.todo") : World.Clues3 < 3 ? Fill(T("ui.plain.todo_clues"), World.Clues3) : T("ui.plain.todo_all");
 
         string PlainLine(string id)
         {
@@ -668,9 +757,9 @@ namespace VanDao.Core
         public IEnumerable<(string id, string name, Vec2 at, bool seen)> Marks()
         {
             World w = World;
-            if (w.Plain == null || !w.KnowsPlain) yield break;
-            foreach (LandmarkDef l in w.Plain.Landmarks)
-                if (w.HasSeen(l.Id) || w.HasHeardOf(l.Id)) yield return (l.Id, T("ui.mark." + l.Id), w.PlainLand.Ground.Points[l.Id], w.HasSeen(l.Id));
+            if (w.Plain == null || !w.KnowsLand) yield break;
+            foreach (LandmarkDef l in w.Land.Def.Landmarks)
+                if (w.HasSeen(l.Id) || w.HasHeardOf(l.Id)) yield return (l.Id, T("ui.mark." + l.Id), w.LandMap.Ground.Points[l.Id], w.HasSeen(l.Id));
         }
 
         public string MapNote
@@ -678,10 +767,10 @@ namespace VanDao.Core
             get
             {
                 World w = World;
-                if (w.Plain == null || !w.KnowsPlain) return T("ui.map.none");
+                if (w.Plain == null || !w.KnowsLand) return T("ui.map.none");
                 int seen = 0, cells = w.ExploreColumns * w.ExploreRows;
                 foreach (var m in Marks()) if (m.seen) seen++;
-                return Fill(T("ui.map.note"), w.ExploreCount * 100 / cells, seen, w.Plain.Landmarks.Count) + (w.AtPlain ? "" : "\n" + T("ui.map.away"));
+                return T("ui.map.land." + w.Land.Def.Key) + Fill(T("ui.map.note"), w.ExploreCount * 100 / cells, seen, w.Land.Def.Landmarks.Count) + (w.InLand ? "" : "\n" + T("ui.map.away"));
             }
         }
     }

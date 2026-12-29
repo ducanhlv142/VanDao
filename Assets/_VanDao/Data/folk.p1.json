@@ -122,7 +122,9 @@
       {"id": "stone", "move": "slam", "hp": 120, "damage": 30, "speed": 1.7, "range": 2.4, "arcDegrees": 360, "sight": 6, "rush": 0, "telegraphMs": 950, "recoverMs": 1500},
       {"id": "mirror", "move": "cut", "hp": 100, "damage": 20, "speed": 2.8, "range": 1.9, "arcDegrees": 110, "sight": 6, "rush": 0, "telegraphMs": 520, "recoverMs": 750},
       {"id": "buffalo", "move": "charge", "hp": 140, "damage": 26, "speed": 2.4, "range": 7.5, "arcDegrees": 20, "sight": 4.5, "rush": 11, "telegraphMs": 800, "recoverMs": 1000},
-      {"id": "scarecrow", "move": "slam", "hp": 85, "damage": 24, "speed": 2.6, "range": 2.2, "arcDegrees": 360, "sight": 2.6, "rush": 0, "telegraphMs": 720, "recoverMs": 1300}
+      {"id": "scarecrow", "move": "slam", "hp": 85, "damage": 24, "speed": 2.6, "range": 2.2, "arcDegrees": 360, "sight": 2.6, "rush": 0, "telegraphMs": 720, "recoverMs": 1300},
+      {"id": "crab", "move": "charge", "hp": 115, "damage": 24, "speed": 2.6, "range": 5.5, "arcDegrees": 24, "sight": 3.6, "rush": 9, "telegraphMs": 640, "recoverMs": 1400},
+      {"id": "drowned", "move": "cut", "hp": 105, "damage": 22, "speed": 1.8, "range": 2.6, "arcDegrees": 90, "sight": 5.5, "rush": 0, "telegraphMs": 780, "recoverMs": 850}
     ],
     "pier": {
       "landingGate": {"x": 0.6, "y": 3.0}, "gate": {"x": 9.0, "y": 0.7}, "stand": {"x": 9.0, "y": 6.5}, "lamp": {"x": 12.2, "y": 7.8}, "stele": {"x": 5.0, "y": 1.6},
@@ -174,6 +176,35 @@
         "kilnCoins": 5, "reportCoins": 8, "kilnDays": 3, "peddlerDays": 4, "newsCoins": 4, "lotusDensity": 5, "lotusDays": 2, "stockDays": 3
       }
     },
+    "coast": {
+      "width": 80, "height": 48, "scatter": 120, "nooks": 8,
+      "entry": {"x": 14.0, "y": 47.0},
+      "landmarks": [
+        {"id": "saltworks", "clear": 6.0, "rise": 1.08, "from": 0.72, "to": 1, "bodies": [{"x": 0, "y": 2.4, "radius": 1.2, "prop": "coast_hut"}, {"x": -3.9, "y": 1.5, "radius": 0.9, "prop": "coast_salt"}, {"x": 4.0, "y": 1.7, "radius": 0.9, "prop": "coast_house"}]},
+        {"id": "beacon", "clear": 5.0, "rise": 1.3, "from": 0.3, "to": 0.6, "bodies": [{"x": 0, "y": 1.9, "radius": 1.1, "prop": "coast_beacon"}, {"x": 2.6, "y": 1.2, "radius": 0.5, "prop": "coast_rock"}]},
+        {"id": "shrine", "clear": 5.0, "rise": 1.3, "from": 0.45, "to": 0.8, "bodies": [{"x": 0, "y": 2.0, "radius": 1.2, "prop": "coast_shrine"}, {"x": -2.9, "y": 1.3, "radius": 0.5, "prop": "coast_ribs"}]},
+        {"id": "wreck", "clear": 4.2, "rise": 0.42, "from": 0.15, "to": 0.5, "bodies": [{"x": 0, "y": 2.0, "radius": 1.5, "prop": "coast_wreck"}]},
+        {"id": "stakes", "clear": 4.2, "rise": 0.5, "from": 0.2, "to": 0.6, "bodies": [{"x": 0, "y": 1.8, "radius": 0.9, "prop": "coast_net"}, {"x": -2.4, "y": 2.4, "radius": 0.4, "prop": "coast_post"}, {"x": 2.5, "y": 2.3, "radius": 0.4, "prop": "coast_post"}]},
+        {"id": "mangrove", "clear": 4.4, "rise": 0.6, "from": 0.35, "to": 0.68, "bodies": [{"x": -2.5, "y": 1.7, "radius": 0.8, "prop": "coast_mangrove"}, {"x": 2.5, "y": 2.1, "radius": 0.8, "prop": "coast_mangrove"}]},
+        {"id": "steps", "clear": 4.6, "rise": 0.02, "from": 0, "to": 0.26, "bodies": [{"x": 0, "y": 1.7, "radius": 0.9, "prop": "coast_steps"}]}
+      ],
+      "wood": [
+        {"prop": "coast_pine", "radius": 0.45, "dry": true}, {"prop": "coast_grass", "radius": 0.4, "dry": true}, {"prop": "coast_rock", "radius": 0.5},
+        {"prop": "coast_mangrove", "radius": 0.8, "dry": false}, {"prop": "coast_post", "radius": 0.3, "dry": false}, {"prop": "coast_reef", "radius": 0.6, "dry": false}
+      ],
+      "lairs": ["crab", "drowned"], "wet": ["drowned"],
+      "people": [
+        {"home": "saltworks", "person": {"id": "npc.vong_trieu.saltmaker", "trade": "saltmaker", "regionId": "region.ben_tro", "gender": "f", "work": {"x": 5.8, "y": 3.7}, "shelter": {"x": 5.8, "y": 3.7}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []}},
+        {"home": "beacon", "person": {"id": "npc.vong_trieu.lampman", "trade": "lampman", "regionId": "region.cuu_do", "gender": "m", "work": {"x": 11.4, "y": 4.5}, "shelter": {"x": 11.4, "y": 4.5}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []}},
+        {"home": null, "person": {"id": "npc.vong_trieu.diver", "trade": "diver", "regionId": "region.ben_tro", "gender": "f", "work": {"x": 9.4, "y": 1.4}, "shelter": {"x": 9.4, "y": 1.4}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []}},
+        {"home": "shrine", "person": {"id": "npc.vong_trieu.shrinekeeper", "trade": "shrinekeeper", "regionId": "region.van_tan", "gender": "m", "work": {"x": 11.9, "y": 2.7}, "shelter": {"x": 11.9, "y": 2.7}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []}}
+      ],
+      "tide": {"low": 0.28, "springLow": -0.02, "high": 0.97, "looseHigh": 1.15, "deep": 0.22, "wadeFactor": 0.6, "lowMs": 75000, "risingMs": 30000, "highMs": 40000, "fallingMs": 25000, "sweptMs": 3500, "floatMs": 3000, "standQi": 5, "springPeriod": 10, "springDays": 2},
+      "numbers": {
+        "stride": 1.35, "sight": 7.5, "findAt": 5.5, "leashGap": 9, "leashHome": 16, "lairDays": 15, "downDays": 2, "downCoins": 3, "lairTop": 0.62,
+        "bedCoins": 2, "rakeCoins": 6, "looseRakeCoins": 3, "oilCoins": 6, "calfCoins": 12, "calfDays": 3, "calfHp": 20, "netCoins": 3, "stockDays": 3
+      }
+    },
     "storm": {"bolts": 8, "firstGapMs": 2300, "lastGapMs": 1400, "damage": 24},
     "numbers": {
       "beastDays": 15, "rootDaysMin": 8, "rootDaysMore": 6, "patientDays": 18, "wakeDays": 4, "rootCoins": 14, "labourDays": 4, "kilnCoins": 4,
@@ -200,7 +231,11 @@
       {"id": "npc.ngoai_de.noodle", "regionId": "region.ben_tro", "gender": "f", "least": 16, "most": 34, "heirs": true},
       {"id": "npc.ngoai_de.thatcher", "regionId": "region.van_tan", "gender": "m", "least": 12, "most": 28, "heirs": true},
       {"id": "npc.ngoai_de.drummer", "regionId": "region.cuu_do", "gender": "m", "least": 10, "most": 26, "heirs": true},
-      {"id": "npc.ngoai_de.peddler", "regionId": "region.van_tan", "gender": "f", "least": 20, "most": 40, "heirs": true}
+      {"id": "npc.ngoai_de.peddler", "regionId": "region.van_tan", "gender": "f", "least": 20, "most": 40, "heirs": true},
+      {"id": "npc.vong_trieu.saltmaker", "regionId": "region.ben_tro", "gender": "f", "least": 14, "most": 30, "heirs": true},
+      {"id": "npc.vong_trieu.lampman", "regionId": "region.cuu_do", "gender": "m", "least": 4, "most": 9, "heirs": true},
+      {"id": "npc.vong_trieu.diver", "regionId": "region.ben_tro", "gender": "f", "least": 20, "most": 40, "heirs": true},
+      {"id": "npc.vong_trieu.shrinekeeper", "regionId": "region.van_tan", "gender": "m", "least": 6, "most": 14, "heirs": true}
     ]
   }
 }

@@ -23,7 +23,7 @@ static partial class ArtGen
         return f.Canvas;
     }
 
-    static readonly string[] Trades = { "fisher", "herbalist", "porter", "healer", "sister", "abbot", "novice", "wanderer", "collier", "seeker", "dikekeeper", "noodle", "thatcher", "drummer", "peddler" };
+    static readonly string[] Trades = { "fisher", "herbalist", "porter", "healer", "sister", "abbot", "novice", "wanderer", "collier", "seeker", "dikekeeper", "noodle", "thatcher", "drummer", "peddler", "saltmaker", "lampman", "diver", "shrinekeeper" };
     static List<Look> Everyone()
     {
         var all = new List<Look> { Wardrobe.Self(false, false), Wardrobe.Self(true, true), Wardrobe.Duelist, Wardrobe.Ferryman };

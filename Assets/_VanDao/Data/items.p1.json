@@ -53,6 +53,19 @@
     {"id": "charm.sluice", "slot": "Charm", "price": 0, "effects": {"QiGuard": 4, "MaxQi": 10}, "knownBy": []},
     {"id": "ring.knot", "slot": "Ring", "price": 0, "effects": {"SkillBackDamage": 6, "SkillQi": -2}, "knownBy": []},
     {"id": "charm.kite", "slot": "Charm", "price": 0, "effects": {"DashCooldownMs": -150, "DrawQi": 4}, "knownBy": []},
+    {"id": "weapon.harpoon", "slot": "Weapon", "price": 0, "effects": {"SlashRangeCm": 45, "SlashArc": -50, "SlashDamage": 6, "SlashWindupMs": 20}, "knownBy": []},
+    {"id": "weapon.saltknife", "slot": "Weapon", "price": 0, "effects": {"SlashWindupMs": -30, "SlashRangeCm": -15, "RiposteDamage": 10}, "knownBy": []},
+    {"id": "head.diver", "slot": "Head", "price": 0, "effects": {"MaxQi": 12, "WaterQi": 2}, "knownBy": []},
+    {"id": "robe.sail", "slot": "Robe", "price": 0, "effects": {"DashCm": 45, "MaxHp": 10}, "knownBy": []},
+    {"id": "hands.diver", "slot": "Hands", "price": 0, "effects": {"SlashQi": 1, "WaterQi": 3}, "knownBy": []},
+    {"id": "belt.floats", "slot": "Belt", "price": 0, "effects": {"Afloat": 1, "MaxHp": 10}, "knownBy": []},
+    {"id": "ring.coral", "slot": "Ring", "price": 0, "effects": {"SkillBlood": 5, "MaxHp": -10, "SkillBackDamage": 6}, "knownBy": []},
+    {"id": "charm.saltbag", "slot": "Charm", "price": 0, "effects": {"Poise": 1, "EvadeQi": 2}, "knownBy": []},
+    {"id": "charm.conch", "slot": "Charm", "price": 12, "effects": {"DrawQi": 4, "SoftStep": 15}, "knownBy": []},
+    {"id": "feet.stilts", "slot": "Feet", "price": 10, "effects": {"Afloat": 1, "DashCm": -30}, "knownBy": []},
+    {"id": "charm.compass", "slot": "Charm", "price": 0, "effects": {"EvadeFreesDash": 1, "DashCm": 20}, "knownBy": []},
+    {"id": "feet.sedge", "slot": "Feet", "price": 0, "effects": {"Afloat": 2, "SoftStep": 30, "DashCm": 30}, "knownBy": []},
+    {"id": "charm.sealamp", "slot": "Charm", "price": 0, "effects": {"SkillRangeCm": 90, "MaxQi": 15, "MaxHp": -10}, "knownBy": []},
     {"id": "heal.meat", "slot": null, "price": 3, "heal": 25, "effects": {}, "knownBy": []},
     {"id": "heal.powder", "slot": null, "price": 5, "heal": 35, "effects": {}, "knownBy": []},
     {"id": "heal.rice", "slot": null, "price": 2, "heal": 15, "effects": {}, "knownBy": []},
@@ -87,7 +100,8 @@
     {"itemId": "charm.cup", "fromId": "npc.tho_dang.wanderer", "need": "heard.told_abbot"},
     {"itemId": "hands.right", "fromId": "npc.van_tan.seeker", "need": "heard.tenant_told"},
     {"itemId": "robe.raincoat", "fromId": "npc.ngoai_de.thatcher", "need": "heard.slew.scarecrow"},
-    {"itemId": "belt.drum", "fromId": "npc.ngoai_de.drummer", "need": "heard.drum_done"}
+    {"itemId": "belt.drum", "fromId": "npc.ngoai_de.drummer", "need": "heard.drum_done"},
+    {"itemId": "hands.diver", "fromId": "npc.vong_trieu.diver", "need": "heard.calf_saved"}
   ],
   "wild": {
     "spots": [
@@ -140,6 +154,33 @@
     "wares": [
       {"id": "plain.stall", "ownerId": "npc.ngoai_de.noodle", "prop": "plain_stall", "coins": 4, "items": ["heal.rice", "heal.rice", "heal.meat"]},
       {"id": "plain.pole", "ownerId": "npc.ngoai_de.peddler", "prop": "plain_pole", "coins": 3, "items": ["hands.net", "ring.buffalo", "charm.toad", "heal.powder"]}
+    ]
+  },
+  "coast": {
+    "spots": [
+      {"id": "coast.shell", "prop": "loot_shell"},
+      {"id": "coast.crate", "prop": "loot_crate"},
+      {"id": "coast.basket", "prop": "loot_basket"},
+      {"id": "coast.hull", "prop": "loot_wreck"},
+      {"id": "coast.jar", "prop": "loot_jar"},
+      {"id": "coast.offering", "prop": "loot_shell"},
+      {"id": "coast.barrel", "prop": "loot_crate"},
+      {"id": "coast.bundle", "prop": "loot_bundle"}
+    ],
+    "bundles": [
+      {"coins": 0, "items": ["weapon.harpoon"]},
+      {"coins": 0, "items": ["weapon.saltknife"]},
+      {"coins": 0, "items": ["head.diver"]},
+      {"coins": 0, "items": ["robe.sail"]},
+      {"coins": 0, "items": ["belt.floats"]},
+      {"coins": 2, "items": ["ring.coral"]},
+      {"coins": 0, "items": ["charm.saltbag", "heal.meat"]},
+      {"coins": 10, "items": []},
+      {"coins": 0, "items": ["heal.powder", "heal.powder"]},
+      {"coins": 3, "items": ["heal.meat", "heal.rice"]}
+    ],
+    "wares": [
+      {"id": "coast.shed", "ownerId": "npc.vong_trieu.saltmaker", "prop": "coast_stall", "coins": 4, "items": ["heal.rice", "heal.meat", "charm.conch", "feet.stilts"]}
     ]
   },
   "theft": {"reach": 1.2, "sight": 7, "near": 1.3},

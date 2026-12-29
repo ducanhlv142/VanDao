@@ -26,7 +26,10 @@ namespace VanDao
         void ResetPlain(World w)
         {
             fields.gameObject.SetActive(w.AtPlain);
+            ResetCoast(w);
             foreach (SpriteRenderer r in lairBodies) r.enabled = false;
+            if (!w.InLand) return;
+            while (lairBodies.Count < w.LandMap.Lairs.Count) lairBodies.Add(bank.Make("foe_boar", wilds, 0));
             if (!w.AtPlain || laidOut == w.PlainLand) return;
             laidOut = w.PlainLand;
             List<PlainTile> tiles = PlainGround.Of(laidOut, w.Plain);
@@ -40,18 +43,18 @@ namespace VanDao
                 r.enabled = true;
             }
             for (int i = tiles.Count; i < fieldTiles.Count; i++) fieldTiles[i].enabled = false;
-            while (lairBodies.Count < laidOut.Lairs.Count) lairBodies.Add(bank.Make("foe_boar", wilds, 0));
         }
 
         /// <summary>Beasts that are not near enough to matter to the rules still lie where they live.</summary>
-        void ShowPlain(World w)
+        void ShowLairs(World w)
         {
+            List<(Core.Vec2 at, string foe)> lairs = w.LandMap.Lairs;
             for (int i = 0; i < lairBodies.Count; i++)
             {
                 SpriteRenderer r = lairBodies[i];
-                r.enabled = i < laidOut.Lairs.Count && !w.IsLairEmpty(i) && !(w.ShadeHere && w.NearLair == i);
+                r.enabled = i < lairs.Count && !w.IsLairEmpty(i) && !w.IsLairAsleep(i) && !(w.ShadeHere && w.NearLair == i);
                 if (!r.enabled) continue;
-                (Core.Vec2 at, string foe) = laidOut.Lairs[i];
+                (Core.Vec2 at, string foe) = lairs[i];
                 r.sprite = bank.Get("foe_" + foe);
                 r.transform.localPosition = at.ToUnity();
                 r.transform.localScale = new Vector3(1, 1 + 0.03f * Mathf.Sin(time * 1.6f + i), 1);

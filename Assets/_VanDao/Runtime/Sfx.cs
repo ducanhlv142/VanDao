@@ -244,6 +244,9 @@ namespace VanDao
                     case EventKind.IceBroken: Play("block"); Play("spark"); break;
                     case EventKind.BraceHeld: Play("block"); break;
                     case EventKind.PlaceFound: Play("spark"); break;
+                    case EventKind.TideTurned: if (e.Tag == "rising") Play("wave"); break;
+                    case EventKind.WaterDeep: Play("alert"); break;
+                    case EventKind.SweptAway: Play("wave"); Play("hurt"); break;
                     case EventKind.ShadeLost: Play("evade"); break;
                     case EventKind.WatchEnded: Play("peace"); break;
                     case EventKind.SisterFled: Play("dash"); break;

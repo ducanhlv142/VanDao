@@ -26,7 +26,8 @@ namespace VanDao.Core
         LastStood, WardSpent,
         ArtStarted, ArtReleased, ArtLost, ArtLearned, FoeHeld, StarsClosed, StarBroken, LightningFell, IceBroken, BraceHeld,
         WardenSpoke, ThreadCut, ChainWrapped, ChainBroke, GuideLampHit, SealLit,
-        PlaceFound, ShadeLost
+        PlaceFound, ShadeLost,
+        TideTurned, WaterDeep, SweptAway
     }
 
     public readonly struct GameEvent
@@ -215,7 +216,8 @@ namespace VanDao.Core
             TickSister();
             TickTempleFolk();
             TickWildFolk();
-            TickPlain();
+            TickTide();
+            TickLand();
             TickWatch();
             TickRiver();
             TickTrial();
@@ -455,7 +457,7 @@ namespace VanDao.Core
 
         bool SwordBlocked()
         {
-            if (SwordPos.X < 0 || SwordPos.X > Floor.X || SwordPos.Y < 0 || SwordPos.Y > (AtPlain ? Floor.Y : Tuning.Height)) return true;
+            if (SwordPos.X < 0 || SwordPos.X > Floor.X || SwordPos.Y < 0 || SwordPos.Y > (InLand ? Floor.Y : Tuning.Height)) return true;
             foreach (Column c in Columns)
                 if (Vec2.Distance(SwordPos, c.Position) < c.Radius + Skill.Radius) return true;
             return false;

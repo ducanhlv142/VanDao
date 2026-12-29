@@ -24,9 +24,10 @@ Mốc hiện tại: P0 xong trên Unity 6.3 LTS (6000.3.31f1), đang ở bước
 | P1 bế quan 1, 10, 100 năm và hệ quả lên thế giới | Đạt | Đã build. Lượt `-vdstart` không hình đạt 106/106: đóng cửa mười năm, mở bảng chuyện đã qua, đi tiếp các nơi sau đó. Bảng và người mới trong cảnh chưa ai nhìn | Chờ Kolf |
 | Làm lại toàn bộ đồ hoạ bằng pixel: người, quái, chín nền đất, đồ vật, hiệu ứng, biểu tượng, đồ trong túi, khung bảng | Đạt (149/149, có test vẽ mọi người ở mọi hướng) | **Chưa biên dịch và chưa chạy trong Unity.** Làm trên máy không có Unity, mới kiểm kiểu dữ liệu bằng thư viện Unity 2021 và khai báo giả. Hình chỉ xem trên bảng ghép | Chờ Kolf |
 | P2 bước đầu: Đồng Ngoài Đê, vùng rộng đi lại tự do, bản đồ, năm người mới, một chuyện dài | Đạt (159/159) | **Chưa biên dịch và chưa chạy trong Unity.** Làm trên máy không có Unity: phần hiển thị mới kiểm kiểu với thư viện Unity 2021. Hình cảnh và tờ bản đồ đã xem trên ảnh ghép (`Tools\art.ps1 -Plain`) | Chờ Kolf |
+| P2 vùng rộng thứ hai: Bãi Vọng Triều, thuỷ triều thật, bốn người mới, mười ba món đồ, một chuyện dài | Đạt (170/170) | **Chưa biên dịch và chưa chạy trong Unity.** Phần hiển thị mới kiểm kiểu với thư viện Unity 2021. Cảnh, đồ và bản đồ đã xem trên ảnh ghép (`Tools\art.ps1 -Coast`). Mặt nước cắt bằng SpriteMask, ảnh ghép không kiểm được chỗ này | Chờ Kolf |
 | P0.4 cảnh sạch và cảnh nhiều hiệu ứng ở 900p | | Cùng nhật ký đòn, có ảnh cả hai | Chờ Kolf |
 
-- Test logic: 159/159. Chạy một nhóm: `Tools\test.ps1 only "Bến cũ"`. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi.
+- Test logic: 170/170. Chạy một nhóm: `Tools\test.ps1 only "Bến cũ"`. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi.
 - Hình nhân vật mới đã xem trên bảng ghép (`Tools\art.ps1 -Sheet`), chưa xem trong cảnh game.
 - Kolf đã chơi tay bản Unity ngày 25/12/2026 và nói "ok r". Chưa có nhận xét riêng cho tủ đồ, chân dung Lục Nghi, lưu và nạp.
 - Khung hình trên máy của Kolf, đọc từ màn F3 khi chơi thật, 1600×900, cảnh nhiều hiệu ứng: trung bình 143,9 FPS, 1% low 132,8, p95 7,0 ms, p99 7,0 ms, chậm nhất 13,9 ms trên 3600 khung. Đây là một lần chụp, **chưa đo theo cách của đặc tả** (làm nóng 30 giây, ba lượt 60 giây). Lệnh đo có sẵn: `Tools\unity.ps1 -Bench`.
@@ -138,6 +139,14 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
   - Bản lưu schema 15, `save-v14.json` do bản dfdeb62 ghi ra thật. Thế giới cũ giữ nguyên, chỉ thêm một lối ở sườn núi.
   - Thứ tự lớp vẽ: đồ đứng dùng 0 đến khoảng 1200 vì đồng sâu, mọi hiệu ứng từ 1600 trở lên.
 
+- **Bãi Vọng Triều** (`Core/Coast.cs`, số ở `folk.p1.json` mục `wilds.coast`, đồ ở `items.p1.json` mục `coast`, hiển thị ở `Runtime/CoastView.cs`, nền ở `Runtime/Pixel/CoastGround.cs`, hình ở `Tools/ArtGen/Coast.cs`). Rộng 80 × 48, vào từ mép dưới Đồng Ngoài Đê. Mỗi đời một bãi khác: bảy mốc, ba ổ, lạch, gò.
+  - Đất có độ cao (`TideGround`), nước có mực (`World.WaterLevel`). Một vòng triều chỉ chạy khi người chơi ở đó. Ngập quá `deep` là không với tới đồ dưới đất, đứng lâu thì bị cuốn. Cứ `springPeriod` ngày có một kỳ nước rút xa hơn, chỉ khi ấy vài chỗ mới lộ ra.
+  - Hai vùng rộng dùng chung `LandDef`, `LandState`, `PlainMap`. Thêm vùng thứ ba thì theo cách này. `World.Land` là vùng đang đứng hoặc vùng rộng vừa rời, bản đồ (M) hiện vùng ấy.
+  - Nước trong Unity: một ảnh độ thấp của đất, bốn `SpriteMask` cắt ở bốn mức, mỗi mức một dải thứ tự vẽ riêng (`ShoreOrder`, cách nhau 10). Vật liệu của mask gán từ `SpriteBank.mask`. Nếu trong game nước phủ kín hoặc không thấy nước thì xem ở đây trước.
+  - **Người trên bậc đá.** Dưới bậc đá chỉ lộ khi nước rút xa là Lục Viễn, cha của Lục Nghi, giơ đèn chặn biển từ đêm vỡ đê và đan dép cho con mỗi năm một chiếc. Ông không tin lời nói suông, chỉ tin câu mà biển không biết: "quai trái vẫn lỏng", lấy từ Lục Nghi khi đưa cô chiếc dép. Tiễn ông về hay thổi tắt đèn thì biển đều lên cao hơn mãi mãi (`TideLoose`), thắp hải đăng thì cứu được ruộng muối.
+  - Cứu cá voi con thì lần sau bị cuốn sẽ được đưa vào bờ. Xẻ nó thì có dầu thắp đèn và ông từ không đưa dép, phải lấy trộm.
+  - Bản lưu schema 16, `save-v15.json` do bản 4cb422c ghi ra thật. Thế giới cũ giữ nguyên, chỉ thêm một lối ở mép dưới đồng.
+
 ### Mồi đã gieo và chỗ trả
 
 | Gieo | Trả | Còn mở |
@@ -167,7 +176,10 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 | Thanh đao của kẻ chặn bến | Sau khi gã mất, đao có người giữ. Ai giữ và có đưa cho người chơi không là tùy chuyện cũ | |
 | Ngọn đèn hai mươi năm của người em | Trả đèn thì cô sống tới già, không trả thì cô mất sớm | |
 | Hai người lập Trường Minh Quán | Gặp mặt trong lúc người chơi bế quan | Chưa có cảnh nào người chơi đứng xem |
-| Nút dây thuyền trên mái nhà trôi, cùng kiểu với thuyền cha Lục Nghi (Lục Viễn) | Người thứ bốn mươi hai lên bằng con thuyền ấy, nhẫn nút dây là vật còn lại | Lục Viễn đi đâu sau khi đưa người ấy lên mái |
+| Nút dây thuyền trên mái nhà trôi, cùng kiểu với thuyền cha Lục Nghi (Lục Viễn) | Người thứ bốn mươi hai lên bằng con thuyền ấy, nhẫn nút dây là vật còn lại. Lục Viễn đi đâu sau đó: trả ở bậc đá Bãi Vọng Triều | |
+| Tờ sổ hải đăng bị xé, "Có thuyền đèn đỏ. Tắt." | Người giữ đèn đêm ấy nghe lệnh tắt | Ai ra lệnh, nối với thuyền đỏ trên sông |
+| Cái biển mà Lục Viễn chặn biết giả giọng người | | Thứ gì ở dưới, vì sao nó muốn lên |
+| La bàn trong xác tàu chỉ xuống chứ không chỉ bắc, hải đồ có vẽ bậc thang | Chỉ đường tới bậc đá | Ai vẽ hải đồ, còn những bậc nào khác |
 | Bài vị để trống trong môn phái | | Chưa có cảnh trả |
 
 ## Giả thuyết đang thử
@@ -180,10 +192,13 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 
 - Biển "Bến đã thông" kẹt lại khi trận đánh mở lại sau hòa ước, và biển thắng thật có thể không hiện. Kolf báo ngày 25/12/2026. Có test giữ.
 
+- Bản 4cb422c thiếu hình `ground_plain` nên game sẽ dừng ngay lúc mở cảnh: `WildView` đòi một tấm nền cho mỗi nơi trong `Wilds.Places`, mà đồng không có tấm nền riêng. Nay vùng rộng không nằm trong danh sách ấy, có test giữ. Tìm ra khi đọc code, chưa ai gặp trong game.
+
 ## Việc kế
 
-- Build trong Unity lần đầu cho cả đồ hoạ pixel lẫn Đồng Ngoài Đê (`Tools\unity.ps1 -Build`), sửa lỗi biên dịch nếu có.
-- Nối thêm vùng rộng thứ hai theo cùng cách, hoặc trả tiếp mồi còn mở.
+- Build trong Unity lần đầu cho cả đồ hoạ pixel lẫn Đồng Ngoài Đê và Bãi Vọng Triều (`Tools\unity.ps1 -Build`), sửa lỗi biên dịch nếu có.
+- Xem mặt nước ở Bãi Vọng Triều lên xuống có đúng không (SpriteMask, chưa thử trong Unity).
+- Nối thêm vùng rộng thứ ba theo cùng cách, hoặc trả tiếp mồi còn mở.
 
 0. Kolf thử bế quan, độ khó của boss và bốn kiểu địch.
 1. Vẽ lại cảnh nền cho hợp với nhân vật mới.

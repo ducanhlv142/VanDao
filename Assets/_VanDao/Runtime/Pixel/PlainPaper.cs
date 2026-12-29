@@ -4,7 +4,7 @@ using VanDao.Core;
 
 namespace VanDao
 {
-    /// <summary>The map of the plain as somebody would draw it on the way: only what has been walked through is there. No UnityEngine, so it can be looked at without the game.</summary>
+    /// <summary>The map of a wide land as somebody would draw it on the way: only what has been walked through is there. No UnityEngine, so it can be looked at without the game.</summary>
     public static class PlainPaper
     {
         /// <summary>Pixels to a unit.</summary>
@@ -17,20 +17,30 @@ namespace VanDao
         public static int Key(World w)
         {
             int k = w.ExploreCount * 2 + (w.KnowsLairs ? 1 : 0);
-            for (int i = 0; i < w.PlainLand.Lairs.Count; i++) k = k * 3 + (w.IsLairEmpty(i) ? 1 : 0);
-            foreach (LandmarkDef l in w.Plain.Landmarks) k = k * 3 + (w.HasSeen(l.Id) ? 2 : w.HasHeardOf(l.Id) ? 1 : 0);
-            return k;
+            for (int i = 0; i < w.LandMap.Lairs.Count; i++) k = k * 3 + (w.IsLairEmpty(i) ? 1 : 0);
+            foreach (LandmarkDef l in w.Land.Def.Landmarks) k = k * 3 + (w.HasSeen(l.Id) ? 2 : w.HasHeardOf(l.Id) ? 1 : 0);
+            return k * 2 + (w.Land.Def.Place == Place.Coast ? 1 : 0);
         }
 
         public static PixelCanvas Paint(World w, IEnumerable<(string id, string name, Vec2 at, bool seen)> marks)
         {
-            PlainMap m = w.PlainLand;
-            var c = new PixelCanvas((int)(w.Plain.Width * PerUnit), (int)(w.Plain.Height * PerUnit));
+            PlainMap m = w.LandMap; LandDef land = w.Land.Def; bool coast = land.Place == Place.Coast;
+            var c = new PixelCanvas((int)(land.Width * PerUnit), (int)(land.Height * PerUnit));
             int X(float x) => (int)(x * PerUnit); int Y(float y) => c.H - 1 - (int)(y * PerUnit);
             void Known(int x, int y, uint ink) { if (x >= 0 && y >= 0 && x < c.W && y < c.H && w.Explored(new Vec2((x + 0.5f) / PerUnit, (c.H - y - 0.5f) / PerUnit))) c.Put(x, y, ink); }
-            foreach (PlainTile t in PlainGround.Of(m, w.Plain))
+            // The flats are drawn as they lie at low water: what is dry then, and what never is.
+            if (coast)
+                for (int y = 0; y < c.H; y++)
+                    for (int x = 0; x < c.W; x++)
+                    {
+                        float h = CoastGround.Shown(m, w.Coast, (x + 0.5f) / PerUnit, (c.H - y - 0.5f) / PerUnit), low = w.Coast.LowWater;
+                        bool wave = y % 4 == 0 && (x + y * 3) % 9 < 5;
+                        Known(x, y, h > CoastGround.SandFrom ? wave ? 0xFFD3BE88 : 0xFFDFCB98 : h > low ? h > w.Coast.HighWater ? 0xFFB7A78A : wave ? 0xFF857B78 : 0xFF958A84 : h > low - w.Coast.Deep ? 0xFF8FC0BE : wave ? 0xFF5B8CA8 : 0xFF4B7A98);
+                    }
+            foreach (PlainTile t in coast ? CoastGround.Of(m, w.Coast) : PlainGround.Of(m, w.Plain))
             {
-                if (t.Layer == 0)
+                if (coast) { if (t.Layer == CoastGround.Path) Known(X(t.At.X), Y(t.At.Y), Road); }
+                else if (t.Layer == 0)
                 {
                     uint face = Fields[t.Picture[t.Picture.Length - 1] - '0'], bund = Ink.Mix(face, Inked, 0.35f), row = Ink.Mix(face, Inked, 0.1f);
                     int x0 = X(t.At.X), y1 = Y(t.At.Y), wide = (int)(PlainGround.FieldWide * PerUnit), high = (int)(PlainGround.FieldHigh * PerUnit);
@@ -41,9 +51,9 @@ namespace VanDao
             for (int i = 0; i < m.Props.Count; i++)
             {
                 Vec2 p = m.Ground.Solid[i].Position; int x = X(p.X), y = Y(p.Y); string k = m.Props[i];
-                if (k == "plain_house" || k == "plain_inn") { for (int a = -3; a <= 3; a++) for (int b = 0; b < 5; b++) if (Math.Abs(a) <= b + 1) Known(x + a, y - 4 + b, b < 3 ? Inked : 0xFFE4D6B4); }
+                if (k == "plain_house" || k == "plain_inn" || k == "coast_house") { for (int a = -3; a <= 3; a++) for (int b = 0; b < 5; b++) if (Math.Abs(a) <= b + 1) Known(x + a, y - 4 + b, b < 3 ? Inked : 0xFFE4D6B4); }
                 else if (k == "plain_pond") { for (int a = -4; a <= 4; a++) for (int b = -3; b <= 3; b++) if (a * a + b * b * 2 < 17) Known(x + a, y + b, 0xFF4F8296); }
-                else if (k == "plain_tree" || k == "plain_bamboo" || k == "plain_palm" || k == "plain_banyan") { uint leaf = k == "plain_bamboo" ? 0xFF55793F : 0xFF3F6A48; Known(x, y - 2, leaf); Known(x - 1, y - 1, leaf); Known(x, y - 1, leaf); Known(x + 1, y - 1, leaf); Known(x, y, Inked); }
+                else if (k == "plain_tree" || k == "plain_bamboo" || k == "plain_palm" || k == "plain_banyan" || k == "coast_pine" || k == "coast_mangrove") { uint leaf = k == "plain_bamboo" ? 0xFF55793F : 0xFF3F6A48; Known(x, y - 2, leaf); Known(x - 1, y - 1, leaf); Known(x, y - 1, leaf); Known(x + 1, y - 1, leaf); Known(x, y, Inked); }
             }
             // Ragged where the ink stops, and faint squares over what nobody has walked yet.
             for (int y = 0; y < c.H; y++)

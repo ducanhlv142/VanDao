@@ -131,6 +131,7 @@ namespace VanDao.EditorTools
             bank.flash.SetFloat("_Flash", 0.85f);
             bank.rain = Paint("Rain", "VanDao/Rain");
             bank.crisp = Paint("Crisp", "VanDao/Crisp");
+            bank.mask = GraphicsSettings.defaultRenderPipeline == null ? null : GraphicsSettings.defaultRenderPipeline.default2DMaskMaterial; // the tide is cut with masks, and those made at run time bring no material along
             EditorUtility.SetDirty(bank);
             AssetDatabase.SaveAssets();
         }

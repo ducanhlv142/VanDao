@@ -12,7 +12,7 @@ namespace VanDao.Core
         DashCm, DashCooldownMs, EvadeQi, EvadeFreesDash,
         SkillQi, SkillRangeCm, SkillBackDamage, SkillBlood,
         MaxHp, MaxQi, DrawQi, WaterQi, QiGuard, Poise, LastStand, SlowHeal,
-        Unseen, SoftStep, BoltWard, TendPercent
+        Unseen, SoftStep, BoltWard, TendPercent, Afloat
     }
 
     /// <summary>A real thing with an owner and a past. It has no look on the body: that belongs to AppearanceRecipe, which the world cannot see.</summary>
@@ -52,7 +52,7 @@ namespace VanDao.Core
         public const string DisciplesRobe = "robe.disciple", RiftCharm = "charm.rift", Body = "landing.body";
         public readonly List<ItemDef> Items = new List<ItemDef>();
         public readonly List<SpotDef> Spots = new List<SpotDef>();
-        public readonly List<Bundle> Bundles = new List<Bundle>(), PlainBundles = new List<Bundle>();
+        public readonly List<Bundle> Bundles = new List<Bundle>(), PlainBundles = new List<Bundle>(), CoastBundles = new List<Bundle>();
         public readonly List<GiftDef> Gifts = new List<GiftDef>();
         public readonly List<string> Start = new List<string>();
         public float Reach, TheftSight, TheftNear;
@@ -124,7 +124,7 @@ namespace VanDao.Core
             {
                 var o = new JsonObject(raw, wild.Where + ".spots[" + n++ + "]");
                 string place = o.String("place");
-                var s = new SpotDef { Id = o.String("id"), Prop = o.String("prop"), Place = Enum.TryParse(place, out Place p) && p > Place.Crossing ? p : throw new DataException(o.Where + ".place: not in the wilds: " + place) };
+                var s = new SpotDef { Id = o.String("id"), Prop = o.String("prop"), Place = Enum.TryParse(place, out Place p) && p > Place.Crossing && p < Place.Plain ? p : throw new DataException(o.Where + ".place: not in the wilds: " + place) };
                 s.Nook = cat.Spots.FindAll(x => x.Place == s.Place).Count;
                 if (cat.Spot(s.Id) != null) throw new DataException(o.Where + ".id: duplicate " + s.Id);
                 if (s.Nook >= folk.Wilds.Places[s.Place].Nooks) throw new DataException(o.Where + ": more things than hollows");
@@ -150,40 +150,47 @@ namespace VanDao.Core
                 cat.Gifts.Add(new GiftDef { ItemId = Once(o.String("itemId"), o.Where + ".itemId"), FromId = Person(o.String("fromId"), o.Where + ".fromId"), Need = o.String("need") });
                 o.Done();
             }
-            JsonObject open = root.Object("plain");
-            foreach (string key in new[] { "spots", "wares" })
+            ReadLand(folk.Wilds.Plain, cat.PlainBundles);
+            ReadLand(folk.Wilds.Coast, cat.CoastBundles);
+            // What lies in the hollows of a wide land, and what its people have for sale.
+            void ReadLand(LandDef land, List<Bundle> bundles)
             {
-                n = 0;
-                foreach (object raw in open.List(key))
+                JsonObject open = root.Object(land.Key);
+                int k = 0;
+                foreach (string key in new[] { "spots", "wares" })
                 {
-                    var o = new JsonObject(raw, open.Where + "." + key + "[" + n + "]");
-                    var s = new SpotDef { Id = o.String("id"), Prop = o.String("prop"), Place = Place.Plain, Nook = key == "spots" ? n : -1 };
-                    n++;
-                    if (cat.Spot(s.Id) != null) throw new DataException(o.Where + ".id: duplicate " + s.Id);
-                    if (key == "wares")
+                    k = 0;
+                    foreach (object raw in open.List(key))
                     {
-                        s.OwnerId = o.String("ownerId");
-                        if (!folk.Wilds.Plain.People.Exists(v => v.Id == s.OwnerId)) throw new DataException(o.Where + ".ownerId: " + s.OwnerId + " does not live here");
-                        s.Coins = o.Int("coins", 0, 1000);
-                        foreach (object item in o.List("items")) { s.Items.Add(Once(item, o.Where + ".items")); if (cat.Find((string)item).Price == 0) throw new DataException(o.Where + ".items: " + item + " has no price"); }
+                        var o = new JsonObject(raw, open.Where + "." + key + "[" + k + "]");
+                        var s = new SpotDef { Id = o.String("id"), Prop = o.String("prop"), Place = land.Place, Nook = key == "spots" ? k : -1 };
+                        k++;
+                        if (cat.Spot(s.Id) != null) throw new DataException(o.Where + ".id: duplicate " + s.Id);
+                        if (key == "wares")
+                        {
+                            s.OwnerId = o.String("ownerId");
+                            if (!land.People.Exists(v => v.Id == s.OwnerId)) throw new DataException(o.Where + ".ownerId: " + s.OwnerId + " does not live here");
+                            s.Coins = o.Int("coins", 0, 1000);
+                            foreach (object item in o.List("items")) { s.Items.Add(Once(item, o.Where + ".items")); if (cat.Find((string)item).Price == 0) throw new DataException(o.Where + ".items: " + item + " has no price"); }
+                        }
+                        o.Done();
+                        cat.Spots.Add(s);
                     }
-                    o.Done();
-                    cat.Spots.Add(s);
+                    if (key == "spots" && k != land.Nooks) throw new DataException(open.Where + ".spots: there are " + land.Nooks + " hollows");
                 }
-                if (key == "spots" && n != folk.Wilds.Plain.Nooks) throw new DataException(open.Where + ".spots: there are " + folk.Wilds.Plain.Nooks + " hollows");
+                k = 0;
+                foreach (object raw in open.List("bundles"))
+                {
+                    var o = new JsonObject(raw, open.Where + ".bundles[" + k++ + "]");
+                    var b = new Bundle { Coins = o.Int("coins", 0, 1000) };
+                    foreach (object item in o.List("items")) b.Items.Add(Once(item, o.Where + ".items"));
+                    o.Done();
+                    bundles.Add(b);
+                }
+                if (bundles.Count < land.Nooks) throw new DataException(open.Where + ".bundles: not enough to go round");
+                open.Done();
             }
-            n = 0;
-            foreach (object raw in open.List("bundles"))
-            {
-                var o = new JsonObject(raw, open.Where + ".bundles[" + n++ + "]");
-                var b = new Bundle { Coins = o.Int("coins", 0, 1000) };
-                foreach (object item in o.List("items")) b.Items.Add(Once(item, o.Where + ".items"));
-                o.Done();
-                cat.PlainBundles.Add(b);
-            }
-            if (cat.PlainBundles.Count < folk.Wilds.Plain.Nooks) throw new DataException(open.Where + ".bundles: not enough to go round");
-            open.Done();
-            foreach (string id in new[] { World.SluiceKey, World.BoatKnot, World.PaperKite }) Once(id, "items: what is given in the plain"); // see Plain.cs
+            foreach (string id in new[] { World.SluiceKey, World.BoatKnot, World.PaperKite, World.Compass, World.SedgeShoes, World.SeaLamp }) Once(id, "items: what is given out there"); // see Plain.cs and Coast.cs
             Once(DisciplesRobe, "items: the robe of the house"); // handed out by the house, see World.Join
             Once(RiftCharm, "items: the gift of the rift"); // see World.TakeRiftGift
             Once(World.WardenChain, "items: what the keeper of the pier leaves"); // see World.EndHim
@@ -390,7 +397,7 @@ namespace VanDao.Core
         void TickGear()
         {
             if (Goods == null || !PlayerAlive) return;
-            if (Fx(Effect.WaterQi) > 0 && !OnRiver && !InWilds && PlayerPos.Y >= Tuning.WaterEdgeY - 2) QiMilli = Math.Min(MaxQi * 1000, QiMilli + Fx(Effect.WaterQi) * TickMs);
+            if (Fx(Effect.WaterQi) > 0 && (AtCoast ? Depth > 0 : !OnRiver && !InWilds && PlayerPos.Y >= Tuning.WaterEdgeY - 2)) QiMilli = Math.Min(MaxQi * 1000, QiMilli + Fx(Effect.WaterQi) * TickMs);
             if (Fx(Effect.SlowHeal) > 0 && TimeMs % HealEveryMs == 0 && IsSafePoint && PlayerHp < MaxHp * Fx(Effect.SlowHeal) / 100) PlayerHp++;
         }
 
@@ -416,9 +423,9 @@ namespace VanDao.Core
 
         public List<NpcMemory> MemoriesOf(string id) => id == FerrymanId ? FerrymanMemories : id == DuelistId ? DuelistMemories : PersonOf(id).Memories;
 
-        public Vec2 SpotAt(SpotState s) => s.Def.Nook >= 0 ? Map(s.Def.Place).Nooks[s.Def.Nook] : s.Def.Id == ItemCatalog.Body ? DuelistPos : s.Def.Place == Place.Plain ? WaresAt(s.Def) : s.Def.Position;
+        public Vec2 SpotAt(SpotState s) => s.Def.Nook >= 0 ? Map(s.Def.Place).Nooks[s.Def.Nook] : s.Def.Id == ItemCatalog.Body ? DuelistPos : s.Def.Place >= Place.Plain ? WaresAt(s.Def) : s.Def.Position;
         /// <summary>Whether it can be seen at all: goods go where their owner goes.</summary>
-        public bool IsHere(SpotState s) => s.Def.Place == Place && (Place != Place.Plain || s.Def.OwnerId == null || IsHere(PersonOf(s.Def.OwnerId)));
+        public bool IsHere(SpotState s) => s.Def.Place == Place && (!InLand || s.Def.OwnerId == null || IsHere(PersonOf(s.Def.OwnerId)));
         public bool IsOpen(SpotState s) => IsHere(s) && Meets(s.Def.Need, s.Def.OwnerId);
 
         /// <summary>The nearest thing with something left in it that a hand can reach, or null.</summary>
@@ -431,7 +438,7 @@ namespace VanDao.Core
                 float best = Goods.Reach;
                 foreach (SpotState s in Spots)
                 {
-                    if (s.Empty || !IsOpen(s)) continue;
+                    if (s.Empty || !IsOpen(s) || IsSunk(SpotAt(s))) continue;
                     float d = Vec2.Distance(PlayerPos, SpotAt(s));
                     if (d <= best) { best = d; near = s; }
                 }
@@ -453,7 +460,7 @@ namespace VanDao.Core
 
         IEnumerable<(string id, Vec2 at, Vec2 facing)> Onlookers()
         {
-            if (AtPlain) foreach (Villager v in WildFolk) if (IsHere(v)) yield return (v.Def.Id, v.Position, v.Facing);
+            if (InLand) foreach (Villager v in WildFolk) if (IsHere(v)) yield return (v.Def.Id, v.Position, v.Facing);
             if (InWilds) yield break;
             if (!OnRiver && Place != Place.Temple) yield return (FerrymanId, Tuning.FerrymanSpot, new Vec2(0, -1));
             if (AtLanding) foreach (Villager v in Villagers) yield return (v.Def.Id, v.Position, v.Facing);
@@ -542,10 +549,11 @@ namespace VanDao.Core
                 bool mine = TempleFolk.Exists(v => v.Def.Id == owner);
                 string teller = null;
                 void Ask(string id, bool temple) { if (teller == null && id != owner && temple == mine && TheftKnown(id, owner) == "saw_theft") teller = id; }
-                if (IsOfPlain(owner)) { foreach (VillagerDef v in Plain.People) if (!HasGone(v.Id)) Ask(v.Id, false); }
+                LandDef land = LandOf(owner);
+                if (land != null) { foreach (VillagerDef v in land.People) if (!HasGone(v.Id)) Ask(v.Id, false); }
                 else Ask(FerrymanId, false);
-                if (!IsOfPlain(owner)) foreach (Villager v in Villagers) Ask(v.Def.Id, false);
-                if (!IsOfPlain(owner)) foreach (Villager v in TempleFolk) Ask(v.Def.Id, v.Def.Id != StudentId);
+                if (land == null) foreach (Villager v in Villagers) Ask(v.Def.Id, false);
+                if (land == null) foreach (Villager v in TempleFolk) Ask(v.Def.Id, v.Def.Id != StudentId);
                 if (teller != null) Note(owner, "told_theft", "told." + teller, PlayerId, owner);
                 else if (TheftKnown(owner, owner) == null) Note(owner, "missing", "saw", null, owner);
             }
