@@ -70,13 +70,13 @@ namespace VanDao
             ["belt.drum"] = (R(0x8A4A34), Bone), ["belt.floats"] = (R(0x8E744A), R(0xE09050)), ["belt.actor"] = (R(0xC23A66), R(0xF0C85A)), ["belt.clapper"] = (R(0x4A4458), Bone), ["belt.serpent"] = (R(0x3E8A84), R(0xD86A50)), ["belt.strap"] = (R(0x8A5A34), R(0xE0B070)), ["belt.medicine"] = (R(0x9A6A48), R(0x7FA87A)), ["belt.kitecord"] = (R(0xF0E4CC), R(0xD8604A)), ["belt.anchor"] = (R(0x5A4A5E), R(0x8A94B0)), ["belt.cinder"] = (R(0x4A2E30), R(0xF08A3C))
         };
 
-        public static readonly HashSet<string> Heads = new HashSet<string> { "head.hat", "head.band", "head.pin", "head.leaf", "head.mourning", "head.diver", "head.scholar", "head.gauze" };
+        public static readonly HashSet<string> Heads = new HashSet<string> { "head.hat", "head.band", "head.pin", "head.leaf", "head.mourning", "head.diver", "head.scholar", "head.gauze", "head.ninesouls" };
 
         /// <summary>The colour of a stone or a band, all a hand has room for.</summary>
         public static readonly Dictionary<string, uint> Rings = new Dictionary<string, uint>
         {
             ["ring.copper"] = 0xFFD98A4E, ["ring.brother"] = 0xFFE6EDF4, ["ring.nail"] = 0xFF8E9AB4, ["ring.stone"] = 0xFFA8A49C, ["ring.straw"] = 0xFFE8D078,
-            ["ring.buffalo"] = 0xFF4A3C46, ["ring.knot"] = 0xFFC8B078, ["ring.coral"] = 0xFFF0705E, ["ring.seal"] = 0xFFD83A3A, ["ring.ink"] = 0xFF2C2C54, ["ring.spoon"] = 0xFFC8E4F0, ["ring.mutebell"] = 0xFFF0C860, ["ring.stake"] = 0xFFA8784A
+            ["ring.buffalo"] = 0xFF4A3C46, ["ring.knot"] = 0xFFC8B078, ["ring.coral"] = 0xFFF0705E, ["ring.seal"] = 0xFFD83A3A, ["ring.ink"] = 0xFF2C2C54, ["ring.spoon"] = 0xFFC8E4F0, ["ring.mutebell"] = 0xFFF0C860, ["ring.stake"] = 0xFFA8784A, ["ring.calledname"] = 0xFF86B060
         };
 
         /// <summary>Hangs from the sash on the side away from the scabbard. The painter knows each shape.</summary>
@@ -84,7 +84,7 @@ namespace VanDao
         {
             "charm.burnt", "charm.scale", "charm.coin", "charm.cup", "charm.vein", "charm.bell", "charm.rift", "charm.heron", "charm.toad", "charm.sluice", "charm.kite",
             "charm.saltbag", "charm.conch", "charm.compass", "charm.sealamp", "charm.dice", "charm.redlamp", "charm.nightpass", "charm.puppet", "charm.cauldron", "charm.chalk", "charm.foxfire",
-            "charm.raindrop", "charm.vane", "charm.letterash", "charm.lastpage", "charm.fiveflag"
+            "charm.raindrop", "charm.vane", "charm.letterash", "charm.lastpage", "charm.fiveflag", "charm.doublethread"
         };
 
         static readonly Ramp Usual = R(0x4A3040);
@@ -95,7 +95,7 @@ namespace VanDao
             ["weapon.keeper"] = new WeaponWear { Sheath = R(0x5E4634) }, ["weapon.tide"] = new WeaponWear { Sheath = R(0x2E6E7E) }, ["weapon.leech"] = new WeaponWear { Sheath = R(0x5A3A30) }, ["weapon.willow"] = new WeaponWear { Sheath = R(0x5F8A5A) },
             ["weapon.saltknife"] = new WeaponWear { Sheath = R(0xCFC4AE), Length = 26 }, ["weapon.paperknife"] = new WeaponWear { Sheath = R(0x34304A), Length = 28 },
             ["weapon.oar"] = new WeaponWear(), ["weapon.ladle"] = new WeaponWear(), ["weapon.sickle"] = new WeaponWear(), ["weapon.flail"] = new WeaponWear(), ["weapon.spade"] = new WeaponWear(), ["weapon.harpoon"] = new WeaponWear(), ["weapon.halberd"] = new WeaponWear(),
-            ["weapon.featheredge"] = new WeaponWear { Sheath = R(0x4E7296) }, ["weapon.anchorhook"] = new WeaponWear(), ["weapon.oathblade"] = new WeaponWear { Sheath = R(0x5E6488), Length = 30 }
+            ["weapon.featheredge"] = new WeaponWear { Sheath = R(0x4E7296) }, ["weapon.anchorhook"] = new WeaponWear(), ["weapon.soulneedle"] = new WeaponWear(), ["weapon.oathblade"] = new WeaponWear { Sheath = R(0x5E6488), Length = 30 }
         };
 
         /// <summary>Whether a thing has a picture on the body. False for what everybody starts with.</summary>

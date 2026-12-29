@@ -589,6 +589,7 @@ namespace VanDao.Core
             if (!w.HaulTold) Do("ui.haul.camp.do_ask", () => Narrate("ui.haul.camp", w.HaulSettled ? "ui.haul.camp.asked_after" : "ui.haul.camp.asked"));
             Do("ui.haul.camp.do_odd", () => { w.Hear("camp_odd"); Narrate("ui.haul.camp", w.HaulTold ? "ui.haul.camp.odd_left" : "ui.haul.camp.odd"); });
             if (w.Heard.Contains("past_lead") && !w.Heard.Contains("past_crate")) Do("ui.past.do_crate", () => { w.Hear("past_crate"); Narrate("ui.haul.camp", "ui.past.crate"); });
+            if (w.BorrowEnd != null) Do("ui.soul.do_crate", () => Narrate("ui.haul.camp", "ui.soul.crate_" + w.BorrowEnd));
             Do("ui.wild.leave", () => Open(GameScreen.Play));
             Board("ui.haul.camp", T("ui.haul.camp." + (w.HaulTold ? "told" : w.HaulShared ? "shared" : w.HaulQuiet ? "quiet" : "text")), list);
         }

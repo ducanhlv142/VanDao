@@ -62,7 +62,7 @@ namespace VanDao
                 case EventKind.LenderShielded: Wave(at, 1.6f, Color.white); break;
                 case EventKind.GuardStepped: Wave(at, 1.6f, JadeQi); shake = Mathf.Max(shake, 0.1f); break;
                 case EventKind.BoltStruck: Lightning(at); break;
-                case EventKind.SparkTaken: bits.Burst(Bit.Qi, 14, playerAt + Vector2.up * Body, 1.2f, 0.6f, 0.12f); Wave(playerAt, 0.7f, Violet); break;
+                case EventKind.SparkTaken: bits.Burst(Bit.Qi, 14, SelfAt(w) + Vector2.up * Body, 1.2f, 0.6f, 0.12f); Wave(SelfAt(w), 0.7f, Violet); break;
                 case EventKind.ShadeCame: case EventKind.ShadeGone: if (w.RivalId == null && !w.RaidOn) bits.Burst(Bit.Shade, 26, at + Vector2.up * Body, 1.6f, 0.9f, 0.4f); break;
                 case EventKind.ShadeHit: bits.Burst(w.RivalId == null && !w.RaidOn ? Bit.Shade : Bit.Spark, 10, at + Vector2.up * Body, 2, 0.45f, 0.26f); Hit(0.045f, 0.06f); break;
                 case EventKind.ShadeStruck: strikeAge = 0; strikeAngle = AngleOf(w.ShadeFacing); if (w.FightsGreat) GreatEvent(e, w); else PierEvent(e, w); break;
@@ -74,10 +74,13 @@ namespace VanDao
                 case EventKind.FurnaceFound: case EventKind.BrewBegan: case EventKind.PillTurned: case EventKind.BrewEnded: case EventKind.PillTaken: case EventKind.PillFaded: HerbEvent(e, w); break;
                 case EventKind.RaidBegan: case EventKind.CrateTaken: case EventKind.CrateFell: case EventKind.CrateLost: case EventKind.CartRobbed: case EventKind.CartArrived: case EventKind.CampFound: HaulEvent(e, w); break;
                 case EventKind.ArrayWakes: case EventKind.ArrayEnded: case EventKind.FlagLit: case EventKind.FlagStruck: case EventKind.FlagCut: case EventKind.FlagRaised: case EventKind.FlagRebound: case EventKind.HandStruck: FeudEvent(e, w); break;
+                case EventKind.SoulLeft: case EventKind.SoulCameHome: case EventKind.SoulDashed: case EventKind.SoulStruck: case EventKind.SoulHurt: case EventKind.SoulCast: case EventKind.ShardTaken: case EventKind.WraithCame: case EventKind.WraithCut: case EventKind.WraithEnters:
+                case EventKind.LostPecked: case EventKind.LostFled: case EventKind.LostHome: case EventKind.CrowCut: case EventKind.EchoHeard: case EventKind.ChildFled: case EventKind.MindHeard:
+                case EventKind.BorrowerStands: case EventKind.BorrowerStrikes: case EventKind.ThreadSevered: case EventKind.BorrowerKneels: SoulEvent(e, w); break;
                 case EventKind.TrialEnded:
                     if (e.Tag == "failed" || e.Tag == "great_down" || e.Tag.StartsWith("spar_")) break;
-                    Wave(at, 5, w.Realm == Realm.Core ? GoldQi : JadeQi);
-                    bits.Burst(w.Realm == Realm.Core ? Bit.Gold : Bit.Qi, 60, at + Vector2.up * Body, 4, 1.4f, 0.14f);
+                    Wave(at, 5, w.Realm == Realm.Soul ? SoulQi : w.Realm == Realm.Core ? GoldQi : JadeQi);
+                    bits.Burst(w.Realm >= Realm.Core ? Bit.Gold : Bit.Qi, 60, at + Vector2.up * Body, 4, 1.4f, 0.14f);
                     boltFlash = 1;
                     break;
             }
@@ -116,6 +119,7 @@ namespace VanDao
             flight = Mathf.MoveTowards(flight, w.Riding ? RideHigh : 0, dt / (w.Riding ? 0.5f : 1.1f));
             Color day = Color.Lerp(BaseSky(), StormSky, storm * (Heavy ? 1 : 0.4f));
             if (w.InLand) day = Color.Lerp(day, VeinSky, gaze * (Heavy ? 0.6f : 0.35f));
+            day = Color.Lerp(day, SoulSky, outside * (Heavy ? 0.55f : 0.3f));
             sky.color = Color.Lerp(day, new Color(0.95f, 0.95f, 1.1f), boltFlash * (Heavy ? 0.7f : 0.25f)); // never full white, for the eyes
 
             mount.enabled = flight > 0;

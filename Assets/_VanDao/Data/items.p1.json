@@ -134,7 +134,11 @@
     {"id": "weapon.oathblade", "slot": "Weapon", "price": 0, "effects": {"SlashWindupMs": -30, "SlashRecoveryMs": -40, "RiposteDamage": 8, "SlashRangeCm": -10}, "knownBy": []},
     {"id": "belt.cinder", "slot": "Belt", "price": 0, "effects": {"ToxinRoom": 2, "MaxHp": 20, "PillTime": 25}, "knownBy": []},
     {"id": "charm.fiveflag", "slot": "Charm", "price": 0, "effects": {"MaxQi": 20, "QiGuard": 4, "DrawQi": 8}, "knownBy": []},
-    {"id": "ring.stake", "slot": "Ring", "price": 0, "effects": {"Poise": 1, "SlashDamage": 3}, "knownBy": []}
+    {"id": "ring.stake", "slot": "Ring", "price": 0, "effects": {"Poise": 1, "SlashDamage": 3}, "knownBy": []},
+    {"id": "charm.doublethread", "slot": "Charm", "price": 0, "effects": {"LastStand": 1, "MaxHp": 15, "MaxQi": 10}, "knownBy": []},
+    {"id": "ring.calledname", "slot": "Ring", "price": 0, "effects": {"QiGuard": 5, "SlowHeal": 40}, "knownBy": []},
+    {"id": "weapon.soulneedle", "slot": "Weapon", "price": 0, "effects": {"SlashWindupMs": -40, "SlashRecoveryMs": -40, "SlashArc": -40, "SlashRangeCm": 25, "SkillBackDamage": 6}, "knownBy": []},
+    {"id": "head.ninesouls", "slot": "Head", "price": 0, "effects": {"MaxQi": 25, "EvadeQi": 5, "Unseen": 15}, "knownBy": []}
   ],
   "start": ["weapon.plain", "robe.road", "feet.straw"],
   "spots": [

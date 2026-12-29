@@ -24,7 +24,7 @@ namespace VanDao
             (Key.Space, GameAction.SlotSwift), (Key.E, GameAction.Interact), (Key.I, GameAction.Inventory), (Key.Tab, GameAction.SwapOutfit), (Key.R, GameAction.Retry), (Key.F5, GameAction.Save), (Key.F9, GameAction.Load),
             (Key.F1, GameAction.Help), (Key.Escape, GameAction.Back), (Key.Q, GameAction.Quit), (Key.Digit1, GameAction.Choice1), (Key.Digit2, GameAction.Choice2), (Key.Digit3, GameAction.Choice3),
             (Key.Digit4, GameAction.Choice4), (Key.Digit5, GameAction.Choice5), (Key.Digit6, GameAction.Choice6), (Key.Digit7, GameAction.Choice7), (Key.Digit8, GameAction.Choice8), (Key.Digit9, GameAction.Choice9), (Key.Digit0, GameAction.Choice10), (Key.Enter, GameAction.Interact),
-            (Key.X, GameAction.Circuit), (Key.C, GameAction.Core), (Key.K, GameAction.Skills), (Key.M, GameAction.Map), (Key.V, GameAction.Gaze), (Key.G, GameAction.Ride),
+            (Key.X, GameAction.Circuit), (Key.C, GameAction.Core), (Key.K, GameAction.Skills), (Key.M, GameAction.Map), (Key.V, GameAction.Gaze), (Key.G, GameAction.Ride), (Key.H, GameAction.Soul),
             (Key.UpArrow, GameAction.Up), (Key.DownArrow, GameAction.Down), (Key.LeftArrow, GameAction.Prev), (Key.RightArrow, GameAction.Next)
         };
 

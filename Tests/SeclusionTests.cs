@@ -98,7 +98,7 @@ static partial class CoreTests
             Equal(History(w), History(g.World), "the same world twice");
             Equal(day + 36000, w.Day, "days"); Equal(years - 100, w.Years, "years"); Equal(coins, w.Coins, "coins"); Equal(bag, BagOf(w), "things");
             Equal(100, w.LongestRetreat, "longest");
-            if (s % 2 == 0) { Check(w.MaxQi > qi && w.Grades.All(x => x == Grade.Perfect), "nothing gained"); Check(w.Chronicle.Any(h => h.Kind == "raid.kept"), "nobody kept the door"); }
+            if (s % 2 == 0) { Check(w.MaxQi > qi && w.Grades.Take((int)w.Realm).All(x => x == Grade.Perfect), "nothing gained"); Check(w.Chronicle.Any(h => h.Kind == "raid.kept"), "nobody kept the door"); }
             else Check(w.Grades[0] == Grade.Flawed && w.Chronicle.Any(h => h.Kind == "raid.slept"), "undisturbed without a keeper");
             Check(!w.DuelistAlive && w.Sister == SisterState.Gone && !w.Heard.Contains("seeker_in"), "somebody outlived their years");
             foreach (LifeDef l in w.Seclusion.Lives) if (l.Heirs) Equal(l.Id != w.Paths.NoviceId || s % 2 == 0, w.IsHeir(l.Id), l.Id);

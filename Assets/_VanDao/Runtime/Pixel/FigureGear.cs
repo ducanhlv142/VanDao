@@ -95,6 +95,12 @@ namespace VanDao
                     for (int i = 0; i < 3; i++) c.Stroke(1.2f, 1.2f, 10 + i * 6, -3.4f, 12 + i * 6, -0.6f).Fill(0xFFC04A5A);
                     Hilt(c, Ramp.Of(0xB89A7A), Ramp.Of(0x5E6488));
                     return;
+                case "weapon.soulneedle": // no guard at all, an eye at the near end, and a thread that never runs out
+                    c.Poly(-10, -1.6f, 40, -1.6f, 68, 0, 40, 1.6f, -10, 1.6f).Fill(0xFFEAF2FA);
+                    c.Poly(-10, 0.3f, 66, 0.3f, 40, 1.6f, -10, 1.6f).Fill(0xFF98A8C8);
+                    c.Oval(-15, 0, 6.4f, 3.6f).Fill(0xFFDCE6F2); c.Oval(-15, 0, 3.4f, 1.3f).Fill(0xFF2A2440);
+                    c.Stroke(1.6f, 1.6f, -15, 0, -12, 8, -3, 6, 4, 11, 12, 7).Fill(0xFFD8484A);
+                    return;
                 case "weapon.anchorhook":
                     Shaft(c, -28, 40, Wood);
                     c.Stroke(5.6f, 5, 36, 0, 52, 0).Shade(DarkIron, 0.6f);
@@ -369,6 +375,7 @@ namespace VanDao
                 case "charm.raindrop": c.Blob(0, -1, 2.4f, 4, 3.8f, 7.4f, 0, 11, -3.8f, 7.4f, -2.4f, 4).Shade(Ramp.Of(0x7CC4E8), 0.8f, close); c.Dot(-1, 6, 0xFFFFFFFF); break;
                 case "charm.vane": c.Stroke(1.2f, 1.2f, 0, 3, 1, 13).Fill(0xFFA8B45E); foreach (int i in new[] { 0, 1, 2, 3 }) { double a = i * 1.5708 + 0.4 + sway * 0.08f; float x = (float)Math.Cos(a), y = (float)Math.Sin(a); c.Poly(0, 3.4f, x * 5.4f, 3.4f + y * 5.4f, x * 3.4f - y * 3, 3.4f + y * 3.4f + x * 3).Fill(i % 2 == 0 ? 0xFFD8604A : 0xFFF0E0B8); } c.Dot(0, 3.4f, 0xFFE2B252); break;
                 case "charm.letterash": c.Blob(-2, 0, 2, 0, 4.8f, 6.6f, 0, 10.4f, -4.8f, 6.6f).Shade(Ramp.Of(0xC86A70), 0.5f, close); c.Stroke(1.4f, 1.4f, -2, 1.6f, 2, 1.6f).Fill(0xFFE2B252); c.Oval(0, 6, 1.4f, 1.4f).Fill(0xFFFFC86A); break;
+                case "charm.doublethread": Round(0xE8D8BC, 4); foreach (float d in new[] { 0f, 2 }) c.Stroke(1, 1, -3.4f, 2 + d, 0, 3.4f + d, 3.4f, 1.6f + d).Fill(0xFFD8484A); c.Stroke(1, 1, -1, 7, -2, 13).Fill(0xFFD8484A); c.Stroke(1, 1, 1, 7, 2.4f, 12).Fill(0xFFD8484A); break;
                 case "charm.fiveflag": c.Stroke(1.2f, 1.2f, -3.6f, 1, -3.6f, 12).Fill(0xFFC9A85C); { uint[] five = { 0xFF58B062, 0xFFE8583C, 0xFFDCA444, 0xFFE4E8F4, 0xFF4A86D8 }; for (int i = 0; i < 5; i++) c.Box(-3, 1.4f + i * 1.7f, 7, 1.7f).Fill(five[i]); } break;
                 case "charm.lastpage": c.Poly(-3.4f, 0, 3.4f, 0.4f, 3, 11, -3, 10.4f).Shade(Paper, 0.2f, close); c.Stroke(1, 1, 0, 2, 0, 7).Fill(0xFF3A3452); c.Stroke(1, 1, -1.6f, 3.4f, 1.6f, 3.4f).Fill(0xFF3A3452); c.Dot(1.6f, 9, 0xFFC8302E); break;
                 default: throw new ArgumentException("no picture of the charm " + id);
@@ -395,6 +402,20 @@ namespace VanDao
                     else if (side) { c.Poly(-6, -13, -13.6f, -9, -17 + s, 6, -18 + s * 1.4f, 20, -10 + s, 16, -9, -2).Shade(r, 0.3f, close); c.Stroke(3.6f, 3.6f, -13, -9, 0, -10.6f, 11, -8).Shade(r, 0.2f, close); }
                     else { foreach (int m in new[] { -1, 1 }) c.Poly(m * 11.4f, -10, m * 14.4f, -7, m * 15.6f + s, 8, m * 14 + s, 20, m * 10.4f + s, 16, m * 11.6f, 0).Shade(r, 0.3f, close); c.Stroke(3.6f, 3.6f, -12.4f, -8.6f, 0, -11, 12.4f, -8.6f).Shade(r, 0.2f, close); }
                     if (!back) c.Oval(side ? 8 : 0, -10.4f, 1.6f, 1.6f).Fill(0xFFE8B848);
+                    break;
+                }
+                case "head.ninesouls": // a folded cloth over the crown, with nine threads that never hang still
+                {
+                    Ramp r = Ramp.Of(0xDCE4F4);
+                    uint[] ink = { 0xFF7FC8E8, 0xFFF0C860, 0xFFE88A8A, 0xFF9AD890, 0xFFC8A0E8, 0xFFF0A868, 0xFF80E0D0, 0xFFF4F0E0, 0xFF90A8F0 };
+                    if (back) c.Poly(-13.6f, -4, -12.6f, -13, 0, -18, 12.6f, -13, 13.6f, -4, 0, 1).Shade(r, 0.4f, close);
+                    else if (side) c.Poly(11, -9, 7, -15.4f, -4, -18, -12.6f, -13, -14, -3, -5, -7).Shade(r, 0.4f, close);
+                    else c.Poly(-13.6f, -6, -12, -13.6f, 0, -18, 12, -13.6f, 13.6f, -6, 6, -10, -6, -10).Shade(r, 0.4f, close);
+                    for (int i = 0; i < 9; i++)
+                    {
+                        float t = i / 4f - 1, x = back ? t * 11 : side ? -13 + i * 0.9f : (t < 0 ? -13.4f - i * 0.5f : 11.4f + (i - 4) * 0.5f), y = back ? -2 : -5, l = 10 + i * 5 % 8;
+                        c.Stroke(1.2f, 1.2f, x, y, x + s * 0.6f, y + l * 0.5f, x + s * 1.3f + (i % 2 == 0 ? 1.5f : -1.5f), y + l).Fill(ink[i]);
+                    }
                     break;
                 }
                 case "head.leaf":

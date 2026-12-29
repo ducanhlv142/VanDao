@@ -35,7 +35,10 @@ namespace VanDao.Core
         CartMet, CartLeft, CartArrived, CartRobbed, RaidBegan, CrateTaken, CrateFell, CrateLost, RaidEnded, CampFound,
         GreatNear, GreatWarns, GreatTricks, Rustle,
         Surged, MoteTaken, SkyFell, CloudWarns, CloudStruck, KiteFled, KiteCaught, RaceBegan, RingPassed, RaceEnded,
-        FeudBegan, ArrayWakes, ArrayEnded, FlagLit, FlagStruck, FlagCut, FlagRaised, FlagRebound, HandsCame, HandStruck
+        FeudBegan, ArrayWakes, ArrayEnded, FlagLit, FlagStruck, FlagCut, FlagRaised, FlagRebound, HandsCame, HandStruck,
+        SoulLeft, SoulCameHome, SoulDashed, SoulStruck, SoulHurt, SoulCast, ShardTaken, WraithCame, WraithCut, WraithEnters, BodyTaken,
+        LostMet, LostFollows, LostPecked, LostFled, LostHome, CrowCame, CrowAims, CrowDives, CrowCut, EchoHeard, EchoLost, ChildFled, MindHeard,
+        BorrowerStands, BorrowerTurns, BorrowerWinds, BorrowerStrikes, SeamsOpen, ThreadSevered, ThreadHeld, BorrowerKneels
     }
 
     public readonly struct GameEvent
@@ -165,7 +168,7 @@ namespace VanDao.Core
         public bool PlayerInvulnerable => Action == PlayerAction.Dash && ActionElapsedMs >= Tuning.DashSafeFromMs && ActionElapsedMs < Tuning.DashSafeUntilMs;
 
         /// <summary>No fight and no unfinished action, so a save holds everything that matters.</summary>
-        public bool IsSafePoint => !Watching && !InTrial && !Chased && !Riding && !RaidOn && Batch == null && Action == PlayerAction.None && Sword == SwordLeg.None && (!DuelistAlive || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
+        public bool IsSafePoint => !SoulOut && !Watching && !InTrial && !Chased && !Riding && !RaidOn && Batch == null && Action == PlayerAction.None && Sword == SwordLeg.None && (!DuelistAlive || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
 
         public bool CanTendLamp => AtLanding && PlayerAlive && !LampLit && Vec2.Distance(PlayerPos, Tuning.Lamp) <= Tuning.LampReach;
 
@@ -210,6 +213,7 @@ namespace VanDao.Core
             if (!input.Move.IsFinite) input.Move = Vec2.Zero;
             if (!input.AimPoint.IsFinite) input.AimPoint = PlayerPos + PlayerFacing;
 
+            TickSoul(ref input);
             TickBreath(PlayerAlive && input.Draw);
             TickGear();
             if (Batch != null) { TickBrew(input); input = new PlayerInput { AimPoint = InLand ? HerbsOf(Place).Furnace : PlayerPos + PlayerFacing }; } // both hands are busy
@@ -420,6 +424,7 @@ namespace VanDao.Core
 
         internal void DamagePlayer(int amount, string cause)
         {
+            if (Soul == SoulPhase.Cast || Borrower != BorrowerState.None) return; // nobody is in there to be hurt
             bool braced = BracedAgainst(cause);
             amount = braced ? Braced(amount) : Softened(amount);
             if (amount < 0) return;
@@ -428,6 +433,7 @@ namespace VanDao.Core
             if (InTrial) TrialHits++; // a storm leaves no cuts to show
             else Wounds.Add(new Wound { Id = "wound." + (Wounds.Count + 1), Cause = cause, TimeMs = TimeMs, Damage = amount });
             HurtUntilMs = TimeMs + Tuning.HurtMs;
+            if (Soul == SoulPhase.Out || Soul == SoulPhase.Homing) EnterBody("hurt");
             if (Riding && !OverVoid) { Alight(); Emit(EventKind.RideEnded, PlayerPos, 0, "hit"); }
             Emit(EventKind.PlayerHit, PlayerPos, amount, cause);
             if (Batch != null) EndBrew("chased");
@@ -435,7 +441,12 @@ namespace VanDao.Core
             if (Action == PlayerAction.CastWindup && !steady) Emit(EventKind.CastInterrupted, PlayerPos);
             if ((Action == PlayerAction.ArtWindup || Action == PlayerAction.Sheathed) && !steady) LoseArt();
             if ((Action == PlayerAction.CastWindup || Action == PlayerAction.SlashWindup) && !steady || Action == PlayerAction.TendLamp) Begin(PlayerAction.None);
-            if (PlayerHp > 0 || StandsAgain()) return;
+            if (PlayerHp > 0 || StandsAgain() || CastsSoul()) return;
+            FallDown();
+        }
+
+        void FallDown()
+        {
             if (InTrial) { TrialDown(); return; }
             Begin(PlayerAction.Dead);
             ClearArts();

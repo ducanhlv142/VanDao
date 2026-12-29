@@ -60,6 +60,7 @@ namespace VanDao
             HideHaul();
             HideGreats();
             HideFeud();
+            HideSoul();
             gaze = 0;
             passing = false;
             passIn = 9;

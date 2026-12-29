@@ -158,7 +158,7 @@ static partial class CoreTests
         Take("pill.tide", 1); w.PassDays(1); Check(w.ActivePill == null && w.Fx(Effect.Afloat) == 0, "sleeps it off");
         w.PlayerHp = 20; Take("pill.mend", 2); Equal(20 + 67, w.PlayerHp, "healing");
         w.Realm = Realm.Qi; w.Progress = 0; Take("pill.origin", 3); Equal(8000, w.Progress, "practice"); w.Progress = World.FullProgress; Item full = GivePill(f, "pill.origin", 1); w.Toxin = 0; Equal("full", w.WhyNotSwallow(full), "over the brim");
-        w.HasPill = false; Take("pill.barrier", 1); Check(w.HasPill, "no ward"); Equal("ward", w.WhyNotSwallow(GivePill(f, "pill.barrier", 1)), "two wards"); w.HasPill = false; w.Realm = Realm.Core; Equal("ward_late", w.WhyNotSwallow(w.Bag.Last()), "nothing left to ward off"); w.Realm = Realm.Qi;
+        w.HasPill = false; Take("pill.barrier", 1); Check(w.HasPill, "no ward"); Equal("ward", w.WhyNotSwallow(GivePill(f, "pill.barrier", 1)), "two wards"); w.HasPill = false; w.Realm = Realm.Soul; Equal("ward_late", w.WhyNotSwallow(w.Bag.Last()), "nothing left to ward off"); w.Realm = Realm.Qi;
         Take("pill.form", 1); Check(w.Fx(Effect.Poise) > 0 && w.Fx(Effect.LastStand) > 0, "form");
         // Too much of a good thing.
         w.Toxin = 0; Item raw = GivePill(f, "pill.fury", 1), more = GivePill(f, "pill.fury", 1), fine = GivePill(f, "pill.fury", 3); w.Swallow(raw); Equal("toxin", w.WhyNotSwallow(more), "two raw ones"); Equal<string>(null, w.WhyNotSwallow(fine), "a clean one"); f.Press(GameAction.Inventory); Equal(1, f.CountOf(fine), "one heap for each kind"); f.PointAt(more); f.UsePicked(); Equal(f.T("ui.pill.no_toxin"), f.Message, "why not"); f.Press(GameAction.Back);

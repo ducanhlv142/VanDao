@@ -89,6 +89,7 @@ namespace VanDao.Core
             LessonOptions(id, list);
             HaulOptions(id, list);
             GreatOptions(id, list);
+            SoulOptions(id, list);
             FeudOptions(id, list);
             if (!World.IsHeir(id)) SeclusionOptions(id, list);
             return list;

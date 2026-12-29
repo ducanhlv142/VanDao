@@ -41,6 +41,7 @@ namespace VanDao
             MakeHaul(people);
             MakeGreats(people, fx);
             MakeFeud(people, fx);
+            MakeSoul(people, fx);
         }
 
         /// <summary>Never stretched: a wide foot gets a picture of its own.</summary>

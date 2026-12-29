@@ -38,11 +38,13 @@
     "realms": [
       {"hp": 0, "qi": 0, "years": 0, "practicePercent": 100},
       {"hp": 30, "qi": 30, "years": 60, "practicePercent": 55},
-      {"hp": 60, "qi": 60, "years": 150, "practicePercent": 0}
+      {"hp": 60, "qi": 60, "years": 150, "practicePercent": 40},
+      {"hp": 90, "qi": 90, "years": 300, "practicePercent": 0}
     ],
     "trials": [
-      {"bolts": 9, "firstGapMs": 2600, "lastGapMs": 1600, "damage": 24, "shadeAtBolt": 0, "perfectHits": 1, "perfectSparks": 5, "soundSparks": 2},
-      {"bolts": 14, "firstGapMs": 2600, "lastGapMs": 1500, "damage": 32, "shadeAtBolt": 4, "perfectHits": 2, "perfectSparks": 3, "soundSparks": 0}
+      {"bolts": 9, "firstGapMs": 2600, "lastGapMs": 1600, "damage": 24, "shadeAtBolt": 0, "perfectHits": 1, "perfectSparks": 5, "soundSparks": 2, "soulAtBolt": 0},
+      {"bolts": 14, "firstGapMs": 2600, "lastGapMs": 1500, "damage": 32, "shadeAtBolt": 4, "perfectHits": 2, "perfectSparks": 3, "soundSparks": 0, "soulAtBolt": 0},
+      {"bolts": 16, "firstGapMs": 2400, "lastGapMs": 1100, "damage": 38, "shadeAtBolt": 0, "perfectHits": 2, "perfectSparks": 8, "soundSparks": 4, "soulAtBolt": 5}
     ],
     "currents": {
       "landing": [{"x": 5.6, "y": 1.6}, {"x": 15.2, "y": 2.2}],
@@ -409,6 +411,32 @@
       "numbers": {
         "waitDays": 3, "turnDays": 4, "tireDays": 240, "strengthMost": 10, "strengthFrom": 6, "oddsPercent": 8, "ownLostPercent": 40, "downDays": 1, "kitCoins": 14, "kitsMost": 3, "passCoins": 8, "passDays": 12,
         "plantCoins": 8, "holdCoins": 12, "ownPercent": 15, "joinedPercent": 20, "leaveTurns": 4, "cornerPercent": 35
+      }
+    },
+    "soul": {
+      "borrower": {"id": "npc.linh_hon.borrower", "trade": "borrower", "regionId": "region.ben_tro", "gender": "f", "work": {"x": 9, "y": 4}, "shelter": {"x": 9, "y": 4}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []},
+      "lost": [
+        {"id": "plain.water", "land": "Plain", "kind": "Lead", "home": "well"},
+        {"id": "plain.pestle", "land": "Plain", "kind": "Echo", "home": null},
+        {"id": "plain.seeker", "land": "Plain", "kind": "Hide", "home": null},
+        {"id": "coast.sailor", "land": "Coast", "kind": "Lead", "home": "beacon"},
+        {"id": "coast.oars", "land": "Coast", "kind": "Echo", "home": null},
+        {"id": "coast.shells", "land": "Coast", "kind": "Hide", "home": null},
+        {"id": "town.curtain", "land": "Town", "kind": "Lead", "home": "stage"},
+        {"id": "town.clapper", "land": "Town", "kind": "Echo", "home": null},
+        {"id": "town.truant", "land": "Town", "kind": "Hide", "home": null}
+      ],
+      "numbers": {
+        "lands": 3, "most": 100, "perHelped": 6, "perGrade": 10, "least": 20, "drainPerSecond": 1, "farDrain": 2, "restPerSecond": 3, "spentPercent": 30,
+        "speed": 7.5, "dashSpeed": 22, "dashMs": 180, "dashCooldownMs": 700, "homeSpeed": 26, "cord": 34, "farFrom": 22, "reach": 1.9,
+        "bladeRange": 2.3, "bladeArc": 130, "bladeMs": 320, "bladeCost": 1, "helpGift": 35, "helpCoins": 6,
+        "wraithFirstMs": 9000, "wraithEveryMs": 15000, "wraithMost": 3, "wraithHp": 2, "wraithEnterMs": 3500, "wraithSpeed": 1.5, "wraithFrom": 13, "guardReach": 3.5,
+        "incenseMs": 60000, "incenseCoins": 4, "incenseMost": 5, "takenCoins": 5,
+        "leadSpeed": 2.2, "leadReach": 7, "homeReach": 2.4, "courage": 3, "crowEveryMs": 3500, "crowAimMs": 900, "crowLockMs": 250,
+        "noteMs": 6000, "noteReach": 1.3, "childFreeMs": 700, "childLookMs": 1500, "childSees": 13, "childReach": 1.3, "mindMs": 700,
+        "castMs": 6000, "castPercent": 35, "shards": 3, "shardAt": 3.4,
+        "threads": 6, "borrowerAfterMs": 6000, "borrowerWindMs": 750, "borrowerWhirlMs": 950, "borrowerLockMs": 250, "borrowerOpenMs": 1500, "borrowerHurt": 30, "borrowerYears": 10,
+        "borrowerWalk": 1.9, "borrowerSpeed": 3.6, "borrowerCut": 2.4, "borrowerLeap": 5.5, "borrowerWhirl": 2.9
       }
     },
     "storm": {"bolts": 8, "firstGapMs": 2300, "lastGapMs": 1400, "damage": 24},

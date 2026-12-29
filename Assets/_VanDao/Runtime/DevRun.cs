@@ -500,6 +500,7 @@ namespace VanDao
                 if (to == Place.Plain) yield return AmongTheFlags();
                 yield return HuntTheGreat(to == Place.Plain);
                 if (to == Place.Plain) yield return AmongTheIslands();
+                yield return OutOfTheBody();
                 yield return LookAtMap();
             }
             foreach (string thing in new[] { "stele", "seal_2" })
@@ -761,6 +762,73 @@ namespace VanDao
             if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
             World.RehearsePeace();
             World.RehearseHealth();
+        }
+
+        /// <summary>Out by the key, everybody who is lost here brought home, a stranger cut off the body, and on the plain the one who wears it.</summary>
+        IEnumerator OutOfTheBody()
+        {
+            yield return Safe();
+            World.RehearseSoul();
+            World.RehearseHealth();
+            Flow.Autopilot = Still;
+            foreach (LostDef l in World.Souls.Lost)
+            {
+                if (l.Land != World.Place || World.IsHelped(l)) continue;
+                for (int go = 0; go < 6 && !World.IsHelped(l); go++) // whoever is hurt or runs dry goes home and starts again
+                {
+                    yield return Safe();
+                    World.RehearseSoul();
+                    World.RehearseStand(World.SpotsOf(l)[0] + new Core.Vec2(0.8f, 0));
+                    yield return Frames(4);
+                    if (!World.SoulOut) yield return Tapped(Key.H);
+                    if (!World.SoulOut) { Debug.Log("[RUN] stayed in: " + World.WhyNotLeave); continue; }
+                    Flow.Autopilot = w => ForTheLost(w, l);
+                    for (int i = 0; i < 6000 && World.SoulOut && !World.IsHelped(l) && Flow.Screen == GameScreen.Play; i++) yield return null;
+                    Flow.Autopilot = Still;
+                    if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
+                    if (World.SoulOut) { Flow.Press(GameAction.Soul); for (int i = 0; i < 300 && World.SoulOut; i++) yield return null; }
+                }
+                Check(World.IsHelped(l), "brought home: " + l.Id);
+            }
+            if (!World.AtPlain || World.BorrowEnd != null) yield break;
+            World.RehearseBorrower();
+            for (int go = 0; go < 4 && World.BorrowEnd == null; go++)
+            {
+                yield return Safe();
+                World.RehearseSoul();
+                World.RehearseStand(World.CampAt + new Core.Vec2(-6, -1));
+                yield return Frames(4);
+                if (!World.SoulOut) yield return Tapped(Key.H);
+                Flow.Autopilot = AgainstTheBorrower;
+                for (int i = 0; i < 9000 && World.SoulOut && Flow.Screen == GameScreen.Play; i++) yield return null;
+                Flow.Autopilot = Still;
+                if (World.Borrower == BorrowerState.Kneeling) { Flow.Press(GameAction.Choice1); yield return null; }
+                if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
+                yield return Frames(30);
+            }
+            Check(World.BorrowEnd != null && !World.SoulOut, "the coat is back: " + World.BorrowEnd);
+            World.RehearseHealth();
+        }
+
+        static PlayerInput ForTheLost(World w, LostDef l)
+        {
+            LostSoul s = w.Lost.Find(x => x.Def == l);
+            if (s == null) return Still(w);
+            Crow c = w.Crows.Find(x => Core.Vec2.Distance(x.Position, w.SoulPos) < 6);
+            Wraith g = w.Wraiths.Find(x => !x.Leaving && Core.Vec2.Distance(x.Position, w.PlayerPos) < 3);
+            Core.Vec2 goal = g != null ? g.Position : c != null ? c.Position : s.Following ? w.LandMap.Ground.Points[l.Home] : s.Position, to = goal - w.SoulPos;
+            bool wait = l.Kind == LostKind.Hide && g == null && to.Length <= w.Souls.ChildSees + 1 && (w.ChildLooks || w.ChildLooksIn < 120) || s.Following && g == null && c == null && Core.Vec2.Distance(s.Position, w.SoulPos) > 2.6f;
+            bool strike = (g != null || c != null) && to.Length <= w.Souls.BladeRange;
+            return new PlayerInput { AimPoint = goal, Move = wait || strike ? Core.Vec2.Zero : to.NormalizedOr(Core.Vec2.Zero), Press = strike ? Command.Slash : Command.None };
+        }
+
+        static PlayerInput AgainstTheBorrower(World w)
+        {
+            Core.Vec2 to = w.PlayerPos - w.SoulPos;
+            bool open = w.Borrower == BorrowerState.Open, near = w.Borrower == BorrowerState.Winding && w.BorrowerWind - w.BorrowerMs < 170;
+            float keep = w.Borrower == BorrowerState.None ? 8 : w.Borrower == BorrowerState.Walking ? 0 : 3.2f;
+            Core.Vec2 move = open ? to.Length > 1.6f ? to : Core.Vec2.Zero : near ? new Core.Vec2(-to.Y, to.X) : to.Length < keep ? to * -1 : to;
+            return new PlayerInput { AimPoint = w.PlayerPos, Move = move.NormalizedOr(Core.Vec2.Zero), Press = open && to.Length <= w.Souls.BladeRange ? Command.Slash : near ? Command.Dash : Command.None };
         }
 
         static PlayerInput CutFlags(World w)

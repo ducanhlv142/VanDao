@@ -323,8 +323,9 @@ namespace VanDao
             if (!w.PlayerAlive) fallenPlayer = Mathf.Min(1, fallenPlayer + dt * 3);
             if (!w.DuelistAlive) fallenDuelist = Mathf.Min(1, fallenDuelist + dt * 3);
 
+            ShowSoul(w, dt);
             MoveCamera(w, dt);
-            playerLight.transform.localPosition = playerAt + Vector2.up * 0.6f; // keeps the player readable away from the lanterns
+            playerLight.transform.localPosition = SelfAt(w) + Vector2.up * 0.6f; // keeps the player readable away from the lanterns
             float raised = w.Action == PlayerAction.RaiseLamp ? Mathf.Min(1, w.ActionElapsedMs / 400f) : 0;
             bool dim = w.Place == Place.Reeds;
             playerLight.intensity = !dim ? 0.42f : 0.9f + 0.9f * raised; // over there it is the boat's lantern
@@ -360,7 +361,7 @@ namespace VanDao
         {
             zoom = snap ? zoomWanted : Mathf.Lerp(zoom, zoomWanted, 1 - Mathf.Exp(-12 * Time.unscaledDeltaTime));
             float halfH = HalfHeight * zoom, halfW = halfH * Screen.width / Mathf.Max(1, Screen.height);
-            Vector2 want = playerAt + w.PlayerFacing.ToUnity() * 0.6f + new Vector2(0, 0.6f);
+            Vector2 want = SelfAt(w) + (w.SoulOut ? w.SoulFacing : w.PlayerFacing).ToUnity() * 0.6f + new Vector2(0, 0.6f);
             float side = w.InLand ? PlainMargin : MarginX, wide = Wide(w);
             want.x = Within(want.x, halfW - side, wide + side - halfW);
             want.y = Within(want.y, halfH - 1, deep + 1.8f - halfH);
@@ -387,6 +388,7 @@ namespace VanDao
             PoseArt(w, ref p, aim);
             if (w.Action == PlayerAction.CastWindup || w.Action == PlayerAction.CastRecovery) { p.Reaching = true; p.BladeAngle = aim; p.Twist = w.Action == PlayerAction.CastWindup ? -0.7f : 0.8f; }
             if (w.Action == PlayerAction.Dash) p.Lean = Mathf.Sign(w.PlayerPos.X - prevPlayer.X) * 10;
+            PoseBody(w, ref p);
             player.Lift = Aloft;
             player.OverNothing = w.OverVoid;
             player.Show(playerAt + new Vector2(0, Aloft - SunkBy(w)), w.Riding ? OrderAt(0) + 1 : OrderAt(w.PlayerAlive ? playerAt.y : playerAt.y + 0.6f), p);

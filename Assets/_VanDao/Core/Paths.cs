@@ -136,7 +136,7 @@ namespace VanDao.Core
         public string StudentId { get; internal set; }
         public Sect Sect { get; internal set; }
 
-        public bool ReadyToAscend => Realm < Realm.Core && Progress >= FullProgress && Pages >= FullPages;
+        public bool ReadyToAscend => Realm < Realm.Soul && KnowsWayOut && Progress >= FullProgress && Pages >= FullPages;
         public bool LeadsSect => Sect != null && Sect.LeaderId == PlayerId;
 
         void SettlePaths(PathsDef def)
@@ -197,7 +197,7 @@ namespace VanDao.Core
         }
 
         bool Free => Paths != null && PlayerAlive && IsSafePoint;
-        public bool CanPractise => Free && Realm < Realm.Core && Progress < FullProgress;
+        public bool CanPractise => Free && Realm < Realm.Soul && Progress < FullProgress;
 
         public void LearnOfTemple() => KnowsTemple = true;
         public void LearnOfVein() => KnowsVein = true;
@@ -484,7 +484,7 @@ namespace VanDao.Core
         /// <summary>Half the time goes to the house, half to one's own practice.</summary>
         public PeriodResult RunPeriod() => CanRunPeriod ? Settle(Paths.PeriodDays / 2) : PeriodResult.Unpaid;
 
-        public bool CanRetreat => Runs && Realm < Realm.Core && Sect.Taught && Sect.Periods > 0 && Progress < FullProgress;
+        public bool CanRetreat => Runs && Realm < Realm.Soul && Sect.Taught && Sect.Periods > 0 && Progress < FullProgress;
         /// <summary>The student holds the keys. Trouble worth waking for ends the retreat early.</summary>
         public PeriodResult Retreat(out int days)
         {

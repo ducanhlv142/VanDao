@@ -659,7 +659,7 @@ namespace VanDao.Core
             Heard.Add("great_known." + g.Def.Id);
             if (!slay) { g.Hp = g.Def.Foe.Hp; return; }
             Gain(g.Def.PrizeId, "body", null);
-            if (Realm < Realm.Core && Progress < FullProgress) Practise(Greats.Density, Greats.DensityDays);
+            if (Realm < Realm.Soul && Progress < FullProgress) Practise(Greats.Density, Greats.DensityDays);
             QiMilli = MaxQi * 1000;
         }
 

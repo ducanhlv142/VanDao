@@ -51,7 +51,7 @@ namespace VanDao
             if (mapWorld != w || mapKey != key || mapTexture == null) { mapWorld = w; mapKey = key; DrawMap(w); }
             Show(mapDot.gameObject, w.InLand);
             mapDot.SetAsLastSibling();
-            mapDot.anchoredPosition = new Vector2(w.PlayerPos.X, w.PlayerPos.Y) * MapScale;
+            mapDot.anchoredPosition = (w.SoulOut ? w.SoulPos : w.PlayerPos).ToUnity() * MapScale;
             mapDot.localScale = Vector3.one * (time % 1 < 0.5f ? 1 : 0.75f);
         }
 
@@ -89,6 +89,7 @@ namespace VanDao
             foreach (var h in flow.HerbMarks()) if (h.furnace) Name(h.name, h.at, new Color(1, 0.74f, 0.46f)); // herbs are only a leaf on the paper
             if (w.AtPlain) foreach (var h in flow.HaulMarks()) Name(h.name, h.at, new Color(0.93f, 0.82f, 0.60f));
             foreach (var f in flow.FeudMarks()) Name(f.name, f.at, f.side == Side.Blade ? new Color(0.74f, 0.79f, 1) : f.side == Side.Cup ? new Color(1, 0.88f, 0.62f) : new Color(0.94f, 0.80f, 0.72f));
+            foreach (var s in flow.SoulMarks()) Name(s.name, s.at, new Color(0.72f, 0.94f, 1));
             if (w.Greats != null) foreach (var g in flow.GreatMarks()) Name(g.name, g.at, g.den ? new Color(1, 0.56f, 0.42f) : new Color(1, 0.78f, 0.52f));
             foreach (var g in w.LandMap.Ground.Gates) Name(flow.T("ui.map.gate." + g.Key.ToString().ToLowerInvariant()), g.Value, new Color(0.62f, 0.88f, 0.84f));
             for (int i = n; i < mapNames.Count; i++) Show(mapNames[i].gameObject, false);
