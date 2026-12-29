@@ -43,6 +43,7 @@ namespace VanDao
             World w = flow.World;
             bool any = w.Plain != null && w.KnowsLand;
             Put(mapNote, flow.MapNote);
+            Put(mapLegend, flow.T("ui.map.legend") + (w.InTown && w.KnowsRounds ? " " + flow.T("ui.map.legend.rounds") : ""));
             Show(mapPicture.gameObject, any);
             Show(mapLegend.gameObject, any);
             if (!any) return;

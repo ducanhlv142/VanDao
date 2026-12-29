@@ -34,12 +34,13 @@ namespace VanDao
             MakePier(fx);
             MakePlain();
             MakeCoast(people);
+            MakeTown(people, fx);
         }
 
         /// <summary>Never stretched: a wide foot gets a picture of its own.</summary>
         static string WoodOf(Place p, int i, float radius) =>
             p == Place.Forest ? i % 3 == 0 ? "wild_tree" : "wild_tree_" + i % 3 : p == Place.Slope ? radius > 0.7f ? "wild_rock_1" : "wild_rock" : p == Place.Pier ? "wild_mooring" : (p == Place.Cave ? "wild_stone" : "wild_shard") + (i % 2 == 1 ? "_1" : "");
-        Color WildSky(Place p) => p == Place.Forest ? WoodSky : p == Place.Slope ? HighSky : p == Place.Cave ? CaveSky : p == Place.Plain ? PlainSky : p == Place.Coast ? CoastSky : p == Place.Pier ? PierSky : RiftSky;
+        Color WildSky(Place p) => p == Place.Forest ? WoodSky : p == Place.Slope ? HighSky : p == Place.Cave ? CaveSky : p == Place.Plain ? PlainSky : p == Place.Coast ? CoastSky : p == Place.Town ? TownLight(flow.World.Darkness) : p == Place.Pier ? PierSky : RiftSky;
 
         /// <summary>Called after the place or the whole world has changed.</summary>
         void ResetWilds(World w)
@@ -67,7 +68,7 @@ namespace VanDao
                 wildWood[i].enabled = i < m.Solid.Count;
                 if (i >= m.Solid.Count) continue;
                 wildWood[i].sprite = bank.Get(w.InLand ? w.LandMap.Props[i] : WoodOf(w.Place, i, m.Solid[i].Radius));
-                wildWood[i].flipX = i % 2 == 1 && (!w.InLand || (w.AtCoast ? CoastGround.Turns(w.LandMap.Props[i]) : PlainGround.Turns(w.LandMap.Props[i])));
+                wildWood[i].flipX = i % 2 == 1 && (!w.InLand || (w.AtCoast ? CoastGround.Turns(w.LandMap.Props[i]) : w.InTown ? TownGround.Turns(w.LandMap.Props[i]) : PlainGround.Turns(w.LandMap.Props[i])));
             }
             foreach (SpriteRenderer r in wildThings.Values) r.enabled = false;
             foreach (var g in m.Gates) Thing("gate." + g.Key, g.Value);
@@ -90,7 +91,7 @@ namespace VanDao
             WildMap m = w.Map(w.Place);
             foreach (Place to in m.Gates.Keys)
                 wildThings["gate." + to].sprite = bank.Get(to == Place.Cave ? w.CaveOpen ? "wild_door_open" : "wild_door" : to == Place.Rift ? w.RiftOpen ? "wild_rift" : "wild_rift_shut" : "wild_post");
-            if (w.InLand) { ShowLairs(w); ShowCoast(w); return; } // its landmarks are made of solid things, drawn with the rest
+            if (w.InLand) { ShowLairs(w); ShowCoast(w); ShowTown(w); return; } // its landmarks are made of solid things, drawn with the rest
             foreach (string p in m.Points.Keys)
             {
                 if (p == "lair") continue;

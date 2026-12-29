@@ -1,0 +1,1213 @@
+{
+  "schema": 16,
+  "content": "p0",
+  "timeMs": 18810,
+  "player": {
+    "id": "char.player",
+    "position": {
+      "x": 8.54,
+      "y": 25.22
+    },
+    "facing": {
+      "x": 0.050170366,
+      "y": -0.9987407
+    },
+    "hp": 55,
+    "qiMilli": 60000,
+    "qiRegenFromMs": 4220,
+    "dashReadyMs": 0,
+    "skillReadyMs": 5820,
+    "wounds": [
+      {
+        "id": "wound.1",
+        "cause": "duelist.slash",
+        "timeMs": 2970,
+        "damage": 25
+      }
+    ]
+  },
+  "duelist": {
+    "id": "npc.ben_tro.duelist",
+    "position": {
+      "x": 9.528486,
+      "y": 7.331067
+    },
+    "facing": {
+      "x": -0.16481219,
+      "y": 0.986325
+    },
+    "hp": 80,
+    "dead": false,
+    "peace": true,
+    "betrayed": false,
+    "warned": false
+  },
+  "lampLit": true,
+  "ferryman": {
+    "id": "npc.ben_tro.luc_nghi",
+    "memories": [
+      {
+        "id": "memory.1",
+        "kind": "saw_peace",
+        "subjectId": "char.player",
+        "objectId": "npc.ben_tro.duelist",
+        "source": "saw",
+        "timeMs": 4540,
+        "position": {
+          "x": 9.4,
+          "y": 8.1
+        }
+      }
+    ]
+  },
+  "villagers": [
+    {
+      "id": "npc.ben_tro.fisher",
+      "position": {
+        "x": 4.4,
+        "y": 8
+      },
+      "memories": [
+        {
+          "id": "memory.npc.ben_tro.fisher.1",
+          "kind": "saw_peace",
+          "subjectId": "char.player",
+          "objectId": "npc.ben_tro.duelist",
+          "source": "saw",
+          "timeMs": 6270,
+          "position": {
+            "x": 9.4,
+            "y": 8.1
+          }
+        }
+      ]
+    },
+    {
+      "id": "npc.ben_tro.herbalist",
+      "position": {
+        "x": 16.4,
+        "y": 7.3
+      },
+      "memories": [
+        {
+          "id": "memory.npc.ben_tro.herbalist.1",
+          "kind": "saw_peace",
+          "subjectId": "char.player",
+          "objectId": "npc.ben_tro.duelist",
+          "source": "saw",
+          "timeMs": 4540,
+          "position": {
+            "x": 9.4,
+            "y": 8.1
+          }
+        }
+      ]
+    },
+    {
+      "id": "npc.ben_tro.porter",
+      "position": {
+        "x": 1.4,
+        "y": 4.7
+      },
+      "memories": [
+        {
+          "id": "memory.npc.ben_tro.porter.1",
+          "kind": "saw_peace",
+          "subjectId": "char.player",
+          "objectId": "npc.ben_tro.duelist",
+          "source": "saw",
+          "timeMs": 5720,
+          "position": {
+            "x": 9.4,
+            "y": 8.1
+          }
+        }
+      ]
+    },
+    {
+      "id": "npc.ben_tro.diep_tao",
+      "position": {
+        "x": 10.5,
+        "y": 1.1
+      },
+      "memories": [
+        {
+          "id": "memory.npc.ben_tro.diep_tao.1",
+          "kind": "saw_peace",
+          "subjectId": "char.player",
+          "objectId": "npc.ben_tro.duelist",
+          "source": "saw",
+          "timeMs": 4540,
+          "position": {
+            "x": 9.4,
+            "y": 8.1
+          }
+        }
+      ]
+    }
+  ],
+  "names": {
+    "generator": 1,
+    "wordList": 1,
+    "worldSeed": "w1",
+    "people": [
+      {
+        "id": "npc.ben_tro.diep_tao",
+        "groupId": "ben_tro",
+        "familyId": "family.ben_tro.diep_tao",
+        "generation": 0,
+        "surname": "Diệp",
+        "given": "Tảo",
+        "origin": "authored",
+        "names": [
+          {
+            "kind": "Birth",
+            "text": "Diệp Tảo",
+            "fromDay": 0,
+            "reason": "birth"
+          }
+        ]
+      },
+      {
+        "id": "npc.ben_tro.duelist",
+        "groupId": "ben_tro",
+        "familyId": "family.ben_tro.duelist",
+        "generation": 0,
+        "surname": "Dư",
+        "given": "Cảnh Minh",
+        "origin": "generated",
+        "names": [
+          {
+            "kind": "Birth",
+            "text": "Dư Cảnh Minh",
+            "fromDay": 0,
+            "reason": "birth"
+          }
+        ]
+      },
+      {
+        "id": "npc.ben_tro.duelist.sibling",
+        "groupId": "ben_tro",
+        "familyId": "family.ben_tro.duelist",
+        "generation": 0,
+        "surname": "Dư",
+        "given": "Cảnh Hòa",
+        "origin": "generated",
+        "names": [
+          {
+            "kind": "Birth",
+            "text": "Dư Cảnh Hòa",
+            "fromDay": 0,
+            "reason": "birth"
+          }
+        ]
+      },
+      {
+        "id": "npc.ben_tro.fisher",
+        "groupId": "ben_tro",
+        "familyId": "",
+        "generation": 0,
+        "surname": "Bùi",
+        "given": "Dao",
+        "origin": "generated",
+        "names": [
+          {
+            "kind": "Birth",
+            "text": "Bùi Dao",
+            "fromDay": 0,
+            "reason": "birth"
+          }
+        ]
+      },
+      {
+        "id": "npc.ben_tro.herbalist",
+        "groupId": "ben_tro",
+        "familyId": "",
+        "generation": 0,
+        "surname": "Thẩm",
+        "given": "Viễn Hành",
+        "origin": "generated",
+        "names": [
+          {
+            "kind": "Birth",
+            "text": "Thẩm Viễn Hành",
+            "fromDay": 0,
+            "reason": "birth"
+          }
+        ]
+      },
+      {
+        "id": "npc.ben_tro.luc_nghi",
+        "groupId": "ben_tro",
+        "familyId": "family.ben_tro.luc_nghi",
+        "generation": 0,
+        "surname": "Lục",
+        "given": "Nghi",
+        "origin": "authored",
+        "names": [
+          {
+            "kind": "Birth",
+            "text": "Lục Nghi",
+            "fromDay": 0,
+            "reason": "birth"
+          }
+        ]
+      },
+      {
+        "id": "npc.ben_tro.porter",
+        "groupId": "ben_tro",
+        "familyId": "",
+        "generation": 0,
+        "surname": "Ninh",
+        "given": "Tử Du",
+        "origin": "generated",
+        "names": [
+          {
+            "kind": "Birth",
+            "text": "Ninh Tử Du",
+            "fromDay": 0,
+            "reason": "birth"
+          }
+        ]
+      },
+      {
+        "id": "npc.lender.father",
+        "groupId": "ben_tro",
+        "familyId": "family.lender.father",
+        "generation": 0,
+        "surname": "Hà",
+        "given": "Vãn",
+        "origin": "authored",
+        "names": [
+          {
+            "kind": "Birth",
+            "text": "Hà Vãn",
+            "fromDay": 0,
+            "reason": "birth"
+          }
+        ]
+      },
+      {
+        "id": "npc.lender.master",
+        "groupId": "ben_tro",
+        "familyId": "family.lender.master",
+        "generation": 0,
+        "surname": "Cố",
+        "given": "Tịch",
+        "origin": "authored",
+        "names": [
+          {
+            "kind": "Birth",
+            "text": "Cố Tịch",
+            "fromDay": 0,
+            "reason": "birth"
+          }
+        ]
+      },
+      {
+        "id": "npc.lender.mother",
+        "groupId": "ben_tro",
+        "familyId": "family.lender.mother",
+        "generation": 0,
+        "surname": "Bạch",
+        "given": "Lộ",
+        "origin": "authored",
+        "names": [
+          {
+            "kind": "Birth",
+            "text": "Bạch Lộ",
+            "fromDay": 0,
+            "reason": "birth"
+          }
+        ]
+      },
+      {
+        "id": "npc.ngoai_de.dikekeeper",
+        "groupId": "ben_tro",
+        "familyId": "",
+        "generation": 0,
+        "surname": "Bùi",
+        "given": "Tử Kỳ",
+        "origin": "generated",
+        "names": [
+          {
+            "kind": "Birth",
+            "text": "Bùi Tử Kỳ",
+            "fromDay": 0,
+            "reason": "birth"
+          }
+        ]
+      },
+      {
+        "id": "npc.ngoai_de.drummer",
+        "groupId": "ben_tro",
+        "familyId": "",
+        "generation": 0,
+        "surname": "Tư Mã",
+        "given": "Bình Nguyên",
+        "origin": "generated",
+        "names": [
+          {
+            "kind": "Birth",
+            "text": "Tư Mã Bình Nguyên",
+            "fromDay": 0,
+            "reason": "birth"
+          }
+        ]
+      },
+      {
+        "id": "npc.ngoai_de.noodle",
+        "groupId": "ben_tro",
+        "familyId": "",
+        "generation": 0,
+        "surname": "Bùi",
+        "given": "Niệm Quy",
+        "origin": "generated",
+        "names": [
+          {
+            "kind": "Birth",
+            "text": "Bùi Niệm Quy",
+            "fromDay": 0,
+            "reason": "birth"
+          }
+        ]
+      },
+      {
+        "id": "npc.ngoai_de.peddler",
+        "groupId": "ben_tro",
+        "familyId": "",
+        "generation": 0,
+        "surname": "Kỷ",
+        "given": "Hoài An",
+        "origin": "generated",
+        "names": [
+          {
+            "kind": "Birth",
+            "text": "Kỷ Hoài An",
+            "fromDay": 0,
+            "reason": "birth"
+          }
+        ]
+      },
+      {
+        "id": "npc.ngoai_de.thatcher",
+        "groupId": "ben_tro",
+        "familyId": "",
+        "generation": 0,
+        "surname": "Thạch",
+        "given": "Vân Khê",
+        "origin": "generated",
+        "names": [
+          {
+            "kind": "Birth",
+            "text": "Thạch Vân Khê",
+            "fromDay": 0,
+            "reason": "birth"
+          }
+        ]
+      },
+      {
+        "id": "npc.tho_dang.abbot",
+        "groupId": "ben_tro",
+        "familyId": "",
+        "generation": 0,
+        "surname": "Thẩm",
+        "given": "Khải",
+        "origin": "generated",
+        "names": [
+          {
+            "kind": "Birth",
+            "text": "Thẩm Khải",
+            "fromDay": 0,
+            "reason": "birth"
+          }
+        ]
+      },
+      {
+        "id": "npc.tho_dang.novice",
+        "groupId": "ben_tro",
+        "familyId": "",
+        "generation": 0,
+        "surname": "Trình",
+        "given": "Dĩ An",
+        "origin": "generated",
+        "names": [
+          {
+            "kind": "Birth",
+            "text": "Trình Dĩ An",
+            "fromDay": 0,
+            "reason": "birth"
+          }
+        ]
+      },
+      {
+        "id": "npc.tho_dang.wanderer",
+        "groupId": "ben_tro",
+        "familyId": "",
+        "generation": 0,
+        "surname": "Thẩm",
+        "given": "Trạch",
+        "origin": "generated",
+        "names": [
+          {
+            "kind": "Birth",
+            "text": "Thẩm Trạch",
+            "fromDay": 0,
+            "reason": "birth"
+          }
+        ]
+      },
+      {
+        "id": "npc.van_tan.collier",
+        "groupId": "ben_tro",
+        "familyId": "",
+        "generation": 0,
+        "surname": "Kỷ",
+        "given": "Viễn",
+        "origin": "generated",
+        "names": [
+          {
+            "kind": "Birth",
+            "text": "Kỷ Viễn",
+            "fromDay": 0,
+            "reason": "birth"
+          }
+        ]
+      },
+      {
+        "id": "npc.van_tan.seeker",
+        "groupId": "ben_tro",
+        "familyId": "",
+        "generation": 0,
+        "surname": "Phó",
+        "given": "Vân Nhạn",
+        "origin": "generated",
+        "names": [
+          {
+            "kind": "Birth",
+            "text": "Phó Vân Nhạn",
+            "fromDay": 0,
+            "reason": "birth"
+          }
+        ]
+      },
+      {
+        "id": "npc.vong_trieu.diver",
+        "groupId": "ben_tro",
+        "familyId": "",
+        "generation": 0,
+        "surname": "Bùi",
+        "given": "Quyên",
+        "origin": "generated",
+        "names": [
+          {
+            "kind": "Birth",
+            "text": "Bùi Quyên",
+            "fromDay": 0,
+            "reason": "birth"
+          }
+        ]
+      },
+      {
+        "id": "npc.vong_trieu.lampman",
+        "groupId": "ben_tro",
+        "familyId": "",
+        "generation": 0,
+        "surname": "Diệp",
+        "given": "Tử Du",
+        "origin": "generated",
+        "names": [
+          {
+            "kind": "Birth",
+            "text": "Diệp Tử Du",
+            "fromDay": 0,
+            "reason": "birth"
+          }
+        ]
+      },
+      {
+        "id": "npc.vong_trieu.saltmaker",
+        "groupId": "ben_tro",
+        "familyId": "",
+        "generation": 0,
+        "surname": "Bùi",
+        "given": "Lam",
+        "origin": "generated",
+        "names": [
+          {
+            "kind": "Birth",
+            "text": "Bùi Lam",
+            "fromDay": 0,
+            "reason": "birth"
+          }
+        ]
+      },
+      {
+        "id": "npc.vong_trieu.shrinekeeper",
+        "groupId": "ben_tro",
+        "familyId": "",
+        "generation": 0,
+        "surname": "Thạch",
+        "given": "Viễn Chí",
+        "origin": "generated",
+        "names": [
+          {
+            "kind": "Birth",
+            "text": "Thạch Viễn Chí",
+            "fromDay": 0,
+            "reason": "birth"
+          }
+        ]
+      }
+    ],
+    "lineages": [
+      {
+        "id": "family.ben_tro.diep_tao",
+        "regionId": "region.ben_tro",
+        "surname": "Diệp",
+        "style": "Pair",
+        "words": []
+      },
+      {
+        "id": "family.ben_tro.duelist",
+        "regionId": "region.ben_tro",
+        "surname": "Dư",
+        "style": "Generation",
+        "words": [
+          {
+            "generation": 0,
+            "text": "Cảnh"
+          }
+        ]
+      },
+      {
+        "id": "family.ben_tro.luc_nghi",
+        "regionId": "region.ben_tro",
+        "surname": "Lục",
+        "style": "Pair",
+        "words": []
+      },
+      {
+        "id": "family.lender.father",
+        "regionId": "region.ben_tro",
+        "surname": "Hà",
+        "style": "Single",
+        "words": []
+      },
+      {
+        "id": "family.lender.master",
+        "regionId": "region.van_tan",
+        "surname": "Cố",
+        "style": "Pair",
+        "words": []
+      },
+      {
+        "id": "family.lender.mother",
+        "regionId": "region.van_tan",
+        "surname": "Bạch",
+        "style": "Generation",
+        "words": []
+      }
+    ],
+    "known": [
+      {
+        "observerId": "char.player",
+        "subjectId": "npc.ben_tro.luc_nghi",
+        "kind": "Birth",
+        "text": "Lục Nghi",
+        "source": "asked for the way to her boat",
+        "day": 0
+      },
+      {
+        "observerId": "char.player",
+        "subjectId": "npc.vong_trieu.lampman",
+        "kind": "Birth",
+        "text": "Diệp Tử Du",
+        "source": "npc.vong_trieu.lampman",
+        "day": 0
+      }
+    ]
+  },
+  "search": {
+    "place": "Coast",
+    "strip": false,
+    "clues": [],
+    "duelist": {
+      "memories": []
+    },
+    "sister": {
+      "state": "Hiding",
+      "spot": 0,
+      "flights": 0,
+      "position": {
+        "x": 15.5,
+        "y": 2
+      },
+      "memories": []
+    }
+  },
+  "paths": {
+    "day": 0,
+    "coins": 40,
+    "years": 48,
+    "progress": 0,
+    "pages": 0,
+    "merit": 0,
+    "watches": 0,
+    "disciple": false,
+    "trialPassed": false,
+    "rulesRead": false,
+    "giftTaken": false,
+    "knowsTemple": false,
+    "knowsVein": false,
+    "knowsFounding": false,
+    "hasHerLamp": false,
+    "herLampGiven": false,
+    "studentId": null,
+    "heard": [
+      "calf_saved",
+      "clue.book",
+      "hold_open",
+      "lamp_owned",
+      "lamp_told",
+      "seen.beacon",
+      "seen.mangrove",
+      "seen.shrine",
+      "seen.stakes",
+      "seen.wreck",
+      "told.steps"
+    ],
+    "people": [
+      {
+        "id": "npc.tho_dang.abbot",
+        "memories": []
+      },
+      {
+        "id": "npc.tho_dang.novice",
+        "memories": []
+      },
+      {
+        "id": "npc.tho_dang.wanderer",
+        "memories": []
+      }
+    ],
+    "sect": null
+  },
+  "origin": null,
+  "cultivation": {
+    "realm": "Qi",
+    "grades": [],
+    "circuit": "Edge",
+    "pill": false,
+    "failed": 0
+  },
+  "items": {
+    "made": 5,
+    "hauls": 0,
+    "stoodDay": -1,
+    "bag": [
+      {
+        "id": "item.1",
+        "defId": "weapon.plain",
+        "how": "own",
+        "fromId": null,
+        "day": 0,
+        "worn": true
+      },
+      {
+        "id": "item.2",
+        "defId": "robe.road",
+        "how": "own",
+        "fromId": null,
+        "day": 0,
+        "worn": true
+      },
+      {
+        "id": "item.3",
+        "defId": "feet.straw",
+        "how": "own",
+        "fromId": null,
+        "day": 0,
+        "worn": true
+      },
+      {
+        "id": "item.4",
+        "defId": "heal.powder",
+        "how": "found",
+        "fromId": null,
+        "day": 0,
+        "worn": false
+      },
+      {
+        "id": "item.5",
+        "defId": "charm.compass",
+        "how": "found",
+        "fromId": null,
+        "day": 0,
+        "worn": false
+      }
+    ],
+    "spots": [
+      {
+        "id": "landing.body",
+        "coins": 3,
+        "items": [
+          "weapon.keeper"
+        ]
+      },
+      {
+        "id": "landing.crate",
+        "coins": 2,
+        "items": [
+          "belt.rope",
+          "heal.rice"
+        ]
+      },
+      {
+        "id": "landing.pole",
+        "coins": 0,
+        "items": [
+          "charm.scale"
+        ]
+      },
+      {
+        "id": "landing.shrine",
+        "coins": 0,
+        "items": [
+          "charm.coin",
+          "heal.rice"
+        ]
+      },
+      {
+        "id": "landing.net",
+        "coins": 0,
+        "items": [
+          "weapon.oar",
+          "robe.eel",
+          "heal.rice"
+        ]
+      },
+      {
+        "id": "landing.box",
+        "coins": 0,
+        "items": [
+          "head.pin",
+          "heal.powder",
+          "heal.powder"
+        ]
+      },
+      {
+        "id": "landing.bundle",
+        "coins": 2,
+        "items": [
+          "head.hat"
+        ]
+      },
+      {
+        "id": "reeds.wreck",
+        "coins": 0,
+        "items": [
+          "weapon.leech",
+          "ring.brother"
+        ]
+      },
+      {
+        "id": "reeds.mud",
+        "coins": 0,
+        "items": [
+          "feet.clogs",
+          "heal.powder"
+        ]
+      },
+      {
+        "id": "reeds.hollow",
+        "coins": 0,
+        "items": [
+          "robe.moss",
+          "hands.glove"
+        ]
+      },
+      {
+        "id": "reeds.stump",
+        "coins": 0,
+        "items": [
+          "charm.burnt"
+        ]
+      },
+      {
+        "id": "reeds.sand",
+        "coins": 4,
+        "items": [
+          "weapon.tide"
+        ]
+      },
+      {
+        "id": "temple.shelf",
+        "coins": 6,
+        "items": [
+          "belt.keys",
+          "feet.felt"
+        ]
+      },
+      {
+        "id": "temple.well",
+        "coins": 0,
+        "items": [
+          "weapon.willow",
+          "ring.copper"
+        ]
+      },
+      {
+        "id": "reeds.sleeve",
+        "coins": 0,
+        "items": [
+          "book.swap"
+        ]
+      },
+      {
+        "id": "reeds.scorch",
+        "coins": 0,
+        "items": [
+          "book.lightning"
+        ]
+      },
+      {
+        "id": "temple.sutra",
+        "coins": 0,
+        "items": [
+          "book.reverse"
+        ]
+      },
+      {
+        "id": "forest.hollow",
+        "coins": 0,
+        "items": [
+          "head.leaf",
+          "heal.powder"
+        ]
+      },
+      {
+        "id": "forest.log",
+        "coins": 0,
+        "items": [
+          "feet.goat",
+          "heal.meat"
+        ]
+      },
+      {
+        "id": "forest.shrine",
+        "coins": 0,
+        "items": [
+          "heal.powder",
+          "heal.powder",
+          "heal.powder"
+        ]
+      },
+      {
+        "id": "slope.ledge",
+        "coins": 2,
+        "items": [
+          "belt.vine"
+        ]
+      },
+      {
+        "id": "slope.cairn",
+        "coins": 0,
+        "items": [
+          "robe.bark"
+        ]
+      },
+      {
+        "id": "slope.camp",
+        "coins": 9,
+        "items": []
+      },
+      {
+        "id": "cave.chest",
+        "coins": 0,
+        "items": [
+          "ring.stone"
+        ]
+      },
+      {
+        "id": "plain.basket",
+        "coins": 2,
+        "items": [
+          "heal.rice",
+          "heal.rice",
+          "heal.rice"
+        ]
+      },
+      {
+        "id": "plain.bundle",
+        "coins": 8,
+        "items": []
+      },
+      {
+        "id": "plain.altar",
+        "coins": 0,
+        "items": [
+          "feet.mud"
+        ]
+      },
+      {
+        "id": "plain.jar",
+        "coins": 0,
+        "items": [
+          "weapon.flail"
+        ]
+      },
+      {
+        "id": "plain.boat",
+        "coins": 0,
+        "items": [
+          "charm.heron"
+        ]
+      },
+      {
+        "id": "plain.nest",
+        "coins": 0,
+        "items": [
+          "head.mourning"
+        ]
+      },
+      {
+        "id": "plain.chest",
+        "coins": 0,
+        "items": [
+          "weapon.spade"
+        ]
+      },
+      {
+        "id": "plain.ditch",
+        "coins": 4,
+        "items": [
+          "heal.meat"
+        ]
+      },
+      {
+        "id": "plain.trap",
+        "coins": 0,
+        "items": [
+          "heal.powder",
+          "heal.powder"
+        ]
+      },
+      {
+        "id": "plain.stall",
+        "coins": 4,
+        "items": [
+          "heal.rice",
+          "heal.rice",
+          "heal.meat"
+        ]
+      },
+      {
+        "id": "plain.pole",
+        "coins": 3,
+        "items": [
+          "hands.net",
+          "ring.buffalo",
+          "charm.toad",
+          "heal.powder"
+        ]
+      },
+      {
+        "id": "coast.shell",
+        "coins": 2,
+        "items": [
+          "ring.coral"
+        ]
+      },
+      {
+        "id": "coast.crate",
+        "coins": 0,
+        "items": [
+          "weapon.harpoon"
+        ]
+      },
+      {
+        "id": "coast.basket",
+        "coins": 0,
+        "items": [
+          "robe.sail"
+        ]
+      },
+      {
+        "id": "coast.hull",
+        "coins": 0,
+        "items": [
+          "heal.powder",
+          "heal.powder"
+        ]
+      },
+      {
+        "id": "coast.jar",
+        "coins": 10,
+        "items": []
+      },
+      {
+        "id": "coast.offering",
+        "coins": 0,
+        "items": [
+          "weapon.saltknife"
+        ]
+      },
+      {
+        "id": "coast.barrel",
+        "coins": 0,
+        "items": [
+          "belt.floats"
+        ]
+      },
+      {
+        "id": "coast.bundle",
+        "coins": 3,
+        "items": [
+          "heal.meat",
+          "heal.rice"
+        ]
+      },
+      {
+        "id": "coast.shed",
+        "coins": 4,
+        "items": [
+          "heal.rice",
+          "heal.meat",
+          "charm.conch",
+          "feet.stilts"
+        ]
+      }
+    ],
+    "owed": [],
+    "given": []
+  },
+  "arts": [],
+  "wilds": {
+    "root": "Growing",
+    "rootDay": -1,
+    "patient": "Waiting",
+    "patientDay": -1,
+    "slain": {},
+    "people": [
+      {
+        "id": "npc.van_tan.collier",
+        "memories": []
+      },
+      {
+        "id": "npc.van_tan.seeker",
+        "memories": []
+      },
+      {
+        "id": "npc.ngoai_de.dikekeeper",
+        "memories": []
+      },
+      {
+        "id": "npc.ngoai_de.noodle",
+        "memories": []
+      },
+      {
+        "id": "npc.ngoai_de.thatcher",
+        "memories": []
+      },
+      {
+        "id": "npc.ngoai_de.drummer",
+        "memories": []
+      },
+      {
+        "id": "npc.ngoai_de.peddler",
+        "memories": []
+      },
+      {
+        "id": "npc.vong_trieu.saltmaker",
+        "memories": []
+      },
+      {
+        "id": "npc.vong_trieu.lampman",
+        "memories": []
+      },
+      {
+        "id": "npc.vong_trieu.diver",
+        "memories": []
+      },
+      {
+        "id": "npc.vong_trieu.shrinekeeper",
+        "memories": []
+      }
+    ],
+    "pier": {
+      "warden": "Standing",
+      "day": -1,
+      "lampBroken": false,
+      "hasRing": false
+    },
+    "plain": {
+      "explored": "000000cf3000000000cf30000000008f10000000000f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000300000000000700000000000f00000000000f00000000000f00000000000f00000000000700000000000300000000000000000000000000000000000",
+      "lairs": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0
+      },
+      "kilnDay": -1
+    },
+    "coast": {
+      "explored": "00000000000060c0000008f1f3000008fbf300000cfbf700000cfbf7000008fbf3600008f1fbf10000e0ecf100c3000ef3e1e7000ef3f3ef000cf3f7ef000cf1f7ef0008f0f7ef000000f3c7000000e300000000000000000000000000000000000000000e300000000f300000000f700000008f70000000",
+      "lairs": {
+        "0": 0,
+        "1": 0,
+        "2": 0
+      },
+      "tideMs": 90000,
+      "calfDay": 0,
+      "netDay": 0
+    }
+  },
+  "seclusion": {
+    "longest": 0,
+    "count": 0,
+    "fare": 0,
+    "sabreWith": null,
+    "duelistGone": false,
+    "duelistBuried": false,
+    "holders": [],
+    "chronicle": []
+  },
+  "bar": {
+    "slots": [
+      "qi.draw",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      "sword.slash",
+      "sword.returning_wind",
+      "body.dash"
+    ],
+    "met": [
+      "sword.slash",
+      "sword.returning_wind",
+      "body.dash",
+      "qi.draw"
+    ]
+  },
+  "lastFight": {
+    "outcome": "made_peace",
+    "timeMs": 4540,
+    "hitsTaken": 1
+  },
+  "appearance": {
+    "sexId": "sex.male",
+    "faceId": "face.calm",
+    "skinId": "skin_tone.ivory",
+    "buildId": "build.even",
+    "outerId": "outer.ferry_short",
+    "hairId": "hair.loose_long",
+    "returningWindSkinId": "skin.returning_wind.ink_tide"
+  }
+}

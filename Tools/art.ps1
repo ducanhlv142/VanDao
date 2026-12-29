@@ -4,7 +4,8 @@
 # With -Scene landing or -Scene forest and -Out <file.png> it puts a place together.
 # With -Plain <landmark, all or map> and -Out <file.png> it shows the land outside the dike.
 # With -Coast <landmark, all or map>, -Tide <low, half, high or spring> and -Out <file.png> it shows the flats at the river mouth.
-param([string]$Sheet, [string]$Self, [string]$Moves, [string]$Scene, [string]$Plain, [string]$Coast, [string]$Tide = 'low', [string]$Out)
+# With -Town <landmark, all or map>, -Hour <day, dusk or night> and -Out <file.png> it shows the town that keeps the watches.
+param([string]$Sheet, [string]$Self, [string]$Moves, [string]$Scene, [string]$Plain, [string]$Coast, [string]$Tide = 'low', [string]$Town, [string]$Hour = 'day', [string]$Out)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $csc = Get-ChildItem 'C:\Program Files*\Microsoft Visual Studio\*\*\MSBuild\Current\Bin\Roslyn\csc.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -17,6 +18,7 @@ if ($LASTEXITCODE) { throw 'Bien dich that bai.' }
 if ($Scene) { if (-not $Out) { throw '-Scene can -Out <file.png>.' }; & "$bin\ArtGen.exe" scene $Scene $Out; exit $LASTEXITCODE }
 if ($Plain) { if (-not $Out) { throw '-Plain can -Out <file.png>.' }; Push-Location $root; if ($Plain -eq 'map') { & "$bin\ArtGen.exe" map xem $Out } else { & "$bin\ArtGen.exe" plain xem $Plain $Out }; $code = $LASTEXITCODE; Pop-Location; exit $code }
 if ($Coast) { if (-not $Out) { throw '-Coast can -Out <file.png>.' }; Push-Location $root; if ($Coast -eq 'map') { & "$bin\ArtGen.exe" map xem $Out coast } else { & "$bin\ArtGen.exe" coast xem $Coast $Tide $Out }; $code = $LASTEXITCODE; Pop-Location; exit $code }
+if ($Town) { if (-not $Out) { throw '-Town can -Out <file.png>.' }; Push-Location $root; if ($Town -eq 'map') { & "$bin\ArtGen.exe" map xem $Out town } else { & "$bin\ArtGen.exe" town xem $Town $Hour $Out }; $code = $LASTEXITCODE; Pop-Location; exit $code }
 if ($Moves) { & "$bin\ArtGen.exe" moves $Moves; exit $LASTEXITCODE }
 if ($Self) { & "$bin\ArtGen.exe" self $Self; exit $LASTEXITCODE }
 if ($Sheet) { & "$bin\ArtGen.exe" sheet $Sheet; exit $LASTEXITCODE }

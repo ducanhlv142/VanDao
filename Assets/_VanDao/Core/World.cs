@@ -27,7 +27,8 @@ namespace VanDao.Core
         ArtStarted, ArtReleased, ArtLost, ArtLearned, FoeHeld, StarsClosed, StarBroken, LightningFell, IceBroken, BraceHeld,
         WardenSpoke, ThreadCut, ChainWrapped, ChainBroke, GuideLampHit, SealLit,
         PlaceFound, ShadeLost,
-        TideTurned, WaterDeep, SweptAway
+        TideTurned, WaterDeep, SweptAway,
+        HourTurned, WatchHears, WatchSees, WatchLost, WatchGreets, WatchCaught
     }
 
     public readonly struct GameEvent
@@ -157,7 +158,7 @@ namespace VanDao.Core
         public bool PlayerInvulnerable => Action == PlayerAction.Dash && ActionElapsedMs >= Tuning.DashSafeFromMs && ActionElapsedMs < Tuning.DashSafeUntilMs;
 
         /// <summary>No fight and no unfinished action, so a save holds everything that matters.</summary>
-        public bool IsSafePoint => !Watching && !InTrial && Action == PlayerAction.None && Sword == SwordLeg.None && (!DuelistAlive || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
+        public bool IsSafePoint => !Watching && !InTrial && !Chased && Action == PlayerAction.None && Sword == SwordLeg.None && (!DuelistAlive || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
 
         public bool CanTendLamp => AtLanding && PlayerAlive && !LampLit && Vec2.Distance(PlayerPos, Tuning.Lamp) <= Tuning.LampReach;
 
@@ -217,6 +218,7 @@ namespace VanDao.Core
             TickTempleFolk();
             TickWildFolk();
             TickTide();
+            TickTown();
             TickLand();
             TickWatch();
             TickRiver();

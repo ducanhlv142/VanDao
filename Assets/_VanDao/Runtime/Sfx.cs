@@ -245,6 +245,12 @@ namespace VanDao
                     case EventKind.BraceHeld: Play("block"); break;
                     case EventKind.PlaceFound: Play("spark"); break;
                     case EventKind.TideTurned: if (e.Tag == "rising") Play("wave"); break;
+                    case EventKind.HourTurned: Play(e.Tag == "day" ? "peace" : e.Tag == "night" ? "burst" : "block"); break;
+                    case EventKind.WatchHears: Play("locked"); break;
+                    case EventKind.WatchSees: Play("danger"); break;
+                    case EventKind.WatchLost: Play("evade"); break;
+                    case EventKind.WatchGreets: Play("catch"); break;
+                    case EventKind.WatchCaught: Play("lost"); break;
                     case EventKind.WaterDeep: Play("alert"); break;
                     case EventKind.SweptAway: Play("wave"); Play("hurt"); break;
                     case EventKind.ShadeLost: Play("evade"); break;

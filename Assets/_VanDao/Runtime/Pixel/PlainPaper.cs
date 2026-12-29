@@ -11,6 +11,7 @@ namespace VanDao
         public const int PerUnit = 3;
 
         static readonly uint[] Fields = { 0xFF7FAE9E, 0xFFBFA36C, 0xFF7E98A0, 0xFF93A968, 0xFF9A7F62, 0xFFA9B866, 0xFFD2B45E };
+        static readonly uint[] Blocks = { 0xFF9A9AA2, 0xFFB09A7C, 0xFF8EA06C, 0xFFA98470 };
         const uint Blank = 0xFF3A3340, BlankLine = 0xFF443C49, Inked = 0xFF33262E, Road = 0xFFE7D7AA, Red = 0xFFC23A34;
 
         /// <summary>Changes whenever the map would look different.</summary>
@@ -19,12 +20,12 @@ namespace VanDao
             int k = w.ExploreCount * 2 + (w.KnowsLairs ? 1 : 0);
             for (int i = 0; i < w.LandMap.Lairs.Count; i++) k = k * 3 + (w.IsLairEmpty(i) ? 1 : 0);
             foreach (LandmarkDef l in w.Land.Def.Landmarks) k = k * 3 + (w.HasSeen(l.Id) ? 2 : w.HasHeardOf(l.Id) ? 1 : 0);
-            return k * 2 + (w.Land.Def.Place == Place.Coast ? 1 : 0);
+            return (k * 2 + (w.InTown && w.KnowsRounds ? 1 : 0)) * 4 + (int)w.Land.Def.Place % 4;
         }
 
         public static PixelCanvas Paint(World w, IEnumerable<(string id, string name, Vec2 at, bool seen)> marks)
         {
-            PlainMap m = w.LandMap; LandDef land = w.Land.Def; bool coast = land.Place == Place.Coast;
+            PlainMap m = w.LandMap; LandDef land = w.Land.Def; bool coast = land.Place == Place.Coast, town = land.Place == Place.Town;
             var c = new PixelCanvas((int)(land.Width * PerUnit), (int)(land.Height * PerUnit));
             int X(float x) => (int)(x * PerUnit); int Y(float y) => c.H - 1 - (int)(y * PerUnit);
             void Known(int x, int y, uint ink) { if (x >= 0 && y >= 0 && x < c.W && y < c.H && w.Explored(new Vec2((x + 0.5f) / PerUnit, (c.H - y - 0.5f) / PerUnit))) c.Put(x, y, ink); }
@@ -37,12 +38,12 @@ namespace VanDao
                         bool wave = y % 4 == 0 && (x + y * 3) % 9 < 5;
                         Known(x, y, h > CoastGround.SandFrom ? wave ? 0xFFD3BE88 : 0xFFDFCB98 : h > low ? h > w.Coast.HighWater ? 0xFFB7A78A : wave ? 0xFF857B78 : 0xFF958A84 : h > low - w.Coast.Deep ? 0xFF8FC0BE : wave ? 0xFF5B8CA8 : 0xFF4B7A98);
                     }
-            foreach (PlainTile t in coast ? CoastGround.Of(m, w.Coast) : PlainGround.Of(m, w.Plain))
+            foreach (PlainTile t in coast ? CoastGround.Of(m, w.Coast) : town ? TownGround.Of(m, w.Town) : PlainGround.Of(m, w.Plain))
             {
                 if (coast) { if (t.Layer == CoastGround.Path) Known(X(t.At.X), Y(t.At.Y), Road); }
                 else if (t.Layer == 0)
                 {
-                    uint face = Fields[t.Picture[t.Picture.Length - 1] - '0'], bund = Ink.Mix(face, Inked, 0.35f), row = Ink.Mix(face, Inked, 0.1f);
+                    uint face = (town ? Blocks : Fields)[t.Picture[t.Picture.Length - 1] - '0'], bund = Ink.Mix(face, Inked, 0.35f), row = Ink.Mix(face, Inked, 0.1f);
                     int x0 = X(t.At.X), y1 = Y(t.At.Y), wide = (int)(PlainGround.FieldWide * PerUnit), high = (int)(PlainGround.FieldHigh * PerUnit);
                     for (int y = 0; y < high; y++) for (int x = 0; x < wide; x++) Known(x0 + x, y1 - y, x == 0 || y == 0 ? bund : y % 3 == 0 && (x + y) % 4 != 0 ? row : face);
                 }
@@ -51,9 +52,9 @@ namespace VanDao
             for (int i = 0; i < m.Props.Count; i++)
             {
                 Vec2 p = m.Ground.Solid[i].Position; int x = X(p.X), y = Y(p.Y); string k = m.Props[i];
-                if (k == "plain_house" || k == "plain_inn" || k == "coast_house") { for (int a = -3; a <= 3; a++) for (int b = 0; b < 5; b++) if (Math.Abs(a) <= b + 1) Known(x + a, y - 4 + b, b < 3 ? Inked : 0xFFE4D6B4); }
+                if (k == "plain_house" || k == "plain_inn" || k == "coast_house" || k == "town_house" || k == "town_shop" || k == "town_inn" || k == "town_watch" || k == "town_archive" || k == "town_copyhouse" || k == "town_lampshop" || k == "town_stage") { for (int a = -3; a <= 3; a++) for (int b = 0; b < 5; b++) if (Math.Abs(a) <= b + 1) Known(x + a, y - 4 + b, b < 3 ? Inked : 0xFFE4D6B4); }
                 else if (k == "plain_pond") { for (int a = -4; a <= 4; a++) for (int b = -3; b <= 3; b++) if (a * a + b * b * 2 < 17) Known(x + a, y + b, 0xFF4F8296); }
-                else if (k == "plain_tree" || k == "plain_bamboo" || k == "plain_palm" || k == "plain_banyan" || k == "coast_pine" || k == "coast_mangrove") { uint leaf = k == "plain_bamboo" ? 0xFF55793F : 0xFF3F6A48; Known(x, y - 2, leaf); Known(x - 1, y - 1, leaf); Known(x, y - 1, leaf); Known(x + 1, y - 1, leaf); Known(x, y, Inked); }
+                else if (k == "plain_tree" || k == "plain_bamboo" || k == "plain_palm" || k == "plain_banyan" || k == "coast_pine" || k == "coast_mangrove" || k == "town_tree") { uint leaf = k == "plain_bamboo" ? 0xFF55793F : 0xFF3F6A48; Known(x, y - 2, leaf); Known(x - 1, y - 1, leaf); Known(x, y - 1, leaf); Known(x + 1, y - 1, leaf); Known(x, y, Inked); }
             }
             // Ragged where the ink stops, and faint squares over what nobody has walked yet.
             for (int y = 0; y < c.H; y++)
@@ -70,6 +71,17 @@ namespace VanDao
                     for (int k = -3; k <= 3; k++) foreach (int s in new[] { -1, 1 }) { c.Put(x + k, y + k * s + 1, Inked); c.Put(x + k + 1, y + k * s, Inked); }
                     for (int k = -3; k <= 3; k++) { c.Put(x + k, y + k, ink); c.Put(x + k, y - k, ink); }
                 }
+            // Dots from post to post, one shade for each man. They keep to the streets, so this only says who goes where.
+            if (town && w.KnowsRounds)
+            {
+                List<List<string>> rounds = w.Rounds();
+                for (int i = 0; i < rounds.Count; i++)
+                    for (int k = 0; k < rounds[i].Count; k++)
+                    {
+                        Vec2 a = m.Ground.Points[rounds[i][k]], b = m.Ground.Points[rounds[i][(k + 1) % rounds[i].Count]]; int steps = (int)(Vec2.Distance(a, b) * PerUnit);
+                        for (int n = 0; n < steps; n++) if (n % 5 < 3) { Vec2 p = a + (b - a) * (n / (float)steps); int x = X(p.X), y = Y(p.Y) + i * 2 - 2; c.Put(x, y + 1, Inked); c.Put(x, y, i == 0 ? 0xFFFFD84A : i == 1 ? 0xFFF2A83C : 0xFFFFF0A0); }
+                    }
+            }
             foreach (var g in m.Ground.Gates) { int x = X(g.Value.X), y = Y(g.Value.Y); x = Math.Max(4, Math.Min(c.W - 5, x)); for (int a = -4; a <= 4; a++) for (int b = -4; b <= 4; b++) if (Math.Abs(a) + Math.Abs(b) <= 4) c.Put(x + a, y + b, Math.Abs(a) + Math.Abs(b) == 4 ? Inked : 0xFF8FD0C4); }
             foreach (var k in marks)
             {

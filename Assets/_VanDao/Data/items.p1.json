@@ -66,6 +66,21 @@
     {"id": "charm.compass", "slot": "Charm", "price": 0, "effects": {"EvadeFreesDash": 1, "DashCm": 20}, "knownBy": []},
     {"id": "feet.sedge", "slot": "Feet", "price": 0, "effects": {"Afloat": 2, "SoftStep": 30, "DashCm": 30}, "knownBy": []},
     {"id": "charm.sealamp", "slot": "Charm", "price": 0, "effects": {"SkillRangeCm": 90, "MaxQi": 15, "MaxHp": -10}, "knownBy": []},
+    {"id": "weapon.halberd", "slot": "Weapon", "price": 0, "effects": {"SlashRangeCm": 40, "SlashDamage": 9, "SlashWindupMs": 40}, "knownBy": []},
+    {"id": "weapon.paperknife", "slot": "Weapon", "price": 0, "effects": {"SlashRecoveryMs": -70, "SlashQi": 2, "SlashDamage": -5}, "knownBy": []},
+    {"id": "head.scholar", "slot": "Head", "price": 0, "effects": {"MaxQi": 10, "SkillQi": -2}, "knownBy": []},
+    {"id": "robe.quilt", "slot": "Robe", "price": 0, "effects": {"MaxHp": 25, "SlowHeal": 25}, "knownBy": []},
+    {"id": "robe.black", "slot": "Robe", "price": 20, "effects": {"Unseen": 35, "DashCm": 15}, "knownBy": []},
+    {"id": "hands.inked", "slot": "Hands", "price": 0, "effects": {"SkillBackDamage": 5, "EvadeQi": 3}, "knownBy": []},
+    {"id": "belt.actor", "slot": "Belt", "price": 0, "effects": {"DashCm": 25, "EvadeQi": 3}, "knownBy": []},
+    {"id": "feet.cloth", "slot": "Feet", "price": 0, "effects": {"SoftStep": 50}, "knownBy": []},
+    {"id": "ring.seal", "slot": "Ring", "price": 0, "effects": {"QiGuard": 3, "SkillRangeCm": 50}, "knownBy": []},
+    {"id": "charm.dice", "slot": "Charm", "price": 9, "effects": {"SlashDamage": 4, "MaxHp": -8}, "knownBy": []},
+    {"id": "charm.redlamp", "slot": "Charm", "price": 16, "effects": {"TendPercent": 20, "DrawQi": 3}, "knownBy": []},
+    {"id": "charm.nightpass", "slot": "Charm", "price": 0, "effects": {"Unseen": 20, "MaxQi": 8}, "knownBy": []},
+    {"id": "ring.ink", "slot": "Ring", "price": 0, "effects": {"SkillBackDamage": 4, "MaxQi": 8}, "knownBy": []},
+    {"id": "belt.clapper", "slot": "Belt", "price": 0, "effects": {"Poise": 1, "SoftStep": 25}, "knownBy": []},
+    {"id": "charm.puppet", "slot": "Charm", "price": 0, "effects": {"EvadeFreesDash": 1, "EvadeQi": 3}, "knownBy": []},
     {"id": "heal.meat", "slot": null, "price": 3, "heal": 25, "effects": {}, "knownBy": []},
     {"id": "heal.powder", "slot": null, "price": 5, "heal": 35, "effects": {}, "knownBy": []},
     {"id": "heal.rice", "slot": null, "price": 2, "heal": 15, "effects": {}, "knownBy": []},
@@ -181,6 +196,38 @@
     ],
     "wares": [
       {"id": "coast.shed", "ownerId": "npc.vong_trieu.saltmaker", "prop": "coast_stall", "coins": 4, "items": ["heal.rice", "heal.meat", "charm.conch", "feet.stilts"]}
+    ]
+  },
+  "town": {
+    "spots": [
+      {"id": "town.sill", "prop": "loot_jar"},
+      {"id": "town.sacks", "prop": "loot_bundle"},
+      {"id": "town.chest", "prop": "loot_chest"},
+      {"id": "town.attic", "prop": "loot_crate"},
+      {"id": "town.altar", "prop": "loot_shrine"},
+      {"id": "town.basket", "prop": "loot_basket"},
+      {"id": "town.well", "prop": "loot_jar"},
+      {"id": "town.trunk", "prop": "loot_chest"},
+      {"id": "town.pile", "prop": "loot_bundle"}
+    ],
+    "bundles": [
+      {"coins": 0, "items": ["weapon.halberd"]},
+      {"coins": 0, "items": ["weapon.paperknife"]},
+      {"coins": 0, "items": ["head.scholar"]},
+      {"coins": 0, "items": ["robe.quilt"]},
+      {"coins": 0, "items": ["hands.inked"]},
+      {"coins": 0, "items": ["belt.actor"]},
+      {"coins": 0, "items": ["feet.cloth"]},
+      {"coins": 3, "items": ["ring.seal"]},
+      {"coins": 12, "items": []},
+      {"coins": 0, "items": ["heal.powder", "heal.powder"]},
+      {"coins": 4, "items": ["heal.meat", "heal.rice"]},
+      {"coins": 6, "items": ["heal.powder"]}
+    ],
+    "wares": [
+      {"id": "town.counter", "ownerId": "npc.cam_canh.innkeeper", "prop": "town_counter", "coins": 5, "items": ["heal.rice", "heal.meat"]},
+      {"id": "town.bench", "ownerId": "npc.cam_canh.lanternsmith", "prop": "town_counter", "coins": 4, "items": ["charm.redlamp"]},
+      {"id": "town.cloth", "ownerId": "npc.cam_canh.fence", "prop": "town_cloth", "coins": 8, "items": ["robe.black", "charm.dice", "heal.powder"]}
     ]
   },
   "theft": {"reach": 1.2, "sight": 7, "near": 1.3},

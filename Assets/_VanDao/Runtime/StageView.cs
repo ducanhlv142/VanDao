@@ -32,6 +32,7 @@ namespace VanDao
         public Transform[] lanterns, reeds;
         public Light2D sky, lampLight, playerLight;
         public Light2D[] lanternLights;
+        Color playerLightColor;
         public SpriteRenderer[] halos, mist;
         public MeshRenderer rain;
 
@@ -145,12 +146,13 @@ namespace VanDao
             sword = bank.Make("flying_sword", fx, SwordOrder, false);
             for (int i = 0; i < Ripples; i++) ripples[i] = bank.Make("ripple", fx, RippleOrder, false);
             for (int i = 0; i < MaxStains; i++) { stains[i].View = bank.Make("blood_" + i % 4, fx, StainOrder); stains[i].View.enabled = false; }
+            playerLightColor = playerLight.color;
             MakeQi(people, fx);
             MakeArts(people, fx);
             MakeWilds(people, fx);
             rainBlock = new MaterialPropertyBlock();
 
-            flow.BeforeTick += () => { World w = flow.World; prevPlayer = w.PlayerPos; prevDuelist = w.DuelistPos; prevSword = w.SwordPos; prevSister = w.SisterBody.Position; for (int i = 0; i < locals.Count; i++) locals[i].Before = PersonAt(w, i).Position; };
+            flow.BeforeTick += () => { World w = flow.World; RememberWatch(w); prevPlayer = w.PlayerPos; prevDuelist = w.DuelistPos; prevSword = w.SwordPos; prevSister = w.SisterBody.Position; for (int i = 0; i < locals.Count; i++) locals[i].Before = PersonAt(w, i).Position; };
             flow.AfterTick += ReadEvents;
             flow.SessionReplaced += ResetView;
             ResetView();
@@ -247,7 +249,7 @@ namespace VanDao
         }
 
         void Light() => sky.color = BaseSky();
-        Color BaseSky() => !Heavy ? new Color(0.86f, 0.90f, 0.98f) : flow.World.AtLanding ? DuskSky : flow.World.Place == Place.Temple ? IncenseSky : flow.World.OnRiver ? NightSky : flow.World.InWilds ? WildSky(flow.World.Place) : FogSky;
+        Color BaseSky() => !Heavy ? Color.Lerp(new Color(0.86f, 0.90f, 0.98f), PlainNight, flow.World.Darkness) : flow.World.AtLanding ? DuskSky : flow.World.Place == Place.Temple ? IncenseSky : flow.World.OnRiver ? NightSky : flow.World.InWilds ? WildSky(flow.World.Place) : FogSky;
 
         /// <summary>Clean or full effects. Danger signals and rules are the same in both.</summary>
         public void SetHeavy(bool on)
@@ -291,6 +293,7 @@ namespace VanDao
                     case EventKind.PlayerSlashBlocked: Sparks(w.PlayerPos.ToUnity(), slashAngle, w.SlashRange); break;
                     case EventKind.StrikeBlockedByColumn: Sparks(w.DuelistPos.ToUnity(), strikeAngle, tuning.DuelistRange); shake = Mathf.Max(shake, 0.06f); break;
                     case EventKind.DuelistCaughtBlow: bits.Burst(Bit.Spark, 12, at + Vector2.up * Body, 2.2f, 0.3f, 0.09f); Hit(0.06f, 0.06f); break;
+                    case EventKind.WatchCaught: snap = true; prevPlayer = w.PlayerPos; break; // they carried him there, nobody saw the way
                     case EventKind.LampOut: bits.Burst(Bit.Spark, 10, at + new Vector2(0.28f, 0.95f), 1.4f, 0.4f, 0.12f); break;
                     case EventKind.LampLit: bits.Burst(Bit.Spark, 7, at + new Vector2(0.28f, 0.95f), 0.8f, 0.6f, 0.1f); break;
                 }
@@ -367,6 +370,7 @@ namespace VanDao
             float raised = w.Action == PlayerAction.RaiseLamp ? Mathf.Min(1, w.ActionElapsedMs / 400f) : 0;
             bool dim = w.Place == Place.Reeds;
             playerLight.intensity = !dim ? 0.42f : 0.9f + 0.9f * raised; // over there it is the boat's lantern
+            playerLight.color = playerLightColor;
             playerLight.pointLightOuterRadius = !dim ? 3.4f : 4.2f + 2.3f * raised;
             ShowPeople(w);
             ShowLamp(w, dt);

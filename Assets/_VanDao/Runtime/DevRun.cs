@@ -278,7 +278,7 @@ namespace VanDao
             for (int i = 0; i < 600 && !World.IsSafePoint; i++) yield return null;
             Check(Flow.Screen == GameScreen.Play && World.IsSafePoint, "free to leave the rift");
             var walked = new System.Collections.Generic.HashSet<Place>();
-            foreach (Place to in new[] { Place.Slope, Place.Plain, Place.Coast, Place.Plain, Place.Landing, Place.Pier })
+            foreach (Place to in new[] { Place.Slope, Place.Plain, Place.Coast, Place.Plain, Place.Town, Place.Plain, Place.Landing, Place.Pier })
             {
                 World.RehearseGate(to);
                 yield return null;
@@ -286,7 +286,7 @@ namespace VanDao
                 for (int i = 0; i < 10; i++) yield return null;
                 Check(World.Place == to, "on foot to " + to + ", from " + World.Place + ", " + Flow.Screen);
                 if (World.Place != to) yield break;
-                if (to != Place.Plain && to != Place.Coast || !walked.Add(to)) continue;
+                if (to != Place.Plain && to != Place.Coast && to != Place.Town || !walked.Add(to)) continue;
                 // Every landmark once, every board that opens there, one beast, and the map over all of it.
                 foreach (LandmarkDef l in World.Land.Def.Landmarks)
                 {
@@ -298,6 +298,16 @@ namespace VanDao
                     if (Flow.Screen == GameScreen.Talk) Flow.Press(GameAction.Back);
                     yield return null;
                     if (l.Id == "roof") yield return LookAtMap();
+                }
+                if (to == Place.Town)
+                {
+                    // No beasts there. One look at the night with the watch out, from under the eaves where nobody asks.
+                    World.RehearseStand(World.LandMap.Ground.Points[TownDef.Inn]);
+                    World.WaitHour(TownHour.Night);
+                    for (int i = 0; i < 60; i++) yield return null;
+                    Check(World.CurfewOn && World.Watch.Count == World.Town.Watchmen, "the watch is out");
+                    yield return LookAtMap();
+                    continue;
                 }
                 if (to == Place.Coast) World.WaitTide(TidePhase.High); // every sheet of water once
                 for (int i = 0; i < 10; i++) yield return null;

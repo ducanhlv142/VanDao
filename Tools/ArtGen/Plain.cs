@@ -350,10 +350,11 @@ static partial class ArtGen
     }
 
     /// <summary>The map after somebody has walked every road.</summary>
-    static void MapSheet(string seed, string file, bool coast)
+    static void MapSheet(string seed, string file, string land)
     {
         GameFlow flow = Loaded(seed); World w = flow.World;
-        if (coast) { w.Place = Place.Coast; w.Heard.Add("lairs_told.coast"); w.Heard.Add("told.steps"); foreach (Vec2[] road in w.LandMap.Roads) if (road != w.LandMap.Roads[1]) foreach (Vec2 p in road) w.RehearseExplore(p); PixelCanvas sea = PlainPaper.Paint(w, flow.Marks()); Png(file, sea.Px, sea.W, sea.H, 4); return; }
+        if (land == "town") { w.Place = Place.Town; w.Heard.Add("rounds_told"); foreach (Vec2[] road in w.LandMap.Roads) foreach (Vec2 p in road) w.RehearseExplore(p); PixelCanvas town = PlainPaper.Paint(w, flow.Marks()); Png(file, town.Px, town.W, town.H, 4); return; }
+        if (land == "coast") { w.Place = Place.Coast; w.Heard.Add("lairs_told.coast"); w.Heard.Add("told.steps"); foreach (Vec2[] road in w.LandMap.Roads) if (road != w.LandMap.Roads[1]) foreach (Vec2 p in road) w.RehearseExplore(p); PixelCanvas sea = PlainPaper.Paint(w, flow.Marks()); Png(file, sea.Px, sea.W, sea.H, 4); return; }
         w.Heard.Add("lairs_told"); w.Heard.Add("told.tower"); w.Heard.Add("told.lotus");
         foreach (Vec2[] road in new[] { w.PlainLand.Roads[0], w.PlainLand.Roads[1], w.PlainLand.Roads[2], w.PlainLand.Roads[3], w.PlainLand.Roads[4] }) foreach (Vec2 p in road) w.RehearseExplore(p);
         PixelCanvas c = PlainPaper.Paint(w, flow.Marks());
@@ -393,8 +394,8 @@ static partial class ArtGen
 
     static void ItemSheet(string file)
     {
-        PlainItems(); CoastItems();
-        PixelCanvas s = Paper(8 * 156, 4 * 156, 0xFF2A2A40); int i = 0;
+        PlainItems(); CoastItems(); TownItems();
+        PixelCanvas s = Paper(8 * 156, 6 * 156, 0xFF2A2A40); int i = 0;
         foreach (var kv in made) { Lay(s, kv.Value.C, 6 + i % 8 * 156, 6 + i / 8 * 156); i++; }
         Png(file, s.Px, s.W, s.H);
     }

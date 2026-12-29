@@ -23,7 +23,7 @@ namespace VanDao.Core
 
     public static class SaveCodec
     {
-        public const int Schema = 16; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier, 14 added seclusion and the history of the world, 15 added the plain, 16 added the coast
+        public const int Schema = 17; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier, 14 added seclusion and the history of the world, 15 added the plain, 16 added the coast, 17 added the town
         public const string Content = "p0";
         const long MaxTime = 1L << 50;
 
@@ -121,7 +121,7 @@ namespace VanDao.Core
             foreach (var kv in w.Slain) slain[kv.Key.ToString()] = kv.Value;
             return new Dictionary<string, object> { ["root"] = w.Root.ToString(), ["rootDay"] = w.RootDay, ["patient"] = w.Patient.ToString(), ["patientDay"] = w.PatientDay, ["slain"] = slain, ["people"] = folk,
                 ["pier"] = new Dictionary<string, object> { ["warden"] = w.Warden.ToString(), ["day"] = w.PierDay, ["lampBroken"] = w.GuideLampBroken, ["hasRing"] = w.WardenHasRing },
-                ["plain"] = PlainOf(w), ["coast"] = CoastOf(w) };
+                ["plain"] = PlainOf(w), ["coast"] = CoastOf(w), ["town"] = TownOf(w) };
         }
 
         static Dictionary<string, object> LandOf(LandState land)
@@ -170,6 +170,22 @@ namespace VanDao.Core
             o.Done();
         }
 
+        static Dictionary<string, object> TownOf(World w)
+        {
+            Dictionary<string, object> d = LandOf(w.StateOf(Place.Town));
+            d["townMs"] = w.TownMs; d["caught"] = w.Caught;
+            return d;
+        }
+
+        static void ReadTown(JsonObject o, World w)
+        {
+            ReadLand(o, w.StateOf(Place.Town), w.Day);
+            w.TownMs = o.Int("townMs", 0, w.Town.CycleMs - 1);
+            if (w.TownMs % World.TickMs != 0) throw new DataException(o.Where + ".townMs: must be a multiple of " + World.TickMs + " ms");
+            w.Caught = o.Int("caught", 0, 1000000000);
+            o.Done();
+        }
+
         static void ReadWilds(JsonObject o, World w, HashSet<string> ids, int schema)
         {
             const int Many = 1000000000;
@@ -202,6 +218,7 @@ namespace VanDao.Core
             }
             if (schema >= 15) ReadPlain(o.Object("plain"), w);
             if (schema >= 16) ReadCoast(o.Object("coast"), w);
+            if (schema >= 17) ReadTown(o.Object("town"), w);
             o.Done();
         }
 

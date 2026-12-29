@@ -51,6 +51,9 @@ namespace VanDao
         /// <summary>Only ever seen as a shadow in the rain.</summary>
         public static readonly Look Lender = new Look { Body = "abbot", Hair = "wanderer", Weapon = "sword", Stance = 7, Broad = 1, Tall = 1.1f, Habit = Habit.Plain };
 
+        /// <summary>The night watch, broad or narrow, so three of them are not one man three times.</summary>
+        public static Look Watchman(int number) => new Look { Body = "watchman", Hair = "watchman", Hat = true, Pole = true, Stance = 8, Broad = 1.04f - number % 3 * 0.07f, Tall = 1.05f - number % 2 * 0.07f, Habit = Habit.Pole };
+
         public static Workplace Of(string trade)
         {
             switch (trade)
@@ -74,6 +77,11 @@ namespace VanDao
                 case "lampman": return new Workplace { Look = new Look { Body = "lampman", Hair = "lampman", Stance = 6.5f, Broad = 0.94f, Tall = 1.04f, Habit = Habit.Folded }, Prop = "coast_oilcan", PropAt = new Vec2(0.8f, 0.15f), Facing = Facing.Left };
                 case "diver": return new Workplace { Look = new Look { Body = "diver", Hair = "diver", Stance = 7, Broad = 0.86f, Tall = 0.95f, Habit = Habit.Akimbo }, Prop = "loot_basket", PropAt = new Vec2(-0.8f, 0.15f), Facing = Facing.Right };
                 case "shrinekeeper": return new Workplace { Look = new Look { Body = "shrinekeeper", Hair = "shrinekeeper", Stance = 6.5f, Broad = 0.98f, Tall = 0.93f, Habit = Habit.Folded }, Facing = Facing.Front };
+                case "innkeeper": return new Workplace { Look = new Look { Body = "innkeeper", Hair = "innkeeper", Stance = 9, Broad = 1.14f, Tall = 0.98f, Habit = Habit.Folded }, Facing = Facing.Front };
+                case "captain": return new Workplace { Look = new Look { Body = "captain", Hair = "captain", Weapon = "dao", Stance = 9.5f, Broad = 1.1f, Tall = 1.08f, Habit = Habit.Akimbo }, Facing = Facing.Front };
+                case "scribe": return new Workplace { Look = new Look { Body = "scribe", Hair = "scribe", Stance = 6.5f, Broad = 0.92f, Tall = 1.02f, Habit = Habit.Folded }, Facing = Facing.Right };
+                case "lanternsmith": return new Workplace { Look = new Look { Body = "lanternsmith", Hair = "lanternsmith", Stance = 7, Broad = 0.9f, Tall = 0.95f, Habit = Habit.Plain }, Facing = Facing.Left, HandsBusy = true };
+                case "fence": return new Workplace { Look = new Look { Body = "fence", Hair = "fence", Stance = 7, Broad = 0.88f, Tall = 1.0f, Habit = Habit.Akimbo }, Facing = Facing.Front };
                 default: throw new DataException("Nobody has drawn the trade " + trade);
             }
         }

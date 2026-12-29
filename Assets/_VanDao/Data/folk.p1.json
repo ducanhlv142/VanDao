@@ -205,6 +205,41 @@
         "bedCoins": 2, "rakeCoins": 6, "looseRakeCoins": 3, "oilCoins": 6, "calfCoins": 12, "calfDays": 3, "calfHp": 20, "netCoins": 3, "stockDays": 3
       }
     },
+    "town": {
+      "width": 84, "height": 50, "scatter": 150, "nooks": 9,
+      "entry": {"x": 40.0, "y": 0.9},
+      "landmarks": [
+        {"id": "inn", "clear": 5.6, "bodies": [{"x": 0, "y": 2.4, "radius": 1.3, "prop": "town_inn"}, {"x": -3.9, "y": 1.9, "radius": 1.0, "prop": "town_house"}, {"x": 3.9, "y": 1.7, "radius": 1.0, "prop": "town_shop"}]},
+        {"id": "watch", "clear": 5.4, "bodies": [{"x": 0, "y": 2.4, "radius": 1.2, "prop": "town_watch"}, {"x": 3.4, "y": 1.8, "radius": 0.6, "prop": "town_rack"}, {"x": -3.7, "y": 2.0, "radius": 1.0, "prop": "town_house"}]},
+        {"id": "archive", "clear": 5.4, "bodies": [{"x": 0, "y": 2.5, "radius": 1.5, "prop": "town_archive"}, {"x": -3.6, "y": 1.2, "radius": 0.45, "prop": "town_tree"}]},
+        {"id": "copyhouse", "clear": 5.2, "bodies": [{"x": 0, "y": 2.3, "radius": 1.2, "prop": "town_copyhouse"}, {"x": 3.2, "y": 1.5, "radius": 0.7, "prop": "town_paper"}]},
+        {"id": "lamps", "clear": 5.2, "bodies": [{"x": 0, "y": 2.3, "radius": 1.2, "prop": "town_lampshop"}, {"x": -3.2, "y": 1.5, "radius": 0.7, "prop": "town_frames"}]},
+        {"id": "stage", "clear": 5.0, "bodies": [{"x": 0, "y": 2.3, "radius": 1.4, "prop": "town_stage"}, {"x": -2.7, "y": 0.4, "radius": 0.5, "prop": "town_bench"}, {"x": 2.7, "y": 0.4, "radius": 0.5, "prop": "town_bench"}]},
+        {"id": "cellar", "clear": 4.4, "bodies": [{"x": 0, "y": 2.1, "radius": 1.4, "prop": "town_bridge"}]},
+        {"id": "gap", "clear": 4.6, "bodies": [{"x": 0, "y": 2.0, "radius": 1.0, "prop": "town_dike"}, {"x": -2.1, "y": 2.1, "radius": 1.0, "prop": "town_dike_old"}, {"x": 2.1, "y": 2.1, "radius": 1.0, "prop": "town_dike_old"}]}
+      ],
+      "wood": [
+        {"prop": "town_house", "radius": 1.0}, {"prop": "town_shop", "radius": 1.0}, {"prop": "town_house", "radius": 1.0}, {"prop": "town_wall", "radius": 0.9}, {"prop": "town_tree", "radius": 0.45},
+        {"prop": "town_jars", "radius": 0.5}, {"prop": "town_cart", "radius": 0.6}, {"prop": "town_lantern", "radius": 0.3}
+      ],
+      "lairs": [],
+      "people": [
+        {"home": "inn", "person": {"id": "npc.cam_canh.innkeeper", "trade": "innkeeper", "regionId": "region.van_tan", "gender": "m", "work": {"x": 6.2, "y": 3.9}, "shelter": {"x": 6.2, "y": 3.9}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []}},
+        {"home": "watch", "person": {"id": "npc.cam_canh.captain", "trade": "captain", "regionId": "region.cuu_do", "gender": "m", "work": {"x": 11.9, "y": 2.7}, "shelter": {"x": 11.9, "y": 2.7}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []}},
+        {"home": "copyhouse", "person": {"id": "npc.cam_canh.scribe", "trade": "scribe", "regionId": "region.cuu_do", "gender": "m", "work": {"x": 7.0, "y": 4.2}, "shelter": {"x": 7.0, "y": 4.2}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []}},
+        {"home": "lamps", "person": {"id": "npc.cam_canh.lanternsmith", "trade": "lanternsmith", "regionId": "region.ben_tro", "gender": "f", "work": {"x": 11.4, "y": 4.7}, "shelter": {"x": 11.4, "y": 4.7}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []}},
+        {"home": "cellar", "person": {"id": "npc.cam_canh.fence", "trade": "fence", "regionId": "region.van_tan", "gender": "f", "work": {"x": 11.2, "y": 2.3}, "shelter": {"x": 11.2, "y": 2.3}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []}}
+      ],
+      "hours": {"dayMs": 110000, "duskMs": 20000, "nightMs": 90000},
+      "watch": {
+        "men": 3, "walkSpeed": 1.9, "chaseSpeed": 4.3, "runStride": 1.15, "see": 7, "seeArcDegrees": 80, "near": 1.5, "hear": 2.6, "hearLoud": 6, "call": 16, "catch": 0.8, "porch": 2.0,
+        "stopMs": 2600, "lookMs": 1200, "noticeMs": 1100, "loseMs": 1800, "searchMs": 3200
+      },
+      "numbers": {
+        "stride": 1.35, "sight": 7.5, "findAt": 5.5, "leashGap": 9, "leashHome": 16, "lairDays": 15, "downDays": 1, "downCoins": 2,
+        "bedCoins": 3, "badBedCoins": 6, "sweepCoins": 5, "fineCoins": 4, "fineMost": 3, "roundsCoins": 6, "cuffYears": 1, "stockDays": 3
+      }
+    },
     "storm": {"bolts": 8, "firstGapMs": 2300, "lastGapMs": 1400, "damage": 24},
     "numbers": {
       "beastDays": 15, "rootDaysMin": 8, "rootDaysMore": 6, "patientDays": 18, "wakeDays": 4, "rootCoins": 14, "labourDays": 4, "kilnCoins": 4,
@@ -235,7 +270,12 @@
       {"id": "npc.vong_trieu.saltmaker", "regionId": "region.ben_tro", "gender": "f", "least": 14, "most": 30, "heirs": true},
       {"id": "npc.vong_trieu.lampman", "regionId": "region.cuu_do", "gender": "m", "least": 4, "most": 9, "heirs": true},
       {"id": "npc.vong_trieu.diver", "regionId": "region.ben_tro", "gender": "f", "least": 20, "most": 40, "heirs": true},
-      {"id": "npc.vong_trieu.shrinekeeper", "regionId": "region.van_tan", "gender": "m", "least": 6, "most": 14, "heirs": true}
+      {"id": "npc.vong_trieu.shrinekeeper", "regionId": "region.van_tan", "gender": "m", "least": 6, "most": 14, "heirs": true},
+      {"id": "npc.cam_canh.innkeeper", "regionId": "region.van_tan", "gender": "m", "least": 12, "most": 28, "heirs": true},
+      {"id": "npc.cam_canh.captain", "regionId": "region.cuu_do", "gender": "m", "least": 12, "most": 24, "heirs": true},
+      {"id": "npc.cam_canh.scribe", "regionId": "region.cuu_do", "gender": "m", "least": 22, "most": 44, "heirs": true},
+      {"id": "npc.cam_canh.lanternsmith", "regionId": "region.ben_tro", "gender": "f", "least": 16, "most": 34, "heirs": true},
+      {"id": "npc.cam_canh.fence", "regionId": "region.van_tan", "gender": "f", "least": 14, "most": 32, "heirs": true}
     ]
   }
 }

@@ -349,12 +349,12 @@ namespace VanDao.Core
         public PlainDef Plain => Wilds?.Plain;
         public bool AtPlain => Place == Place.Plain;
         /// <summary>In one of the wide lands.</summary>
-        public bool InLand => Place == Place.Plain || Place == Place.Coast;
-        LandState plainState, coastState, shownLand;
+        public bool InLand => Place >= Place.Plain;
+        LandState plainState, coastState, townState, shownLand;
         /// <summary>The wide land the player is in, or was in last. This is what the map shows.</summary>
         public LandState Land => InLand ? StateOf(Place) : shownLand ?? StateOf(Place.Plain);
-        internal LandState StateOf(Place p) => p == Place.Coast ? coastState ??= new LandState(Coast) : plainState ??= new LandState(Plain);
-        LandDef LandOf(string person) => Plain == null ? null : Plain.People.Exists(v => v.Id == person) ? Plain : Coast.People.Exists(v => v.Id == person) ? (LandDef)Coast : null;
+        internal LandState StateOf(Place p) => p == Place.Coast ? coastState ??= new LandState(Coast) : p == Place.Town ? townState ??= new LandState(Town) : plainState ??= new LandState(Plain);
+        LandDef LandOf(string person) => Plain == null ? null : Plain.People.Exists(v => v.Id == person) ? Plain : Coast.People.Exists(v => v.Id == person) ? Coast : Town.People.Exists(v => v.Id == person) ? (LandDef)Town : null;
 
         public PlainMap MapOf(LandState land)
         {
@@ -365,6 +365,8 @@ namespace VanDao.Core
             var taken = new List<Vec2>();
             foreach (var l in land.Map.Lairs) taken.Add(l.at);
             land.Map.Ground.OpenGate(Seed, Place.Plain, Place.Coast, taken, Tuning, new Vec2(Plain.Width * 0.2f, 0.7f), new Vec2(Plain.Width * 0.7f, 1.7f), new Vec2(Plain.Width, Plain.Height));
+            // The road up to the town later still.
+            land.Map.Ground.OpenGate(Seed, Place.Plain, Place.Town, taken, Tuning, new Vec2(Plain.Width * 0.3f, Plain.Height - 2.4f), new Vec2(Plain.Width * 0.6f, 1.7f), new Vec2(Plain.Width, Plain.Height));
             return land.Map;
         }
         public PlainMap PlainLand => MapOf(StateOf(Place.Plain));
@@ -410,7 +412,7 @@ namespace VanDao.Core
             }
         }
 
-        Vec2 LandSpotOf(VillagerDef v) => LandMap.Ground.Points[AtPlain ? Plain.Homes.TryGetValue(v.Id, out string home) ? home : PeddlerAt : CoastHomeOf(v)] + v.Work - new Vec2(Tuning.Width / 2, Tuning.WaterEdgeY / 2);
+        Vec2 LandSpotOf(VillagerDef v) => LandMap.Ground.Points[AtPlain ? Plain.Homes.TryGetValue(v.Id, out string home) ? home : PeddlerAt : AtCoast ? CoastHomeOf(v) : Town.Homes[v.Id]] + v.Work - new Vec2(Tuning.Width / 2, Tuning.WaterEdgeY / 2);
         /// <summary>Goods stand next to whoever sells them.</summary>
         Vec2 WaresAt(SpotDef s) => PersonOf(s.OwnerId).Position + new Vec2(1.15f, 0.25f);
 
@@ -434,7 +436,7 @@ namespace VanDao.Core
         }
 
         /// <summary>A step on an open road is longer, as long as nothing is behind.</summary>
-        float Stride => !InLand ? 1 : (InTrial ? 1 : Land.Def.Stride) * Wading;
+        float Stride => !InLand ? 1 : (InTrial ? 1 : Chased ? Town.RunStride : Land.Def.Stride) * Wading;
 
         public bool IsLairEmpty(int i) => LairDays.TryGetValue(i, out int day) && Day - day < Land.Def.LairDays;
         /// <summary>The lair whose beast is awake or closest to waking, or -1.</summary>
@@ -616,6 +618,7 @@ namespace VanDao.Core
         void SayFromPlain(GameEvent e)
         {
             SayFromCoast(e);
+            SayFromTown(e);
             if (e.Kind == EventKind.PlaceFound) { Message = T("ui.plain.found") + " " + T("ui.mark." + e.Tag) + ". " + T("ui.mark." + e.Tag + ".first"); MessageLeft = 6; }
             else if (e.Kind == EventKind.ShadeLost) Say("ui.plain.lost_it", 4);
         }
@@ -688,7 +691,7 @@ namespace VanDao.Core
             Board(title, text, list);
         }
 
-        string PlainTodo => CoastTodo is string sea ? sea : !World.CountOpen ? null : World.Clues3 == 0 ? T("ui.plain.todo") : World.Clues3 < 3 ? Fill(T("ui.plain.todo_clues"), World.Clues3) : T("ui.plain.todo_all");
+        string PlainTodo => CoastTodo is string sea ? sea : TownTodo is string town ? town : !World.CountOpen ? null : World.Clues3 == 0 ? T("ui.plain.todo") : World.Clues3 < 3 ? Fill(T("ui.plain.todo_clues"), World.Clues3) : T("ui.plain.todo_all");
 
         string PlainLine(string id)
         {
