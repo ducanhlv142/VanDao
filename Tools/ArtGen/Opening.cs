@@ -326,13 +326,13 @@ static partial class ArtGen
             p.Stroke(10, 8, -30, -196, 88, -240).Shade(OldWood, 0.2f, true); p.Stroke(5, 5, 3, -150, 46, -222).Shade(OldWood, 0.1f, true); Binding(p, -11, 11, -206, 3);
             p.Stroke(2, 2, 82, -236, 82, -150).Fill(Rope.Base); p.Stroke(5, 4, 82, -152, 90, -142, 84, -130, 76, -136).Shade(Ramp.Of(0x5A6078), 0.4f, true); Mossy(p, 0, -6, 30, 18, 8);
         }, 40);
-        Prop("dock_grave", -40, -62, 44, 16, p =>
+        foreach (bool tied in new[] { true, false }) Prop(tied ? "dock_grave" : "dock_grave_bare", -40, -62, 44, 16, p =>
         {
             Ramp soil = Ramp.Of(0x6E5E50);
             p.Blob(-34, 8, -26, -8, -4, -15, 18, -12, 34, 6, 0, 14).Shade(soil, 0.6f, true); Mossy(p, -8, -4, 20, 9, 22);
             p.Poly(-14, -8, -16, -46, -8, -54, 6, -56, 13, -48, 12, -7).Shade(Ramp.Of(0x9A7A5C), 0.2f, true); Grain(p, OldWood, 5, -10, 9, -46, -16, 7);
             foreach (int y in new[] { -40, -32, -24 }) p.Stroke(2, 2, -7, y, 5, y + 1).Fill(0x3A2A30);
-            p.Stroke(3, 3, -16, -48, 13, -46).Shade(Scarlet, 0.2f); p.Stroke(2, 2, 10, -46, 17, -34, 14, -26).Fill(0xC2464A); p.Stroke(2, 2, 10, -46, 22, -38).Fill(0xE07A6A); // two strands, twisted into one
+            if (tied) { p.Stroke(3, 3, -16, -48, 13, -46).Shade(Scarlet, 0.2f); p.Stroke(2, 2, 10, -46, 17, -34, 14, -26).Fill(0xC2464A); p.Stroke(2, 2, 10, -46, 22, -38).Fill(0xE07A6A); } // two strands, twisted into one
             Flower(p, 24, 0, 0xFFF0E8D0);
         }, 34);
     }

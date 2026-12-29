@@ -189,7 +189,7 @@ static partial class CoreTests
         Run(w, 600, y => new PlayerInput { AimPoint = end });
         Check(Vec2.Distance(stuck, w.DuelistPos) < 0.01f, "he walks in ice");
         Run(w, 6000, y => { y.DuelistPos = Off; return new PlayerInput { AimPoint = end }; });
-        Check(w.Ice == null && w.Strips.Count == 0 && w.Columns.Count == tuning.Columns.Count, "it never melts");
+        Check(w.Ice == null && w.Strips.Count == 0 && w.Columns.Count == w.Opening.Dock.Solid.Count, "it never melts");
 
         // Reading things backwards.
         w = Taught(Here, new Vec2(9.4f, 2), Command.Water, Command.Reverse, Command.IceMirror);

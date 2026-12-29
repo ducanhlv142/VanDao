@@ -23,7 +23,7 @@ namespace VanDao
         Text wounds, note, end, bark, statsText, talkText, talkName, foeName;
         RawImage portrait;
         RectTransform talkBoard, pauseBoard;
-        Text errand, pauseText, talkEnd, talkOptions, typed, offers, problem;
+        Text errand, pauseText, helpText, talkEnd, talkOptions, typed, offers, problem;
         Image cover, dimmer;
         Place placeShown;
         float covered;
@@ -157,7 +157,7 @@ namespace VanDao
             Write(flow.T("ui.title"), help.transform, Centre, Centre, new Vector2(0, 285), new Vector2(900, 70), 52, Paper, TextAnchor.MiddleCenter, title);
             Write(flow.T("ui.help.note"), help.transform, Centre, Centre, new Vector2(0, 236), new Vector2(900, 30), 18, Bronze, TextAnchor.MiddleCenter);
             RectTransform board = Panel("Board", help.transform, Centre, Centre, new Vector2(0, 0), new Vector2(800, 416));
-            Fit(board, Write(flow.T("ui.help"), board, Centre, Centre, Vector2.zero, new Vector2(750, 380), 19, Paper));
+            Fit(board, helpText = Write(flow.T("ui.help"), board, Centre, Centre, Vector2.zero, new Vector2(750, 380), 19, Paper));
             Write(flow.T("ui.help.start"), help.transform, Centre, Centre, new Vector2(0, -244), new Vector2(900, 40), 24, Paper, TextAnchor.MiddleCenter);
 
             pause = Screen("Pause");
@@ -279,10 +279,11 @@ namespace VanDao
             Say(notePanel, note, flow.MessageLeft > 0 ? flow.Message : flow.InteractPrompt);
             ((RectTransform)notePanel.transform).anchoredPosition = new Vector2(0, flow.Screen == GameScreen.Talk || flow.Screen == GameScreen.Bag || flow.Screen == GameScreen.Wardrobe || flow.Screen == GameScreen.Skills || flow.Screen == GameScreen.Maker || flow.Screen == GameScreen.Map ? root.rect.height - 60 : 182); // clear of the boards and the globes
             Say(endPanel, end, flow.EndBanner);
+            if (helpText.text != flow.HelpText) helpText.text = flow.HelpText;
             Say(barkPanel, bark, flow.Screen == GameScreen.Play ? stage.Bark : null);
             if (barkPanel.activeSelf)
             {
-                Vector2 s = stage.ShareOf(stage.DuelistHead);
+                Vector2 s = stage.ShareOf(stage.BarkAt);
                 Vector2 size = root.rect.size;
                 var r = (RectTransform)barkPanel.transform;
                 float half = r.sizeDelta.x / 2 + 10;

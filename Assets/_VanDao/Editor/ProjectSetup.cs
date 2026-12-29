@@ -20,7 +20,7 @@ namespace VanDao.EditorTools
     {
         const string Home = "Assets/_VanDao", Art = Home + "/Art/Placeholder", Settings = Home + "/Settings", ScenePath = Home + "/Scenes/BenTro.unity", BankPath = Settings + "/SpriteBank.asset";
         const string Repeating = "mist"; // tiled, so it cannot live in the atlas
-        static readonly string[] Alone = { "ground", "ground_reeds", "ground_temple", "ground_river", "ground_forest", "ground_slope", "ground_cave", "ground_rift", "ground_pier", Repeating };
+        static readonly string[] Alone = { "ground", "ground_reeds", "ground_temple", "river_water", "river_far", "river_near", "ferry", "river_pier", "ground_forest", "ground_slope", "ground_cave", "ground_rift", "ground_pier", Repeating };
 
         [Serializable] class Sheet { public Entry[] sprites = null; }
         [Serializable] class Entry { public string name = null, kind = null; public float pivotX = 0, pivotY = 0, ppu = 0; }
@@ -334,7 +334,7 @@ namespace VanDao.EditorTools
             {
                 SpriteRenderer m = Put(Repeating, place, new Vector2(tuning.Width / 2, y), StageView.WeatherOrder + i);
                 m.drawMode = SpriteDrawMode.Tiled;
-                m.size = new Vector2(m.sprite.bounds.size.x * 4, m.sprite.bounds.size.y);
+                m.size = new Vector2(m.sprite.bounds.size.x * 5, m.sprite.bounds.size.y);
                 m.color = new Color(1, 1, 1, i == 0 ? 0.75f : 0.5f);
                 return m;
             }).ToArray();

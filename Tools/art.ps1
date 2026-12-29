@@ -2,7 +2,7 @@
 # With -Sheet <file.png> it only draws everybody on one sheet for people to look at, by the very code the game runs.
 # With -Self <file.png> it draws choices for the player, with -Moves <file.png> walking and blows.
 # With -Gear <weapons, robes, small or sets> and -Out <file.png> it dresses the player in what can be found.
-# With -Scene landing or -Scene forest and -Out <file.png> it puts a place together.
+# With -Scene landing, boat or forest and -Out <file.png> it puts a place together.
 # With -Plain <landmark, all or map> and -Out <file.png> it shows the land outside the dike.
 # With -Coast <landmark, all or map>, -Tide <low, half, high or spring> and -Out <file.png> it shows the flats at the river mouth.
 # With -Town <landmark, all or map>, -Hour <day, dusk or night> and -Out <file.png> it shows the town that keeps the watches.

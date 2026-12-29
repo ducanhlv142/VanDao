@@ -131,6 +131,7 @@ namespace VanDao
             banner = bank.Make("banner", people, OrderAt(BannerAt.y));
             banner.transform.localPosition = BannerAt;
             MakeRiver(flow.World.Opening);
+            MakeDock(flow.World.Opening.Dock);
 
             var fx = new GameObject("Effects").transform;
             fx.SetParent(transform, false);
@@ -143,7 +144,7 @@ namespace VanDao
             dangerEdge = Lines.Make("Danger edge", fx, bank.flat, DangerEdgeOrder + 1, true);
             castRing = Lines.Make("Cast ring", fx, bank.flat, ShadowOrder + 1, true);
             tendRing = Lines.Make("Tend ring", fx, bank.flat, DangerEdgeOrder - 1, false);
-            shapes = new LineRenderer[7 + Mathf.Max(tuning.Columns.Count, search.Snags.Count, paths.Columns.Count, 30) + World.IceBlocks];
+            shapes = new LineRenderer[7 + Mathf.Max(columns.Length, search.Snags.Count, paths.Columns.Count, 30) + World.IceBlocks];
             for (int i = 0; i < shapes.Length; i++) shapes[i] = Lines.Make("Shape", fx, bank.flat, ShapeOrder, true);
             sword = bank.Make("flying_sword", fx, SwordOrder, false);
             for (int i = 0; i < Ripples; i++) ripples[i] = bank.Make("ripple", fx, RippleOrder, false);
@@ -163,55 +164,6 @@ namespace VanDao
 
         static readonly Vector2 BannerAt = new Vector2(13.7f, 8.05f);
         SpriteRenderer banner;
-
-        // The crossing. Nothing here is in the scene: the water comes from one picture, the rest is made below.
-        Transform river, redBoat;
-        SpriteRenderer deckLamp, redLamp;
-        Light2D deckLight, redLight;
-
-        void MakeRiver(OpeningDef o)
-        {
-            river = new GameObject("River only").transform;
-            river.SetParent(transform, false);
-            bank.Make("ground_river", river, GroundOrder);
-            SpriteRenderer Lamp(Transform parent, Vector2 at, int order)
-            {
-                bank.Make("lamp_post", parent, order).transform.localPosition = at;
-                SpriteRenderer l = bank.Make("lantern_lit", parent, order + 1, false);
-                l.transform.localPosition = at + new Vector2(0.285f, 1.2f);
-                return l;
-            }
-            Light2D Glow(Transform parent, Vector2 at, float radius, Color c)
-            {
-                Light2D l = Instantiate(playerLight, parent);
-                l.transform.localPosition = at;
-                l.pointLightOuterRadius = radius;
-                l.color = c;
-                return l;
-            }
-            Vector2 lamp = o.Lantern.ToUnity() + new Vector2(0, 0.25f);
-            deckLamp = Lamp(river, lamp, OrderAt(lamp.y));
-            deckLight = Glow(river, lamp + new Vector2(0.28f, 0.7f), 5.6f, new Color(1, 0.72f, 0.40f));
-            redBoat = new GameObject("Red boat").transform;
-            redBoat.SetParent(river, false);
-            bank.Make("boat", redBoat, OrderAt(8.4f)).color = new Color(0.55f, 0.45f, 0.50f);
-            redLamp = Lamp(redBoat, new Vector2(0.1f, -0.1f), OrderAt(8.4f) + 1);
-            redLamp.color = new Color(1, 0.36f, 0.30f);
-            redLight = Glow(redBoat, new Vector2(0.4f, 0.7f), 4.6f, new Color(1, 0.22f, 0.16f));
-        }
-
-        void ShowRiver(World w)
-        {
-            if (!w.OnRiver) return;
-            deckLamp.sprite = bank.Get(w.LanternCovered ? "lantern_dark" : "lantern_lit");
-            deckLamp.sharedMaterial = w.LanternCovered ? bank.lit : bank.unlit;
-            deckLamp.transform.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(time * 1.3f) * 7);
-            deckLight.intensity = w.LanternCovered ? 0 : 1.4f * (0.94f + 0.06f * Mathf.Sin(time * 6.1f));
-            deckLight.enabled = redLight.enabled = Heavy;
-            redBoat.gameObject.SetActive(w.RedInSight);
-            if (w.RedInSight) redBoat.localPosition = new Vector3(Mathf.Lerp(tuning.Width + MarginX + 2, -MarginX - 2, w.RedBoat), 8.4f + Mathf.Sin(time * 1.1f) * 0.05f, 0);
-            redLight.intensity = 1.5f;
-        }
 
         /// <summary>The landing's people, then the temple's, in the same order in every session.</summary>
         static int Everybody(World w) => w.Villagers.Count + w.TempleFolk.Count + w.WildFolk.Count;
@@ -233,6 +185,7 @@ namespace VanDao
             ferryman.Dress(Wardrobe.Person(w, World.FerrymanId));
             for (int i = 0; i < locals.Count; i++) locals[i].Rig.Dress(Wardrobe.Person(w, PersonAt(w, i).Def.Id));
             ResetWilds(w);
+            ResetOpening(w);
             prevSister = w.SisterBody.Position;
             Light();
             ResetQi();
@@ -302,8 +255,9 @@ namespace VanDao
                 }
                 ReadQi(e, at);
                 ReadArt(e, at);
+                ReadOpening(e, at);
                 string line = flow.BarkFor(e);
-                if (line != null) { Bark = line; barkLeft = e.Kind == EventKind.DuelistMadePeace ? 6 : 2.6f; }
+                if (line != null) { Bark = line; hisWords = e.Kind != EventKind.FerrymanSpoke && e.Kind != EventKind.Murmured; spokenAt = at; barkLeft = e.Kind == EventKind.DuelistMadePeace ? 6 : Mathf.Clamp(line.Length * 0.065f, 2.6f, 6); }
             }
         }
 
@@ -363,7 +317,7 @@ namespace VanDao
             slashAge += dt;
             strikeAge += dt;
             barkLeft -= dt;
-            if (barkLeft <= 0 || !w.DuelistAlive) Bark = null;
+            if (barkLeft <= 0 || hisWords && !w.DuelistAlive) Bark = null;
             playerFlash = Mathf.Max(0, playerFlash - Time.unscaledDeltaTime);
             duelistFlash = Mathf.Max(0, duelistFlash - Time.unscaledDeltaTime);
             if (!w.PlayerAlive) fallenPlayer = Mathf.Min(1, fallenPlayer + dt * 3);
@@ -376,7 +330,7 @@ namespace VanDao
             playerLight.intensity = !dim ? 0.42f : 0.9f + 0.9f * raised; // over there it is the boat's lantern
             playerLight.color = playerLightColor;
             playerLight.pointLightOuterRadius = !dim ? 3.4f : 4.2f + 2.3f * raised;
-            ShowPeople(w);
+            ShowPeople(w, dt);
             ShowLamp(w, dt);
             ShowWilds(w);
             ShowFoe(w);
@@ -404,7 +358,7 @@ namespace VanDao
             zoom = snap ? zoomWanted : Mathf.Lerp(zoom, zoomWanted, 1 - Mathf.Exp(-12 * Time.unscaledDeltaTime));
             float halfH = HalfHeight * zoom, halfW = halfH * Screen.width / Mathf.Max(1, Screen.height);
             Vector2 want = playerAt + w.PlayerFacing.ToUnity() * 0.6f + new Vector2(0, 0.6f);
-            float side = w.InLand ? PlainMargin : MarginX, wide = w.InLand ? w.Floor.X : tuning.Width;
+            float side = w.InLand ? PlainMargin : MarginX, wide = Wide(w);
             want.x = Within(want.x, halfW - side, wide + side - halfW);
             want.y = Within(want.y, halfH - 1, deep + 1.8f - halfH);
             focus = snap ? want : Vector2.Lerp(focus, want, 1 - Mathf.Exp(-6 * dt));
@@ -415,7 +369,7 @@ namespace VanDao
 
         static float Within(float v, float lo, float hi) => lo > hi ? (lo + hi) / 2 : Mathf.Clamp(v, lo, hi);
 
-        void ShowPeople(World w)
+        void ShowPeople(World w, float dt)
         {
             Look self = Wardrobe.Player(flow.Catalog, flow.Session.Appearance, w);
             player.Dress(self);
@@ -454,7 +408,8 @@ namespace VanDao
             ShowCover(w);
             ShowLocals(w);
             ShowNameLamps(w);
-            ShowRiver(w);
+            ShowRiver(w, dt);
+            ShowDock(w);
             banner.enabled = w.AtLanding && w.Sect != null;
             if (w.InWilds) { ferryman.gameObject.SetActive(false); return; }
             if (!w.AtLanding) { ferryman.Show(w.FerrymanAt.ToUnity(), OrderAt(w.FerrymanAt.Y), new Pose { Facing = w.OnRiver ? Facing.Left : Facing.Front, Time = time + 0.6f }); return; }
@@ -467,7 +422,8 @@ namespace VanDao
                 HasBlade = w.DuelistAlive && w.Duelist != DuelistState.TendLamp && w.Duelist != DuelistState.Peace
             };
             Swing.Pose(ref p, aim, w.Duelist == DuelistState.Telegraph ? Mathf.Min(1, w.DuelistElapsedMs / 300f) : -1, w.Duelist == DuelistState.Recover && strikeAge < 0.5f ? strikeAge / 0.14f : -1);
-            if (w.Duelist == DuelistState.Idle && time % 5 > 3.4f)
+            PoseLunge(w, ref p, aim, dt);
+            if (w.Duelist == DuelistState.Idle && !w.HasCalled && time % 5 > 3.4f)
             {
                 p.Facing = FigureRig.FacingOf(tuning.Lamp.ToUnity() - duelistAt); // the habit Luc Nghi talks about
                 p.BladeAngle = FigureRig.RestAngle(p.Facing);
@@ -556,8 +512,8 @@ namespace VanDao
         {
             bool byPlayer = w.Action == PlayerAction.TendLamp, byDuelist = w.Duelist == DuelistState.TendLamp;
             bool temple = w.Place == Place.Temple;
-            float done = byPlayer ? w.ActionElapsedMs / (float)(temple ? Mathf.Max(1, w.TendingLampMs) : w.PlayerTendMs) : byDuelist ? w.DuelistElapsedMs / (float)tuning.DuelistTendMs : 0;
-            float sway = Mathf.Sin(time * 1.6f) * 4;
+            float done = byPlayer ? w.ActionElapsedMs / (float)(temple ? Mathf.Max(1, w.TendingLampMs) : w.PlayerTendMs) : byDuelist ? w.DuelistElapsedMs / (float)w.DuelistTendMs : 0;
+            float sway = Mathf.Sin(time * 1.6f) * 4, gust = Gust(dt, ref sway);
             lamp.transform.parent.localPosition = tuning.Lamp.ToUnity();
             lamp.sprite = bank.Get(w.LampLit ? "lantern_lit" : "lantern_dark");
             lamp.sharedMaterial = w.LampLit ? bank.unlit : bank.lit;
@@ -565,9 +521,9 @@ namespace VanDao
             lampStrip.localRotation = Quaternion.Euler(0, 0, -10 + sway * 3);
             float want = w.LampLit ? 1 : done * (0.35f + 0.25f * Mathf.Sin(time * 30));
             lampGlow = snap ? want : Mathf.MoveTowards(lampGlow, want, dt * 5);
-            lampLight.intensity = 1.5f * lampGlow * (0.95f + 0.05f * Mathf.Sin(time * 7.3f));
+            lampLight.intensity = 1.5f * lampGlow * gust * (0.95f + 0.05f * Mathf.Sin(time * 7.3f));
             Color halo = halos[halos.Length - 1].color;
-            halo.a = 0.34f * lampGlow;
+            halo.a = 0.34f * lampGlow * gust;
             halos[halos.Length - 1].color = halo;
             if (done > 0) Lines.Ellipse(tendRing, (temple && w.TendingLamp >= 0 ? w.Paths.Lamps[w.TendingLamp] : tuning.Lamp).ToUnity() + new Vector2(0.28f, 0.95f), 0.42f, 0.42f, 0.06f, new Color(1, 0.84f, 0.52f, 0.95f), Mathf.Clamp(done, 0.03f, 0.999f));
             else if (w.Action == PlayerAction.RaiseLamp) Lines.Ellipse(tendRing, playerAt, 0.7f, 0.3f, 0.05f, new Color(1, 0.84f, 0.52f, 0.95f), Mathf.Clamp(w.ActionElapsedMs / (float)w.Search.RaiseMs, 0.03f, 0.999f));
@@ -592,14 +548,20 @@ namespace VanDao
 
         void ShowDanger(World w)
         {
-            bool own = ShowWildDanger(w), byShade = w.Shade == ShadePhase.Telegraph && !own, on = byShade || w.Duelist == DuelistState.Telegraph;
+            bool own = ShowWildDanger(w), byShade = w.Shade == ShadePhase.Telegraph && !own, lunges = !byShade && ShowLungeLane(w), on = byShade || w.Duelist == DuelistState.Telegraph;
             dangerEdge.enabled = dangerShade.enabled = on;
             if (!on) { dangerArea.Hide(); dangerFill.Hide(); return; }
+            bool locked = byShade || w.DuelistLocked; // the shade never turns once it has raised its arm
+            dangerShade.startWidth = dangerShade.endWidth = locked ? 0.12f : 0.08f;
+            dangerShade.startColor = dangerShade.endColor = new Color(0.08f, 0.04f, 0.04f, 0.65f);
+            dangerEdge.startWidth = dangerEdge.endWidth = locked ? 0.065f : 0.038f;
+            dangerEdge.startColor = dangerEdge.endColor = locked ? new Color(1, 0.97f, 0.88f) : new Color(1, 0.70f, 0.30f);
+            if (lunges) { dangerArea.Hide(); dangerFill.Hide(); return; }
             Vector2 duelistAt = byShade ? w.ShadePos.ToUnity() : this.duelistAt;
             bool his = byShade && w.FightsWarden; // the keeper has more than one blow
             float range = his ? w.Blow.Range : byShade ? w.Foe.Range : tuning.DuelistRange, hollow = his ? w.Blow.Inner : 0;
             float aim = AngleOf(byShade ? w.ShadeFacing : w.DuelistFacing), half = (his ? w.Blow.Arc : byShade ? w.Foe.Arc : tuning.DuelistArc) * Mathf.Deg2Rad / 2, from = aim - half, to = aim + half;
-            float done = byShade ? w.ShadeElapsedMs / (float)w.FoeTelegraphMs : w.DuelistElapsedMs / (float)tuning.TelegraphMs;
+            float done = byShade ? w.ShadeElapsedMs / (float)w.FoeTelegraphMs : w.DuelistElapsedMs / (float)w.DuelistTelegraphMs;
             outline[0] = duelistAt;
             for (int i = 0; i < FanMesh.Rays; i++)
             {
@@ -614,12 +576,7 @@ namespace VanDao
             var warm = new Color(1, 0.56f, 0.22f);
             dangerArea.Show(duelistAt, from, to, warm, warm);
             dangerFill.Show(duelistAt, from, to, warm, new Color(1, 0.42f, 0.16f));
-            bool locked = byShade || w.DuelistLocked; // the shade never turns once it has raised its arm
             foreach (LineRenderer line in new[] { dangerShade, dangerEdge }) { line.positionCount = outline.Length; line.SetPositions(outline); }
-            dangerShade.startWidth = dangerShade.endWidth = locked ? 0.12f : 0.08f;
-            dangerShade.startColor = dangerShade.endColor = new Color(0.08f, 0.04f, 0.04f, 0.65f);
-            dangerEdge.startWidth = dangerEdge.endWidth = locked ? 0.065f : 0.038f;
-            dangerEdge.startColor = dangerEdge.endColor = locked ? new Color(1, 0.97f, 0.88f) : new Color(1, 0.70f, 0.30f);
         }
 
         void Crescent(FanMesh fan, float age, float life, Vector2 at, float aim, float range, float arc, Color inner, Color outer)
@@ -683,15 +640,16 @@ namespace VanDao
 
         void ShowPlace(float dt)
         {
-            float width = tuning.Width + 2 * MarginX;
+            bool afloat = flow.World.OnRiver;
+            float width = Wide(flow.World) + 2 * MarginX;
             for (int i = 0; i < Ripples; i++)
             {
                 bool on = (Heavy || i % 3 == 0) && !flow.World.InWilds;
                 ripples[i].enabled = on;
                 if (!on) continue;
-                float y = tuning.WaterEdgeY + 0.3f + i * 2.17f % (tuning.Height + 4 - tuning.WaterEdgeY - 0.5f), x = -MarginX + (i * 7.31f + time * (0.12f + i % 3 * 0.05f)) % width;
+                float y = tuning.WaterEdgeY + 0.3f + i * 2.17f % (tuning.Height + 4 - tuning.WaterEdgeY - 0.5f), x = -MarginX + (i * 7.31f + time * (0.12f + i % 3 * 0.05f) + (afloat ? gone * 0.9f : 0)) % width;
                 float beat = 0.5f + 0.5f * Mathf.Sin(time * 1.4f + i);
-                if (flow.World.OnRiver) { y = -1 + i * 2.17f % (tuning.Height + 4); if (y > 2.9f && y < 6.9f) y += 4.2f; } // round the boat, not through it
+                if (afloat) { y = -1 + i * 2.17f % (FarY + 1.4f); if (y > 0.9f && y < 7.2f && x > -0.4f && x < 17.2f) ripples[i].enabled = false; } // round the boat, not through it
                 ripples[i].transform.localPosition = new Vector3(x, y, 0);
                 ripples[i].transform.localScale = new Vector3(0.7f + 0.7f * beat, 1, 1);
                 ripples[i].color = new Color(1, 1, 1, 0.25f + 0.4f * beat);
@@ -712,9 +670,9 @@ namespace VanDao
             float halfH = screen.Half.y, halfW = screen.Half.x;
             for (int i = 0; i < mist.Length; i++)
             {
-                float span = mist[i].size.x / 2;
+                float span = mist[i].size.x / 5; // the picture itself, so the seam never shows
                 mist[i].enabled = !w.InLand; // it hangs over the river
-                mist[i].transform.localPosition = new Vector3(tuning.Width / 2 - Mathf.Repeat(time * (0.14f + 0.1f * i), span), mist[i].transform.localPosition.y, 0);
+                mist[i].transform.localPosition = new Vector3((w.AtLanding ? w.Floor.X : tuning.Width) / 2 + span / 2 - Mathf.Repeat(time * (0.14f + 0.1f * i), span), mist[i].transform.localPosition.y, 0);
             }
             rain.GetPropertyBlock(rainBlock);
             rainBlock.SetVector("_Box", new Vector4(halfW, halfH, 0, 0));

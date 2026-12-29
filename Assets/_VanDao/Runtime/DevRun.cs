@@ -84,24 +84,18 @@ namespace VanDao
             Flow.Press(GameAction.Interact);
             yield return null;
             Check(Flow.Screen == GameScreen.Play && World.OnRiver && Flow.PlayerName == "Nguyễn Vạn Đạo", "a new life");
-            Flow.Autopilot = w => new PlayerInput { AimPoint = w.PlayerPos + w.PlayerFacing, Move = Toward(w, w.CanLand ? w.Opening.Bow : w.FerrymanAt, 0.6f) };
-            for (int i = 0; i < 60; i++) yield return null;
-            Flow.Press(GameAction.Interact);
+            Flow.Autopilot = Crossing;
+            for (int i = 0; i < 200 && Flow.Screen != GameScreen.Talk; i++) yield return null;
             Check(Flow.Screen == GameScreen.Talk && Flow.TalkOptions.Count > 1, "somebody asks on the boat");
             Flow.Press(GameAction.Choice1);
             yield return null;
             Flow.Press(GameAction.Interact);
-            for (int i = 0; i < 1200 && World.ThingInReach != RiverThing.Shore; i++) yield return null;
+            for (int i = 0; i < 3000 && World.ThingInReach != RiverThing.Shore; i++) yield return null;
             Flow.Press(GameAction.Interact);
             yield return null;
             Check(World.AtLanding && World.Origin != null && Flow.Screen == GameScreen.Talk && Flow.TalkingTo == null, "ashore");
             Flow.Press(GameAction.Interact);
-            Flow.Autopilot = w => new PlayerInput
-            {
-                AimPoint = Flow.Tuning.Lamp,
-                Move = w.Action == PlayerAction.TendLamp || Core.Vec2.Distance(w.PlayerPos, Flow.Tuning.Lamp) < 1.2f ? Core.Vec2.Zero : Flow.Tuning.Lamp - w.PlayerPos,
-                Press = w.Duelist == DuelistState.Peace ? Command.None : w.CanTendLamp ? Command.Tend : w.LampLit ? Command.Skill : Command.None
-            };
+            Flow.Autopilot = Truce;
             for (int i = 0; i < 3000 && World.Duelist != DuelistState.Peace; i++) yield return null;
             Check(World.Duelist == DuelistState.Peace, "the landing");
             Flow.Autopilot = Still;
@@ -658,6 +652,33 @@ namespace VanDao
             Flow.Press(GameAction.Map);
             yield return null;
             Check(Flow.Screen == GameScreen.Play, "the map closes");
+        }
+
+        /// <summary>Whatever climbs aboard is fought; after that, to the bow.</summary>
+        static PlayerInput Crossing(World w)
+        {
+            if (!w.ShadeHere) return new PlayerInput { AimPoint = w.PlayerPos + w.PlayerFacing, Move = Toward(w, w.CanLand ? w.Opening.Bow : w.Opening.Start, 0.6f) };
+            Core.Vec2 to = w.ShadePos - w.PlayerPos;
+            bool raised = w.Shade == ShadePhase.Telegraph && to.Length < w.Foe.Range + 0.5f;
+            return new PlayerInput { AimPoint = w.ShadePos, Move = raised ? to * -1 : to.Length > 1.2f ? to : Core.Vec2.Zero, Press = raised ? w.ShadeElapsedMs > 500 ? Command.Dash : Command.None : to.Length < 1.5f && w.Action == PlayerAction.None ? Command.Slash : Command.None };
+        }
+
+        /// <summary>Past his line and round his blows, puts the lamp out with the sword and lights it again for him.</summary>
+        static PlayerInput Truce(World w)
+        {
+            Core.Vec2 lamp = w.Tuning.Lamp, away = w.PlayerPos - w.DuelistPos, side = new Core.Vec2(-w.DuelistFacing.Y, w.DuelistFacing.X);
+            var input = new PlayerInput { AimPoint = lamp };
+            if (w.Duelist == DuelistState.Peace) return input;
+            bool swings = w.Duelist == DuelistState.Telegraph || w.Duelist == DuelistState.Lunge;
+            if (swings && away.Length < 5)
+            {
+                input.Move = away.X * side.X + away.Y * side.Y >= 0 ? side : side * -1;
+                if (w.Duelist == DuelistState.Lunge || w.DuelistElapsedMs > w.DuelistTelegraphMs - 80) input.Press = Command.Dash;
+                return input;
+            }
+            if (w.Action != PlayerAction.TendLamp) input.Move = Toward(w, lamp, 1);
+            input.Press = w.CanTendLamp ? Command.Tend : w.LampLit && Core.Vec2.Distance(w.PlayerPos, lamp) < 7 ? Command.Skill : Command.None;
+            return input;
         }
 
         /// <summary>Out of marked ground, then at the shade while it recovers.</summary>
