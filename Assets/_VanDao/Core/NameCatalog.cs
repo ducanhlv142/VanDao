@@ -56,6 +56,9 @@ namespace VanDao.Core
             return (int)((z ^ (z >> 31)) % (ulong)count);
         }
 
+        /// <summary>Somewhere from 0 up to the range, by hundredths. The casts look idle but drop the digits Unity's runtime would keep, which could turn 8920 into 8919 and draw another map.</summary>
+        public float Cm(float range) => (float)(Next((int)(float)((float)range * 100f)) / 100f);
+
         public T Pick<T>(IReadOnlyList<T> items) => items[Next(items.Count)];
     }
 

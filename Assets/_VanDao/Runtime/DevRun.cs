@@ -17,6 +17,7 @@ namespace VanDao
     /// Automatic runs of the real player build, chosen on the command line. Compiled only with VANDAO_DEV.
     /// -vdcheck DIR   plays through every screen, takes screenshots, writes check.txt
     /// -vdresume DIR  a second process that loads what -vdcheck saved
+    /// -vdload DIR    opens a copy of any save at DIR/check-save/slot1.json, looks round, then saves and opens it again. Also without a picture.
     /// -vdstart DIR   opens every place and screen without taking a picture, so it also runs with -batchmode -nographics
     /// -vdbench DIR   warm-up, then timed laps of the clean and the heavy scene. -vdtime warm,lap,laps and -vdvsync 0|1 change it.
     /// </summary>
@@ -25,7 +26,7 @@ namespace VanDao
         public GameRoot root;
         public static float FixedStep { get; private set; }
 
-        static readonly string Mode = Array.Find(new[] { "-vdcheck", "-vdresume", "-vdbench", "-vdstart" }, m => Arg(m) != null), Folder = Mode == null ? null : Path.GetFullPath(Arg(Mode));
+        static readonly string Mode = Array.Find(new[] { "-vdcheck", "-vdresume", "-vdbench", "-vdstart", "-vdload" }, m => Arg(m) != null), Folder = Mode == null ? null : Path.GetFullPath(Arg(Mode));
         public static bool Wanted => Mode != null;
         public static string SavePath => Mode == null ? null : Path.Combine(Folder, "check-save", "slot1.json");
 
@@ -48,7 +49,7 @@ namespace VanDao
             Directory.CreateDirectory(Folder);
             Application.runInBackground = true;
             Application.logMessageReceived += (message, trace, type) => { if (type != LogType.Log && type != LogType.Warning) Check(false, "Unity: " + message); };
-            IEnumerator run = Mode == "-vdcheck" ? CheckRun() : Mode == "-vdresume" ? ResumeRun() : Mode == "-vdstart" ? StartRun() : BenchRun();
+            IEnumerator run = Mode == "-vdcheck" ? CheckRun() : Mode == "-vdresume" ? ResumeRun() : Mode == "-vdstart" ? StartRun() : Mode == "-vdload" ? LoadRun() : BenchRun();
             while (true)
             {
                 object step;
@@ -665,6 +666,31 @@ namespace VanDao
         }
 
         // ---- second process ----
+
+        IEnumerator LoadRun()
+        {
+            yield return null;
+            Tap(GameAction.Back);
+            Flow.Autopilot = Still;
+            for (int turn = 0; turn < 2; turn++)
+            {
+                World before = World;
+                Tap(GameAction.Load);
+                yield return null;
+                Check(World != before, (turn == 0 ? "opened: " : "opened again: ") + World.Place + ", day " + World.Day + ", " + World.Bag.Count + " things, " + Flow.PlayerName + ", " + Flow.Message);
+                if (World == before) yield break;
+                for (int i = 0; i < 30; i++) yield return null;
+                foreach (GameAction page in new[] { GameAction.Inventory, GameAction.Back })
+                {
+                    Tap(page);
+                    for (int i = 0; i < 5; i++) yield return null;
+                }
+                Tap(GameAction.Save);
+                string now = "\"schema\": " + SaveCodec.Schema + ",";
+                for (int i = 0; i < 600 && !File.ReadAllText(SavePath).Contains(now); i++) yield return null;
+                Check(File.ReadAllText(SavePath).Contains(now), "saved as schema " + SaveCodec.Schema + ", " + Flow.Screen + ", " + Flow.Message);
+            }
+        }
 
         IEnumerator ResumeRun()
         {

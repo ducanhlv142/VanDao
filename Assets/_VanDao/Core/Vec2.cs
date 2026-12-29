@@ -11,7 +11,7 @@ namespace VanDao.Core
         public Vec2(float x, float y) { X = x; Y = y; }
 
         public static readonly Vec2 Zero = new Vec2(0f, 0f);
-        public float LengthSq => X * X + Y * Y;
+        public float LengthSq => (float)((float)(X * X) + (float)(Y * Y)); // Unity's runtime keeps more digits unless told to drop them, and maps must come out the same everywhere
         public float Length => (float)Math.Sqrt(LengthSq);
         public bool IsFinite => !(float.IsNaN(X) || float.IsNaN(Y) || float.IsInfinity(X) || float.IsInfinity(Y));
 
@@ -21,7 +21,7 @@ namespace VanDao.Core
             return l > 1e-5f ? new Vec2(X / l, Y / l) : fallback;
         }
 
-        public static float Dot(Vec2 a, Vec2 b) => a.X * b.X + a.Y * b.Y;
+        public static float Dot(Vec2 a, Vec2 b) => (float)((float)(a.X * b.X) + (float)(a.Y * b.Y));
         public static float Distance(Vec2 a, Vec2 b) => (a - b).Length;
         public static Vec2 operator +(Vec2 a, Vec2 b) => new Vec2(a.X + b.X, a.Y + b.Y);
         public static Vec2 operator -(Vec2 a, Vec2 b) => new Vec2(a.X - b.X, a.Y - b.Y);

@@ -126,7 +126,7 @@ namespace VanDao.Core
                 {
                     for (int i = 0; i < 60; i++)
                     {
-                        v = new Vec2(1.4f + r.Next((int)((tuning.Width - 2.8f) * 100)) / 100f, 1.3f + r.Next((int)((tuning.WaterEdgeY - 2.6f) * 100)) / 100f);
+                        v = new Vec2(1.4f + r.Cm(tuning.Width - 2.8f), 1.3f + r.Cm(tuning.WaterEdgeY - 2.6f));
                         Vec2 at = v;
                         bool ok = !busy.Exists(b => Vec2.Distance(b, at) < Apart * slack);
                         if (ok && fromGates > 0) { foreach (Vec2 g in m.Gates.Values) ok &= Vec2.Distance(g, at) >= fromGates * slack; foreach (Vec2 g in taken) ok &= Vec2.Distance(g, at) >= fromGates * slack; }
@@ -142,7 +142,7 @@ namespace VanDao.Core
                 if (!whole) continue;
                 for (int i = 0, tries = 0; i < def.Columns && tries < 400; tries++)
                 {
-                    var c = new Column { Position = new Vec2(0.8f + r.Next((int)((tuning.Width - 1.6f) * 100)) / 100f, 0.8f + r.Next((int)((tuning.WaterEdgeY - 1.6f) * 100)) / 100f), Radius = def.RadiusMin + r.Next(101) / 100f * (def.RadiusMax - def.RadiusMin) };
+                    var c = new Column { Position = new Vec2(0.8f + r.Cm(tuning.Width - 1.6f), 0.8f + r.Cm(tuning.WaterEdgeY - 1.6f)), Radius = def.RadiusMin + (float)((float)(r.Next(101) / 100f) * (float)(def.RadiusMax - def.RadiusMin)) };
                     if (busy.Exists(b => Vec2.Distance(b, c.Position) < c.Radius + 0.75f) || m.Solid.Exists(x => Vec2.Distance(x.Position, c.Position) < c.Radius + x.Radius + 0.9f)) continue;
                     m.Solid.Add(c);
                     i++;
@@ -163,7 +163,7 @@ namespace VanDao.Core
             for (int i = 0; ; i++)
             {
                 float apart = 2 * (float)Math.Pow(0.99, Math.Max(0, i - 80));
-                var at = new Vec2(corner.X + r.Next((int)(size.X * 100)) / 100f, corner.Y + r.Next((int)(size.Y * 100)) / 100f);
+                var at = new Vec2(corner.X + r.Cm(size.X), corner.Y + r.Cm(size.Y));
                 if (busy.Exists(b => Vec2.Distance(b, at) < apart) || Solid.Exists(c => Vec2.Distance(c.Position, at) < c.Radius + 0.75f) || !AllReached(new List<Vec2> { at }, floor, tuning.PlayerRadius)) continue;
                 Gates[to] = at;
                 return;

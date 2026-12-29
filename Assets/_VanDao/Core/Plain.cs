@@ -157,10 +157,10 @@ namespace VanDao.Core
                 var m = new PlainMap();
                 WildMap g = m.Ground;
                 g.Attempts = attempt;
-                Vec2 Any(float edge) => new Vec2(edge + r.Next((int)((floor.X - edge * 2) * 100)) / 100f, edge + r.Next((int)((floor.Y - edge * 2) * 100)) / 100f);
+                Vec2 Any(float edge) => new Vec2(edge + r.Cm(floor.X - edge * 2), edge + r.Cm(floor.Y - edge * 2));
 
                 g.Gates[def.EntryFrom] = def.Entry;
-                if (def.Place == Place.Plain) g.Gates[Place.Slope] = new Vec2(floor.X - 0.8f, Edge + 2 + r.Next((int)((floor.Y - Edge * 2 - 4) * 100)) / 100f);
+                if (def.Place == Place.Plain) g.Gates[Place.Slope] = new Vec2(floor.X - 0.8f, Edge + 2 + r.Cm((float)(floor.Y - Edge * 2) - 4));
                 bool whole = true;
                 foreach (LandmarkDef l in def.Landmarks)
                 {
@@ -248,7 +248,7 @@ namespace VanDao.Core
                 joined.Add((Math.Min(a, b), Math.Max(a, b)));
                 Vec2 from = ends[a], to = ends[b], side = (to - from).NormalizedOr(new Vec2(1, 0));
                 side = new Vec2(-side.Y, side.X);
-                float bend = (r.Next(301) - 150) / 100f;
+                float bend = (float)((r.Next(301) - 150) / 100f);
                 Roads.Add(new[] { from, from + (to - from) * 0.35f + side * bend, from + (to - from) * 0.7f + side * (bend * 0.6f), to });
             }
             var tree = new List<int> { 0 };

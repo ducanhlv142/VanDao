@@ -23,6 +23,32 @@ static partial class CoreTests
         throw new CheckFailed(what + ": expected " + typeof(T).Name);
     }
 
+    /// <summary>One line for every land of 60 worlds. The lines must be the same on .NET and on Unity's Mono, or a save would open on another map.</summary>
+    static void MapSample()
+    {
+        var lines = new string[60];
+        System.Threading.Tasks.Parallel.For(0, lines.Length, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) }, i =>
+        {
+            World w = Started("no-such-folder/slot.json", "map" + i).World;
+            var all = new StringBuilder();
+            foreach (Place p in new[] { Place.Forest, Place.Slope, Place.Cave, Place.Rift, Place.Plain, Place.Coast, Place.Town })
+            {
+                WildMap m = w.Map(p);
+                var said = new StringBuilder();
+                void Add(Vec2 v) => said.Append(Math.Round(v.X, 3).ToString("F3", System.Globalization.CultureInfo.InvariantCulture)).Append(',').Append(Math.Round(v.Y, 3).ToString("F3", System.Globalization.CultureInfo.InvariantCulture)).Append(' ');
+                foreach (Column c in m.Solid) Add(c.Position);
+                foreach (Vec2 v in m.Gates.Values) Add(v);
+                foreach (Vec2 v in m.Points.Values) Add(v);
+                foreach (Vec2 v in m.Nooks) Add(v);
+                uint hash = 2166136261;
+                foreach (char c in said.ToString()) hash = (hash ^ c) * 16777619;
+                all.Append(i + " " + p + " " + m.Attempts + " " + m.Solid.Count + " " + hash.ToString("x8") + "\n");
+            }
+            lines[i] = all.ToString();
+        });
+        Console.Write(string.Concat(lines));
+    }
+
     static int Main(string[] args)
     {
         Console.OutputEncoding = Encoding.UTF8;
@@ -35,6 +61,8 @@ static partial class CoreTests
         wind = abilities["sword.returning_wind"];
 
         if (args.Length > 1 && args[1] == "names") { NameSample(args.Length > 2 ? args[2] : "ben-tro"); return 0; }
+
+        if (args.Length > 1 && args[1] == "maps") { MapSample(); return 0; }
 
         var tests = new (string, Action)[]
         {

@@ -25,10 +25,10 @@ Mốc hiện tại: P0 xong trên Unity 6.3 LTS (6000.3.31f1), đang ở bước
 | Làm lại toàn bộ đồ hoạ bằng pixel: người, quái, chín nền đất, đồ vật, hiệu ứng, biểu tượng, đồ trong túi, khung bảng | Đạt (149/149, có test vẽ mọi người ở mọi hướng) | Đã build trên máy Kolf ngày 29/12/2026. Bản Windows tự đi qua mọi nơi (`-vdstart`, 162/162, có và không có card hình), log sạch. **Chưa ai xem hình trong game** | Chờ Kolf |
 | P2 bước đầu: Đồng Ngoài Đê, vùng rộng đi lại tự do, bản đồ, năm người mới, một chuyện dài | Đạt (159/159) | Đã build trên máy Kolf ngày 29/12/2026. Bản Windows tự đi qua mọi nơi (`-vdstart`, 162/162, có và không có card hình), log sạch. **Chưa ai xem hình trong game** | Chờ Kolf |
 | P2 vùng rộng thứ hai: Bãi Vọng Triều, thuỷ triều thật, bốn người mới, mười ba món đồ, một chuyện dài | Đạt (170/170) | Đã build trên máy Kolf ngày 29/12/2026. Bản Windows tự đi qua mọi nơi (`-vdstart`, 162/162, có và không có card hình), log sạch. **Chưa ai xem hình trong game**. Nhất là mặt nước cắt bằng SpriteMask | Chờ Kolf |
-| P2 vùng rộng thứ ba: Trấn Cầm Canh, ngày và đêm, giới nghiêm, lính tuần, năm người mới, mười lăm món đồ, một chuyện dài | Đạt (181/181) | **Chưa build trong Unity.** Phần hiển thị mới dò kiểu bằng thư viện Unity 2021 cùng vài lớp giả (đèn 2D, bàn phím), không có lỗi ở file đã sửa. Hình chỉ xem trên ảnh dựng thử (`Tools\art.ps1 -Town`) | Chờ Kolf |
+| P2 vùng rộng thứ ba: Trấn Cầm Canh, ngày và đêm, giới nghiêm, lính tuần, năm người mới, mười lăm món đồ, một chuyện dài | Đạt (181/181) | Đã build trên máy Kolf ngày 29/12/2026. Bản Windows tự đi qua mọi nơi kể cả trấn (`-vdstart`, 190/190, có và không có card hình), log sạch. Bản lưu cũ của Kolf (schema 10) và bản mẫu schema 16 mở được, lưu lại được (`-vdload`). **Chưa ai xem hình trong game** | Chờ Kolf |
 | P0.4 cảnh sạch và cảnh nhiều hiệu ứng ở 900p | | Cùng nhật ký đòn, có ảnh cả hai | Chờ Kolf |
 
-- Test logic: 181/181 trên .NET 8. Chạy một nhóm: `Tools\test.ps1 only "Bến cũ"`. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi. Trên Mono của Unity bản d277361 cũng 170/170, chưa chạy lại với Trấn Cầm Canh: Mono tính số thực khác .NET một chút, nên so sánh khít số phải chừa sai số. Chạy: `<Unity>\Editor\Data\MonoBleedingEdge\bin\mono.exe Build\Tests\VanDao.Tests.exe Assets\_VanDao\Data`.
+- Test logic: 181/181 trên .NET 8. Chạy một nhóm: `Tools\test.ps1 only "Bến cũ"`. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi. Trên Mono của Unity cũng 181/181, và 420 bản đồ của 60 thế giới giống hệt nhau trên hai runtime (`VanDao.Tests.exe Assets\_VanDao\Data maps`, so hai bản in ra). Rút vị trí khi vẽ bản đồ thì dùng `StableRandom.Cm`: Mono tính số thực khác .NET một chút, nên so sánh khít số phải chừa sai số. Chạy: `<Unity>\Editor\Data\MonoBleedingEdge\bin\mono.exe Build\Tests\VanDao.Tests.exe Assets\_VanDao\Data`.
 - Hình nhân vật mới đã xem trên bảng ghép (`Tools\art.ps1 -Sheet`), chưa xem trong cảnh game.
 - Kolf đã chơi tay bản Unity ngày 25/12/2026 và nói "ok r". Chưa có nhận xét riêng cho tủ đồ, chân dung Lục Nghi, lưu và nạp.
 - Khung hình trên máy của Kolf, đọc từ màn F3 khi chơi thật, 1600×900, cảnh nhiều hiệu ứng: trung bình 143,9 FPS, 1% low 132,8, p95 7,0 ms, p99 7,0 ms, chậm nhất 13,9 ms trên 3600 khung. Đây là một lần chụp, **chưa đo theo cách của đặc tả** (làm nóng 30 giây, ba lượt 60 giây). Lệnh đo có sẵn: `Tools\unity.ps1 -Bench`.
@@ -207,7 +207,7 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 
 ## Việc kế
 
-- Build Trấn Cầm Canh trong Unity (`Tools\unity.ps1 -Build`, tự chạy `-Setup` vì có hình mới), sửa lỗi biên dịch nếu có. Nhìn trước nhất: độ tối ban đêm, hình quạt của lính, đèn đường.
+- Kolf nhìn trước nhất ở Trấn Cầm Canh: độ tối ban đêm, hình quạt của lính, đèn đường.
 - Xem mặt nước ở Bãi Vọng Triều lên xuống có đúng không (SpriteMask, chưa thử trong Unity).
 - Trả tiếp mồi còn mở, hoặc nối thêm vùng rộng thứ tư theo cùng cách.
 
