@@ -47,25 +47,16 @@ static partial class CoreTests
     }
     static Vec2 Dry(World w) { Vec2 best = new Vec2(0, 1); float high = -9; for (int k = 0; k < 16; k++) { double a = k * Math.PI / 8; var v = new Vec2((float)Math.Cos(a), (float)Math.Sin(a)); float h = w.LandMap.Tide.HeightAt(w.PlayerPos + v * 2.5f); if (h > high) { high = h; best = v; } } return best; }
 
-    static long TimeToDraw(string seed, Place land)
-    {
-        World w = Started(seed: seed).World; w.Place = land; w.VeinOf(land); w.HerbsOf(land); if (land == Place.Plain) Check(w.CampAt.X > 0, "camp");
-        GC.Collect(); GC.WaitForPendingFinalizers();
-        var clock = System.Diagnostics.Stopwatch.StartNew(); w.GreatMapOf(land); return clock.ElapsedMilliseconds;
-    }
-
     static void GreatMaps()
     {
-        var clock = System.Diagnostics.Stopwatch.StartNew(); long worst = 0; float nearest = 999, farthest = 0;
+        var clock = System.Diagnostics.Stopwatch.StartNew(); long worst = 0; int walks = 0; float nearest = 999, farthest = 0;
         for (int n = 0; n < 60; n++)
         {
             World w = Started(seed: "map" + n).World;
             foreach (Place land in Wide)
             {
                 w.Place = land; PlainMap g = w.LandMap; w.VeinOf(land); w.HerbsOf(land); if (land == Place.Plain) Check(w.CampAt.X > 0, "camp"); long before = clock.ElapsedMilliseconds; GreatMap m = w.GreatMapOf(land); long took = clock.ElapsedMilliseconds - before;
-                // One slow reading may be the machine doing something else. The same map drawn again from nothing tells the two apart: a map that really is slow stays slow.
-                for (int again = 0; again < 4 && took >= 700; again++) took = Math.Min(took, TimeToDraw("map" + n, land));
-                worst = Math.Max(worst, took); string where = " on " + land + " in map" + n;
+                worst = Math.Max(worst, took); walks = Math.Max(walks, m.Walks); string where = " on " + land + " in map" + n;
                 Check(ReferenceEquals(m, w.GreatMapOf(land)), "drawn twice"); Check(m.Dens.Count == 3 && m.Traces.All(t => t.Count == 3), "too few" + where);
                 Check(g.Ground.AllReached(m.Dens.Concat(m.Traces.SelectMany(t => t)).ToList(), w.Floor, tuning.PlayerRadius), "cannot be walked to" + where);
                 Vec2 hub = g.Ground.Points[w.Land.Def.Hub];
@@ -79,7 +70,7 @@ static partial class CoreTests
                 }
             }
         }
-        Check(nearest > 8, "it sleeps in the village: " + nearest); Check(worst < 700, "drawing takes " + worst + " ms"); Console.WriteLine("      (180 bản đồ, chỗ nằm cách làng " + nearest.ToString("0") + " tới " + farthest.ToString("0") + ", vẽ lâu nhất " + worst + " ms)");
+        Check(nearest > 8, "it sleeps in the village: " + nearest); /* Counted, not timed: beside a build and the other tests every clock runs slow. The clock only catches something hopeless. */ Check(walks < 40, "drawing walks the land " + walks + " times"); Check(worst < 10000, "drawing takes " + worst + " ms"); Console.WriteLine("      (180 bản đồ, chỗ nằm cách làng " + nearest.ToString("0") + " tới " + farthest.ToString("0") + ", vẽ lâu nhất " + worst + " ms, dò đường nhiều nhất " + walks + " lần)");
         // It moves on, and in time through all three.
         World v = Started().World; v.Place = Place.Plain; var dens = new HashSet<Vec2>(); int moved = 0; Vec2 last = v.GreatDen(Place.Plain); for (int d = 0; d < 120; d++) { int left = v.GreatMovesIn; v.PassDays(1); Vec2 now = v.GreatDen(Place.Plain); if (!now.Equals(last)) { moved++; Equal(1, left, "it said it would stay"); } dens.Add(last = now); } Equal(3, dens.Count, "dens in use"); Check(moved > 6, "it never moves");
     }

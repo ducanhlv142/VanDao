@@ -6,6 +6,9 @@ using VanDao.Core;
 
 static partial class CoreTests
 {
+    /// <summary>GetValueOrDefault, which the older libraries on the player's machine lack.</summary>
+    static int Tally(Dictionary<string, int> all, string key) => all.TryGetValue(key, out int n) ? n : 0;
+
     static string Camper(World w, string trade) => w.Feud.Who(trade);
     /// <summary>In a wide land, with both houses there and one of their arrays round an eye of it.</summary>
     static GameFlow Contested(Place land = Place.Plain, Side s = Side.Blade, string seed = "w1", string save = "no-such-folder/slot.json")
@@ -89,11 +92,11 @@ static partial class CoreTests
                 if (w.FeudTurn > turn && !w.FeudOver && plan != null) { news.Add(w.FeudNews); Equal(World.EyeId(plan.Value.land, plan.Value.i), w.FeudNewsEye, "they went somewhere else than they said"); }
                 Check(w.StrengthOf(Side.Blade) >= 0 && w.StrengthOf(Side.Cup) >= 0 && w.StrengthOf(Side.Blade) <= 10, "strength");
             }
-            Check(w.FeudOver, "it never ends in feud" + n); Check(w.Heard.Contains("feud_alone"), "somebody helped"); ends[w.FeudEnd] = ends.GetValueOrDefault(w.FeudEnd) + 1; longest = Math.Max(longest, w.Day - from); shortest = Math.Min(shortest, w.Day - from); Equal(0, w.EyeFlags.Count, "flags left behind");
+            Check(w.FeudOver, "it never ends in feud" + n); Check(w.Heard.Contains("feud_alone"), "somebody helped"); ends[w.FeudEnd] = Tally(ends, w.FeudEnd) + 1; longest = Math.Max(longest, w.Day - from); shortest = Math.Min(shortest, w.Day - from); Equal(0, w.EyeFlags.Count, "flags left behind");
             World b = Started(seed: "feud" + n).World; b.RehearseFeud(); b.PassDays(400); Equal(w.FeudEnd, b.FeudEnd, "day by day or all at once");
         }
-        Check(ends.GetValueOrDefault("blade") > 10 && ends.GetValueOrDefault("cup") > 10, "one of them always wins"); Check(news.SetEquals(new[] { "took", "failed" }), "news"); Check(longest <= 244, "too long: " + longest); Check(shortest >= 24, "over before anybody looked: " + shortest);
-        Console.WriteLine("      (60 thế giới không ai can: kiếm " + ends.GetValueOrDefault("blade") + ", đan " + ends.GetValueOrDefault("cup") + ", kéo dài " + shortest + " tới " + longest + " ngày)");
+        Check(Tally(ends, "blade") > 10 && Tally(ends, "cup") > 10, "one of them always wins"); Check(news.SetEquals(new[] { "took", "failed" }), "news"); Check(longest <= 244, "too long: " + longest); Check(shortest >= 24, "over before anybody looked: " + shortest);
+        Console.WriteLine("      (60 thế giới không ai can: kiếm " + Tally(ends, "blade") + ", đan " + Tally(ends, "cup") + ", kéo dài " + shortest + " tới " + longest + " ngày)");
     }
 
     static void ArrayRead()
