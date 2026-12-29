@@ -122,7 +122,7 @@ namespace VanDao.Core
         {
             var d = new PlainDef();
             d.LandingGate = At(o.Object("landingGate"), tuning.Width, tuning.WaterEdgeY);
-            d.ReadLand(o, tuning, person, new[] { Market, Sluice, "roof", "graves", "well", "banyan", "kiln", "tower", "lotus" }, new[] { "dikekeeper", "noodle", "thatcher", "drummer", "peddler" });
+            d.ReadLand(o, tuning, person, new[] { Market, Sluice, "roof", "graves", "well", "banyan", "kiln", "tower", "lotus" }, new[] { "dikekeeper", "noodle", "thatcher", "drummer", "peddler", "carter" });
             JsonObject n = o.Object("numbers");
             d.ReadPace(n);
             d.InnCoins = N(n, "innCoins"); d.BadInnCoins = N(n, "badInnCoins"); d.DrumCoins = N(n, "drumCoins"); d.KilnCoins = N(n, "kilnCoins"); d.ReportCoins = N(n, "reportCoins");
@@ -271,6 +271,75 @@ namespace VanDao.Core
             }
         }
 
+        List<Vec2[]> spurs;
+        int spursFor;
+        /// <summary>A gate that was opened after the roads were laid gets a track to the nearest of them, round whatever grows there. It moves nothing.</summary>
+        public List<Vec2[]> Spurs(Vec2 floor)
+        {
+            if (spurs != null && spursFor == Ground.Gates.Count) return spurs;
+            spurs = new List<Vec2[]>();
+            spursFor = Ground.Gates.Count;
+            WayFinder ways = null;
+            foreach (Vec2 gate in Ground.Gates.Values)
+            {
+                Vec2 best = gate; float near = float.MaxValue;
+                foreach (Vec2[] road in Roads)
+                    for (int i = 1; i < road.Length; i++)
+                    {
+                        Vec2 a = road[i - 1], along = road[i] - a;
+                        float k = Math.Max(0, Math.Min(1, ((gate.X - a.X) * along.X + (gate.Y - a.Y) * along.Y) / Math.Max(0.0001f, along.X * along.X + along.Y * along.Y))), d = Vec2.Distance(gate, a + along * k);
+                        if (d < near) { near = d; best = a + along * k; }
+                    }
+                if (near < 0.01f || near == float.MaxValue) continue;
+                ways ??= new WayFinder(Ground, floor, 0.6f);
+                var track = new List<Vec2> { gate };
+                track.AddRange(ways.Find(gate, best));
+                if (track.Count == 1) track.Add(best);
+                spurs.Add(track.ToArray());
+            }
+            return spurs;
+        }
+
+        /// <summary>The shortest way from one gate or landmark to another without leaving the roads, bend by bend.</summary>
+        public List<Vec2> ByRoad(Vec2 from, Vec2 to, Vec2 floor)
+        {
+            bool Same(Vec2 a, Vec2 b) => Vec2.Distance(a, b) < 0.01f;
+            var pieces = new List<(Vec2 a, Vec2 b)>();
+            foreach (Vec2[] road in Roads) for (int i = 1; i < road.Length; i++) pieces.Add((road[i - 1], road[i]));
+            foreach (Vec2[] spur in Spurs(floor))
+            {
+                Vec2 end = spur[spur.Length - 1];
+                int on = 0;
+                for (int i = 1; i < pieces.Count; i++) if (Geometry.DistancePointSegment(end, pieces[i].a, pieces[i].b) < Geometry.DistancePointSegment(end, pieces[on].a, pieces[on].b)) on = i;
+                (Vec2 a, Vec2 b) = pieces[on];
+                pieces[on] = (a, end);
+                pieces.Add((end, b));
+                for (int i = 1; i < spur.Length; i++) pieces.Add((spur[i - 1], spur[i]));
+            }
+            var reached = new List<(Vec2 at, float far, int before)> { (from, 0, -1) };
+            while (true)
+            {
+                Vec2 next = from; int start = -1; float far = float.MaxValue;
+                for (int i = 0; i < reached.Count; i++)
+                    foreach ((Vec2 a, Vec2 b) in pieces)
+                    {
+                        float sum = reached[i].far + Vec2.Distance(a, b);
+                        if (sum >= far) continue;
+                        Vec2 other;
+                        if (Same(a, reached[i].at)) other = b; else if (Same(b, reached[i].at)) other = a; else continue;
+                        if (reached.Exists(x => Same(x.at, other))) continue;
+                        far = sum; next = other; start = i;
+                    }
+                if (start < 0) return new List<Vec2> { from, to };
+                reached.Add((next, far, start));
+                if (!Same(next, to)) continue;
+                var way = new List<Vec2> { to };
+                for (int i = start; i > 0; i = reached[i].before) way.Insert(0, reached[i].at);
+                way.Insert(0, from);
+                return way;
+            }
+        }
+
         public float FromRoad(Vec2 at)
         {
             float best = float.MaxValue;
@@ -412,18 +481,19 @@ namespace VanDao.Core
             }
         }
 
-        Vec2 LandSpotOf(VillagerDef v) => Veins.Rival(v.Id) is RivalDef r ? VeinOf(r.Land).Eyes[SeatOf(r)] + BesideEye : LandMap.Ground.Points[AtPlain ? Plain.Homes.TryGetValue(v.Id, out string home) ? home : PeddlerAt : AtCoast ? CoastHomeOf(v) : Town.Homes[v.Id]] + v.Work - new Vec2(Tuning.Width / 2, Tuning.WaterEdgeY / 2);
+        Vec2 LandSpotOf(VillagerDef v) => IsCarter(v.Id) ? CarterAt : Veins.Rival(v.Id) is RivalDef r ? VeinOf(r.Land).Eyes[SeatOf(r)] + BesideEye : LandMap.Ground.Points[AtPlain ? Plain.Homes.TryGetValue(v.Id, out string home) ? home : PeddlerAt : AtCoast ? CoastHomeOf(v) : Town.Homes[v.Id]] + v.Work - new Vec2(Tuning.Width / 2, Tuning.WaterEdgeY / 2);
         /// <summary>Goods stand next to whoever sells them.</summary>
         Vec2 WaresAt(SpotDef s) => PersonOf(s.OwnerId).Position + new Vec2(1.15f, 0.25f);
 
         // ---- the ground under the player ----
 
+        int CellHere => (int)(PlayerPos.Y / ExploreCell) * Land.Columns + (int)(PlayerPos.X / ExploreCell);
         void TickLand()
         {
             if (!InLand) return;
             LandState land = Land;
             shownLand = land;
-            int cell = (int)(PlayerPos.Y / ExploreCell) * land.Columns + (int)(PlayerPos.X / ExploreCell);
+            int cell = CellHere;
             if (cell != exploredFrom)
             {
                 exploredFrom = cell;
@@ -436,7 +506,7 @@ namespace VanDao.Core
         }
 
         /// <summary>A step on an open road is longer, as long as nothing is behind.</summary>
-        float Stride => !InLand ? 1 : Riding ? Land.Def.Stride * Veins.RideSpeed : (InTrial ? 1 : Chased ? Town.RunStride : Land.Def.Stride) * Wading;
+        float Stride => !InLand ? 1 : Riding ? Land.Def.Stride * Veins.RideSpeed : (InTrial || RaidOn ? 1 : Chased ? Town.RunStride : Land.Def.Stride) * Wading * Laden;
 
         public bool IsLairEmpty(int i) => LairDays.TryGetValue(i, out int day) && Day - day < LairRest;
         /// <summary>The lair whose beast is awake or closest to waking, or -1.</summary>
@@ -444,7 +514,7 @@ namespace VanDao.Core
 
         void TickLairs()
         {
-            if (Way == null || RivalId != null) return;
+            if (Way == null || RivalId != null || RaidOn) return;
             List<(Vec2 at, string foe)> lairs = LandMap.Lairs;
             LandDef def = Land.Def;
             if (Hunted)
@@ -497,6 +567,7 @@ namespace VanDao.Core
         void LandDown()
         {
             LandDef def = Land.Def;
+            if (RaidOn) RaidLost();
             EndTrial();
             lair = -1;
             PassDays(def.DownDays);
@@ -620,7 +691,7 @@ namespace VanDao.Core
             SayFromCoast(e);
             SayFromTown(e);
             if (e.Kind == EventKind.PlaceFound) { Message = T("ui.plain.found") + " " + T("ui.mark." + e.Tag) + ". " + T("ui.mark." + e.Tag + ".first"); MessageLeft = 6; }
-            else if (e.Kind == EventKind.ShadeLost) Say("ui.plain.lost_it", 4);
+            else if (e.Kind == EventKind.ShadeLost) Say(e.Tag == VanDao.Core.World.Bandit ? "ui.haul.fighter_left" : "ui.plain.lost_it", 4);
         }
 
         void TouchPlain(string thing)
@@ -691,7 +762,7 @@ namespace VanDao.Core
             Board(title, text, list);
         }
 
-        string PlainTodo => CoastTodo is string sea ? sea : TownTodo is string town ? town : VeinTodo is string vein ? vein : AlchemyTodo is string brew ? brew : !World.CountOpen ? null : World.Clues3 == 0 ? T("ui.plain.todo") : World.Clues3 < 3 ? Fill(T("ui.plain.todo_clues"), World.Clues3) : T("ui.plain.todo_all");
+        string PlainTodo => HaulTodo is string haul ? haul : CoastTodo is string sea ? sea : TownTodo is string town ? town : VeinTodo is string vein ? vein : AlchemyTodo is string brew ? brew : !World.CountOpen ? HaulStoryTodo : World.Clues3 == 0 ? T("ui.plain.todo") : World.Clues3 < 3 ? Fill(T("ui.plain.todo_clues"), World.Clues3) : T("ui.plain.todo_all");
 
         string PlainLine(string id)
         {

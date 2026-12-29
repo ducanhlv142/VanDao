@@ -258,6 +258,15 @@ static partial class CoreTests
             ("Luyện đan: sau 1, 10 và 100 năm vẫn đủ người và đủ chữ", BrewYears),
             ("Luyện đan: mọi câu có chữ, mọi hình đã vẽ, dữ liệu sai bị báo", BrewWords),
             ("Luyện đan: lưu và nạp, bản lưu thật của phiên bản trước vẫn mở", BrewSaved),
+            ("Chuyến hàng: 60 thế giới, đường xe thông suốt, chỗ khuất tới được", HaulMaps),
+            ("Chuyến hàng: xe đi hết đường, ba hôm một chuyến, tới nơi thì kệ đầy lên", HaulRuns),
+            ("Chuyến hàng: chặn xe, đuổi thùng hay giữ người đều được, bỏ mặc thì mất", HaulRaids),
+            ("Chuyến hàng: thiếu thì đắt, thừa thì rẻ, mua chỗ này bán chỗ kia", HaulPrices),
+            ("Chuyến hàng: nhặt, xếp lại, lấy trộm, đền, vác nặng", HaulHands),
+            ("Chuyến hàng: chuyện sau nét phấn, mọi ngả", HaulStory),
+            ("Chuyến hàng: sau 1, 10 và 100 năm vẫn đủ người và đủ chữ", HaulYears),
+            ("Chuyến hàng: mọi câu có chữ, mọi hình đã vẽ, dữ liệu sai bị báo", HaulWords),
+            ("Chuyến hàng: lưu và nạp, bản lưu thật của phiên bản trước vẫn mở", HaulSaved),
             ("Thanh chiêu: lưu và nạp, bản lưu cũ vẫn mở, tên nút nhớ riêng", BarSaved),
             ("Tên thế lực: 10 seed, mỗi seed 30 nhà, không trùng, không lặp chữ", FactionNames),
             ("Tên: cùng seed cùng tên, đổi thứ tự tạo không đổi tên", NamesStable),
@@ -276,6 +285,8 @@ static partial class CoreTests
 
         // "only <words>" runs the tests with those words in their name.
         if (args.Length > 2 && args[1] == "only") tests = Array.FindAll(tests, t => t.Item1.Contains(args[2]));
+        // "part 1 3" runs every third test from the first, so three of these side by side run them all.
+        if (args.Length > 3 && args[1] == "part") { int one = int.Parse(args[2]) - 1, of = int.Parse(args[3]); var mine = new List<(string, Action)>(); for (int i = one; i < tests.Length; i += of) mine.Add(tests[i]); tests = mine.ToArray(); }
 
         // Every test builds its own world, so they can run side by side. Results are printed in the listed order.
         var said = new string[tests.Length];

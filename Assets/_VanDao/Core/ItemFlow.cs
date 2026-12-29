@@ -57,6 +57,7 @@ namespace VanDao.Core
             }
             if (i.Def.Teaches != null) { ReadPicked(i); return; }
             if (i.Def.Herb) { Say("ui.bag.herb", 4); return; }
+            if (i.Def.Cargo) { Say("ui.bag.cargo", 4); return; }
             if (i.Def.Pill) SwallowPicked(i);
             else if (!World.CanUse(i)) { Say("ui.bag.no_heal"); return; }
             else { World.Use(i); Say("ui.bag.used", 2, NameOf(i.Def)); }
@@ -82,7 +83,7 @@ namespace VanDao.Core
         public string NameOf(ItemDef d) => T("item." + d.Id);
 
         /// <summary>One line for each thing it does.</summary>
-        public List<string> EffectsOf(ItemDef d) => d.Pill ? PillLines(d, 1) : d.Herb ? new List<string> { T("fx.herb") } : StatsOf(d);
+        public List<string> EffectsOf(ItemDef d) => d.Pill ? PillLines(d, 1) : d.Herb ? new List<string> { T("fx.herb") } : d.Cargo ? new List<string> { World.Carting == null ? T("fx.none") : Fill(T("fx.cargo"), World.Carting.LoadPercent) } : StatsOf(d);
 
         List<string> StatsOf(ItemDef d)
         {
@@ -105,7 +106,7 @@ namespace VanDao.Core
         /// <summary>Everything the board says about the picked thing, below its name.</summary>
         public string DetailOf(Item i)
         {
-            string s = i.Def.Slot is GearSlot slot ? T("slot." + slot) : T(i.Def.Herb ? "slot.herb" : i.Def.Pill ? "slot.pill" : "slot.none") + (i.Turns > 0 ? "   " + TurnsWord(i.Turns) : "");
+            string s = i.Def.Slot is GearSlot slot ? T("slot." + slot) : T(i.Def.Herb ? "slot.herb" : i.Def.Pill ? "slot.pill" : i.Def.Cargo ? "slot.cargo" : "slot.none") + (i.Turns > 0 ? "   " + TurnsWord(i.Turns) : "");
             if (World.IsWorn(i)) s += "   " + T("ui.bag.worn");
             s += "\n\n" + string.Join("\n", EffectsOf(i)) + "\n\n" + T("item." + i.Def.Id + ".story") + "\n\n" + Fill(T("item.how." + i.How), i.FromId == null ? "" : PersonLabel(i.FromId));
             if (i.Turns > 0) s += "\n" + ToxinLine;
@@ -223,7 +224,7 @@ namespace VanDao.Core
                 foreach (ItemDef d in w.WaresOf(id))
                 {
                     if (list.Count == MaxOptions - 1) break;
-                    Do(Fill(T("talk.ask.buy"), NameOf(d), d.Price, string.Join(", ", EffectsOf(d))), () => T(w.Buy(id, d) ? "talk.bought" : "talk.poor"), "wares");
+                    Do(Fill(T("talk.ask.buy"), NameOf(d), w.PriceOf(id, d), string.Join(", ", EffectsOf(d))), () => T(w.Buy(id, d) ? "talk.bought" : "talk.poor"), "wares");
                 }
                 Do(T("talk.ask.back"), () => T(list.Count == 1 ? "talk.wares.none" : "talk.wares"));
                 return;

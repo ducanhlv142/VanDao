@@ -272,6 +272,11 @@ namespace VanDao
                 case "belt.floats":
                     for (int i = 0; i < 7; i++) { float t = i / 3f - 1; Vec2 q = puppet.Bend(S, t * w * 1.02f, 3 + (1 - t * t) * 2); Canvas.Oval(q.X, q.Y, 2.6f, 2.9f).Shade(i % 2 == 0 ? g.Cord : Ramp.Of(0xE6DCC4), 0.7f, close); }
                     break;
+                case "belt.strap":
+                    Vec2 low = puppet.Bend(S, -w * 0.8f, 3), high = puppet.Bend(S, w * 0.7f, -24);
+                    Canvas.Stroke(3.6f, 3.6f, low.X, low.Y, high.X, high.Y).Shade(Ramp.Of(0x9A6236), 0.4f, close);
+                    Canvas.Stroke(1, 1, low.X, low.Y - 1, high.X, high.Y - 1).Fill(0xFFE0B070);
+                    break;
                 case "belt.medicine":
                     for (int i = 0; i < 5; i++) { float t = i / 2f - 1; Vec2 q = puppet.Bend(S, t * w * 0.94f, 5 + (1 - t * t) * 2); Canvas.Blob(q.X - 2.6f, q.Y - 3, q.X + 2.6f, q.Y - 3, q.X + 3, q.Y + 3.4f, q.X - 3, q.Y + 3.4f).Shade(Ramp.Of(new[] { 0x6E9A62, 0xC8963C, 0xA85A48, 0x5A8A9A, 0xE8D8B4 }[i]), 0.4f, close); }
                     break;
@@ -325,6 +330,7 @@ namespace VanDao
                 case "charm.dice": c.Box(-3.6f, 0, 7.2f, 7.2f).Shade(Paper, 0.3f, close); c.Oval(0, 3.6f, 1.2f, 1.2f).Fill(0xFFC8302E); break;
                 case "charm.redlamp": c.Blob(-4.4f, 0.6f, 4.4f, 0.6f, 5, 8.6f, -5, 8.6f).Shade(Ramp.Of(0xD8383A), 0.6f, close); c.Oval(0, 4.6f, 1.8f, 2.2f).Fill(0xFFFFC870); c.Stroke(1, 1, 0, 9, 0, 12.6f).Fill(0xFFE2B252); break;
                 case "charm.nightpass": c.Box(-3, 0, 6, 12).Shade(Paper, 0, close); c.Stroke(1, 1, -0.6f, 2, -0.6f, 7).Fill(0xFF3A3244); c.Box(-0.4f, 8, 2.4f, 2.4f).Fill(0xFFC8302E); break;
+                case "charm.chalk": c.Stroke(1.2f, 1.2f, 0, 0, 0, 4).Fill(0xFFB0906A); c.Box(-2, 4, 4, 7.5f).Shade(Ramp.Of(0xF2EEE4), 0.4f, close); c.Box(-2, 4, 4, 1.8f).Fill(0xFFB05A48); break;
                 case "charm.cauldron": c.Stroke(1.6f, 1.6f, -2.4f, 6, -3, 10.4f).Fill(0xFF8A4C40); c.Stroke(1.6f, 1.6f, 2.4f, 6, 3, 9.4f).Fill(0xFF8A4C40); c.Blob(-4.6f, 3.4f, -3.4f, 0, 3.4f, 0, 4.6f, 3.4f, 2.6f, 7.4f, -2.6f, 7.4f).Shade(Ramp.Of(0xB8694A), 0.6f, close); c.Oval(0, 3.8f, 1.6f, 1.4f).Fill(0xFFFFC85A); break;
                 case "charm.puppet": c.Oval(0, 1.4f, 2.4f, 2.4f).Shade(Ramp.Of(0xF0C8A0), 0.6f, close); c.Poly(-2.6f, 4, 2.6f, 4, 3.4f, 9, -3.4f, 9).Shade(Ramp.Of(0x4E7FB0), 0.2f, close); c.Stroke(1.2f, 1.2f, -1.6f, 9, -3, 13).Fill(0xFF9A6A3E); c.Stroke(1.2f, 1.2f, 1.6f, 9, 2.2f, 13).Fill(0xFF9A6A3E); break;
                 default: throw new ArgumentException("no picture of the charm " + id);

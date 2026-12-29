@@ -29,9 +29,10 @@ Mốc hiện tại: P0 xong trên Unity 6.3 LTS (6000.3.31f1), đang ở bước
 | P2 linh mạch dưới cả ba vùng rộng: vọng khí, linh nhãn, đi theo mạch, đạp kiếm, ba tu sĩ so chiêu, sáu món đồ, một chuyện dài nối ba vùng | Đạt (191/191) | Đã build trên máy Kolf ngày 29/12/2026. Bản Windows tự đi qua mọi nơi, bấm V và G thật, ngồi và đi giữa các linh nhãn, so chiêu ở đồng và bãi (`-vdstart`, 263/263, có và không có card hình), log sạch. Bản lưu cũ của Kolf (schema 10) và bản mẫu schema 17 mở được, lưu lại được. So chiêu ở trấn mới có test logic. **Chưa ai xem hình trong game** | Chờ Kolf |
 | P2 đồ thật hiện lên người: 14 vũ khí, 8 áo, mũ khăn, bao tay, đai, giày, nhẫn, vật đeo; giấu được áo và mũ ở trang thời trang | Đạt (194/194) | Đã build trên máy Kolf ngày 29/12/2026. Bản Windows tự mặc từng món, ném và cưỡi cả 14 vũ khí, trang thời trang cao 557 trên mức 694 (`-vdstart`, 322/322, có và không có card hình), log sạch. Bản lưu cũ của Kolf (schema 10) và bản mẫu schema 18 mở được, lưu lại được. **Chưa ai xem hình trong game** | Chờ Kolf |
 | P2 nghề luyện đan: năm loại cây thuốc, ba lò, giữ lửa theo thời gian thực, bảy loại đan, bốn người mua, ba món đồ, một chuyện dài nối ba vùng | Đạt (205/205) | Đã build trên máy Kolf đêm 29/12/2026. Bản Windows tự hái từng luống thuốc ở ba vùng, nấu đủ bảy loại đan ở ba lò bằng phím F và E thật, nuốt từng viên (`-vdstart`, 412/412, có và không có card hình), log sạch. Hai viên hỗ trợ tu vi được nuốt sau khi kịch bản tạm hạ cảnh giới. Bản lưu cũ của Kolf (schema 10) và bản mẫu schema 19 mở được, lưu lại được. Bán đan và các ngả kết của chuyện mới có test logic. **Chưa ai xem hình trong game** | Chờ Kolf |
+| P2 chuyến hàng giữa ba vùng: xe bò đi thật trên đường, hộ tống, chặn cướp hay lấy trộm, vác thùng đi bán, giá chợ theo hàng, một chuyện dài ba ngả | Đạt (214/214) | **Chưa build trong Unity.** Phần hiển thị mới kiểm tra kiểu với thư viện Unity 2021 và bản giả của UI, InputSystem, URP. Đã xem hình ghép tĩnh bằng `ArtGen cart` | Chờ Kolf |
 | P0.4 cảnh sạch và cảnh nhiều hiệu ứng ở 900p | | Cùng nhật ký đòn, có ảnh cả hai | Chờ Kolf |
 
-- Test logic: 205/205 trên .NET 8 và trên Mono của Unity. Chạy một nhóm: `Tools\test.ps1 only "Bến cũ"`. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi. 420 bản đồ của 60 thế giới giống hệt nhau trên hai runtime. `Tools\test-both.ps1` chạy cả hai bên rồi so bản đồ. Mono tính số thực khác .NET một chút: so sánh khít số phải chừa sai số, rút vị trí khi vẽ bản đồ thì dùng `StableRandom.Cm` và ép `(float)` ở mỗi bước tính khoảng rút. `Tools\try-build.ps1` cho bản build tự đi qua mọi nơi và mở bản sao của bản lưu cũ, khoảng một phút, không mở cửa sổ.
+- Test logic: 214/214 trên .NET 8. Chín test chuyến hàng chưa chạy trên Mono, 205 test trước đó đã chạy cả hai. Chạy một nhóm: `Tools\test.ps1 only "Bến cũ"`. Chia phần để chạy song song: thêm `part 1 3`, `part 2 3`, `part 3 3`. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi. 420 bản đồ của 60 thế giới giống hệt nhau trên hai runtime. `Tools\test-both.ps1` chạy cả hai bên rồi so bản đồ. Mono tính số thực khác .NET một chút: so sánh khít số phải chừa sai số, rút vị trí khi vẽ bản đồ thì dùng `StableRandom.Cm` và ép `(float)` ở mỗi bước tính khoảng rút. `Tools\try-build.ps1` cho bản build tự đi qua mọi nơi và mở bản sao của bản lưu cũ, khoảng một phút, không mở cửa sổ.
 - Hình nhân vật mới đã xem trên bảng ghép (`Tools\art.ps1 -Sheet`), chưa xem trong cảnh game.
 - Kolf đã chơi tay bản Unity ngày 25/12/2026 và nói "ok r". Chưa có nhận xét riêng cho tủ đồ, chân dung Lục Nghi, lưu và nạp.
 - Khung hình trên máy của Kolf, đọc từ màn F3 khi chơi thật, 1600×900, cảnh nhiều hiệu ứng: trung bình 143,9 FPS, 1% low 132,8, p95 7,0 ms, p99 7,0 ms, chậm nhất 13,9 ms trên 3600 khung. Đây là một lần chụp, **chưa đo theo cách của đặc tả** (làm nóng 30 giây, ba lượt 60 giây). Lệnh đo có sẵn: `Tools\unity.ps1 -Bench`.
@@ -177,6 +178,15 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
   - **Ba cái lò là một người.** Thầy của Diệp Tảo vốn là lò đan thành người, hết thuốc giữ hình thì về đất sau khi nhường phần cuối cho một đứa bé (là người chơi nếu mang thân phận dòng máu sông). Diệp Tảo nếm thuốc tới mất vị giác. Đọc đủ ba lò rồi hỏi cô thì chọn: thả viên Giữ Hình vào lửa (ông về giữ lửa, lò hết tính nết), đậy nắp cho ngủ (lò lâu hỏng hơn), hoặc đưa viên ấy cho cô nếm (cô mua đan giá gấp đôi). Người nối nghề cũng kể được, nhưng không nhận viên đan.
   - Bản lưu schema 20, `save-v19.json` do bản 27c3975 ghi ra thật.
 
+- **Chuyến hàng** (`Core/Haul.cs`, số ở `folk.p1.json` mục `wilds.haul`, hiển thị ở `Runtime/HaulView.cs`, hình ở `Tools/ArtGen/Haul.cs`).
+  - Ba ngày một chuyến, luân phiên muối (bãi triều về trấn), thuốc (trấn về bến), gạo (bến ra bãi triều), bốn thùng mỗi chuyến. Xe đi theo đường đã vẽ (`PlainMap.ByRoad`). Cổng mở sau khi có đường (bãi triều, trấn) nay có lối mòn nối vào đường gần nhất (`Spurs`), chỉ là hình trên đất, không dời vật gì trong thế giới cũ.
+  - Kệ hàng từ 0 đến 10, mức giữa 5, ba ngày vơi một. Thiếu thì đắt 14% mỗi nấc, thừa thì rẻ 6%. Hàng ấy kéo theo giá vài món của người mua. Người chơi vác tối đa hai thùng, mỗi thùng chậm 14%, không đạp kiếm được khi đang vác.
+  - Quãng xấu: người chơi ở gần thì có người chặn xe, một người cầm gậy và hai người chạy thùng. Chạm hoặc chém người ôm thùng thì họ thả ra và chạy, không ai chết. Người cầm gậy bỏ đi khi đuối.
+  - Đo bằng tay giả, 24 chuyến mỗi kiểu, trung bình trên 4 thùng: đứng nhìn còn 2,0; đuổi thùng 4,0; giữ người cầm gậy 2,5; chỉ đi theo 2,9. Đuổi thùng giữ được nhiều nhất nhưng mất khoảng 23 máu. Người thật chưa thử.
+  - **Người chặn xe là những nhà mất tên trong sổ hộ tịch đêm vỡ đê.** Người đánh xe vạch phấn lên thùng họ được lấy. Ba kết: báo đội trưởng (xóm bị dỡ), giữ kín (mất một thùng mỗi chuyến), chia công khai (chuyến nào cũng bớt một thùng trao giữa ban ngày).
+  - Lưu ở vùng rộng từng có thể báo "Lưu thất bại": lúc nạp, bản đồ được khám phá lại từ đúng chỗ đứng nên khác bản vừa ghi. Đã sửa, có test giữ.
+  - Bản lưu schema 21, `save-v20.json` do bản f0be5bd ghi ra thật.
+
 ### Mồi đã gieo và chỗ trả
 
 | Gieo | Trả | Còn mở |
@@ -213,6 +223,7 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 | La bàn trong xác tàu chỉ xuống chứ không chỉ bắc, hải đồ có vẽ bậc thang | Chỉ đường tới bậc đá | Ai vẽ hải đồ, còn những bậc nào khác |
 | Sông đỏ và lính tuần: ai cầm đèn đỏ thì không bị hỏi | Trấn nợ chuyến đò ấy từ đêm xẻ đê | Phất Lại thắp đèn đỏ để đi đâu ban đêm |
 | Ba vở rối chạy theo ngày ở sân khấu, con rối chạy thư để lại sau vở thứ ba | | Người dựng vở thứ ba nghe chuyện ấy từ ai |
+| Cái thùng vạch phấn ngược ở xóm, gỗ ấm, "có hôm ngoái lại đếm được năm" | | Trong thùng có gì, ai vạch từ phía trong |
 | Bài vị để trống trong môn phái | | Chưa có cảnh trả |
 
 - **Đồ thật hiện lên người** (hình ở `Runtime/Pixel/Gear.cs` và `FigureGear.cs`, tra theo id trong `items.p1.json`). Lõi không biết gì về hình: nó chỉ trả lời món ở ô này có được hiện hay không (`World.ShowsGear`).
@@ -236,6 +247,8 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 
 ## Việc kế
 
+- Build chuyến hàng: `Tools\unity.ps1 -Build` (danh sách hình đã đổi nên tự dựng lại), rồi commit các `.png.meta` mới. Bản tự chạy có thêm `BesideTheCart` ở đồng.
+- Kolf nhìn trước nhất ở chuyến hàng: xe và bò lúc rẽ, thùng xếp trên xe, người ôm thùng, lối mòn mới ra cổng bãi và cổng trấn.
 - Kolf nhìn trước nhất ở luyện đan: thanh lửa có dễ đọc không, tay có theo kịp không, cây thuốc có lẫn vào cỏ không, lò đứng trước hay sau người.
 - Kolf nhìn trước nhất ở đồ trên người: vũ khí dài lúc chém và lúc đứng yên, giày cà kheo, vật đeo ở hông có rối mắt không.
 - Kolf nhìn trước nhất ở linh mạch: sợi khí khi bấm V, độ cao lúc đạp kiếm, camera khi trồi lên ở vùng khác, tu sĩ lúc so chiêu.

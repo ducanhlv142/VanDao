@@ -63,13 +63,14 @@ namespace VanDao
                 case EventKind.GuardStepped: Wave(at, 1.6f, JadeQi); shake = Mathf.Max(shake, 0.1f); break;
                 case EventKind.BoltStruck: Lightning(at); break;
                 case EventKind.SparkTaken: bits.Burst(Bit.Qi, 14, playerAt + Vector2.up * Body, 1.2f, 0.6f, 0.12f); Wave(playerAt, 0.7f, Violet); break;
-                case EventKind.ShadeCame: case EventKind.ShadeGone: if (w.RivalId == null) bits.Burst(Bit.Shade, 26, at + Vector2.up * Body, 1.6f, 0.9f, 0.4f); break;
-                case EventKind.ShadeHit: bits.Burst(w.RivalId == null ? Bit.Shade : Bit.Spark, 10, at + Vector2.up * Body, 2, 0.45f, 0.26f); Hit(0.045f, 0.06f); break;
+                case EventKind.ShadeCame: case EventKind.ShadeGone: if (w.RivalId == null && !w.RaidOn) bits.Burst(Bit.Shade, 26, at + Vector2.up * Body, 1.6f, 0.9f, 0.4f); break;
+                case EventKind.ShadeHit: bits.Burst(w.RivalId == null && !w.RaidOn ? Bit.Shade : Bit.Spark, 10, at + Vector2.up * Body, 2, 0.45f, 0.26f); Hit(0.045f, 0.06f); break;
                 case EventKind.ShadeStruck: strikeAge = 0; strikeAngle = AngleOf(w.ShadeFacing); PierEvent(e, w); break;
                 case EventKind.ThreadCut: case EventKind.ChainWrapped: case EventKind.ChainBroke: case EventKind.GuideLampHit: case EventKind.SealLit: PierEvent(e, w); break;
                 case EventKind.RideBegan: Wave(at, 1.4f, JadeQi); bits.Burst(Bit.Mist, 12, at + Vector2.up * 0.15f, 1.4f, 0.5f, 0.18f); break;
                 case EventKind.EyeFound: Wave(at, 2.6f, JadeQi); bits.Burst(Bit.Qi, 30, at + Vector2.up * 0.2f, 2, 1.2f, 0.11f); break;
                 case EventKind.FurnaceFound: case EventKind.BrewBegan: case EventKind.PillTurned: case EventKind.BrewEnded: case EventKind.PillTaken: case EventKind.PillFaded: HerbEvent(e, w); break;
+                case EventKind.RaidBegan: case EventKind.CrateTaken: case EventKind.CrateFell: case EventKind.CrateLost: case EventKind.CartRobbed: case EventKind.CartArrived: case EventKind.CampFound: HaulEvent(e, w); break;
                 case EventKind.TrialEnded:
                     if (e.Tag == "failed" || e.Tag.StartsWith("spar_")) break;
                     Wave(at, 5, w.Realm == Realm.Core ? GoldQi : JadeQi);
@@ -254,10 +255,10 @@ namespace VanDao
 
         void ShowShade(World w, float dt)
         {
-            bool rival = w.RivalId != null, here = w.ShadeHere && (rival || w.Foe.Id == "shade" || w.Foe.Id == "mirror"), came = here && !shade.gameObject.activeSelf;
+            bool thief = w.Foe != null && w.Foe.Id == World.Bandit, rival = w.RivalId != null || thief, here = w.ShadeHere && (rival || w.Foe.Id == "shade" || w.Foe.Id == "mirror"), came = here && !shade.gameObject.activeSelf;
             if (shade.gameObject.activeSelf != here) shade.gameObject.SetActive(here);
             if (!here) return;
-            Look wears = rival ? Wardrobe.Person(w, w.RivalId) : default;
+            Look wears = thief ? Wardrobe.Bandit : rival ? Wardrobe.Person(w, w.RivalId) : default;
             shade.Dress(rival ? wears : w.ShadeOf == "duelist" ? Wardrobe.Duelist : w.ShadeOf == "lender" ? Wardrobe.Lender : Wardrobe.Player(flow.Catalog, flow.Session.Appearance, w));
             Vector2 at = w.ShadePos.ToUnity();
             if (came) lastShade = at;

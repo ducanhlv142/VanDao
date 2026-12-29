@@ -30,6 +30,8 @@ static partial class ArtGen
         if (args.Length > 1 && args[0] == "items") { ItemSheet(args[1]); return 0; } // what lies in the wide lands
         if (args.Length > 1 && args[0] == "veins") { VeinSheet(args[1]); return 0; }
         if (args.Length > 1 && args[0] == "alchemy") { AlchemySheet(args[1]); return 0; }
+        if (args.Length > 3 && args[0] == "cart") { CartScene(args[1], float.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture), args[3], args.Length > 4 ? args[4] : ""); return 0; } // a seed, how far along the road, a file, and "raid" or "camp"
+        if (args.Length > 1 && args[0] == "haul") { HaulSheet(args[1]); return 0; }
         root = args[0];
         Directory.CreateDirectory(root);
         Everything();

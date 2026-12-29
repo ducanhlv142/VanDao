@@ -43,7 +43,9 @@ namespace VanDao
             foreach (float x in new[] { -7f, d.Width }) { all.Add(new PlainTile("plain_water", x, d.Height, 2)); all.Add(new PlainTile("plain_water", x, -5, 2)); }
             foreach (string at in new[] { PlainDef.Market, PlainDef.Sluice, "kiln" }) { Vec2 p = m.Ground.Points[at]; all.Add(new PlainTile("plain_yard", p.X, p.Y + 0.4f, 3)); }
             int n = 0;
-            foreach (Vec2[] road in m.Roads)
+            var roads = new List<Vec2[]>(m.Roads);
+            roads.AddRange(m.Spurs(new Vec2(d.Width, d.Height)));
+            foreach (Vec2[] road in roads)
                 for (int i = 1; i < road.Length; i++)
                 {
                     int steps = Math.Max(1, (int)Math.Ceiling(Vec2.Distance(road[i - 1], road[i]) / 0.75f));

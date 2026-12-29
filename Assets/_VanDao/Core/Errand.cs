@@ -70,6 +70,7 @@ namespace VanDao.Core
             if (!World.IsHeir(id)) StoryOptions(id, list);
             if (InStoryTopic) return list;
             ItemOptions(id, list);
+            if (!World.Shuns(id)) CrateOptions(id, list);
             if (World.IsHeir(id)) SeclusionOptions(id, list);
             // Whoever was robbed does no favours. Carrying is not a favour, and it is how the debt gets paid.
             if (World.Shuns(id) && TradeOf(id) != "porter") return list;
@@ -83,6 +84,7 @@ namespace VanDao.Core
             WayOptions(id, list);
             PathOptions(id, list);
             LessonOptions(id, list);
+            HaulOptions(id, list);
             if (!World.IsHeir(id)) SeclusionOptions(id, list);
             return list;
         }

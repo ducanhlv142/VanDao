@@ -225,6 +225,7 @@ namespace VanDao.Core
             if (Riding) { Alight(); return null; }
             if (!HasCircuit) return "ride_realm";
             if (InTown) return "ride_town";
+            if (CratesHeld > 0) return "ride_laden";
             if (!InLand) return "ride_here";
             if (InTrial || !IsSafePoint) return "ride_fight";
             if (QiMilli < Veins.RideLeast * 1000) return "no_qi";
@@ -292,7 +293,7 @@ namespace VanDao.Core
                     if ((r.Land != Place || i != EyeBeside) && HasOpened(r.Land, i) && StateOfEye(r.Land, i) != EyeState.Nailed && !IsEyeSunk(r.Land, i)) all.Add((r.Land, i));
             return all;
         }
-        public bool CanGoAlong => QiMilli >= Veins.TravelQi * 1000 && WaysAlong().Count > 0;
+        public bool CanGoAlong => CratesHeld == 0 && QiMilli >= Veins.TravelQi * 1000 && WaysAlong().Count > 0;
         public void GoAlong(Place land, int eye)
         {
             if (!CanGoAlong || !WaysAlong().Contains((land, eye))) return;

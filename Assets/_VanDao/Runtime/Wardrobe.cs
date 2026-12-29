@@ -67,6 +67,13 @@ namespace VanDao
         /// <summary>The night watch, broad or narrow, so three of them are not one man three times.</summary>
         public static Look Watchman(int number) => new Look { Body = "watchman", Hair = "watchman", Hat = true, Pole = true, Stance = 8, Broad = 1.04f - number % 3 * 0.07f, Tall = 1.05f - number % 2 * 0.07f, Habit = Habit.Pole };
 
+        /// <summary>The one with the staff, who only ever holds somebody up.</summary>
+        public static readonly Look Bandit = new Look { Body = "bandit", Hair = "bandit", Pole = true, Stance = 10, Broad = 1.06f, Tall = 1.02f, Habit = Habit.Pole };
+
+        /// <summary>Whoever runs for the crates: a mother, a grandfather, a boy. Always the same three.</summary>
+        public static Look Runner(int who) => who == 0 ? new Look { Body = "runner_mother", Hair = "runner_mother", Stance = 6.5f, Broad = 0.88f, Tall = 0.94f, Habit = Habit.Plain }
+            : who == 1 ? new Look { Body = "runner_old", Hair = "runner_old", Stance = 7, Broad = 0.96f, Tall = 0.92f, Habit = Habit.Plain } : new Look { Body = "runner_boy", Hair = "runner_boy", Stance = 6, Broad = 0.8f, Tall = 0.84f, Habit = Habit.Plain };
+
         public static Workplace Of(string trade)
         {
             switch (trade)
@@ -86,6 +93,7 @@ namespace VanDao
                 case "thatcher": return new Workplace { Look = new Look { Body = "thatcher", Hair = "thatcher", Stance = 9, Broad = 1.06f, Tall = 1.05f, Habit = Habit.Strap }, Prop = "plain_bundles", PropAt = new Vec2(-1.1f, 0.3f), Facing = Facing.Left };
                 case "drummer": return new Workplace { Look = new Look { Body = "drummer", Hair = "drummer", Stance = 6.5f, Broad = 0.92f, Tall = 0.99f, Habit = Habit.Folded }, Prop = "plain_drum", PropAt = new Vec2(-0.95f, 0.1f), Facing = Facing.Front };
                 case "peddler": return new Workplace { Look = new Look { Body = "peddler", Hair = "peddler", Pack = "pack_basket", Stance = 7, Broad = 0.88f, Tall = 0.96f, Habit = Habit.Strap }, Facing = Facing.Front };
+                case "carter": return new Workplace { Look = new Look { Body = "carter", Hair = "carter", Hat = true, Stance = 8, Broad = 1.04f, Tall = 0.97f, Habit = Habit.Akimbo }, Facing = Facing.Front };
                 case "saltmaker": return new Workplace { Look = new Look { Body = "saltmaker", Hair = "saltmaker", Stance = 7.5f, Broad = 0.95f, Tall = 0.95f, Habit = Habit.Akimbo }, Facing = Facing.Front };
                 case "lampman": return new Workplace { Look = new Look { Body = "lampman", Hair = "lampman", Stance = 6.5f, Broad = 0.94f, Tall = 1.04f, Habit = Habit.Folded }, Prop = "coast_oilcan", PropAt = new Vec2(0.8f, 0.15f), Facing = Facing.Left };
                 case "diver": return new Workplace { Look = new Look { Body = "diver", Hair = "diver", Stance = 7, Broad = 0.86f, Tall = 0.95f, Habit = Habit.Akimbo }, Prop = "loot_basket", PropAt = new Vec2(-0.8f, 0.15f), Facing = Facing.Right };

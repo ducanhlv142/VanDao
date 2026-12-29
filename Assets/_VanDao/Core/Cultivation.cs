@@ -177,6 +177,7 @@ namespace VanDao.Core
                 v.Position += v.Direction * step;
                 v.Travelled += step;
                 TouchGuideLamp(v.Position, Way.WaveRadius);
+                StrikeRunners(at => Vec2.Distance(v.Position, at) <= Way.WaveRadius + Tuning.DuelistRadius);
                 bool spent = v.Travelled >= Way.WaveRange;
                 foreach (Column c in Columns) if (Vec2.Distance(v.Position, c.Position) < c.Radius) spent = true;
                 if (ShadeHere && Vec2.Distance(v.Position, ShadePos) <= Way.WaveRadius + Tuning.DuelistRadius) { Waves.RemoveAt(i); DamageShade(Way.WaveDamage); if (Waves.Count == 0) return; continue; } // the last blow of a sparring clears every wave
@@ -658,6 +659,7 @@ namespace VanDao.Core
             SayFromPier(e);
             SayFromVeins(e);
             SayFromAlchemy(e);
+            SayFromHaul(e);
             SayFromPlain(e);
             switch (e.Kind)
             {

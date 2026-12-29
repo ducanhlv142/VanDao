@@ -124,7 +124,8 @@
       {"id": "buffalo", "move": "charge", "hp": 140, "damage": 26, "speed": 2.4, "range": 7.5, "arcDegrees": 20, "sight": 4.5, "rush": 11, "telegraphMs": 800, "recoverMs": 1000},
       {"id": "scarecrow", "move": "slam", "hp": 85, "damage": 24, "speed": 2.6, "range": 2.2, "arcDegrees": 360, "sight": 2.6, "rush": 0, "telegraphMs": 720, "recoverMs": 1300},
       {"id": "crab", "move": "charge", "hp": 115, "damage": 24, "speed": 2.6, "range": 5.5, "arcDegrees": 24, "sight": 3.6, "rush": 9, "telegraphMs": 640, "recoverMs": 1400},
-      {"id": "drowned", "move": "cut", "hp": 105, "damage": 22, "speed": 1.8, "range": 2.6, "arcDegrees": 90, "sight": 5.5, "rush": 0, "telegraphMs": 780, "recoverMs": 850}
+      {"id": "drowned", "move": "cut", "hp": 105, "damage": 22, "speed": 1.8, "range": 2.6, "arcDegrees": 90, "sight": 5.5, "rush": 0, "telegraphMs": 780, "recoverMs": 850},
+      {"id": "bandit", "move": "cut", "hp": 80, "damage": 12, "speed": 2.7, "range": 2.3, "arcDegrees": 100, "sight": 8, "rush": 0, "telegraphMs": 600, "recoverMs": 850}
     ],
     "pier": {
       "landingGate": {"x": 0.6, "y": 3.0}, "gate": {"x": 9.0, "y": 0.7}, "stand": {"x": 9.0, "y": 6.5}, "lamp": {"x": 12.2, "y": 7.8}, "stele": {"x": 5.0, "y": 1.6},
@@ -169,7 +170,8 @@
         {"home": "market", "person": {"id": "npc.ngoai_de.noodle", "trade": "noodle", "regionId": "region.ben_tro", "gender": "f", "work": {"x": 5.8, "y": 3.7}, "shelter": {"x": 5.8, "y": 3.7}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []}},
         {"home": "market", "person": {"id": "npc.ngoai_de.thatcher", "trade": "thatcher", "regionId": "region.van_tan", "gender": "m", "work": {"x": 12.7, "y": 2.7}, "shelter": {"x": 12.7, "y": 2.7}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []}},
         {"home": "market", "person": {"id": "npc.ngoai_de.drummer", "trade": "drummer", "regionId": "region.cuu_do", "gender": "m", "work": {"x": 9.4, "y": 0.9}, "shelter": {"x": 9.4, "y": 0.9}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []}},
-        {"home": null, "person": {"id": "npc.ngoai_de.peddler", "trade": "peddler", "regionId": "region.van_tan", "gender": "f", "work": {"x": 6.9, "y": 3.3}, "shelter": {"x": 6.9, "y": 3.3}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []}}
+        {"home": null, "person": {"id": "npc.ngoai_de.peddler", "trade": "peddler", "regionId": "region.van_tan", "gender": "f", "work": {"x": 6.9, "y": 3.3}, "shelter": {"x": 6.9, "y": 3.3}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []}},
+        {"home": null, "person": {"id": "npc.ngoai_de.carter", "trade": "carter", "regionId": "region.van_tan", "gender": "m", "work": {"x": 6.9, "y": 3.3}, "shelter": {"x": 6.9, "y": 3.3}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []}}
       ],
       "numbers": {
         "stride": 1.35, "sight": 7.5, "findAt": 5.5, "leashGap": 10, "leashHome": 20, "lairDays": 15, "innCoins": 2, "badInnCoins": 5, "downDays": 2, "downCoins": 3, "drumCoins": 5,
@@ -255,6 +257,17 @@
         "density": 9, "sitDays": 2, "restDays": 6, "moveDays": 5, "sharePercent": 50, "freePercent": 150, "keptPercent": 70, "seatPercent": 125, "realmHpPercent": 45
       }
     },
+    "haul": {
+      "goods": [
+        {"id": "cargo.salt", "from": "Coast", "to": "Town", "seller": "saltmaker", "buyer": "innkeeper", "buy": 6, "sell": 9, "moves": ["heal.meat", "heal.rice"]},
+        {"id": "cargo.medicine", "from": "Town", "to": "Landing", "seller": "innkeeper", "buyer": "healer", "buy": 7, "sell": 11, "moves": ["heal.powder"]},
+        {"id": "cargo.rice", "from": "Landing", "to": "Coast", "seller": "porter", "buyer": "saltmaker", "buy": 5, "sell": 8, "moves": ["heal.meat", "heal.rice"]}
+      ],
+      "numbers": {
+        "everyDays": 3, "useDays": 3, "crates": 4, "stockMost": 10, "stockMiddle": 5, "scarcePercent": 14, "plentyPercent": 6, "waitMs": 25000, "standMs": 14000, "carryMost": 2, "loadPercent": 14, "pay": 3, "fenceCoins": 5,
+        "reportCoins": 20, "shareCrates": 3, "speed": 2.4, "nearAt": 14, "farAt": 22, "findAt": 7, "runnerSpeed": 3.3, "runnerGone": 13, "trailAt": 6
+      }
+    },
     "alchemy": {
       "beds": {"apart": 4.5, "clear": 0.9, "findAt": 7},
       "herbs": [
@@ -317,6 +330,7 @@
       {"id": "npc.ngoai_de.thatcher", "regionId": "region.van_tan", "gender": "m", "least": 12, "most": 28, "heirs": true},
       {"id": "npc.ngoai_de.drummer", "regionId": "region.cuu_do", "gender": "m", "least": 10, "most": 26, "heirs": true},
       {"id": "npc.ngoai_de.peddler", "regionId": "region.van_tan", "gender": "f", "least": 20, "most": 40, "heirs": true},
+      {"id": "npc.ngoai_de.carter", "regionId": "region.van_tan", "gender": "m", "least": 14, "most": 30, "heirs": true},
       {"id": "npc.vong_trieu.saltmaker", "regionId": "region.ben_tro", "gender": "f", "least": 14, "most": 30, "heirs": true},
       {"id": "npc.vong_trieu.lampman", "regionId": "region.cuu_do", "gender": "m", "least": 4, "most": 9, "heirs": true},
       {"id": "npc.vong_trieu.diver", "regionId": "region.ben_tro", "gender": "f", "least": 20, "most": 40, "heirs": true},

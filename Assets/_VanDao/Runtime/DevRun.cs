@@ -341,6 +341,7 @@ namespace VanDao
                 for (int i = 0; i < 600 && !World.IsSafePoint; i++) yield return null;
                 yield return AlongTheVein();
                 yield return AtTheFurnace();
+                if (to == Place.Plain) yield return BesideTheCart();
                 yield return LookAtMap();
             }
             foreach (string thing in new[] { "stele", "seal_2" })
@@ -488,6 +489,41 @@ namespace VanDao
                 if (younger) World.RehearseYounger(false);
                 Check(Flow.Screen == GameScreen.Play && (def.LastMs == 0 || World.ActivePill == def), id + " is at work: " + Flow.PillLine);
             }
+        }
+
+        /// <summary>One bad stretch of road beside the cart, whatever fell picked up and put back, and the camp once from close by.</summary>
+        IEnumerator BesideTheCart()
+        {
+            for (int i = 0; i < 600 && !World.IsSafePoint; i++) yield return null;
+            World.RehearseRaid();
+            Flow.Autopilot = Still;
+            for (int i = 0; i < 1200 && !World.RaidOn; i++) yield return null;
+            Check(World.RaidOn && World.Runners.Count == 2 && World.Foe.Id == World.Bandit, "somebody stops the cart: " + World.Cart);
+            Flow.Autopilot = w =>
+            {
+                Runner r = w.Runners.Find(x => x.Carries && !x.Gone);
+                return r == null ? Dodge(w) : new PlayerInput { AimPoint = r.Position, Move = (r.Position - w.PlayerPos).NormalizedOr(Core.Vec2.Zero) };
+            };
+            for (int i = 0; i < 6000 && World.RaidOn; i++) { World.RehearseHealth(); yield return null; }
+            Flow.Autopilot = Still;
+            Check(World.Cart == CartPhase.Standing && !World.InTrial, "they are gone again: " + World.Cart);
+            if (World.Loose.Count > 0)
+            {
+                World.RehearseStand(World.Loose[0]);
+                for (int i = 0; i < 6; i++) yield return null;
+                int lying = World.Loose.Count, aboard = World.Aboard;
+                yield return Tapped(Key.E);
+                Check(World.Loose.Count == lying - 1 && World.CratesHeld == 1, "E picks up a crate: " + Flow.Message);
+                World.RehearseStand(World.CartPos + new Core.Vec2(0, -1.0f));
+                for (int i = 0; i < 6; i++) yield return null;
+                yield return Tapped(Key.E);
+                if (Flow.Screen == GameScreen.Talk) { Flow.TalkOptions[0].Pick(); yield return null; }
+                Check(World.Aboard == aboard + 1 && World.CratesHeld == 0, "it is back on the cart: " + Flow.Message);
+                for (int i = 0; i < 6 && Flow.Screen == GameScreen.Talk; i++) { Flow.Press(GameAction.Back); yield return null; }
+            }
+            World.RehearseStand(World.CampAt + new Core.Vec2(0, -0.6f));
+            for (int i = 0; i < 20; i++) yield return null;
+            Check(World.CampFound, "the camp is seen");
         }
 
         /// <summary>Qi sight and the sword by their own keys, the nail, both open eyes, the way between them, and a bout with whoever lives there.</summary>
