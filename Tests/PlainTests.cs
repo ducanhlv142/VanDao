@@ -88,7 +88,7 @@ static partial class CoreTests
             // Finds a way round what stands there on a coarse grid.
             long from = w.TimeMs;
             foreach (Vec2 p in Route(w, w.PlayerPos, to))
-                for (int i = 0; i < 4000 && Vec2.Distance(w.PlayerPos, p) > 0.12f; i++) { f.Autopilot = x => new PlayerInput { Move = (p - x.PlayerPos).NormalizedOr(Vec2.Zero), AimPoint = p }; f.Update(0.01); }
+                for (int i = 0; i < 4000 && Vec2.Distance(w.PlayerPos, p) > 0.12f; i++) { Tame(w); f.Autopilot = x => new PlayerInput { Move = (p - x.PlayerPos).NormalizedOr(Vec2.Zero), AimPoint = p }; f.Update(0.01); }
             f.Autopilot = Idle; f.Update(0.01);
             Check(Vec2.Distance(w.PlayerPos, to) < 0.4f, "never arrived, " + Vec2.Distance(w.PlayerPos, to) + " away");
             return (w.TimeMs - from) / 1000.0;

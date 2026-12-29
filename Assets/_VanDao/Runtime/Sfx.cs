@@ -147,6 +147,14 @@ namespace VanDao
             var clap = new Filter();
             var roll = new Filter();
             Make("thunder", 1.7f, 0.95f, t => { clap.Run(White(), 2600, 0.8f); roll.Run(White(), 90 + 60 * Decay(t, 0.3f), 0.5f); return clap.Band * Decay(t, 0.05f) + 3.2f * roll.Low * Decay(t, 0.5f) * (0.8f + 0.2f * Mathf.Sin(Tau * 7 * t)); });
+            var throat = new Filter();
+            Make("growl", 1.1f, 0.70f, t => { throat.Run(White(), 260, 0.4f); return (Mathf.Sin(Tau * 52 * t) + 0.6f * Mathf.Sin(Tau * 79 * t) + throat.Band) * (0.55f + 0.45f * Mathf.Sin(Tau * 23 * t)) * Swell(t, 1.1f); });
+            var chest = new Filter();
+            Make("roar", 1.4f, 0.95f, t => { chest.Run(White(), 900 - 480 * t, 0.35f); return (1.5f * chest.Band + 0.7f * Mathf.Sin(Tau * (118 - 40 * t) * t)) * (0.7f + 0.3f * Mathf.Sin(Tau * 31 * t)) * Mathf.Min(1, t * 9) * Decay(t, 0.6f); });
+            var blades = new Filter();
+            Make("rustle", 0.22f, 0.45f, t => { blades.Run(White(), 3400, 0.9f); return blades.Band * Swell(t, 0.22f) * (0.5f + 0.5f * Mathf.Sin(Tau * 34 * t)); });
+            var spray = new Filter();
+            Make("splash", 0.6f, 0.65f, t => { spray.Run(White(), 700 + 1500 * Decay(t, 0.1f), 0.8f); return spray.Band * Mathf.Min(1, t * 80) * Decay(t, 0.16f); });
             Whoosh("wave", 0.24f, 1600, 3600, 0.34f);
             Ring("spark", 880, 0.9f, 0.40f);
             Ring("guard", 440, 0.9f, 0.55f);
@@ -225,7 +233,11 @@ namespace VanDao
                     case EventKind.CoreReleased: Play("burst"); break;
                     case EventKind.ShadeCame: Play("alert"); break;
                     case EventKind.ShadeRaised: Play("danger"); break;
-                    case EventKind.ShadeStruck: Play(e.Tag == "flood" || e.Tag == "burn" ? "burst" : "strike"); break;
+                    case EventKind.GreatNear: Play("out"); break;
+                    case EventKind.GreatWarns: Play("growl"); break;
+                    case EventKind.Rustle: Play(e.Tag == "water" ? "splash" : "rustle"); break;
+                    case EventKind.GreatTricks: Play(e.Tag == "crash" ? "burst" : e.Tag == "dive" ? "splash" : e.Tag == "hide" ? "rustle" : e.Tag == "caught" || e.Tag == "found" || e.Tag == "broken" ? "block" : "evade"); break;
+                    case EventKind.ShadeStruck: Play(flow.World.FightsGreat ? e.Tag == "roar" ? "roar" : e.Tag == "jet" || e.Tag == "rise" ? "splash" : e.Tag == "flame" ? "burst" : "strike" : e.Tag == "flood" || e.Tag == "burn" ? "burst" : "strike"); break;
                     case EventKind.ThreadCut: Play("spark"); break;
                     case EventKind.ChainWrapped: Play("block"); break;
                     case EventKind.ChainBroke: Play("block"); Play("burst"); break;

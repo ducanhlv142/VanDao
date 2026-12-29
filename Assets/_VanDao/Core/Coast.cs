@@ -164,8 +164,8 @@ namespace VanDao.Core
         public bool StandsOnWater => AtCoast && Realm >= Realm.Foundation && QiMilli >= Coast.StandQi * TickMs && Depth > Coast.Deep;
         /// <summary>0 to 1: how close the water is to taking the player.</summary>
         public float Going => !AtCoast ? 0 : Math.Min(1, underMs / (float)Breath);
-        int Breath => Coast.SweptMs + Coast.FloatMs * Math.Max(0, Fx(Effect.Afloat));
-        float Wading => !AtCoast || Riding || Depth <= 0.03f || StandsOnWater || Fx(Effect.Afloat) > 0 && Depth <= Coast.Deep ? 1 : Coast.WadeFactor;
+        int Breath => Coast.SweptMs + Coast.FloatMs * (Math.Max(0, Fx(Effect.Afloat)) + (IsFriendOf(Place.Coast) ? 1 : 0));
+        float Wading => !AtCoast || Riding || Depth <= 0.03f || StandsOnWater || (Fx(Effect.Afloat) > 0 || IsFriendOf(Place.Coast)) && Depth <= Coast.Deep ? 1 : Coast.WadeFactor;
 
         void TickTide()
         {

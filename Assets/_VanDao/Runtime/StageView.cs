@@ -233,7 +233,7 @@ namespace VanDao
                 Vector2 at = e.Position.ToUnity();
                 switch (e.Kind)
                 {
-                    case EventKind.PlayerHit: playerFlash = 0.09f; if (e.Tag == "storm" || e.Tag == "shade" || e.Tag.StartsWith("warden.") || e.Tag.StartsWith("art.")) bits.Burst(Bit.Spark, 14, at + Vector2.up * Body, 2.6f, 0.4f, 0.1f); else Bleed(at, 14, (at - w.DuelistPos.ToUnity()).normalized); Hit(0.07f, 0.13f); break;
+                    case EventKind.PlayerHit: playerFlash = 0.09f; if (e.Tag == "storm" || e.Tag == "shade" || e.Tag.StartsWith("warden.") || e.Tag.StartsWith("great.") || e.Tag.StartsWith("art.")) bits.Burst(Bit.Spark, 14, at + Vector2.up * Body, 2.6f, 0.4f, 0.1f); else Bleed(at, 14, (at - w.DuelistPos.ToUnity()).normalized); Hit(0.07f, 0.13f); break;
                     case EventKind.DuelistHit:
                         duelistFlash = 0.08f;
                         Bleed(at, 12, (at - w.PlayerPos.ToUnity()).normalized);
@@ -341,6 +341,7 @@ namespace VanDao
             ShowVeins(w, dt);
             ShowHerbs(w, dt);
             ShowHaul(w, dt);
+            ShowGreats(w, dt);
             ShowQi(w, dt);
             ShowArts(w, dt);
             ShowPlace(dt);
@@ -560,8 +561,9 @@ namespace VanDao
             if (lunges) { dangerArea.Hide(); dangerFill.Hide(); return; }
             Vector2 duelistAt = byShade ? w.ShadePos.ToUnity() : this.duelistAt;
             bool his = byShade && w.FightsWarden; // the keeper has more than one blow
-            float range = his ? w.Blow.Range : byShade ? w.Foe.Range : tuning.DuelistRange, hollow = his ? w.Blow.Inner : 0;
-            float aim = AngleOf(byShade ? w.ShadeFacing : w.DuelistFacing), half = (his ? w.Blow.Arc : byShade ? w.Foe.Arc : tuning.DuelistArc) * Mathf.Deg2Rad / 2, from = aim - half, to = aim + half;
+            GreatBlow beast = byShade && w.FightsGreat ? w.GreatBlow : null;
+            float range = his ? w.Blow.Range : beast != null ? beast.Range : byShade ? w.Foe.Range : tuning.DuelistRange, hollow = his ? w.Blow.Inner : 0;
+            float aim = AngleOf(byShade ? w.ShadeFacing : w.DuelistFacing), half = (his ? w.Blow.Arc : beast != null ? beast.Arc : byShade ? w.Foe.Arc : tuning.DuelistArc) * Mathf.Deg2Rad / 2, from = aim - half, to = aim + half;
             float done = byShade ? w.ShadeElapsedMs / (float)w.FoeTelegraphMs : w.DuelistElapsedMs / (float)w.DuelistTelegraphMs;
             outline[0] = duelistAt;
             for (int i = 0; i < FanMesh.Rays; i++)
@@ -598,7 +600,7 @@ namespace VanDao
         void ShowBlades(World w, float alpha, float dt)
         {
             Crescent(slash, slashAge, 0.2f, playerAt, slashAngle, slashRange, slashArc, new Color(0.45f, 0.72f, 0.80f), new Color(0.94f, 1, 1));
-            Crescent(strike, w.ShadeHere && (w.Foe.Move == "charge" || w.Foe.Move == "burst" || w.FightsWarden && w.Move != WardenMove.Fist) ? 9 : strikeAge, 0.22f, w.ShadeHere ? w.ShadePos.ToUnity() : duelistAt, strikeAngle, w.FightsWarden && w.Move == WardenMove.Fist ? w.Blow.Range : w.ShadeHere ? w.Foe.Range : tuning.DuelistRange, w.FightsWarden && w.Move == WardenMove.Fist ? w.Blow.Arc : w.ShadeHere ? w.Foe.Arc : tuning.DuelistArc, new Color(0.75f, 0.20f, 0.10f), new Color(1, 0.80f, 0.56f));
+            Crescent(strike, w.ShadeHere && (w.Foe.Move == "charge" || w.Foe.Move == "burst" || w.FightsGreat && (w.GreatBlow == null || w.GreatBlow.Shape != GreatShape.Fan) || w.FightsWarden && w.Move != WardenMove.Fist) ? 9 : strikeAge, 0.22f, w.ShadeHere ? w.ShadePos.ToUnity() : duelistAt, strikeAngle, w.FightsWarden && w.Move == WardenMove.Fist ? w.Blow.Range : w.FightsGreat && w.GreatBlow != null ? w.GreatBlow.Range : w.ShadeHere ? w.Foe.Range : tuning.DuelistRange, w.FightsWarden && w.Move == WardenMove.Fist ? w.Blow.Arc : w.FightsGreat && w.GreatBlow != null ? w.GreatBlow.Arc : w.ShadeHere ? w.Foe.Arc : tuning.DuelistArc, new Color(0.75f, 0.20f, 0.10f), new Color(1, 0.80f, 0.56f));
 
             if (w.Action == PlayerAction.CastWindup)
             {

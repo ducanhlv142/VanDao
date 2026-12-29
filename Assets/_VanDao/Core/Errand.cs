@@ -86,6 +86,7 @@ namespace VanDao.Core
             PathOptions(id, list);
             LessonOptions(id, list);
             HaulOptions(id, list);
+            GreatOptions(id, list);
             if (!World.IsHeir(id)) SeclusionOptions(id, list);
             return list;
         }

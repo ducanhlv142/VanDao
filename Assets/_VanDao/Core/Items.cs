@@ -207,6 +207,7 @@ namespace VanDao.Core
                 open.Done();
             }
             foreach (string id in new[] { World.SluiceKey, World.BoatKnot, World.PaperKite, World.Compass, World.SedgeShoes, World.SeaLamp, World.NightPass, World.InkRing, World.Clapper, World.Puppet, World.NailRing, World.HammerBelt, World.VeinSeed, World.MedicineBelt, World.CauldronCharm, World.SpoonRing, World.ChalkCharm, World.CarryStrap }) Once(id, "items: what is given out there"); // see Plain.cs, Coast.cs, Town.cs, Veins.cs and Alchemy.cs
+            foreach (GreatDef g in folk.Wilds.Greats.All) Once(g.PrizeId, "folk.wilds.greats");
             AlchemyDef brew = folk.Wilds.Alchemy;
             foreach (HerbDef h in brew.Herbs) if (cat.Find(h.Id)?.Herb != true) throw new DataException("folk.wilds.alchemy.herbs: no such herb among the items: " + h.Id);
             foreach (PillDef p in brew.Pills) if (cat.Find(p.Id)?.Pill != true) throw new DataException("folk.wilds.alchemy.pills: no such pill among the items: " + p.Id);

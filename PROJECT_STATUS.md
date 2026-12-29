@@ -32,9 +32,10 @@ Mốc hiện tại: P0 xong trên Unity 6.3 LTS (6000.3.31f1), đang ở bước
 | P2 chuyến hàng giữa ba vùng: xe bò đi thật trên đường, hộ tống, chặn cướp hay lấy trộm, vác thùng đi bán, giá chợ theo hàng, một chuyện dài ba ngả | Đạt (214/214) | Đã build trên máy Kolf rạng sáng 30/12/2026. Bản Windows tự đi trọn một chuyến từ cổng này tới cổng kia: nhận hộ tống bằng lời, bị chặn xe, nhặt thùng xếp lại, được trả công (`-vdstart`, 423/423, có và không có card hình), log sạch. Mua bán thùng và ba ngả kết mới có test logic. Bản lưu cũ của Kolf (schema 10) và bản mẫu schema 20 mở được, lưu lại được. **Chưa ai xem hình trong game** | Chờ Kolf |
 | Làm lại đoạn mở đầu: đò đêm trôi thật có đánh nhau, bến dài 28 ô, vạch chặn bến nói chuyện được, trận đầu có đòn lao và gió tắt đèn, nấm mộ sau kho | Đạt (217/217) | Đã build trên máy Kolf rạng sáng 30/12/2026. Bản Windows tự qua đò, lên bến và xong trận đầu (`-vdstart`, 423/423, có và không có card hình), log sạch. Bản lưu cũ của Kolf (schema 10) và bản mẫu schema 20 mở được, lưu lại được. **Chưa ai xem hình trong game** | Kolf chê bản cũ tù và không hấp dẫn. Bản mới chờ Kolf |
 | P2 quá khứ của nhân vật chính: ba nơi ở ba vùng rộng, một đoạn kết ở nấm mộ sau kho, ba ngả, hệ quả giữ lại | Đạt (225/225) | Đã build trên máy Kolf rạng sáng 30/12/2026. Bản Windows tự chơi ba đời mới, mỗi đời một thân phận và một ngả kết, đi từ đò tới hết mạch rồi lưu và nạp lại (`-vdstory`, 162/162, không có card hình). Bản tự đi qua mọi vùng vẫn 423/423, có và không có card hình. Log sạch. Bản lưu cũ của Kolf (schema 10) và bản mẫu schema 20 mở được, lưu lại được. **Chưa ai xem hình trong game** | Chờ Kolf |
+| P2 yêu thú lớn, mỗi vùng rộng một con: hỏi người, lần ba dấu vết, đánh ngoài đất trống, chạy được, hạ hay tha | Đạt (235/235, .NET 8) | **Chưa build trong Unity.** Phần hiển thị mới chỉ dò kiểu với mô-đun Unity 2021 và lớp thế tạm. Đoạn tự săn của `-vdstart` đã chạy thử trên lõi thật ở 12 thế giới, chưa chạy trong game. Hình mới chỉ xem trên bảng ghép | Chờ Kolf |
 | P0.4 cảnh sạch và cảnh nhiều hiệu ứng ở 900p | | Cùng nhật ký đòn, có ảnh cả hai | Chờ Kolf |
 
-- Test logic: 225/225 trên .NET 8 và trên Mono của Unity. Chạy một nhóm: `Tools\test.ps1 only "Bến cũ"`. Chia phần để chạy song song: thêm `part 1 3`, `part 2 3`, `part 3 3`. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi. 420 bản đồ của 60 thế giới giống hệt nhau trên hai runtime. `Tools\test-both.ps1` chạy cả hai bên rồi so bản đồ. Mono tính số thực khác .NET một chút: so sánh khít số phải chừa sai số, rút vị trí khi vẽ bản đồ thì dùng `StableRandom.Cm` và ép `(float)` ở mỗi bước tính khoảng rút. `Tools\try-build.ps1` cho bản build tự đi qua mọi nơi và mở bản sao của bản lưu cũ, khoảng một phút, không mở cửa sổ.
+- Test logic: 235/235 trên .NET 8. Mười test yêu thú lớn chưa chạy trên Mono, 225 test trước đó đã chạy. Chạy một nhóm: `Tools\test.ps1 only "Bến cũ"`. Chia phần để chạy song song: thêm `part 1 3`, `part 2 3`, `part 3 3`. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi. 420 bản đồ của 60 thế giới giống hệt nhau trên hai runtime. `Tools\test-both.ps1` chạy cả hai bên rồi so bản đồ. Mono tính số thực khác .NET một chút: so sánh khít số phải chừa sai số, rút vị trí khi vẽ bản đồ thì dùng `StableRandom.Cm` và ép `(float)` ở mỗi bước tính khoảng rút. `Tools\try-build.ps1` cho bản build tự đi qua mọi nơi và mở bản sao của bản lưu cũ, khoảng một phút, không mở cửa sổ.
 - Hình nhân vật mới đã xem trên bảng ghép (`Tools\art.ps1 -Sheet`), chưa xem trong cảnh game.
 - Kolf đã chơi tay bản Unity ngày 25/12/2026 và nói "ok r". Chưa có nhận xét riêng cho tủ đồ, chân dung Lục Nghi, lưu và nạp.
 - Khung hình trên máy của Kolf, đọc từ màn F3 khi chơi thật, 1600×900, cảnh nhiều hiệu ứng: trung bình 143,9 FPS, 1% low 132,8, p95 7,0 ms, p99 7,0 ms, chậm nhất 13,9 ms trên 3600 khung. Đây là một lần chụp, **chưa đo theo cách của đặc tả** (làm nóng 30 giây, ba lượt 60 giây). Lệnh đo có sẵn: `Tools\unity.ps1 -Bench`.
@@ -198,6 +199,14 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
   - Cờ của gò mộ đổi tên thành `mound_told`, vì `grave_told` đã thuộc về chuyện người đốt than.
   - Bảng đặt tên nay dùng cho cả tên người (`NamingTitle`). Xem hình riêng: `ArtGen.exe graves <file.png>`.
 
+- **Yêu thú lớn** (`Core/Great.cs`, số ở `folk.p1.json` mục `wilds.greats`, hiển thị ở `Runtime/GreatView.cs`, hình ở `Tools/ArtGen/Great.cs`, xem riêng bằng `ArtGen.exe greats <file.png>`).
+  - Hổ ở đồng, thuồng luồng ở bãi, cáo ở trấn (chỉ ra ban đêm). Mỗi con có ba chỗ nằm, vài ngày đổi một lần theo số của thế giới. Mỗi chỗ có ba dấu vết từ làng dẫn tới. Bản đồ vẽ bằng dòng số riêng nên thế giới cũ không dời vật gì. Chỗ nằm cách đường xe bò ít nhất 9 ô để không ai chặn mất chuyến hàng.
+  - Nó dùng chung ô "bóng" với mọi địch khác, `Move == "great"`. Lại gần thì nó gầm trước rồi mới đánh. Chạy xa là thoát, vết thương lành dần theo ngày.
+  - Mỗi con một mẹo và một chỗ yếu. Hổ nấp cỏ (cỏ động chỉ chỗ), nhảy trúng cây thì choáng. Thuồng luồng lặn nước, lên cạn thì chậm và đau hơn. Cáo hoá ba, đứng cạnh đèn sáng thì khói tan.
+  - Gục rồi thì chọn: hạ (được món đồ riêng, thú nhỏ trong vùng về sớm hơn), tha (thú nhỏ không đánh người chơi nữa, ở bãi lội nước nhẹ hơn, ở trấn lính tuần nhìn gần hơn), hoặc để đó tới hết ngày.
+  - Đo bằng tay giả, 12 trận mỗi kiểu, thắng khi vụng / đều tay / biết nết: đồng 8, 12, 12; bãi 6, 12, 11; trấn 8, 12, 12. Mỗi trận 16 đến 32 giây. Người thật chưa thử.
+  - Bản lưu schema 22, `save-v21.json` do bản 901b16b ghi ra thật.
+
 ### Mồi đã gieo và chỗ trả
 
 | Gieo | Trả | Còn mở |
@@ -260,6 +269,8 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 
 ## Việc kế
 
+- Build trong Unity rồi chạy `Tools\try-build.ps1`. Có 31 hình mới nên `-Build` tự gọi `-Setup`, sau đó commit các tệp `.png.meta` mới.
+- Kolf nhìn trước nhất ở yêu thú lớn: thú quay trái phải có giật không, vòng báo đòn có đọc kịp không, cỏ động và gợn nước có đủ thấy không, ba con cáo có phân biệt được không.
 - Kolf nhìn trước nhất ở mạch quá khứ: dòng việc có đủ để biết đi đâu không, lời ở nấm mộ có dài quá không, hình cạnh nấm mộ có hiện êm không.
 - Kolf nhìn trước nhất ở mở đầu: hai bờ và nước trôi có mượt không, hình lan can có che người không, lần đầu bị trèo lên thuyền có hiểu phải làm gì không, đọc kịp lời giữa lúc đánh không, vệt báo đòn lao có rõ không.
 - Kolf nhìn trước nhất ở chuyến hàng: xe và bò lúc rẽ, thùng xếp trên xe, người ôm thùng, lối mòn mới ra cổng bãi và cổng trấn.

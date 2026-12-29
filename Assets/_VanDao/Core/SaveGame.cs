@@ -23,7 +23,7 @@ namespace VanDao.Core
 
     public static class SaveCodec
     {
-        public const int Schema = 21; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier, 14 added seclusion and the history of the world, 15 added the plain, 16 added the coast, 17 added the town, 18 added the veins, 19 added which gear is hidden, 20 added alchemy, 21 added the cart
+        public const int Schema = 22; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier, 14 added seclusion and the history of the world, 15 added the plain, 16 added the coast, 17 added the town, 18 added the veins, 19 added which gear is hidden, 20 added alchemy, 21 added the cart, 22 added the three great beasts
         public const string Content = "p0";
         const long MaxTime = 1L << 50;
 
@@ -122,7 +122,7 @@ namespace VanDao.Core
             foreach (var kv in w.Slain) slain[kv.Key.ToString()] = kv.Value;
             return new Dictionary<string, object> { ["root"] = w.Root.ToString(), ["rootDay"] = w.RootDay, ["patient"] = w.Patient.ToString(), ["patientDay"] = w.PatientDay, ["slain"] = slain, ["people"] = folk,
                 ["pier"] = new Dictionary<string, object> { ["warden"] = w.Warden.ToString(), ["day"] = w.PierDay, ["lampBroken"] = w.GuideLampBroken, ["hasRing"] = w.WardenHasRing },
-                ["plain"] = PlainOf(w), ["coast"] = CoastOf(w), ["town"] = TownOf(w), ["veins"] = VeinsOf(w), ["alchemy"] = AlchemyOf(w), ["haul"] = HaulOf(w) };
+                ["plain"] = PlainOf(w), ["coast"] = CoastOf(w), ["town"] = TownOf(w), ["veins"] = VeinsOf(w), ["alchemy"] = AlchemyOf(w), ["haul"] = HaulOf(w), ["greats"] = GreatsOf(w) };
         }
 
         static Dictionary<string, object> LandOf(LandState land)
@@ -279,6 +279,33 @@ namespace VanDao.Core
             o.Done();
         }
 
+        static Dictionary<string, object> GreatsOf(World w)
+        {
+            if (w.Greats == null) return null;
+            var d = new Dictionary<string, object>();
+            foreach (GreatState g in w.KnownGreats()) d[g.Def.Id] = new Dictionary<string, object> { ["phase"] = g.Phase.ToString(), ["hp"] = g.Hp, ["day"] = g.Day, ["at"] = Point(g.At), ["run"] = g.Run, ["read"] = g.Read };
+            return d;
+        }
+
+        static void ReadGreats(JsonObject o, World w)
+        {
+            if (w.Greats == null) throw new DataException(o.Where + ": there is nothing of the kind here");
+            foreach (GreatState g in w.KnownGreats())
+            {
+                JsonObject p = o.Object(g.Def.Id), at = p.Object("at");
+                LandDef land = w.StateOf(g.Def.Land).Def;
+                g.Phase = Word<GreatPhase>(p, "phase");
+                g.Hp = p.Int("hp", 1, g.Def.Foe.Hp);
+                g.Day = p.Int("day", g.Phase == GreatPhase.Abroad ? -1 : 0, w.Day);
+                g.At = new Vec2(at.Float("x", 0, land.Width), at.Float("y", 0, land.Height));
+                g.Run = p.Int("run", -1, w.Day / w.Greats.MoveDays);
+                g.Read = p.Int("read", 0, w.Greats.Traces);
+                at.Done();
+                p.Done();
+            }
+            o.Done();
+        }
+
         static void ReadWilds(JsonObject o, World w, HashSet<string> ids, int schema)
         {
             const int Many = 1000000000;
@@ -315,6 +342,7 @@ namespace VanDao.Core
             if (schema >= 18) ReadVeins(o.Object("veins"), w);
             if (schema >= 20) { if (o.IsNull("alchemy")) o.Ignore("alchemy"); else ReadAlchemy(o.Object("alchemy"), w); }
             if (schema >= 21) { if (o.IsNull("haul")) o.Ignore("haul"); else ReadHaul(o.Object("haul"), w); }
+            if (schema >= 22) { if (o.IsNull("greats")) o.Ignore("greats"); else ReadGreats(o.Object("greats"), w); }
             o.Done();
         }
 

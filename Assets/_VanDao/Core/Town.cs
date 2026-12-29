@@ -240,7 +240,7 @@ namespace VanDao.Core
             TownMs += TickMs;
             if (TownMs >= Town.CycleMs) { if (PlayerAlive) PassDays(1); TownMs = 0; }
             if (Hour != before) Emit(EventKind.HourTurned, PlayerPos, 0, Hour.ToString().ToLowerInvariant() + (Hour == TownHour.Night && CurfewLifted ? "_free" : ""));
-            if (!CurfewOn || !PlayerAlive || RivalId != null) { Watch.Clear(); return; }
+            if (!CurfewOn || !PlayerAlive || RivalId != null || FightsGreat && Hunted) { Watch.Clear(); return; }
             if (Watch.Count == 0) CallOutWatch();
             foreach (Watchman m in Watch) { TickWatchman(m); if (Watch.Count == 0) return; }
         }
@@ -256,7 +256,7 @@ namespace VanDao.Core
         }
 
         /// <summary>How far his lantern reaches the player.</summary>
-        public float SightOf(Watchman m) => m.State == WatchState.Chase ? Town.See * 1.3f : Town.See * Hidden(Effect.Unseen);
+        public float SightOf(Watchman m) => m.State == WatchState.Chase ? Town.See * 1.3f : Town.See * Hidden(Effect.Unseen) * (IsFriendOf(Place.Town) ? Greats.SeenPercent / 100f : 1);
 
         bool Hears(Watchman m)
         {

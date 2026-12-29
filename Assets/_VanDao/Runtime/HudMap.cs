@@ -88,6 +88,7 @@ namespace VanDao
             foreach (var e in flow.EyeMarks()) Name(e.name, e.at, e.nailed ? new Color(0.74f, 0.68f, 0.80f) : new Color(0.56f, 0.94f, 0.82f));
             foreach (var h in flow.HerbMarks()) if (h.furnace) Name(h.name, h.at, new Color(1, 0.74f, 0.46f)); // herbs are only a leaf on the paper
             if (w.AtPlain) foreach (var h in flow.HaulMarks()) Name(h.name, h.at, new Color(0.93f, 0.82f, 0.60f));
+            if (w.Greats != null) foreach (var g in flow.GreatMarks()) Name(g.name, g.at, g.den ? new Color(1, 0.56f, 0.42f) : new Color(1, 0.78f, 0.52f));
             foreach (var g in w.LandMap.Ground.Gates) Name(flow.T("ui.map.gate." + g.Key.ToString().ToLowerInvariant()), g.Value, new Color(0.62f, 0.88f, 0.84f));
             for (int i = n; i < mapNames.Count; i++) Show(mapNames[i].gameObject, false);
         }

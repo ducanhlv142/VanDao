@@ -138,6 +138,7 @@ namespace VanDao
             Tube(s, 24, 39, 4.9f, 4.1f, r);
             if (look.Hands == "hands.net") for (float y = 25; y < 38; y += 4) { Line(s, r.Line, 0.8f, -4, y, 4, y + 3); if (close) Line(s, r.Line, 0.8f, 4, y, -4, y + 3); }
             else if (look.Hands == "hands.wrap") for (float y = 26; y < 39; y += 4) Line(s, r.Dark, 0.8f, -4.4f, y + 1.6f, 4.4f, y - 1);
+            else if (look.Hands == "hands.tiger") for (float y = 25; y < 39; y += 4) Line(s, 0xFF3A2A3E, 1.4f, -4, y + 1, 2, y - 1);
             else if (look.Hands == "hands.inked") { Line(s, 0xFF2C2C54, 1.6f, -1, 27, 2, 31, -2, 34); }
             else Line(s, r.Lite, 1.2f, -4.4f, 25.4f, 4.4f, 25.4f);
         }
@@ -149,6 +150,7 @@ namespace VanDao
             {
                 if (id == "hands.thimble") { if (close) Canvas.Stroke(2.6f, 2.6f, -0.6f, 4, 0.8f, 4).Shade(r, 0.2f); else Canvas.Dot(0, 4, r.Lite); }
                 else if (id == "hands.wrap") Line(r.Base, 1.6f, -3.4f, 0.2f, 3.4f, 1.2f);
+                else if (id == "hands.tiger" && close) for (int i = -1; i <= 1; i++) Line(0xFFF4EEDC, 1.1f, i * 2, 4, i * 2.4f, 7.4f);
                 else if (id == "hands.diver" && close) for (int i = -1; i <= 1; i++) Canvas.Dot(i * 1.7f, 3.6f, 0xFFE9DFC8);
                 else if (id == "hands.right" && close) { uint[] thread = { 0xFFD8484A, 0xFFE8C25A, 0xFF6FC0C8, 0xFFE9DFC8 }; for (int i = 0; i < 4; i++) Canvas.Dot(-2.4f + i * 0.4f, i * 1.1f, thread[i]); }
             }
@@ -272,6 +274,9 @@ namespace VanDao
                 case "belt.floats":
                     for (int i = 0; i < 7; i++) { float t = i / 3f - 1; Vec2 q = puppet.Bend(S, t * w * 1.02f, 3 + (1 - t * t) * 2); Canvas.Oval(q.X, q.Y, 2.6f, 2.9f).Shade(i % 2 == 0 ? g.Cord : Ramp.Of(0xE6DCC4), 0.7f, close); }
                     break;
+                case "belt.serpent":
+                    for (int i = 0; i < 9; i++) { float t = i / 4f - 1; Vec2 q = puppet.Bend(S, t * w, 1 + (1 - t * t) * 2); Canvas.Poly(q.X - 2.2f, q.Y - 1.6f, q.X + 2.2f, q.Y - 1.6f, q.X, q.Y + 3.4f).Shade(Ramp.Of(i % 2 == 0 ? 0x58A89E : 0x3E8A84), 0.5f, close); }
+                    break;
                 case "belt.strap":
                     Vec2 low = puppet.Bend(S, -w * 0.8f, 3), high = puppet.Bend(S, w * 0.7f, -24);
                     Canvas.Stroke(3.6f, 3.6f, low.X, low.Y, high.X, high.Y).Shade(Ramp.Of(0x9A6236), 0.4f, close);
@@ -332,6 +337,7 @@ namespace VanDao
                 case "charm.nightpass": c.Box(-3, 0, 6, 12).Shade(Paper, 0, close); c.Stroke(1, 1, -0.6f, 2, -0.6f, 7).Fill(0xFF3A3244); c.Box(-0.4f, 8, 2.4f, 2.4f).Fill(0xFFC8302E); break;
                 case "charm.chalk": c.Stroke(1.2f, 1.2f, 0, 0, 0, 4).Fill(0xFFB0906A); c.Box(-2, 4, 4, 7.5f).Shade(Ramp.Of(0xF2EEE4), 0.4f, close); c.Box(-2, 4, 4, 1.8f).Fill(0xFFB05A48); break;
                 case "charm.cauldron": c.Stroke(1.6f, 1.6f, -2.4f, 6, -3, 10.4f).Fill(0xFF8A4C40); c.Stroke(1.6f, 1.6f, 2.4f, 6, 3, 9.4f).Fill(0xFF8A4C40); c.Blob(-4.6f, 3.4f, -3.4f, 0, 3.4f, 0, 4.6f, 3.4f, 2.6f, 7.4f, -2.6f, 7.4f).Shade(Ramp.Of(0xB8694A), 0.6f, close); c.Oval(0, 3.8f, 1.6f, 1.4f).Fill(0xFFFFC85A); break;
+                case "charm.foxfire": c.Blob(-2, 0, 2, 0, 3.4f, 5, 1.6f, 9, -1.8f, 9, -3.4f, 5).Shade(Ramp.Of(0xF0DCC4), 0.6f, close); c.Blob(-2.6f, 6.4f, 0, 5, 2.6f, 6.4f, 1.4f, 11, 0, 13, -1.6f, 10.4f).Fill(0xFFF08A34); c.Oval(0, 8.6f, 1, 1.8f).Fill(0xFFFFF0B4); break;
                 case "charm.puppet": c.Oval(0, 1.4f, 2.4f, 2.4f).Shade(Ramp.Of(0xF0C8A0), 0.6f, close); c.Poly(-2.6f, 4, 2.6f, 4, 3.4f, 9, -3.4f, 9).Shade(Ramp.Of(0x4E7FB0), 0.2f, close); c.Stroke(1.2f, 1.2f, -1.6f, 9, -3, 13).Fill(0xFF9A6A3E); c.Stroke(1.2f, 1.2f, 1.6f, 9, 2.2f, 13).Fill(0xFF9A6A3E); break;
                 default: throw new ArgumentException("no picture of the charm " + id);
             }

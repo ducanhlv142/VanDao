@@ -24,6 +24,7 @@ namespace VanDao
             for (int i = 0; w.Veins != null && i < w.Veins.Eyes; i++) k = k * 3 + (w.HasOpened(at, i) ? 2 : w.HasFound(at, i) ? 1 : 0);
             if (w.Alchemy != null) { k = k * 2 + (w.HasFoundFurnace(at) ? 1 : 0); for (int i = 0; i < w.HerbsOf(at).Beds.Count; i++) k = k * 2 + (w.KnowsBed(at, i) ? 1 : 0); }
             if (w.AtPlain && w.Carting != null) k = k * 4096 + (w.CartHere && w.Heard.Contains("haul_seen") ? 1 + (int)(w.CartAlong / 1.5f) * 4 : 0) + (w.CampFound ? 2 : w.Heard.Contains("camp_trail") ? 1 : 0) * 1024;
+            if (w.Greats != null) k = k * 32 + (w.GreatIn(at).Phase == GreatPhase.Down ? 31 : w.TracesRead(at) + 1);
             k = k * 2 + (w.VeinPulled || w.VeinSeated ? 1 : 0);
             return (k * 2 + (w.InTown && w.KnowsRounds ? 1 : 0)) * 4 + (int)w.Land.Def.Place % 4;
         }
@@ -68,6 +69,13 @@ namespace VanDao
                     else if ((x + y & 1) == 0 && (Bare(x - 1, y) || Bare(x + 1, y) || Bare(x, y - 1) || Bare(x, y + 1))) c.Put(x, y, Blank);
             bool Bare(int x, int y) => x >= 0 && y >= 0 && x < c.W && y < c.H && !w.Explored(new Vec2((x + 0.5f) / PerUnit, (c.H - y - 0.5f) / PerUnit));
 
+            // The next mark of the one that is being followed, as a paw in red ink.
+            if (w.Greats != null && w.GreatNext(land.Place) is Vec2 next)
+            {
+                int x = X(next.X), y = Y(next.Y);
+                foreach (var (a, b) in new[] { (0, 0), (1, 0), (0, 1), (1, 1), (-2, -1), (-1, -3), (2, -3), (3, -1) }) c.Put(x + a, y + b, Red);
+                if (w.KnowsDen(land.Place)) for (int i = 0; i < 24; i++) c.Put(x + (int)Math.Round(Math.Cos(i * Math.PI / 12) * 7), y + (int)Math.Round(Math.Sin(i * Math.PI / 12) * 7), Red);
+            }
             if (w.KnowsLairs)
                 for (int i = 0; i < m.Lairs.Count; i++)
                 {

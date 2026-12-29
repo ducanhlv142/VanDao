@@ -32,7 +32,8 @@ namespace VanDao.Core
         VeinFelt, EyeFound, GazeEnded, RideBegan, RideEnded,
         FurnaceFound, BrewBegan, GustRose, PillTurned, BrewEnded, PillTaken, PillFaded,
         FerrymanAsks, FerrymanSpoke, BoatSeized, RiverSaved, Murmured, DuelistCalled, LampGutters, DuelistLunged,
-        CartMet, CartLeft, CartArrived, CartRobbed, RaidBegan, CrateTaken, CrateFell, CrateLost, RaidEnded, CampFound
+        CartMet, CartLeft, CartArrived, CartRobbed, RaidBegan, CrateTaken, CrateFell, CrateLost, RaidEnded, CampFound,
+        GreatNear, GreatWarns, GreatTricks, Rustle
     }
 
     public readonly struct GameEvent
@@ -384,8 +385,9 @@ namespace VanDao.Core
         {
             CutGuideLamp(range, arc);
             StrikeRunners(at => Geometry.InArc(PlayerPos, PlayerFacing, range, arc, at) && LineClear(PlayerPos, at));
-            bool shade = ShadeHere && Geometry.InArc(PlayerPos, PlayerFacing, range, arc, ShadePos) && LineClear(PlayerPos, ShadePos);
+            bool shade = ShadeHere && !GreatUnder && Geometry.InArc(PlayerPos, PlayerFacing, range + FoeGirth, arc, ShadePos) && LineClear(PlayerPos, ShadePos);
             if (shade) { int cut = CutPower() + more; CutLanded(); DamageShade(cut); }
+            StrikeImages(at => Geometry.InArc(PlayerPos, PlayerFacing, range + FoeGirth, arc, at) && LineClear(PlayerPos, at));
             bool lamp = AtLanding && LampLit && Geometry.InArc(PlayerPos, PlayerFacing, range, arc, Tuning.Lamp);
             bool him = AtLanding && DuelistAlive && Geometry.InArc(PlayerPos, PlayerFacing, range, arc, DuelistPos);
             if (CatchesBlow(lamp, him && LineClear(PlayerPos, DuelistPos))) return shade;
@@ -484,7 +486,8 @@ namespace VanDao.Core
         {
             TouchGuideLamp(SwordPos, Skill.Radius);
             StrikeRunners(at => Vec2.Distance(SwordPos, at) <= Skill.Radius + Tuning.DuelistRadius);
-            if (ShadeHere && !swordHitThisLeg && Vec2.Distance(SwordPos, ShadePos) <= Skill.Radius + Tuning.DuelistRadius) { swordHitThisLeg = true; DamageShade(Sword == SwordLeg.Out ? Skill.DamagePerLeg : SkillBackDamage); }
+            StrikeImages(at => Vec2.Distance(SwordPos, at) <= Skill.Radius + Tuning.DuelistRadius);
+            if (ShadeHere && !GreatUnder && !swordHitThisLeg && Vec2.Distance(SwordPos, ShadePos) <= Skill.Radius + Tuning.DuelistRadius + FoeGirth) { swordHitThisLeg = true; DamageShade(Sword == SwordLeg.Out ? Skill.DamagePerLeg : SkillBackDamage); }
             if (swordCaughtByHim || !AtLanding) return;
             bool lamp = LampLit && Vec2.Distance(SwordPos, Tuning.Lamp) <= Skill.Radius + Tuning.LampHitRadius;
             bool him = DuelistAlive && Vec2.Distance(SwordPos, DuelistPos) <= Skill.Radius + Tuning.DuelistRadius;

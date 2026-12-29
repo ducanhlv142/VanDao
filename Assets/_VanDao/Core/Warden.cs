@@ -88,7 +88,7 @@ namespace VanDao.Core
         public WardenMove Move { get; private set; }
         public BlowDef Blow => Pier.Blows[(int)Move];
         /// <summary>From his arm going up to the blow, whoever it is.</summary>
-        public int FoeTelegraphMs => FightsWarden && Move != WardenMove.None ? Blow.TelegraphMs : Foe.TelegraphMs;
+        public int FoeTelegraphMs => FightsWarden && Move != WardenMove.None ? Blow.TelegraphMs : FightsGreat && GreatBlow != null ? GreatBlow.TelegraphMs : Foe.TelegraphMs;
         public bool ChainLost { get; private set; }
         public int ChainWraps { get; private set; }
         public int GuideLampHits { get; private set; }

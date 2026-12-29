@@ -38,6 +38,7 @@ namespace VanDao
             MakeVeins(people, fx);
             MakeHerbs(people, fx);
             MakeHaul(people);
+            MakeGreats(people, fx);
         }
 
         /// <summary>Never stretched: a wide foot gets a picture of its own.</summary>
@@ -111,6 +112,8 @@ namespace VanDao
             string body = w.ShadeHere && w.Foe.Id != "shade" && w.Foe.Id != "mirror" && w.Foe.Id != World.Bandit && w.RivalId == null ? "foe_" + w.Foe.Id : null;
             foeBody.enabled = body != null;
             if (body == null) return;
+            if (w.FightsGreat) { ShowGreatBody(w); return; }
+            foeBody.flipX = false;
             foeBody.sprite = bank.Get(w.FightsWarden ? WardenBody(w) : body);
             Vector2 at = w.ShadePos.ToUnity();
             float left = Mathf.Abs(w.ShadeFacing.X) > 0.1f ? Mathf.Sign(w.ShadeFacing.X) : 1, breath = Mathf.Sin(time * (w.Shade == ShadePhase.Idle ? 1.6f : 5));
@@ -127,6 +130,8 @@ namespace VanDao
             lane.enabled = laneEdge.enabled = false;
             if (w.FightsWarden) return ShowWardenDanger(w);
             thread.enabled = tide.enabled = floodView.enabled = false;
+            if (w.FightsGreat) return ShowGreatDanger(w);
+            foreach (LineRenderer r in aimRings) r.enabled = false;
             if (w.Shade != ShadePhase.Telegraph && w.Shade != ShadePhase.Rush || w.Foe.Move != "charge" && w.Foe.Move != "burst") return false;
             float done = w.Shade == ShadePhase.Rush ? 1 : Mathf.Clamp01(w.ShadeElapsedMs / (float)w.Foe.TelegraphMs);
             var warm = new Color(1, 0.56f, 0.22f);

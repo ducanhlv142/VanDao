@@ -288,6 +288,35 @@
         "reportCoins": 20, "shareCrates": 3, "speed": 2.4, "nearAt": 14, "farAt": 22, "findAt": 7, "runnerSpeed": 3.3, "runnerGone": 13, "trailAt": 6
       }
     },
+    "greats": {
+      "beasts": [
+        {"id": "tiger", "land": "Plain", "trick": "Hide", "teller": "noodle", "prizeId": "hands.tiger", "girth": 0.45, "hp": 1050, "speed": 3.6, "sight": 7, "recoverMs": 780, "angryBelow": 50, "angryRecoverMs": 540,
+         "trickCooldownMs": 9000, "trickMs": 2600, "trickHurt": 140, "trickSpeed": 6.5,
+         "blows": [
+           {"id": "swipe", "shape": "Fan", "telegraphMs": 520, "damage": 24, "cooldownMs": 0, "range": 2.4, "arcDegrees": 120, "near": 0, "far": 2.1},
+           {"id": "leap", "shape": "Leap", "telegraphMs": 800, "damage": 28, "cooldownMs": 2500, "range": 1.6, "near": 2.4, "far": 7, "again": 1},
+           {"id": "roar", "shape": "Fan", "telegraphMs": 1500, "damage": 12, "cooldownMs": 12000, "range": 4.2, "arcDegrees": 360, "near": 0, "far": 3.4, "push": 2, "break": 60, "angry": true}
+         ]},
+        {"id": "serpent", "land": "Coast", "trick": "Dive", "teller": "saltmaker", "prizeId": "belt.serpent", "girth": 0.6, "hp": 1100, "speed": 3, "sight": 7, "recoverMs": 1000, "angryBelow": 50, "angryRecoverMs": 700,
+         "trickCooldownMs": 11000, "trickMs": 3200, "trickHurt": 150, "trickSpeed": 5,
+         "blows": [
+           {"id": "bite", "shape": "Fan", "telegraphMs": 600, "damage": 22, "cooldownMs": 0, "range": 3, "arcDegrees": 70, "near": 0, "far": 2.6},
+           {"id": "coil", "shape": "Fan", "telegraphMs": 1100, "damage": 24, "cooldownMs": 5000, "range": 3.1, "arcDegrees": 360, "near": 0, "far": 2.4},
+           {"id": "jet", "shape": "Lane", "telegraphMs": 900, "damage": 18, "cooldownMs": 2200, "range": 8, "inner": 0.45, "near": 2.8, "far": 7.6, "again": 1},
+           {"id": "rise", "shape": "Rise", "telegraphMs": 1300, "damage": 30, "cooldownMs": 0, "range": 2, "near": 0, "far": 10}
+         ]},
+        {"id": "fox", "land": "Town", "trick": "Images", "teller": "innkeeper", "prizeId": "charm.foxfire", "girth": 0.35, "hp": 850, "speed": 3.7, "sight": 7.5, "recoverMs": 720, "angryBelow": 45, "angryRecoverMs": 500,
+         "trickCooldownMs": 12000, "trickMs": 9000, "trickHurt": 120, "trickSpeed": 5,
+         "blows": [
+           {"id": "claw", "shape": "Fan", "telegraphMs": 460, "damage": 19, "cooldownMs": 0, "range": 2, "arcDegrees": 100, "near": 0, "far": 1.8},
+           {"id": "flame", "shape": "Ring", "telegraphMs": 800, "damage": 21, "cooldownMs": 1600, "range": 1.3, "near": 2.2, "far": 7, "again": 2}
+         ]}
+      ],
+      "numbers": {
+        "moveDays": 6, "traces": 3, "healPercent": 8, "warnMs": 1800, "crashMs": 1600, "holdMostMs": 900, "slainCoins": 18, "spareCoins": 12, "density": 10, "densityDays": 3, "backPercent": 40, "strandMs": 3500, "imageQi": 8, "seenPercent": 65,
+        "nearAt": 13, "closeAt": 2.2, "leashGap": 14, "leashHome": 24, "strandSpeed": 0.6, "lampReach": 2.6
+      }
+    },
     "alchemy": {
       "beds": {"apart": 4.5, "clear": 0.9, "findAt": 7},
       "herbs": [

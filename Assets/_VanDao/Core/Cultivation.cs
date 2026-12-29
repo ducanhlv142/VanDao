@@ -193,7 +193,7 @@ namespace VanDao.Core
                 StrikeRunners(at => Vec2.Distance(v.Position, at) <= Way.WaveRadius + Tuning.DuelistRadius);
                 bool spent = v.Travelled >= Way.WaveRange;
                 foreach (Column c in Columns) if (Vec2.Distance(v.Position, c.Position) < c.Radius) spent = true;
-                if (ShadeHere && Vec2.Distance(v.Position, ShadePos) <= Way.WaveRadius + Tuning.DuelistRadius) { Waves.RemoveAt(i); DamageShade(Way.WaveDamage); if (Waves.Count == 0) return; continue; } // the last blow of a sparring clears every wave
+                if (ShadeHere && !GreatUnder && Vec2.Distance(v.Position, ShadePos) <= Way.WaveRadius + Tuning.DuelistRadius + FoeGirth) { Waves.RemoveAt(i); DamageShade(Way.WaveDamage); if (Waves.Count == 0) return; continue; } // the last blow of a sparring clears every wave
                 else if (AtLanding && DuelistAlive && Vec2.Distance(v.Position, DuelistPos) <= Way.WaveRadius + Tuning.DuelistRadius)
                 {
                     if (!CatchesBlow(false, true)) DamageDuelist(Way.WaveDamage, "sword_qi");
@@ -490,6 +490,8 @@ namespace VanDao.Core
             if (Foe.Move == "slam" && Shade != ShadePhase.Recover) amount = Math.Max(1, amount / 2); // stone gives way only after it has swung
             bool warden = FightsWarden, ambush = warden && Shade == ShadePhase.Idle && !WardenWarned;
             if (warden) amount = WardenFeels(amount);
+            bool great = FightsGreat, asleep = great && Shade == ShadePhase.Idle;
+            if (great && (amount = GreatFeels(amount)) == 0) return;
             ShadeHp = Math.Max(0, ShadeHp - amount);
             Emit(EventKind.ShadeHit, ShadePos, amount);
             if (charges) GainCharge(1);
@@ -498,6 +500,7 @@ namespace VanDao.Core
                 if (Shade == ShadePhase.Idle) WakeBeast();
                 else if (Foe.Move == "burst") Blink();
                 if (warden) WardenHurt(amount, ambush);
+                if (great) GreatHurt(amount, asleep);
                 return;
             }
             shadeBeaten = true;
@@ -532,10 +535,12 @@ namespace VanDao.Core
             if (!ShadeHere) return;
             FoeDef foe = Foe;
             if (FightsWarden) { TickWarden(); return; }
+            if (FightsGreat) { TickGreat(); return; }
             Vec2 to = PlayerPos - ShadePos;
             switch (Shade)
             {
                 case ShadePhase.Idle:
+                    if (InLand && IsFriendOf(Place)) break; // whoever has the big one's word is not somebody the small ones touch
                     if (Riding && foe.Move != "burst") break; // what has no way up does not try
                     if (to.Length <= foe.Sight && LineClear(ShadePos, PlayerPos)) WakeBeast();
                     break;
@@ -674,6 +679,7 @@ namespace VanDao.Core
             SayFromVeins(e);
             SayFromAlchemy(e);
             SayFromHaul(e);
+            SayFromGreat(e);
             SayFromPlain(e);
             switch (e.Kind)
             {
@@ -691,6 +697,7 @@ namespace VanDao.Core
         {
             World w = World;
             if (how == "rift_won") { OpenGift(); return; }
+            if (how == "great_down") return; // see SayFromGreat
             if (how == "warden_down") { TouchPier("warden"); return; }
             if (how == "warden_sealed") { Narrate("ui.foe.warden", "ui.warden.just_sealed"); return; }
             if (how == "wild_pier") { Say("ui.wild.pier", 9, w.LastBlow == null ? "" : " " + T("ui.warden.blow." + w.LastBlow)); return; }
@@ -706,7 +713,7 @@ namespace VanDao.Core
             get
             {
                 World w = World;
-                if (!w.Storming) return w.RivalId != null ? T("ui.trial.bout") : w.Sparring ? T("ui.trial.spar") : w.FightsWarden && w.Hunted ? WardenHint : w.Hunted ? T("ui.foe." + w.Foe.Id + ".hint") : null;
+                if (!w.Storming) return w.RivalId != null ? T("ui.trial.bout") : w.Sparring ? T("ui.trial.spar") : w.FightsWarden && w.Hunted ? WardenHint : w.FightsGreat && w.Hunted ? GreatHint : w.Hunted ? T("ui.foe." + w.Foe.Id + ".hint") : null;
                 if (w.InRift) return Fill(T("ui.trial.rift"), w.BoltsLeft + w.Bolts.Count);
                 return Fill(T(w.Realm == Realm.Qi ? "ui.trial.first" : "ui.trial.second"), w.BoltsLeft + w.Bolts.Count, w.SparksTaken);
             }

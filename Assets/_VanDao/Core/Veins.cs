@@ -141,7 +141,7 @@ namespace VanDao.Core
         public bool AllNailsSeen => NailsSeen == Veins.Rivals.Count;
         int VeinPercent => VeinPulled ? Veins.FreePercent : VeinKept ? Veins.KeptPercent : VeinSeated ? Veins.SeatPercent : 100;
         /// <summary>A full vein feeds whatever drinks from it.</summary>
-        int LairRest => VeinPulled ? Math.Max(1, Land.Def.LairDays / 2) : VeinKept ? Land.Def.LairDays * 2 : Land.Def.LairDays;
+        int LairRest => Math.Max(1, (VeinPulled ? Land.Def.LairDays / 2 : VeinKept ? Land.Def.LairDays * 2 : Land.Def.LairDays) / (IsSlainIn(Land.Def.Place) ? 2 : 1)); // where the big one is gone, the small ones come back sooner
         int EyeRest => VeinPulled ? Math.Max(1, Veins.RestDays / 2) : Veins.RestDays;
 
         /// <summary>In the fields the beast next to it drinks it, on the flats the sea lies on it, in the town so many feet by day keep it down.</summary>

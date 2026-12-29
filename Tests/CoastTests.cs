@@ -83,7 +83,7 @@ static partial class CoreTests
             WildMap g = w.LandMap.Ground;
             void Walk(Vec2 to)
             {
-                StillSea(w);
+                StillSea(w); Tame(w);
                 int day = w.Day; long from = w.TimeMs;
                 foreach (Vec2 p in Route(w, w.PlayerPos, to))
                     for (int k = 0; k < 4000 && Vec2.Distance(w.PlayerPos, p) > 0.12f; k++) { f.Autopilot = x => new PlayerInput { Move = (p - x.PlayerPos).NormalizedOr(Vec2.Zero), AimPoint = p }; f.Update(0.01); }
@@ -173,7 +173,7 @@ static partial class CoreTests
             var (at, foe) = w.LandMap.Lairs[i];
             FoeDef def = w.Wilds.Foe(foe); bool wet = d.Wet.Contains(foe);
             // Awake: in the pool while the pool holds water, on the flats while they are dry.
-            void Come(float away) { f.Autopilot = Idle; w.PlayerHp = w.MaxHp; w.TideMs = 0; w.PlayerPos = at + new Vec2(at.X > d.Width / 2 ? -away : away, 0); Frames(f, 2); }
+            void Come(float away) { Tame(w); f.Autopilot = Idle; w.PlayerHp = w.MaxHp; w.TideMs = 0; w.PlayerPos = at + new Vec2(at.X > d.Width / 2 ? -away : away, 0); Frames(f, 2); }
             Come(def.Sight + 1.2f);
             Check(w.NearLair == i && w.Foe.Id == foe && w.Shade == ShadePhase.Idle, "nothing lives in " + i + ", " + foe);
             Come(def.Sight * 0.6f);
@@ -200,7 +200,7 @@ static partial class CoreTests
         string told = "";
         foreach (string foe in new[] { "crab", "drowned" })
         {
-            GameFlow g = Shore(seed); World x = g.World; while (x.SpringIn != 3) x.PassDays(1);
+            GameFlow g = Shore(seed); World x = g.World; while (x.SpringIn != 3) x.PassDays(1); Tame(x);
             int n = x.LandMap.Lairs.FindIndex(l => l.foe == foe); StillSea(x); x.LairDays.Remove(n); x.PlayerHp = x.MaxHp;
             Vec2 at = x.LandMap.Lairs[n].at; x.PlayerPos = at + new Vec2(at.X > d.Width / 2 ? -3.2f : 3.2f, 0); Frames(g, 2); if (!x.Hunted) x.DamageShade(1);
             List<GameEvent> log = RunUntil(x, y => !y.InTrial, Hunter, 75000);
@@ -208,7 +208,7 @@ static partial class CoreTests
         }
         Console.WriteLine("      (người biết né: " + told + ")");
         // Fighting out there too long: the water ends it.
-        { GameFlow g = Shore(seed); World x = g.World; int n = x.LandMap.Lairs.FindIndex(l => l.foe == "drowned"); x.LairDays.Remove(n); x.PlayerPos = x.LandMap.Lairs[n].at + new Vec2(2, 0); Frames(g, 2); x.DamageShade(1); day = x.Day;
+        { GameFlow g = Shore(seed); World x = g.World; Tame(x); int n = x.LandMap.Lairs.FindIndex(l => l.foe == "drowned"); x.LairDays.Remove(n); x.PlayerPos = x.LandMap.Lairs[n].at + new Vec2(2, 0); Frames(g, 2); x.DamageShade(1); day = x.Day;
           for (int k = 0; k < 2000 && x.Day == day; k++) { x.TideMs = d.PhaseMs[0] + d.PhaseMs[1]; x.PlayerHp = x.MaxHp; x.Tick(new PlayerInput { AimPoint = x.PlayerPos }); }
           Check(x.Day == day + 1 && !x.Hunted && !x.InTrial && x.PlayerAlive, "swept off and still in the fight"); }
     }

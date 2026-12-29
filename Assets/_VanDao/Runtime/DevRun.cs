@@ -475,6 +475,7 @@ namespace VanDao
                     Check(World.CurfewOn && World.Watch.Count == World.Town.Watchmen, "the watch is out");
                     yield return AlongTheVein();
                     yield return AtTheFurnace();
+                    yield return HuntTheGreat(false);
                     yield return LookAtMap();
                     continue;
                 }
@@ -494,6 +495,7 @@ namespace VanDao
                 yield return AlongTheVein();
                 yield return AtTheFurnace();
                 if (to == Place.Plain) yield return BesideTheCart();
+                yield return HuntTheGreat(to == Place.Plain);
                 yield return LookAtMap();
             }
             foreach (string thing in new[] { "stele", "seal_2" })
@@ -650,6 +652,66 @@ namespace VanDao
         }
         /// <summary>A tree in the way is no reason to miss the rest of the trip.</summary>
         void KeepUp() { if (Core.Vec2.Distance(World.PlayerPos, World.CartPos) > 6) World.RehearseStand(World.CartPos + new Core.Vec2(0, -1.6f)); }
+
+        /// <summary>The great beast of this land: its signs, the map, every blow, its trick, and one of the two ends.</summary>
+        IEnumerator HuntTheGreat(bool slay)
+        {
+            GreatState beast = World.GreatHere;
+            string id = beast.Def.Id;
+            yield return Safe();
+            Flow.Autopilot = Still;
+            int marks = World.GreatTraces(World.Place).Count;
+            for (int i = 0; i < marks; i++)
+            {
+                World.RehearseTrace(i);
+                yield return Frames(3);
+                yield return Safe();
+                yield return Tapped(Key.E);
+                Check(World.TracesRead(World.Place) == i + 1, "sign " + (i + 1) + " of the " + id + ": " + Flow.Message);
+                if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
+            }
+            yield return LookAtMap();
+            Check(World.KnowsDen(World.Place), "they lead to where it lies");
+
+            World.RehearseHealth();
+            World.RehearseGreat(5);
+            yield return Frames(20); // it is seen lying there before it gets up
+            if (World.Shade == ShadePhase.Idle) World.RehearseGreat(1.5f);
+            for (int i = 0; i < 600 && World.Shade == ShadePhase.Idle; i++) yield return null;
+            yield return Frames(3);
+            Check(World.FightsGreat && Flow.TrialLine != null, "the " + id + " gets up");
+            foreach (GreatBlow b in beast.Def.Blows)
+            {
+                for (int i = 0; i < 600 && World.Shade != ShadePhase.Chase; i++) { World.RehearseHealth(); yield return null; }
+                World.RehearseBlow(b.Id);
+                yield return null;
+                Check(World.Shade == ShadePhase.Telegraph && World.GreatBlow == b, "raises for " + b.Id);
+                for (int i = 0; i < 600 && World.Shade == ShadePhase.Telegraph; i++) { World.RehearseHealth(); yield return null; }
+            }
+            for (int i = 0; i < 600 && World.Shade != ShadePhase.Chase; i++) { World.RehearseHealth(); yield return null; }
+            World.RehearseTrick();
+            bool tricked = false;
+            for (int i = 0; i < 300; i++) { tricked |= World.GreatHidden || World.Images.Count > 0 || World.GreatStranded; World.RehearseHealth(); yield return null; }
+            if (!tricked) Debug.Log("[start] the " + id + " had no room for its trick here");
+            World.RehearseWound(1);
+            Flow.Autopilot = CloseIn;
+            for (int i = 0; i < 3600 && World.Hunted; i++) { World.RehearseHealth(); yield return null; }
+            Flow.Autopilot = Still;
+            yield return Frames(3);
+            Check(beast.Phase == GreatPhase.Down && Flow.Screen == GameScreen.Talk, "it is beaten: " + beast.Phase + ", " + Flow.Screen);
+            Pick("ui.great." + id + (slay ? ".do_end" : ".do_spare"));
+            yield return Frames(3);
+            Check(beast.Phase == (slay ? GreatPhase.Slain : GreatPhase.Friend) && World.Bag.Exists(x => x.Def.Id == beast.Def.PrizeId) == slay, "settled: " + beast.Phase);
+            yield return CloseBoards();
+            yield return Frames(60);
+        }
+
+        static PlayerInput CloseIn(World w) => new PlayerInput
+        {
+            AimPoint = w.ShadePos,
+            Move = Core.Vec2.Distance(w.ShadePos, w.PlayerPos) > 1.2f ? (w.ShadePos - w.PlayerPos).NormalizedOr(Core.Vec2.Zero) : Core.Vec2.Zero,
+            Press = w.Action == PlayerAction.None && Core.Vec2.Distance(w.ShadePos, w.PlayerPos) < w.Tuning.SlashRange ? Command.Slash : Command.None
+        };
 
         /// <summary>A whole trip beside the cart from gate to gate: asked for in words, stopped on the way, whatever fell picked up and put back, paid at the end. Then the camp once from close by.</summary>
         IEnumerator BesideTheCart()

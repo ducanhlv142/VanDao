@@ -32,6 +32,7 @@ namespace VanDao.Core
         public VeinsDef Veins;
         public AlchemyDef Alchemy;
         public HaulDef Haul;
+        public GreatsDef Greats;
         public int BeastDays, RootDaysMin, RootDaysMore, PatientDays, WakeDays, RootCoins, LabourDays, KilnCoins, SeatDensity, SeatDays, RootProgress, SubPowder, SubDays, DownDays, DownCoins, RiftPeriod, RiftOpenDays, RiftDownDays, RiftYears, RiftProgress;
 
         public FoeDef Foe(string id) => Foes.Find(f => f.Id == id);
@@ -77,6 +78,7 @@ namespace VanDao.Core
             foreach (RivalDef r in d.Veins.Rivals) d.People.Add(r.Person);
             d.Alchemy = AlchemyDef.Parse(o.Object("alchemy"), d.People, trade => trade == "healer"); // she lives at the landing
             d.Haul = HaulDef.Parse(o.Object("haul"), d.People, trade => trade == "healer" || trade == "porter");
+            d.Greats = GreatsDef.Parse(o.Object("greats"), new LandDef[] { d.Plain, d.Coast, d.Town });
             string Who(string trade) => (d.People.Find(v => v.Trade == trade) ?? throw new DataException(o.Where + ".people: nobody is the " + trade)).Id;
             d.CollierId = Who("collier");
             d.SeekerId = Who("seeker");
@@ -361,6 +363,7 @@ namespace VanDao.Core
                     for (int i = 0; i < eyes.Count; i++) if (HasFound(Place, i)) Try("eye." + i, eyes[i]);
                     if (Alchemy != null) ReachForHerbs(Try);
                     ReachForHaul(Try);
+                    ReachForGreat(Try);
                 }
                 return near;
             }
@@ -387,6 +390,7 @@ namespace VanDao.Core
         {
             TrialHits = Charge = 0;
             if (FightsWarden) WardenWakes();
+            if (FightsGreat) Heard.Add("great_known." + beast.Id);
             SetShade(ShadePhase.Chase);
             Emit(EventKind.ShadeCame, ShadePos, 0, "beast." + beast.Id);
         }
@@ -407,6 +411,7 @@ namespace VanDao.Core
         void BeastDown(FoeDef fallen)
         {
             if (fallen == Pier?.Foe) { WardenKneels(); return; }
+            if (fallen.Move == "great") { GreatFalls(fallen); return; }
             bool trial = rifting;
             Hunted = rifting = false;
             beast = null;
@@ -634,6 +639,7 @@ namespace VanDao.Core
             if (World.AtPier && !thing.StartsWith("gate.", StringComparison.Ordinal)) return PierPrompt(thing);
             if (thing.StartsWith("eye.", StringComparison.Ordinal)) return T("ui.prompt.eye") + T(EyeKey(World.Place, thing[4] - '0'));
             if (IsHaulThing(thing)) return HaulPrompt(thing);
+            if (IsGreatThing(thing)) return GreatPrompt(thing);
             if (thing == "furnace" || thing.StartsWith("herb.", StringComparison.Ordinal)) return AlchemyPrompt(thing);
             if (!thing.StartsWith("gate.", StringComparison.Ordinal)) return T(thing == "event" ? "ui.prompt.wild.event_" + World.ForestEvent : thing == "root" && World.Root != RootState.Growing ? "ui.prompt.wild.root_gone" : "ui.prompt.wild." + thing);
             var to = (Place)Enum.Parse(typeof(Place), thing.Substring(5));
@@ -648,6 +654,7 @@ namespace VanDao.Core
             if (w.AtPier && !thing.StartsWith("gate.", StringComparison.Ordinal)) { TouchPier(thing); return; }
             if (thing.StartsWith("eye.", StringComparison.Ordinal)) { TouchEye(thing[4] - '0'); return; }
             if (IsHaulThing(thing)) { TouchHaul(thing); return; }
+            if (IsGreatThing(thing)) { TouchGreat(thing); return; }
             if (thing == "furnace" || thing.StartsWith("herb.", StringComparison.Ordinal)) { TouchAlchemy(thing); return; }
             if (w.AtPlain && !thing.StartsWith("gate.", StringComparison.Ordinal)) { TouchPlain(thing); return; }
             if (w.AtCoast && !thing.StartsWith("gate.", StringComparison.Ordinal)) { TouchCoast(thing); return; }

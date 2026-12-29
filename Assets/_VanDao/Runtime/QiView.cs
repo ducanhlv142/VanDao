@@ -65,14 +65,15 @@ namespace VanDao
                 case EventKind.SparkTaken: bits.Burst(Bit.Qi, 14, playerAt + Vector2.up * Body, 1.2f, 0.6f, 0.12f); Wave(playerAt, 0.7f, Violet); break;
                 case EventKind.ShadeCame: case EventKind.ShadeGone: if (w.RivalId == null && !w.RaidOn) bits.Burst(Bit.Shade, 26, at + Vector2.up * Body, 1.6f, 0.9f, 0.4f); break;
                 case EventKind.ShadeHit: bits.Burst(w.RivalId == null && !w.RaidOn ? Bit.Shade : Bit.Spark, 10, at + Vector2.up * Body, 2, 0.45f, 0.26f); Hit(0.045f, 0.06f); break;
-                case EventKind.ShadeStruck: strikeAge = 0; strikeAngle = AngleOf(w.ShadeFacing); PierEvent(e, w); break;
+                case EventKind.ShadeStruck: strikeAge = 0; strikeAngle = AngleOf(w.ShadeFacing); if (w.FightsGreat) GreatEvent(e, w); else PierEvent(e, w); break;
+                case EventKind.GreatNear: case EventKind.GreatWarns: case EventKind.GreatTricks: case EventKind.Rustle: GreatEvent(e, w); break;
                 case EventKind.ThreadCut: case EventKind.ChainWrapped: case EventKind.ChainBroke: case EventKind.GuideLampHit: case EventKind.SealLit: PierEvent(e, w); break;
                 case EventKind.RideBegan: Wave(at, 1.4f, JadeQi); bits.Burst(Bit.Mist, 12, at + Vector2.up * 0.15f, 1.4f, 0.5f, 0.18f); break;
                 case EventKind.EyeFound: Wave(at, 2.6f, JadeQi); bits.Burst(Bit.Qi, 30, at + Vector2.up * 0.2f, 2, 1.2f, 0.11f); break;
                 case EventKind.FurnaceFound: case EventKind.BrewBegan: case EventKind.PillTurned: case EventKind.BrewEnded: case EventKind.PillTaken: case EventKind.PillFaded: HerbEvent(e, w); break;
                 case EventKind.RaidBegan: case EventKind.CrateTaken: case EventKind.CrateFell: case EventKind.CrateLost: case EventKind.CartRobbed: case EventKind.CartArrived: case EventKind.CampFound: HaulEvent(e, w); break;
                 case EventKind.TrialEnded:
-                    if (e.Tag == "failed" || e.Tag.StartsWith("spar_")) break;
+                    if (e.Tag == "failed" || e.Tag == "great_down" || e.Tag.StartsWith("spar_")) break;
                     Wave(at, 5, w.Realm == Realm.Core ? GoldQi : JadeQi);
                     bits.Burst(w.Realm == Realm.Core ? Bit.Gold : Bit.Qi, 60, at + Vector2.up * Body, 4, 1.4f, 0.14f);
                     boltFlash = 1;

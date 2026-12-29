@@ -335,12 +335,13 @@ namespace VanDao.Core
         /// <summary>Breaks off whatever he was doing and leaves him open. A man at his lamp is not in a stance that could be broken.</summary>
         void HoldFoe(int ms)
         {
-            if (!EnemyAt(out Vec2 at)) return;
-            if (ShadeHere) SetShade(ShadePhase.Recover);
+            if (!EnemyAt(out Vec2 at) || GreatUnder) return;
+            if (ShadeHere) { SetShade(ShadePhase.Recover); GreatHidden = followUp = false; }
             else if (Duelist == DuelistState.ToLamp || Duelist == DuelistState.TendLamp) return;
             else SetDuelist(DuelistState.Recover);
             if (FightsWarden) ms = Math.Min(ms, Pier.HoldMost);
-            foeHeldUntilMs = FightsWarden ? Math.Max(foeHeldUntilMs, TimeMs + ms) : TimeMs + ms;
+            if (FightsGreat) ms = Math.Min(ms, Greats.HoldMostMs);
+            foeHeldUntilMs = FightsWarden || FightsGreat ? Math.Max(foeHeldUntilMs, TimeMs + ms) : TimeMs + ms;
             Emit(EventKind.FoeHeld, at, ms);
         }
 
@@ -590,7 +591,7 @@ namespace VanDao.Core
         bool BracedAgainst(string cause)
         {
             if (Action != PlayerAction.Braced || cause == "storm" || cause == "art.lightning" || cause == "warden.flood") return false;
-            Vec2 from = cause == "shade" || cause.StartsWith("warden", StringComparison.Ordinal) ? ShadePos : cause == "art.ice" ? iceFrom : DuelistPos;
+            Vec2 from = cause == "shade" || cause.StartsWith("warden", StringComparison.Ordinal) || cause.StartsWith("great.", StringComparison.Ordinal) ? ShadePos : cause == "art.ice" ? iceFrom : DuelistPos;
             return Geometry.InArc(PlayerPos, PlayerFacing, 100, Casting.Arc, from);
         }
 

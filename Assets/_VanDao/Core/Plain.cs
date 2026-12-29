@@ -519,8 +519,8 @@ namespace VanDao.Core
             LandDef def = Land.Def;
             if (Hunted)
             {
-                Vec2 home = lairs[lair].at;
-                if (Shade != ShadePhase.Chase || !IsLairAsleep(lair) && Vec2.Distance(PlayerPos, ShadePos) <= def.LeashGap && Vec2.Distance(ShadePos, home) <= def.LeashHome) return;
+                if (FightsGreat) { if (!GreatGivesUp()) return; }
+                else if (Shade != ShadePhase.Chase || !IsLairAsleep(lair) && Vec2.Distance(PlayerPos, ShadePos) <= def.LeashGap && Vec2.Distance(ShadePos, lairs[lair].at) <= def.LeashHome) return;
                 Emit(EventKind.ShadeLost, ShadePos, 0, beast.Id);
                 LeaveLair();
             }
@@ -531,7 +531,7 @@ namespace VanDao.Core
                 float d = Vec2.Distance(lairs[i].at, PlayerPos);
                 if (d < best && !IsLairEmpty(i) && !IsLairAsleep(i)) { best = d; near = i; }
             }
-            if (near == lair) return;
+            if (TickDen(best) || near == lair) return;
             LeaveLair();
             if (near < 0) return;
             lair = near;
@@ -762,7 +762,7 @@ namespace VanDao.Core
             Board(title, text, list);
         }
 
-        string PlainTodo => HaulTodo is string haul ? haul : CoastTodo is string sea ? sea : TownTodo is string town ? town : VeinTodo is string vein ? vein : AlchemyTodo is string brew ? brew : !World.CountOpen ? HaulStoryTodo : World.Clues3 == 0 ? T("ui.plain.todo") : World.Clues3 < 3 ? Fill(T("ui.plain.todo_clues"), World.Clues3) : T("ui.plain.todo_all");
+        string PlainTodo => HaulTodo is string haul ? haul : GreatTodo is string hunt ? hunt : CoastTodo is string sea ? sea : TownTodo is string town ? town : VeinTodo is string vein ? vein : AlchemyTodo is string brew ? brew : !World.CountOpen ? HaulStoryTodo : World.Clues3 == 0 ? T("ui.plain.todo") : World.Clues3 < 3 ? Fill(T("ui.plain.todo_clues"), World.Clues3) : T("ui.plain.todo_all");
 
         string PlainLine(string id)
         {

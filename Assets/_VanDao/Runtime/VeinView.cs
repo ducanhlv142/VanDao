@@ -58,6 +58,7 @@ namespace VanDao
             HideVeins();
             HideHerbs();
             HideHaul();
+            HideGreats();
             gaze = 0;
             passing = false;
             passIn = 9;
