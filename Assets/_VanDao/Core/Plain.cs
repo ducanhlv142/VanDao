@@ -1,0 +1,688 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
+
+namespace VanDao.Core
+{
+    /// <summary>Something solid that stands in the plain, and the picture of it.</summary>
+    public sealed class PlainBody { public Vec2 Offset; public float Radius; public string Prop; }
+
+    /// <summary>A place with a name. It is somewhere else in every world, and what stands around it stays the same.</summary>
+    public sealed class LandmarkDef
+    {
+        public string Id;
+        /// <summary>Nothing grows this close, and no beast lairs near it.</summary>
+        public float Clear;
+        public readonly List<PlainBody> Bodies = new List<PlainBody>();
+    }
+
+    /// <summary>The wide land outside the dike: many screens across, walked freely, with roads between the places people know.</summary>
+    public sealed class PlainDef
+    {
+        public const string Market = "market", Sluice = "sluice";
+        public float Width, Height, Stride, Sight, FindAt, LeashGap, LeashHome;
+        public Vec2 LandingGate, Entry;
+        public int Scatter, Nooks, LairDays, InnCoins, BadInnCoins, DownDays, DownCoins, DrumCoins, KilnCoins, ReportCoins, KilnDays, PeddlerDays, NewsCoins, LotusDensity, LotusDays, StockDays;
+        public readonly List<LandmarkDef> Landmarks = new List<LandmarkDef>();
+        public readonly List<PlainBody> Wood = new List<PlainBody>();
+        public readonly List<string> Lairs = new List<string>();
+        public readonly List<VillagerDef> People = new List<VillagerDef>();
+        /// <summary>Which landmark each of them lives at. Whoever is not in here wanders.</summary>
+        public readonly Dictionary<string, string> Homes = new Dictionary<string, string>();
+        public LandmarkDef Landmark(string id) => Landmarks.Find(l => l.Id == id);
+        public string Who(string trade) => People.Find(v => v.Trade == trade).Id;
+
+        public static PlainDef Parse(JsonObject o, CombatTuning tuning, Func<JsonObject, VillagerDef> person)
+        {
+            var d = new PlainDef { Width = o.Float("width", 24, 200), Height = o.Float("height", 16, 200), Scatter = o.Int("scatter", 0, 200), Nooks = o.Int("nooks", 0, 30) };
+            Vec2 At(JsonObject p, float w, float h) { var v = new Vec2(p.Float("x", 0.3f, w - 0.3f), p.Float("y", 0.3f, h - 0.3f)); p.Done(); return v; }
+            d.LandingGate = At(o.Object("landingGate"), tuning.Width, tuning.WaterEdgeY);
+            d.Entry = At(o.Object("entry"), d.Width, d.Height);
+            foreach (object raw in o.List("landmarks"))
+            {
+                var p = new JsonObject(raw, o.Where + ".landmarks[" + d.Landmarks.Count + "]");
+                var l = new LandmarkDef { Id = p.String("id"), Clear = p.Float("clear", 1, 12) };
+                if (d.Landmark(l.Id) != null) throw new DataException(p.Where + ".id: duplicate " + l.Id);
+                foreach (object b in p.List("bodies"))
+                {
+                    var q = new JsonObject(b, p.Where + ".bodies[" + l.Bodies.Count + "]");
+                    var body = new PlainBody { Offset = new Vec2(q.Float("x", -10, 10), q.Float("y", -10, 10)), Radius = q.Float("radius", 0.2f, 4), Prop = q.String("prop") };
+                    if (body.Offset.Length < body.Radius + tuning.PlayerRadius + 0.2f || body.Offset.Length > l.Clear) throw new DataException(q.Where + ": nobody could stand where the place is");
+                    q.Done();
+                    l.Bodies.Add(body);
+                }
+                p.Done();
+                d.Landmarks.Add(l);
+            }
+            foreach (string id in new[] { Market, Sluice, "roof", "graves", "well", "banyan", "kiln", "tower", "lotus" }) if (d.Landmark(id) == null) throw new DataException(o.Where + ".landmarks: no " + id);
+            foreach (object raw in o.List("wood"))
+            {
+                var p = new JsonObject(raw, o.Where + ".wood[" + d.Wood.Count + "]");
+                d.Wood.Add(new PlainBody { Prop = p.String("prop"), Radius = p.Float("radius", 0.2f, 3) });
+                p.Done();
+            }
+            if (d.Wood.Count == 0) throw new DataException(o.Where + ".wood: nothing grows here");
+            foreach (object raw in o.List("lairs")) d.Lairs.Add(raw as string ?? throw new DataException(o.Where + ".lairs: must hold text"));
+            foreach (object raw in o.List("people"))
+            {
+                var p = new JsonObject(raw, o.Where + ".people[" + d.People.Count + "]");
+                string home = p.StringOrNull("home");
+                if (home != null && d.Landmark(home) == null) throw new DataException(p.Where + ".home: no place " + home);
+                VillagerDef v = person(p.Object("person"));
+                p.Done();
+                d.People.Add(v);
+                if (home != null) d.Homes[v.Id] = home;
+            }
+            foreach (string trade in new[] { "dikekeeper", "noodle", "thatcher", "drummer", "peddler" }) if (!d.People.Exists(v => v.Trade == trade)) throw new DataException(o.Where + ".people: nobody is the " + trade);
+            JsonObject n = o.Object("numbers");
+            d.Stride = n.Float("stride", 1, 3); d.Sight = n.Float("sight", 1, 40); d.FindAt = n.Float("findAt", 1, 20); d.LeashGap = n.Float("leashGap", 2, 60); d.LeashHome = n.Float("leashHome", 5, 100);
+            int N(string key, int min = 0) => n.Int(key, min, 100000);
+            d.LairDays = N("lairDays", 1); d.InnCoins = N("innCoins"); d.BadInnCoins = N("badInnCoins"); d.DownDays = N("downDays", 1); d.DownCoins = N("downCoins"); d.DrumCoins = N("drumCoins"); d.KilnCoins = N("kilnCoins"); d.ReportCoins = N("reportCoins");
+            d.KilnDays = N("kilnDays", 1); d.PeddlerDays = N("peddlerDays", 1); d.NewsCoins = N("newsCoins"); d.LotusDensity = N("lotusDensity", 1); d.LotusDays = N("lotusDays", 1); d.StockDays = N("stockDays", 1);
+            n.Done();
+            o.Done();
+            return d;
+        }
+    }
+
+    /// <summary>The plain of one world. The same seed always draws the same land.</summary>
+    public sealed class PlainMap
+    {
+        /// <summary>Gates, landmarks, hollows and everything solid, in the same shape as any other wild place.</summary>
+        public readonly WildMap Ground = new WildMap();
+        /// <summary>The picture of each solid thing, in the same order.</summary>
+        public readonly List<string> Props = new List<string>();
+        public readonly List<(Vec2 at, string foe)> Lairs = new List<(Vec2, string)>();
+        public readonly List<Vec2[]> Roads = new List<Vec2[]>();
+
+        const float Apart = 14, Edge = 3.4f;
+
+        public static PlainMap Draw(string seed, PlainDef def, CombatTuning tuning)
+        {
+            var floor = new Vec2(def.Width, def.Height);
+            for (int attempt = 0; ; attempt++)
+            {
+                var r = new StableRandom(seed, "plain", attempt.ToString(CultureInfo.InvariantCulture));
+                float slack = (float)Math.Pow(0.97, attempt); // whatever is asked for, it ends
+                var m = new PlainMap();
+                WildMap g = m.Ground;
+                g.Attempts = attempt;
+                Vec2 Any(float edge) => new Vec2(edge + r.Next((int)((floor.X - edge * 2) * 100)) / 100f, edge + r.Next((int)((floor.Y - edge * 2) * 100)) / 100f);
+
+                g.Gates[Place.Landing] = def.Entry;
+                g.Gates[Place.Slope] = new Vec2(floor.X - 0.8f, Edge + 2 + r.Next((int)((floor.Y - Edge * 2 - 4) * 100)) / 100f);
+                bool whole = true;
+                foreach (LandmarkDef l in def.Landmarks)
+                {
+                    bool put = false;
+                    for (int i = 0; i < 300 && !put; i++)
+                    {
+                        Vec2 at = Any(Math.Max(Edge, l.Clear));
+                        // The people live where somebody coming in finds them, not at the other end of the world.
+                        if (l.Id == PlainDef.Market && (Vec2.Distance(at, def.Entry) < 12 || Vec2.Distance(at, def.Entry) > 24)) continue;
+                        put = true;
+                        foreach (Vec2 p in g.Points.Values) put &= Vec2.Distance(p, at) >= Apart * slack;
+                        foreach (Vec2 p in g.Gates.Values) put &= Vec2.Distance(p, at) >= (l.Clear + 2.5f) * slack;
+                        if (put) g.Points[l.Id] = at;
+                    }
+                    whole &= put;
+                }
+                if (!whole) continue;
+                foreach (LandmarkDef l in def.Landmarks)
+                    foreach (PlainBody b in l.Bodies) { g.Solid.Add(new Column { Position = g.Points[l.Id] + b.Offset, Radius = b.Radius }); m.Props.Add(b.Prop); }
+                m.LayRoads(r);
+
+                bool Free(Vec2 at, float room)
+                {
+                    foreach (LandmarkDef l in def.Landmarks) if (Vec2.Distance(at, g.Points[l.Id]) < l.Clear + room) return false;
+                    foreach (Vec2 p in g.Gates.Values) if (Vec2.Distance(at, p) < 2 + room) return false;
+                    return true;
+                }
+                // Beasts keep away from people and from each other, and what is hidden is hidden off the roads.
+                var lairs = new List<string>(def.Lairs);
+                if (lairs.Count > 0) lairs.Add(def.Lairs[r.Next(def.Lairs.Count)]);
+                foreach (string foe in lairs)
+                {
+                    bool put = false;
+                    for (int i = 0; i < 300 && !put; i++)
+                    {
+                        Vec2 at = Any(Edge);
+                        if (!Free(at, 4.5f * slack) || m.Lairs.Exists(x => Vec2.Distance(x.at, at) < 18 * slack) || m.FromRoad(at) < 3.2f * slack) continue;
+                        m.Lairs.Add((at, foe));
+                        put = true;
+                    }
+                    whole &= put;
+                }
+                for (int n = 0; n < def.Nooks; n++)
+                {
+                    bool put = false;
+                    for (int i = 0; i < 300 && !put; i++)
+                    {
+                        Vec2 at = Any(1.6f);
+                        if (!Free(at, 1.2f) || g.Nooks.Exists(x => Vec2.Distance(x, at) < 8 * slack) || m.Lairs.Exists(x => Vec2.Distance(x.at, at) < 2) || m.FromRoad(at) < 2.4f * slack) continue;
+                        g.Nooks.Add(at);
+                        put = true;
+                    }
+                    whole &= put;
+                }
+                if (!whole) continue;
+                for (int i = 0, tries = 0; i < def.Scatter && tries < def.Scatter * 12; tries++)
+                {
+                    PlainBody w = def.Wood[r.Next(def.Wood.Count)];
+                    Vec2 at = Any(1);
+                    if (!Free(at, w.Radius) || m.FromRoad(at) < w.Radius + 0.9f || m.Lairs.Exists(x => Vec2.Distance(x.at, at) < w.Radius + 2.2f) || g.Nooks.Exists(x => Vec2.Distance(x, at) < w.Radius + 0.75f) || g.Solid.Exists(x => Vec2.Distance(x.Position, at) < w.Radius + x.Radius + 0.9f)) continue;
+                    g.Solid.Add(new Column { Position = at, Radius = w.Radius });
+                    m.Props.Add(w.Prop);
+                    i++;
+                }
+                var all = new List<Vec2>(g.Gates.Values);
+                all.AddRange(g.Points.Values);
+                all.AddRange(g.Nooks);
+                foreach (var l in m.Lairs) all.Add(l.at);
+                if (g.AllReached(all, floor, tuning.PlayerRadius)) return m;
+            }
+        }
+
+        /// <summary>The shortest set of roads that joins every gate and landmark, and then a few short cuts, so there is usually another way back.</summary>
+        void LayRoads(StableRandom r)
+        {
+            var ends = new List<Vec2>(Ground.Gates.Values);
+            ends.AddRange(Ground.Points.Values);
+            var joined = new HashSet<(int, int)>();
+            void Join(int a, int b)
+            {
+                joined.Add((Math.Min(a, b), Math.Max(a, b)));
+                Vec2 from = ends[a], to = ends[b], side = (to - from).NormalizedOr(new Vec2(1, 0));
+                side = new Vec2(-side.Y, side.X);
+                float bend = (r.Next(301) - 150) / 100f;
+                Roads.Add(new[] { from, from + (to - from) * 0.35f + side * bend, from + (to - from) * 0.7f + side * (bend * 0.6f), to });
+            }
+            var tree = new List<int> { 0 };
+            while (tree.Count < ends.Count)
+            {
+                int a = -1, b = -1;
+                foreach (int i in tree)
+                    for (int j = 0; j < ends.Count; j++)
+                        if (!tree.Contains(j) && (a < 0 || Vec2.Distance(ends[i], ends[j]) < Vec2.Distance(ends[a], ends[b]))) { a = i; b = j; }
+                Join(a, b);
+                tree.Add(b);
+            }
+            for (int more = 0; more < 3; more++)
+            {
+                int a = -1, b = -1;
+                for (int i = 0; i < ends.Count; i++)
+                    for (int j = i + 1; j < ends.Count; j++)
+                        if (!joined.Contains((i, j)) && (a < 0 || Vec2.Distance(ends[i], ends[j]) < Vec2.Distance(ends[a], ends[b]))) { a = i; b = j; }
+                if (a >= 0) Join(a, b);
+            }
+        }
+
+        public float FromRoad(Vec2 at)
+        {
+            float best = float.MaxValue;
+            foreach (Vec2[] road in Roads) for (int i = 1; i < road.Length; i++) best = Math.Min(best, Geometry.DistancePointSegment(at, road[i - 1], road[i]));
+            return best;
+        }
+    }
+
+    /// <summary>What the player has walked through, what lives out there, who lives there, and one long question about a night thirty-one years ago.</summary>
+    public sealed partial class World
+    {
+        public const string SluiceKey = "charm.sluice", BoatKnot = "ring.knot", PaperKite = "charm.kite";
+        public const float ExploreCell = 2;
+        /// <summary>The three who could be the one nobody counted.</summary>
+        public static readonly string[] Suspects = { "noodle", "thatcher", "drummer" };
+        /// <summary>What each clue place can tell, and whose habit that is. Every one of the three has two of the three habits.</summary>
+        public static readonly string[] CluePlaces = { "roof", "well", "graves" };
+
+        public PlainDef Plain => Wilds?.Plain;
+        public bool AtPlain => Place == Place.Plain;
+        PlainMap plainMap;
+        public PlainMap PlainLand => plainMap ??= PlainMap.Draw(Seed, Plain, Tuning);
+        /// <summary>How far the ground goes here.</summary>
+        public Vec2 Floor => AtPlain ? new Vec2(Plain.Width, Plain.Height) : new Vec2(Tuning.Width, Tuning.WaterEdgeY);
+
+        public int ExploreColumns => (int)Math.Ceiling(Plain.Width / ExploreCell);
+        public int ExploreRows => (int)Math.Ceiling(Plain.Height / ExploreCell);
+        bool[] explored;
+        /// <summary>Goes up whenever more of the land is known, so a map only has to be painted again then.</summary>
+        public int ExploreCount { get; private set; }
+        int exploredFrom = -1;
+        /// <summary>The day each lair was last emptied.</summary>
+        internal readonly SortedDictionary<int, int> LairDays = new SortedDictionary<int, int>();
+        public int KilnDay { get; internal set; } = -1;
+        int lair = -1;
+
+        public bool Explored(int column, int row) => explored != null && column >= 0 && row >= 0 && column < ExploreColumns && row < ExploreRows && explored[row * ExploreColumns + column];
+        public bool Explored(Vec2 at) => Explored((int)(at.X / ExploreCell), (int)(at.Y / ExploreCell));
+        public bool HasSeen(string landmark) => Heard.Contains("seen." + landmark);
+        /// <summary>Somebody said where it is, and the player has not been there.</summary>
+        public bool HasHeardOf(string landmark) => !HasSeen(landmark) && Heard.Contains("told." + landmark);
+        public bool KnowsLairs => Heard.Contains("lairs_told");
+        public bool KnowsPlain => explored != null;
+
+        internal string WriteExplored()
+        {
+            if (explored == null) return "";
+            var s = new StringBuilder();
+            for (int i = 0; i < explored.Length; i += 4)
+            {
+                int n = 0;
+                for (int k = 0; k < 4; k++) if (i + k < explored.Length && explored[i + k]) n |= 1 << k;
+                s.Append("0123456789abcdef"[n]);
+            }
+            return s.ToString();
+        }
+
+        internal void ReadExplored(string s, string where)
+        {
+            explored = null;
+            exploredFrom = -1;
+            ExploreCount = 0;
+            if (s == "") return;
+            int cells = ExploreColumns * ExploreRows;
+            if (s.Length != (cells + 3) / 4) throw new DataException(where + ": is the map of another land");
+            explored = new bool[cells];
+            for (int i = 0; i < s.Length; i++)
+            {
+                int n = "0123456789abcdef".IndexOf(s[i]);
+                if (n < 0) throw new DataException(where + ": unknown sign " + s[i]);
+                for (int k = 0; k < 4; k++)
+                    if ((n >> k & 1) != 0) { if (i * 4 + k >= cells) throw new DataException(where + ": reaches past the edge"); explored[i * 4 + k] = true; ExploreCount++; }
+            }
+        }
+
+        /// <summary>For automatic runs and previews: as if the player had walked past here.</summary>
+        public void RehearseExplore(Vec2 at) => Explore(at, Plain.Sight);
+
+        void Explore(Vec2 at, float far)
+        {
+            explored ??= new bool[ExploreColumns * ExploreRows];
+            for (int y = 0; y < ExploreRows; y++)
+                for (int x = 0; x < ExploreColumns; x++)
+                {
+                    int i = y * ExploreColumns + x;
+                    if (explored[i] || Vec2.Distance(new Vec2((x + 0.5f) * ExploreCell, (y + 0.5f) * ExploreCell), at) > far) continue;
+                    explored[i] = true;
+                    ExploreCount++;
+                }
+        }
+
+        // ---- who is where ----
+
+        bool IsOfPlain(string id) => Plain != null && Plain.People.Exists(v => v.Id == id);
+        /// <summary>The one of the three who was on the boat.</summary>
+        public string Stranger => Plain.Who(Suspects[Fate("stranger", 3)]);
+        public bool HasGone(string id) => Heard.Contains("gone." + id) && !IsHeir(id);
+
+        /// <summary>The one with the carrying pole is at another landmark every few days, never at the market or with the old man.</summary>
+        public string PeddlerAt
+        {
+            get
+            {
+                var free = Plain.Landmarks.FindAll(l => l.Id != PlainDef.Market && l.Id != PlainDef.Sluice);
+                return free[Fate("peddler." + Day / Plain.PeddlerDays, free.Count)].Id;
+            }
+        }
+
+        Vec2 PlainSpotOf(VillagerDef v) => (Plain.Homes.TryGetValue(v.Id, out string home) ? PlainLand.Ground.Points[home] : PlainLand.Ground.Points[PeddlerAt]) + v.Work - new Vec2(Tuning.Width / 2, Tuning.WaterEdgeY / 2);
+        /// <summary>Goods stand next to whoever sells them.</summary>
+        Vec2 WaresAt(SpotDef s) => PersonOf(s.OwnerId).Position + new Vec2(1.15f, 0.25f);
+
+        // ---- the ground under the player ----
+
+        void TickPlain()
+        {
+            if (!AtPlain) return;
+            int cell = (int)(PlayerPos.Y / ExploreCell) * ExploreColumns + (int)(PlayerPos.X / ExploreCell);
+            if (cell != exploredFrom)
+            {
+                exploredFrom = cell;
+                Explore(PlayerPos, Plain.Sight);
+            }
+            if (!Hunted)
+                foreach (var p in PlainLand.Ground.Points)
+                    if (Vec2.Distance(p.Value, PlayerPos) <= Plain.FindAt && Heard.Add("seen." + p.Key)) Emit(EventKind.PlaceFound, p.Value, 0, p.Key);
+            TickLairs();
+        }
+
+        /// <summary>A step on an open road is longer, as long as nothing is behind.</summary>
+        float Stride => AtPlain && !InTrial ? Plain.Stride : 1;
+
+        public bool IsLairEmpty(int i) => LairDays.TryGetValue(i, out int day) && Day - day < Plain.LairDays;
+        /// <summary>The lair whose beast is awake or closest to waking, or -1.</summary>
+        public int NearLair => lair;
+
+        void TickLairs()
+        {
+            if (Way == null) return;
+            if (Hunted)
+            {
+                Vec2 home = PlainLand.Lairs[lair].at;
+                if (Shade != ShadePhase.Chase || Vec2.Distance(PlayerPos, ShadePos) <= Plain.LeashGap && Vec2.Distance(ShadePos, home) <= Plain.LeashHome) return;
+                Emit(EventKind.ShadeLost, ShadePos, 0, beast.Id);
+                LeaveLair();
+            }
+            int near = -1;
+            float best = float.MaxValue;
+            for (int i = 0; i < PlainLand.Lairs.Count; i++)
+            {
+                float d = Vec2.Distance(PlainLand.Lairs[i].at, PlayerPos);
+                if (d < best && !IsLairEmpty(i)) { best = d; near = i; }
+            }
+            if (near == lair) return;
+            LeaveLair();
+            if (near < 0) return;
+            lair = near;
+            beast = Wilds.Foe(PlainLand.Lairs[near].foe);
+            ShadeHp = beast.Hp;
+            ShadePos = PlainLand.Lairs[near].at;
+            ShadeFacing = new Vec2(-1, 0);
+            SetShade(ShadePhase.Idle);
+        }
+
+        void LeaveLair()
+        {
+            if (Shade != ShadePhase.None) SetShade(ShadePhase.None);
+            beast = null;
+            Hunted = false;
+            lair = -1;
+        }
+
+        void LairDown(FoeDef fallen)
+        {
+            LairDays[lair] = Day;
+            lair = -1;
+            Heard.Add("slew." + fallen.Id);
+            if (fallen.Id == "wisp") QiMilli = MaxQi * 1000;
+            if (Goods == null) return;
+            if (fallen.Id == "buffalo") { Gain("heal.meat", "found", null); Gain("heal.meat", "found", null); }
+            else if (fallen.Id == "scarecrow") Coins += 4;
+        }
+
+        /// <summary>Somebody from the market finds whoever lies in the field.</summary>
+        void PlainDown()
+        {
+            EndTrial();
+            lair = -1;
+            PassDays(Plain.DownDays);
+            Coins -= Math.Min(Coins, Plain.DownCoins);
+            PlayerPos = Resolve(PlainLand.Ground.Points[PlainDef.Market], Tuning.PlayerRadius);
+            PlayerHp = Math.Max(1, MaxHp / 3);
+            Emit(EventKind.TrialEnded, PlayerPos, 0, "wild_market");
+        }
+
+        void DaysOfPlain(int from, int to)
+        {
+            if (Plain == null || Goods == null) return;
+            string cook = Plain.Who("noodle");
+            SpotState stall = SpotOf(cook);
+            if (to / Plain.StockDays == from / Plain.StockDays || stall == null || HasGone(cook)) return;
+            while (stall.Items.FindAll(x => x == "heal.rice").Count < 2) stall.Items.Add("heal.rice");
+            if (!stall.Items.Contains("heal.meat")) stall.Items.Add("heal.meat");
+        }
+
+        // ---- what can be done out there ----
+
+        /// <summary>Whoever was wronged out loud in front of everybody makes the whole market dearer.</summary>
+        public int InnPrice => Heard.Contains("wish_kept") ? 0 : Heard.Contains("plain_end.wrong") || Heard.Contains("wish_taken") ? Plain.BadInnCoins : Plain.InnCoins;
+        public bool CanSleepAtInn => Free && Reaches(PlainDef.Market) && Coins >= InnPrice;
+
+        /// <summary>A night under a roof. Returns the next place people talk about, or null when there is nothing left to hear.</summary>
+        public string SleepAtInn()
+        {
+            if (!CanSleepAtInn) return null;
+            Coins -= InnPrice;
+            PassDays(1);
+            PlayerHp = MaxHp;
+            foreach (LandmarkDef l in Plain.Landmarks) if (!HasSeen(l.Id) && Heard.Add("told." + l.Id)) return l.Id;
+            return null;
+        }
+
+        /// <summary>Which way something lies from here: one of the eight words for it.</summary>
+        public string DirectionTo(Vec2 to)
+        {
+            Vec2 d = to - PlayerPos;
+            return Around[((int)Math.Round(Math.Atan2(d.Y, d.X) / (Math.PI / 4)) + 8) % 8];
+        }
+        static readonly string[] Around = { "east", "north_east", "north", "north_west", "west", "south_west", "south", "south_east" };
+
+        public void ClimbTower()
+        {
+            if (!Reaches("tower")) return;
+            Explore(PlayerPos, Plain.Sight * 2.4f);
+            foreach (var p in PlainLand.Ground.Points) if (!HasSeen(p.Key) && Explored(p.Value)) Heard.Add("told." + p.Key);
+        }
+
+        public bool CanSitByLotus => Free && Reaches("lotus") && CanPractise;
+        public void SitByLotus() { if (CanSitByLotus) { Practise(Plain.LotusDensity, Plain.LotusDays); PassDays(Plain.LotusDays); } }
+
+        public void AnswerWish(bool kept)
+        {
+            if (!Reaches("banyan") || Heard.Contains("wish_kept") || Heard.Contains("wish_taken")) return;
+            Heard.Add(kept ? "wish_kept" : "wish_taken");
+            if (!kept) Coins += 3;
+        }
+
+        /// <summary>empty, hiding, fed, sold, or left: the family in the old kiln.</summary>
+        public string KilnState => Heard.Contains("kiln_taken") ? "empty" : Heard.Contains("kiln_sold") ? "sold" : Heard.Contains("kiln_fed") && Day >= KilnDay + Plain.KilnDays ? "left" : KilnDay >= 0 && Day >= KilnDay + Plain.KilnDays ? "empty" : Heard.Contains("kiln_fed") ? "fed" : "hiding";
+        public Item Ration => Goods == null ? null : Bag.Find(i => i.Def.Id == "heal.rice") ?? Bag.Find(i => i.Def.Id == "heal.meat");
+        public void MeetFamily() { if (Reaches("kiln") && KilnDay < 0) KilnDay = Day; }
+        public void HelpFamily(bool withFood)
+        {
+            if (!Reaches("kiln") || KilnState != "hiding" || (withFood ? Ration == null : Coins < Plain.KilnCoins)) return;
+            if (withFood) Lose(Ration); else Coins -= Plain.KilnCoins;
+            Heard.Add("kiln_fed");
+        }
+        public void TakeKite() { if (Reaches("kiln") && KilnState == "left") { Heard.Add("kiln_taken"); if (Goods != null) Gain(PaperKite, "found", null); } }
+        public bool CanReport => KilnDay >= 0 && (KilnState == "hiding" || KilnState == "fed");
+        public void ReportFamily() { if (Free && CanReport) { Heard.Add("kiln_sold"); Coins += Plain.ReportCoins; } }
+
+        public void DrumNight() { if (Free) { Coins += Plain.DrumCoins; Heard.Add("drum_done"); PassDays(1); } }
+        public bool CanBuyNews => Free && !KnowsLairs && Coins >= Plain.NewsCoins;
+        public void BuyNews() { if (CanBuyNews) { Coins -= Plain.NewsCoins; Heard.Add("lairs_told"); } }
+
+        // ---- the one nobody counted ----
+
+        /// <summary>The old man asked, nothing is settled, and everybody who was there that night is still alive.</summary>
+        public bool CountOpen => Plain != null && Heard.Contains("count_asked") && !CountClosed && !CountLost;
+        public bool CountClosed => Heard.Contains("plain_end.right") || Heard.Contains("plain_end.wrong") || Heard.Contains("plain_end.none");
+        public bool CountLost => Plain != null && !CountClosed && (IsHeir(Plain.Who("dikekeeper")) || Array.Exists(Suspects, t => IsHeir(Plain.Who(t))));
+        public int Clues3 => (Heard.Contains("clue.roof") ? 1 : 0) + (Heard.Contains("clue.well") ? 1 : 0) + (Heard.Contains("clue.graves") ? 1 : 0);
+        /// <summary>Whether this place speaks for the habit it can speak of. The only one it does not speak for is the habit the stranger lacks.</summary>
+        public bool ClueSpeaks(string place) => Array.IndexOf(CluePlaces, place) != Fate("stranger", 3);
+        public bool OwnedUp => Heard.Contains("owned_up");
+        /// <summary>Word goes round: after one wrong guess to somebody's face, nobody answers that question any more.</summary>
+        public bool CanConfront(string id) => CountOpen && Free && Clues3 >= 2 && !OwnedUp && !Heard.Contains("wronged") && Array.Exists(Suspects, t => Plain.Who(t) == id);
+        public bool Confront(string id)
+        {
+            if (!CanConfront(id)) return false;
+            Heard.Add(id == Stranger ? "owned_up" : "wronged");
+            if (id != Stranger) Heard.Add("wronged." + id);
+            return id == Stranger;
+        }
+
+        /// <summary>What goes into the register: a person, or nobody.</summary>
+        public string CloseCount(string id)
+        {
+            if (!CountOpen || !Free) return null;
+            string end = id == null ? "none" : id == Stranger ? "right" : "wrong";
+            Heard.Add("plain_end." + end);
+            if (id != null) Heard.Add("written." + id);
+            if (id != null && Goods != null) Gain(SluiceKey, "given", Plain.Who("dikekeeper"));
+            if (end == "right" && Heard.Contains("promised")) Heard.Add("gone." + id);
+            return end;
+        }
+        /// <summary>Somebody thanks whoever could keep quiet. If they never spoke of it, they leave it where only one person would look.</summary>
+        public bool KnotWaits => Heard.Contains("plain_end.none") && !Heard.Contains("knot_given");
+        public void TakeKnot() { if (KnotWaits) { Heard.Add("knot_given"); if (Goods != null) Gain(BoatKnot, OwnedUp ? "given" : "found", OwnedUp ? Stranger : null); } }
+    }
+
+    /// <summary>The plain in words, and the map of it.</summary>
+    public sealed partial class GameFlow
+    {
+        void SayFromPlain(GameEvent e)
+        {
+            if (e.Kind == EventKind.PlaceFound) { Message = T("ui.plain.found") + " " + T("ui.mark." + e.Tag) + ". " + T("ui.mark." + e.Tag + ".first"); MessageLeft = 6; }
+            else if (e.Kind == EventKind.ShadeLost) Say("ui.plain.lost_it", 4);
+        }
+
+        void TouchPlain(string thing)
+        {
+            World w = World;
+            PlainDef d = w.Plain;
+            var list = new List<TalkOption>();
+            void Do(string text, Action act) => list.Add(new TalkOption { Text = text, Pick = () => { Open(GameScreen.Play); act(); } });
+            string title = "ui.mark." + thing, body = "ui.plain." + thing;
+            void Leave() => Do(T("ui.wild.leave"), () => { });
+            switch (thing)
+            {
+                case PlainDef.Market:
+                    if (w.CanSleepAtInn) Do(w.InnPrice == 0 ? T("ui.plain.market.sleep_free") : Fill(T("ui.plain.market.sleep"), w.InnPrice), () =>
+                    {
+                        string next = w.SleepAtInn();
+                        string s = T("ui.plain.market.slept");
+                        if (next != null) s += "\n\n" + Fill(T("ui.plain.rumour." + next), T("ui.dir." + w.DirectionTo(w.PlainLand.Ground.Points[next])));
+                        else s += " " + T("ui.plain.rumour.none");
+                        Board(title, s, new List<TalkOption>());
+                    });
+                    Leave();
+                    Board(title, T(body + ".text") + (w.InnPrice == d.BadInnCoins ? "\n\n" + T("ui.plain.market.cold") : "") + (w.Coins < w.InnPrice ? "\n\n" + T("ui.plain.market.poor") : ""), list);
+                    return;
+                case PlainDef.Sluice:
+                    Board(title, T(body + (w.CountClosed ? ".after" : ".text")), list);
+                    return;
+                case "tower":
+                    Do(T("ui.plain.tower.climb"), () => { w.ClimbTower(); Narrate(title, "ui.plain.tower.top"); });
+                    Leave();
+                    Board(title, T(body + ".text"), list);
+                    return;
+                case "lotus":
+                    if (w.CanSitByLotus) Do(Fill(T("ui.plain.lotus.sit"), d.LotusDays), () => { w.SitByLotus(); Say("ui.plain.lotus.sat", 5, " " + Fill(T("ui.path.progress"), w.Progress / 1000)); });
+                    Leave();
+                    Board(title, T(body + ".text"), list);
+                    return;
+                case "banyan":
+                    bool done = w.Heard.Contains("wish_kept") || w.Heard.Contains("wish_taken");
+                    if (!done)
+                    {
+                        Do(T("ui.plain.banyan.do_yes"), () => { w.AnswerWish(true); Narrate(title, "ui.plain.banyan.yes"); });
+                        Do(T("ui.plain.banyan.do_no"), () => { w.AnswerWish(false); Narrate(title, "ui.plain.banyan.no"); });
+                    }
+                    Leave();
+                    Board(title, T(body + (done ? ".after" : ".text")), list);
+                    return;
+                case "kiln":
+                    string state = w.KilnState;
+                    if (state == "hiding")
+                    {
+                        w.MeetFamily();
+                        if (w.Ration is Item food) Do(Fill(T("ui.plain.kiln.do_food"), NameOf(food.Def)), () => { w.HelpFamily(true); Narrate(title, "ui.plain.kiln.helped"); });
+                        if (w.Coins >= d.KilnCoins) Do(Fill(T("ui.plain.kiln.do_coins"), d.KilnCoins), () => { w.HelpFamily(false); Narrate(title, "ui.plain.kiln.helped"); });
+                    }
+                    if (state == "left") Do(T("ui.plain.kiln.do_kite"), () => { w.TakeKite(); Narrate(title, "ui.plain.kiln.kite"); });
+                    Leave();
+                    Board(title, T(body + "." + state), list);
+                    return;
+                case "graves":
+                    if (w.KnotWaits && !w.OwnedUp) Do(T("ui.plain.graves.do_knot"), () => { w.TakeKnot(); Narrate(title, "ui.plain.graves.knot"); });
+                    break;
+            }
+            // The three places that remember that night. Before anybody has asked, they are only old things.
+            string text = T(body + ".text");
+            if (w.CountOpen) { w.Hear("clue." + thing); text += "\n\n" + T(body + (w.ClueSpeaks(thing) ? ".speaks" : ".silent")); }
+            Leave();
+            Board(title, text, list);
+        }
+
+        string PlainTodo => !World.CountOpen ? null : World.Clues3 == 0 ? T("ui.plain.todo") : World.Clues3 < 3 ? Fill(T("ui.plain.todo_clues"), World.Clues3) : T("ui.plain.todo_all");
+
+        string PlainLine(string id)
+        {
+            World w = World;
+            if (w.Plain == null || !w.Plain.People.Exists(v => v.Id == id)) return null;
+            string trade = w.PersonOf(id).Def.Trade, key = "talk." + trade + ".";
+            if (trade == "dikekeeper") return T(key + (w.Heard.Contains("plain_end.right") ? w.Heard.Contains("promised") ? "right_gone" : "right" : w.Heard.Contains("plain_end.wrong") ? "wrong" : w.Heard.Contains("plain_end.none") ? "none" : w.CountOpen ? "open" : "waiting"));
+            if (w.Heard.Contains("written." + id)) return T(key + (id == w.Stranger ? "written_true" : "written_false"));
+            if (w.Heard.Contains("wronged." + id)) return T(key + "wronged");
+            if (w.OwnedUp && id == w.Stranger) return T(key + "known");
+            return T(key + "waiting");
+        }
+
+        /// <summary>What to put into the register is a question of its own, with its own answers.</summary>
+        void VerdictOptions(List<TalkOption> list)
+        {
+            World w = World;
+            void End(string text, string id) => list.Add(new TalkOption { Text = text, Pick = () => { string end = w.CloseCount(id); SetLine(T("talk.dikekeeper.end_" + (end == "right" && w.Heard.Contains("promised") ? "right_broken" : end))); } });
+            foreach (string t in VanDao.Core.World.Suspects) { string id = w.Plain.Who(t); End(Fill(T("talk.ask.write"), LabelOf(id)), id); }
+            End(T("talk.ask.write_none"), null);
+            list.Add(new TalkOption { Text = T("talk.ask.write_wait"), Pick = () => SetLine(T("talk.dikekeeper.wait")) });
+        }
+
+        void PlainOptions(string id, List<TalkOption> list)
+        {
+            World w = World;
+            PlainDef d = w.Plain;
+            if (d == null || w.OnRiver || topic != null) return;
+            void Do(string text, Func<string> act, string next = null) { if (list.Count < MaxOptions) list.Add(new TalkOption { Text = text, Pick = () => SetLine(act(), next) }); }
+            void Once(bool when, string flag, string key, string reply) { if (when && !w.Heard.Contains(flag)) Do(T(key), () => { w.Hear(flag); return T(reply); }); }
+
+            if (id == VanDao.Core.World.FerrymanId)
+            {
+                if (w.AtLanding && !w.IsHeir(id)) Once(w.OwnedUp, "told_passenger", "talk.ask.passenger", "talk.luc_nghi.passenger");
+                return;
+            }
+            if (!d.People.Exists(v => v.Id == id)) return;
+            string trade = w.PersonOf(id).Def.Trade;
+            if (trade == "drummer") Do(Fill(T("talk.ask.drum"), d.DrumCoins), () => { w.DrumNight(); return T(w.IsHeir(id) ? "talk.heir.drummer" : "talk.drummer.drum"); });
+            if (trade == "peddler" && !w.KnowsLairs) Do(Fill(T("talk.ask.news"), d.NewsCoins), () => { bool can = w.CanBuyNews; w.BuyNews(); return T(can ? "talk.peddler.news" : "talk.poor"); });
+            if (w.IsHeir(id)) return;
+            if (trade == "dikekeeper")
+            {
+                Once(!w.CountLost && !w.CountClosed, "count_asked", "talk.ask.count", "talk.dikekeeper.count");
+                Once(w.CountOpen, "count_night", "talk.ask.count_night", "talk.dikekeeper.count_night");
+                if (w.CountOpen && w.Clues3 > 0) Do(T("talk.ask.verdict"), () => T("talk.dikekeeper.verdict"), "verdict");
+                Once(true, "plain_told", "talk.ask.plain", "talk.dikekeeper.plain");
+                return;
+            }
+            if (Array.IndexOf(VanDao.Core.World.Suspects, trade) >= 0)
+            {
+                Once(w.CountOpen, "eyed." + trade, "talk.ask.eye", "talk." + trade + ".eye");
+                Once(w.CountOpen, "night." + trade, "talk.ask.flood_night", "talk." + trade + ".night");
+                if (w.CanConfront(id)) Do(T("talk.ask.confront"), () => T("talk." + trade + (w.Confront(id) ? ".owns" : ".hurt")));
+                if (w.OwnedUp && id == w.Stranger)
+                {
+                    Once(!w.CountClosed, "promised", "talk.ask.promise", "talk." + trade + ".promise");
+                    if (w.KnotWaits) Do(T("talk.ask.kept_quiet"), () => { w.TakeKnot(); return T("talk." + trade + ".knot"); });
+                }
+            }
+            if (trade == "drummer" && w.CanReport) Do(Fill(T("talk.ask.report"), d.ReportCoins), () => { w.ReportFamily(); return T("talk.drummer.report"); });
+            if (trade == "noodle") Once(w.Heard.Contains("wish_kept") || w.Heard.Contains("wish_taken"), "wish_told", "talk.ask.wish", w.Heard.Contains("wish_kept") ? "talk.noodle.wish_kept" : "talk.noodle.wish_taken");
+            if (trade == "peddler") Once(true, "peddler_road", "talk.ask.road", "talk.peddler.road");
+        }
+
+        // ---- the map ----
+
+        /// <summary>For the map: every landmark the player knows of, seen or only heard about.</summary>
+        public IEnumerable<(string id, string name, Vec2 at, bool seen)> Marks()
+        {
+            World w = World;
+            if (w.Plain == null || !w.KnowsPlain) yield break;
+            foreach (LandmarkDef l in w.Plain.Landmarks)
+                if (w.HasSeen(l.Id) || w.HasHeardOf(l.Id)) yield return (l.Id, T("ui.mark." + l.Id), w.PlainLand.Ground.Points[l.Id], w.HasSeen(l.Id));
+        }
+
+        public string MapNote
+        {
+            get
+            {
+                World w = World;
+                if (w.Plain == null || !w.KnowsPlain) return T("ui.map.none");
+                int seen = 0, cells = w.ExploreColumns * w.ExploreRows;
+                foreach (var m in Marks()) if (m.seen) seen++;
+                return Fill(T("ui.map.note"), w.ExploreCount * 100 / cells, seen, w.Plain.Landmarks.Count) + (w.AtPlain ? "" : "\n" + T("ui.map.away"));
+            }
+        }
+    }
+}

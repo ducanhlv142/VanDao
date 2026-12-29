@@ -24,7 +24,7 @@ namespace VanDao
             (Key.Space, GameAction.SlotSwift), (Key.E, GameAction.Interact), (Key.I, GameAction.Inventory), (Key.Tab, GameAction.SwapOutfit), (Key.R, GameAction.Retry), (Key.F5, GameAction.Save), (Key.F9, GameAction.Load),
             (Key.F1, GameAction.Help), (Key.Escape, GameAction.Back), (Key.Q, GameAction.Quit), (Key.Digit1, GameAction.Choice1), (Key.Digit2, GameAction.Choice2), (Key.Digit3, GameAction.Choice3),
             (Key.Digit4, GameAction.Choice4), (Key.Digit5, GameAction.Choice5), (Key.Digit6, GameAction.Choice6), (Key.Digit7, GameAction.Choice7), (Key.Digit8, GameAction.Choice8), (Key.Digit9, GameAction.Choice9), (Key.Digit0, GameAction.Choice10), (Key.Enter, GameAction.Interact),
-            (Key.X, GameAction.Circuit), (Key.C, GameAction.Core), (Key.K, GameAction.Skills),
+            (Key.X, GameAction.Circuit), (Key.C, GameAction.Core), (Key.K, GameAction.Skills), (Key.M, GameAction.Map),
             (Key.UpArrow, GameAction.Up), (Key.DownArrow, GameAction.Down), (Key.LeftArrow, GameAction.Prev), (Key.RightArrow, GameAction.Next)
         };
 
@@ -180,12 +180,12 @@ namespace VanDao
                 if (k.f2Key.wasPressedThisFrame) stage.ShowShapes = !stage.ShowShapes;
                 if (k.f3Key.wasPressedThisFrame) hud.ShowStats = !hud.ShowStats;
                 if (k.f4Key.wasPressedThisFrame && !alt) { stage.SetHeavy(!stage.Heavy); Meter.Reset(); }
-                if (k.mKey.wasPressedThisFrame) sfx.ToggleMute();
+                if (k.nKey.wasPressedThisFrame) sfx.ToggleMute();
                 bool any = false;
                 GameScreen before = Flow.Screen;
                 foreach ((Key key, GameAction action) in Keys)
                     if (k[key].wasPressedThisFrame && !(alt && key == Key.Enter)) { Flow.Press(action); any = true; }
-                if (!any && before == GameScreen.Help && k.anyKey.wasPressedThisFrame && !k.f2Key.wasPressedThisFrame && !k.f3Key.wasPressedThisFrame && !k.f4Key.wasPressedThisFrame && !k.mKey.wasPressedThisFrame && !k.f11Key.wasPressedThisFrame && !alt) Flow.Press(GameAction.Back);
+                if (!any && before == GameScreen.Help && k.anyKey.wasPressedThisFrame && !k.f2Key.wasPressedThisFrame && !k.f3Key.wasPressedThisFrame && !k.f4Key.wasPressedThisFrame && !k.nKey.wasPressedThisFrame && !k.f11Key.wasPressedThisFrame && !alt) Flow.Press(GameAction.Back);
                 Flow.Draw = k.fKey.isPressed;
                 for (int i = 0; i < NumberKeys.Length; i++) if (k[NumberKeys[i]].isPressed) Flow.HeldSlots |= 1 << i;
                 if (k.spaceKey.isPressed) Flow.HeldSlots |= 1 << SkillBar.Swift;

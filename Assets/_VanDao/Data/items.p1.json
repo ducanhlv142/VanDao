@@ -38,6 +38,21 @@
     {"id": "charm.bell", "slot": "Charm", "price": 0, "effects": {"EvadeQi": 4, "SkillRangeCm": 80}, "knownBy": []},
     {"id": "charm.rift", "slot": "Charm", "price": 0, "effects": {"MaxQi": 20, "DrawQi": 6}, "knownBy": ["abbot"]},
     {"id": "belt.chain", "slot": "Belt", "price": 0, "effects": {"SlashRangeCm": 35, "SlashRecoveryMs": 40}, "knownBy": ["ferryman", "fisher"]},
+    {"id": "weapon.flail", "slot": "Weapon", "price": 0, "effects": {"SlashArc": 30, "SlashDamage": 7, "SlashRecoveryMs": 80}, "knownBy": []},
+    {"id": "weapon.spade", "slot": "Weapon", "price": 0, "effects": {"SlashRangeCm": 30, "SlashArc": -30, "SlashDamage": 5}, "knownBy": []},
+    {"id": "head.mourning", "slot": "Head", "price": 0, "effects": {"MaxQi": 8, "EvadeQi": 3}, "knownBy": []},
+    {"id": "robe.raincoat", "slot": "Robe", "price": 0, "effects": {"MaxHp": 15, "DashCooldownMs": -120}, "knownBy": []},
+    {"id": "hands.thimble", "slot": "Hands", "price": 0, "effects": {"SlashWindupMs": -10, "SlashQi": 1}, "knownBy": []},
+    {"id": "hands.net", "slot": "Hands", "price": 13, "effects": {"SkillRangeCm": 60, "SkillQi": -2}, "knownBy": []},
+    {"id": "belt.drum", "slot": "Belt", "price": 0, "effects": {"Poise": 1, "RiposteDamage": 6}, "knownBy": []},
+    {"id": "feet.mud", "slot": "Feet", "price": 0, "effects": {"DashCm": 30, "AfterDashDamage": 6}, "knownBy": []},
+    {"id": "ring.straw", "slot": "Ring", "price": 0, "effects": {"SlowHeal": 35, "DrawQi": 3}, "knownBy": []},
+    {"id": "ring.buffalo", "slot": "Ring", "price": 15, "effects": {"MaxHp": 12, "RiposteDamage": 5}, "knownBy": []},
+    {"id": "charm.heron", "slot": "Charm", "price": 0, "effects": {"SoftStep": 30, "EvadeQi": 2}, "knownBy": []},
+    {"id": "charm.toad", "slot": "Charm", "price": 11, "effects": {"WaterQi": 3, "QiGuard": 3}, "knownBy": []},
+    {"id": "charm.sluice", "slot": "Charm", "price": 0, "effects": {"QiGuard": 4, "MaxQi": 10}, "knownBy": []},
+    {"id": "ring.knot", "slot": "Ring", "price": 0, "effects": {"SkillBackDamage": 6, "SkillQi": -2}, "knownBy": []},
+    {"id": "charm.kite", "slot": "Charm", "price": 0, "effects": {"DashCooldownMs": -150, "DrawQi": 4}, "knownBy": []},
     {"id": "heal.meat", "slot": null, "price": 3, "heal": 25, "effects": {}, "knownBy": []},
     {"id": "heal.powder", "slot": null, "price": 5, "heal": 35, "effects": {}, "knownBy": []},
     {"id": "heal.rice", "slot": null, "price": 2, "heal": 15, "effects": {}, "knownBy": []},
@@ -70,7 +85,9 @@
     {"itemId": "hands.porter", "fromId": "npc.ben_tro.porter", "need": "hauls.3"},
     {"itemId": "hands.wrap", "fromId": "npc.ben_tro.diep_tao", "need": "remembers.saw_peace"},
     {"itemId": "charm.cup", "fromId": "npc.tho_dang.wanderer", "need": "heard.told_abbot"},
-    {"itemId": "hands.right", "fromId": "npc.van_tan.seeker", "need": "heard.tenant_told"}
+    {"itemId": "hands.right", "fromId": "npc.van_tan.seeker", "need": "heard.tenant_told"},
+    {"itemId": "robe.raincoat", "fromId": "npc.ngoai_de.thatcher", "need": "heard.slew.scarecrow"},
+    {"itemId": "belt.drum", "fromId": "npc.ngoai_de.drummer", "need": "heard.drum_done"}
   ],
   "wild": {
     "spots": [
@@ -93,6 +110,36 @@
       {"coins": 9, "items": []},
       {"coins": 0, "items": ["heal.powder", "heal.powder", "heal.powder"]},
       {"coins": 3, "items": ["heal.meat", "heal.rice"]}
+    ]
+  },
+  "plain": {
+    "spots": [
+      {"id": "plain.basket", "prop": "loot_basket"},
+      {"id": "plain.bundle", "prop": "loot_bundle"},
+      {"id": "plain.altar", "prop": "loot_shrine"},
+      {"id": "plain.jar", "prop": "loot_jar"},
+      {"id": "plain.boat", "prop": "loot_wreck"},
+      {"id": "plain.nest", "prop": "loot_nest"},
+      {"id": "plain.chest", "prop": "loot_chest"},
+      {"id": "plain.ditch", "prop": "loot_basket"},
+      {"id": "plain.trap", "prop": "loot_jar"}
+    ],
+    "bundles": [
+      {"coins": 0, "items": ["weapon.flail"]},
+      {"coins": 0, "items": ["weapon.spade"]},
+      {"coins": 0, "items": ["head.mourning"]},
+      {"coins": 0, "items": ["hands.thimble"]},
+      {"coins": 0, "items": ["feet.mud"]},
+      {"coins": 0, "items": ["ring.straw", "heal.rice"]},
+      {"coins": 0, "items": ["charm.heron"]},
+      {"coins": 8, "items": []},
+      {"coins": 0, "items": ["heal.powder", "heal.powder"]},
+      {"coins": 4, "items": ["heal.meat"]},
+      {"coins": 2, "items": ["heal.rice", "heal.rice", "heal.rice"]}
+    ],
+    "wares": [
+      {"id": "plain.stall", "ownerId": "npc.ngoai_de.noodle", "prop": "plain_stall", "coins": 4, "items": ["heal.rice", "heal.rice", "heal.meat"]},
+      {"id": "plain.pole", "ownerId": "npc.ngoai_de.peddler", "prop": "plain_pole", "coins": 3, "items": ["hands.net", "ring.buffalo", "charm.toad", "heal.powder"]}
     ]
   },
   "theft": {"reach": 1.2, "sight": 7, "near": 1.3},

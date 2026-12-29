@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Text;
 
@@ -22,7 +23,7 @@ namespace VanDao.Core
 
     public static class SaveCodec
     {
-        public const int Schema = 14; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier, 14 added seclusion and the history of the world
+        public const int Schema = 15; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier, 14 added seclusion and the history of the world
         public const string Content = "p0";
         const long MaxTime = 1L << 50;
 
@@ -119,7 +120,25 @@ namespace VanDao.Core
             var slain = new Dictionary<string, object>();
             foreach (var kv in w.Slain) slain[kv.Key.ToString()] = kv.Value;
             return new Dictionary<string, object> { ["root"] = w.Root.ToString(), ["rootDay"] = w.RootDay, ["patient"] = w.Patient.ToString(), ["patientDay"] = w.PatientDay, ["slain"] = slain, ["people"] = folk,
-                ["pier"] = new Dictionary<string, object> { ["warden"] = w.Warden.ToString(), ["day"] = w.PierDay, ["lampBroken"] = w.GuideLampBroken, ["hasRing"] = w.WardenHasRing } };
+                ["pier"] = new Dictionary<string, object> { ["warden"] = w.Warden.ToString(), ["day"] = w.PierDay, ["lampBroken"] = w.GuideLampBroken, ["hasRing"] = w.WardenHasRing },
+                ["plain"] = PlainOf(w) };
+        }
+
+        static Dictionary<string, object> PlainOf(World w)
+        {
+            var lairs = new Dictionary<string, object>();
+            foreach (var kv in w.LairDays) lairs[kv.Key.ToString(CultureInfo.InvariantCulture)] = kv.Value;
+            return new Dictionary<string, object> { ["explored"] = w.WriteExplored(), ["kilnDay"] = w.KilnDay, ["lairs"] = lairs };
+        }
+
+        static void ReadPlain(JsonObject o, World w)
+        {
+            w.ReadExplored(o.String("explored"), o.Where + ".explored");
+            w.KilnDay = o.Int("kilnDay", -1, w.Day);
+            JsonObject lairs = o.Object("lairs");
+            foreach (string key in lairs.Keys) w.LairDays[int.TryParse(key, NumberStyles.None, CultureInfo.InvariantCulture, out int i) && i <= w.Plain.Lairs.Count ? i : throw new DataException(lairs.Where + ": no such lair " + key)] = lairs.Int(key, 0, w.Day);
+            lairs.Done();
+            o.Done();
         }
 
         static void ReadWilds(JsonObject o, World w, HashSet<string> ids, int schema)
@@ -131,7 +150,7 @@ namespace VanDao.Core
             w.PatientDay = o.Int("patientDay", -1, Many);
             if (w.RootDay < 0 != w.PatientDay < 0 || w.RootDay < 0 && (w.Root != RootState.Growing || w.Patient != PatientState.Waiting)) throw new DataException(o.Where + ".rootDay: nobody has heard of the root yet");
             JsonObject slain = o.Object("slain");
-            foreach (string key in slain.Keys) w.Slain[Enum.TryParse(key, out Place p) && p > Place.Crossing ? p : throw new DataException(slain.Where + ": no such place " + key)] = slain.Int(key, 0, w.Day);
+            foreach (string key in slain.Keys) w.Slain[Enum.TryParse(key, out Place p) && p > Place.Crossing && p != Place.Plain ? p : throw new DataException(slain.Where + ": no such place " + key)] = slain.Int(key, 0, w.Day);
             slain.Done();
             int n = 0;
             foreach (object item in o.List("people"))
@@ -152,6 +171,7 @@ namespace VanDao.Core
                 if (w.WardenHasRing && (w.Warden > WardenState.Kneeling || w.Goods != null && (w.Bag.Exists(i => i.Def.Id == World.BoatRing) || w.Spots.Exists(s => s.Items.Contains(World.BoatRing))))) throw new DataException(p.Where + ".hasRing: it is somewhere else");
                 p.Done();
             }
+            if (schema >= 15) ReadPlain(o.Object("plain"), w);
             o.Done();
         }
 

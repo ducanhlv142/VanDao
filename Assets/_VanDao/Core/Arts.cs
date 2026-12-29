@@ -303,7 +303,7 @@ namespace VanDao.Core
             for (float d = 0.1f; d <= far + 1e-3f; d += 0.1f)
             {
                 Vec2 p = PlayerPos + way * d;
-                if (p.X < 0.2f || p.X > Tuning.Width - 0.2f || p.Y < 0.2f || p.Y > Tuning.WaterEdgeY - 0.2f) break;
+                if (p.X < 0.2f || p.X > Floor.X - 0.2f || p.Y < 0.2f || p.Y > Floor.Y - 0.2f) break;
                 bool solid = false;
                 foreach (Column c in Columns) solid |= Vec2.Distance(p, c.Position) < c.Radius + 0.1f;
                 if (solid) break;

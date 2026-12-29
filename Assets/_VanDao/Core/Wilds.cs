@@ -26,6 +26,7 @@ namespace VanDao.Core
         public Vec2 LandingGate, SeekerInside;
         public TrialDef Storm;
         public PierDef Pier;
+        public PlainDef Plain;
         public int BeastDays, RootDaysMin, RootDaysMore, PatientDays, WakeDays, RootCoins, LabourDays, KilnCoins, SeatDensity, SeatDays, RootProgress, SubPowder, SubDays, DownDays, DownCoins, RiftPeriod, RiftOpenDays, RiftDownDays, RiftYears, RiftProgress;
 
         public FoeDef Foe(string id) => Foes.Find(f => f.Id == id);
@@ -55,12 +56,15 @@ namespace VanDao.Core
                 foreach (object raw in p.List("points")) w.Points.Add(raw as string ?? throw new DataException(p.Where + ".points: must hold text"));
                 p.Done();
                 Place place = Wild(key, all.Where);
-                if (place < Place.Crossing) throw new DataException(all.Where + ": " + key + " is not in the wilds");
+                if (place < Place.Crossing || place == Place.Plain) throw new DataException(all.Where + ": " + key + " is not in the wilds");
                 d.Places[place] = w;
             }
             all.Done();
             foreach (Place p in new[] { Place.Forest, Place.Slope, Place.Cave, Place.Rift }) if (!d.Places.ContainsKey(p)) throw new DataException(o.Where + ".places: " + p + " is missing");
             foreach (object raw in o.List("people")) d.People.Add(person(new JsonObject(raw, o.Where + ".people[" + d.People.Count + "]")));
+            d.Plain = PlainDef.Parse(o.Object("plain"), tuning, person);
+            d.People.AddRange(d.Plain.People);
+            d.Places[Place.Plain] = new WildPlaceDef { Nooks = d.Plain.Nooks };
             string Who(string trade) => (d.People.Find(v => v.Trade == trade) ?? throw new DataException(o.Where + ".people: nobody is the " + trade)).Id;
             d.CollierId = Who("collier");
             d.SeekerId = Who("seeker");
@@ -77,6 +81,7 @@ namespace VanDao.Core
                 f.Done();
                 d.Foes.Add(x);
             }
+            foreach (string id in d.Plain.Lairs) if (d.Foe(id) == null) throw new DataException(o.Where + ".plain.lairs: no foe " + id);
             foreach (string id in new[] { "boar", "wisp", "stone", "mirror" }) if (d.Foe(id) == null) throw new DataException(o.Where + ".foes: no " + id);
             JsonObject s = o.Object("storm");
             d.Storm = new TrialDef { Bolts = s.Int("bolts", 1, 100), FirstGapMs = Ticks(s, "firstGapMs"), LastGapMs = Ticks(s, "lastGapMs"), Damage = s.Int("damage", 0, 100000) };
@@ -137,16 +142,33 @@ namespace VanDao.Core
                     m.Solid.Add(c);
                     i++;
                 }
-                if (m.AllReached(busy, tuning)) return m;
+                if (m.AllReached(busy, new Vec2(tuning.Width, tuning.WaterEdgeY), tuning.PlayerRadius)) return m;
+            }
+        }
+
+        /// <summary>One more way out of a map that is already drawn, somewhere free. Drawn apart, so nothing else in an older world moves.</summary>
+        public void OpenGate(string seed, Place from, Place to, List<Vec2> taken, CombatTuning tuning)
+        {
+            var r = new StableRandom(seed, "gate", from.ToString(), to.ToString());
+            var busy = new List<Vec2>(taken);
+            busy.AddRange(Gates.Values); busy.AddRange(Points.Values); busy.AddRange(Nooks);
+            var floor = new Vec2(tuning.Width, tuning.WaterEdgeY);
+            for (int i = 0; ; i++)
+            {
+                float apart = 2 * (float)Math.Pow(0.99, Math.Max(0, i - 80));
+                var at = new Vec2(0.7f + r.Next((int)((floor.X - 1.4f) * 100)) / 100f, 0.7f + r.Next((int)((floor.Y - 1.4f) * 100)) / 100f);
+                if (busy.Exists(b => Vec2.Distance(b, at) < apart) || Solid.Exists(c => Vec2.Distance(c.Position, at) < c.Radius + 0.75f) || !AllReached(new List<Vec2> { at }, floor, tuning.PlayerRadius)) continue;
+                Gates[to] = at;
+                return;
             }
         }
 
         /// <summary>Walks the whole floor from the first way in. A map where something cannot be walked to is never used.</summary>
-        bool AllReached(List<Vec2> places, CombatTuning tuning)
+        public bool AllReached(List<Vec2> places, Vec2 floor, float radius)
         {
-            int w = (int)(tuning.Width / Cell), h = (int)(tuning.WaterEdgeY / Cell);
+            int w = (int)(floor.X / Cell), h = (int)(floor.Y / Cell);
             Vec2 At(int x, int y) => new Vec2((x + 0.5f) * Cell, (y + 0.5f) * Cell);
-            bool Open(int x, int y) { Vec2 p = At(x, y); return p.X >= tuning.PlayerRadius && p.X <= tuning.Width - tuning.PlayerRadius && p.Y >= tuning.PlayerRadius && p.Y <= tuning.WaterEdgeY - tuning.PlayerRadius && !Solid.Exists(c => Vec2.Distance(c.Position, p) < c.Radius + tuning.PlayerRadius + 0.05f); }
+            bool Open(int x, int y) { Vec2 p = At(x, y); return p.X >= radius && p.X <= floor.X - radius && p.Y >= radius && p.Y <= floor.Y - radius && !Solid.Exists(c => Vec2.Distance(c.Position, p) < c.Radius + radius + 0.05f); }
             var seen = new bool[w, h];
             var next = new Queue<(int x, int y)>();
             void Step(int x, int y) { if (x < 0 || y < 0 || x >= w || y >= h || seen[x, y] || !Open(x, y)) return; seen[x, y] = true; next.Enqueue((x, y)); }
@@ -201,23 +223,32 @@ namespace VanDao.Core
         {
             if (maps.TryGetValue(p, out WildMap m)) return m;
             if (p == Place.Pier) return maps[p] = Pier.Map();
+            if (p == Place.Plain) return maps[p] = PlainLand.Ground;
             var taken = new List<Vec2>();
             foreach (Villager v in WildFolk)
                 if (p == Place.Forest && v.Def.Id == Wilds.CollierId || p == Place.Slope && v.Def.Id == Wilds.SeekerId) taken.Add(v.Def.Work);
             if (p == Place.Cave) taken.Add(Wilds.SeekerInside);
-            return maps[p] = WildMap.Draw(Seed, p, Wilds.Places[p], taken, Tuning);
+            m = maps[p] = WildMap.Draw(Seed, p, Wilds.Places[p], taken, Tuning);
+            if (p == Place.Slope) m.OpenGate(Seed, p, Place.Plain, taken, Tuning);
+            return m;
         }
 
         /// <summary>Which bundle lies in which hollow. There are more bundles than hollows, so every world lacks something.</summary>
         void DealWilds()
         {
             maps.Clear();
+            plainMap = null;
             if (Goods == null || Wilds == null) return;
-            var left = new List<Bundle>(Goods.Bundles);
-            var r = new StableRandom(Seed, "wilds", "finds");
+            Deal(Goods.Bundles, new StableRandom(Seed, "wilds", "finds"), false);
+            Deal(Goods.PlainBundles, new StableRandom(Seed, "plain", "finds"), true);
+        }
+
+        void Deal(List<Bundle> bundles, StableRandom r, bool plain)
+        {
+            var left = new List<Bundle>(bundles);
             foreach (SpotState s in Spots)
             {
-                if (s.Def.Nook < 0) continue;
+                if (s.Def.Nook < 0 || s.Def.Place == Place.Plain != plain) continue;
                 int i = r.Next(left.Count);
                 s.Items.Clear();
                 s.Items.AddRange(left[i].Items);
@@ -226,7 +257,7 @@ namespace VanDao.Core
             }
         }
 
-        bool IsInWilds(Villager v) => v.Def.Id == Wilds.CollierId ? Place == Place.Forest : !Heard.Contains("seeker_gone") && Place == (Heard.Contains("seeker_in") ? Place.Cave : Place.Slope);
+        bool IsInWilds(Villager v) => IsOfPlain(v.Def.Id) ? AtPlain && !HasGone(v.Def.Id) : v.Def.Id == Wilds.CollierId ? Place == Place.Forest : !Heard.Contains("seeker_gone") && Place == (Heard.Contains("seeker_in") ? Place.Cave : Place.Slope);
 
         void TickWildFolk()
         {
@@ -234,7 +265,7 @@ namespace VanDao.Core
             foreach (Villager v in WildFolk)
             {
                 if (!IsHere(v)) continue;
-                v.Position = Place == Place.Cave ? Wilds.SeekerInside : v.Def.Work;
+                v.Position = AtPlain ? PlainSpotOf(v.Def) : Place == Place.Cave ? Wilds.SeekerInside : v.Def.Work;
                 Vec2 to = PlayerPos - v.Position;
                 v.Facing = to.Length <= Tuning.TalkRange ? to.NormalizedOr(v.Facing) : new Vec2(0, -1);
             }
@@ -250,7 +281,7 @@ namespace VanDao.Core
         /// <summary>Running from a beast is allowed. Leaving in the middle of a trial is not.</summary>
         public bool CanWalk => Wilds != null && PlayerAlive && Action == PlayerAction.None && Sword == SwordLeg.None && (Hunted ? !rifting && Place != Place.Rift : IsSafePoint) && Duelist != DuelistState.Idle && Sister != SisterState.Following;
 
-        Dictionary<Place, Vec2> GatesHere => AtLanding ? landingGates ??= new Dictionary<Place, Vec2> { [Place.Forest] = Wilds.LandingGate, [Place.Pier] = Pier.LandingGate } : Map(Place).Gates;
+        Dictionary<Place, Vec2> GatesHere => AtLanding ? landingGates ??= new Dictionary<Place, Vec2> { [Place.Forest] = Wilds.LandingGate, [Place.Pier] = Pier.LandingGate, [Place.Plain] = Plain.LandingGate } : Map(Place).Gates;
         Dictionary<Place, Vec2> landingGates;
         public bool CanWalkTo(Place to) => CanWalk && (AtLanding || InWilds) && GatesHere.ContainsKey(to) && (to != Place.Cave || CaveOpen) && (to != Place.Rift || RiftOpen);
 
@@ -266,16 +297,18 @@ namespace VanDao.Core
             if (Shade != ShadePhase.None) SetShade(ShadePhase.None);
             beast = null;
             Hunted = false;
+            lair = -1;
             Place = to;
             Flew = false;
             Waves.Clear();
             ClearArts();
             Vec2 gate = GatesHere.TryGetValue(from, out Vec2 back) ? back : new List<Vec2>(GatesHere.Values)[0];
-            PlayerFacing = (new Vec2(Tuning.Width / 2, Tuning.WaterEdgeY / 2) - gate).NormalizedOr(new Vec2(1, 0));
+            PlayerFacing = (Floor * 0.5f - gate).NormalizedOr(new Vec2(1, 0));
             PlayerPos = Resolve(gate + PlayerFacing * 0.5f, Tuning.PlayerRadius);
             PlayerMoving = false;
             buffered = Command.None;
             if (to == Place.Forest) HearOfRoot();
+            TickWildFolk(); // everybody is already where they belong
             MeetBeast();
         }
 
@@ -310,6 +343,7 @@ namespace VanDao.Core
         internal void MeetBeast()
         {
             if (AtPier) { MeetWarden(); return; }
+            if (AtPlain) { TickPlain(); return; }
             if (!InWilds || Way == null || BeastOf(Place) == null || Slain.TryGetValue(Place, out int day) && Day - day < Wilds.BeastDays) return;
             beast = BeastOf(Place);
             ShadeHp = beast.Hp;
@@ -346,6 +380,7 @@ namespace VanDao.Core
             Hunted = rifting = false;
             beast = null;
             if (trial) { RiftWon(); return; }
+            if (AtPlain) { LairDown(fallen); return; }
             Slain[Place] = Day;
             Heard.Add("slew." + fallen.Id);
             if (fallen.Id == "boar" && Goods != null) Gain("heal.meat", "found", null);
@@ -356,6 +391,7 @@ namespace VanDao.Core
         void WildDown()
         {
             if (AtPier) { PierDown(); return; }
+            if (AtPlain) { PlainDown(); return; }
             bool rift = Place == Place.Rift, held = GuardId != null, deer = Heard.Contains("event_yes") && ForestEvent == 0;
             EndTrial();
             PassDays(rift ? held ? 1 : Wilds.RiftDownDays : deer ? 1 : Wilds.DownDays);
@@ -541,6 +577,7 @@ namespace VanDao.Core
             World w = World;
             WildsDef d = w.Wilds;
             if (w.AtPier && !thing.StartsWith("gate.", StringComparison.Ordinal)) { TouchPier(thing); return; }
+            if (w.AtPlain && !thing.StartsWith("gate.", StringComparison.Ordinal)) { TouchPlain(thing); return; }
             var list = new List<TalkOption>();
             void Do(string text, Action act) => list.Add(new TalkOption { Text = text, Pick = () => { Open(GameScreen.Play); act(); } });
             void Leave(string key = "ui.wild.leave") => Do(T(key), () => { });
@@ -629,7 +666,7 @@ namespace VanDao.Core
                 if (w.Root == RootState.Carried) return w.Patient == PatientState.Waiting && w.Heard.Contains("root_asked") ? Fill(T("ui.wild.todo.root"), Math.Max(1, w.PatientDay - w.Day)) : T("ui.wild.todo.root_idle");
                 if (w.CanGiveSubstitute) return T("ui.wild.todo.sub");
                 if (w.PatientHasNews) return T("ui.wild.todo.news");
-                return null;
+                return PlainTodo;
             }
         }
 
@@ -640,6 +677,7 @@ namespace VanDao.Core
         {
             World w = World;
             if (w.Wilds == null) return null;
+            if (PlainLine(id) is string plain) return plain;
             if (id == w.Wilds.CollierId) return T(w.ColdCollier && !w.Heard.Contains("kiln_done") ? "talk.collier.cold" : w.Heard.Contains("kiln_done") ? "talk.collier.after" : "talk.collier.waiting");
             if (id == w.Wilds.SeekerId) return T(w.Heard.Contains("seeker_in") ? "talk.seeker.home" : w.CaveOpen ? "talk.seeker.open" : "talk.seeker.waiting");
             if (w.PersonOf(id).Def.Trade != "herbalist") return null;
@@ -668,7 +706,7 @@ namespace VanDao.Core
                 Once(w.Heard.Contains("rift_saw.2"), "told_child", "talk.ask.child", "talk.luc_nghi.child");
                 return;
             }
-            if (id == Him || id == Her) return;
+            if (id == Him || id == Her || d.Plain.People.Exists(v => v.Id == id)) return;
             string trade = w.PersonOf(id).Def.Trade;
             if (w.IsHeir(id))
             {

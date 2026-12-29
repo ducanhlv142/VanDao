@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace VanDao.Core
 {
     /// <summary>The first three are reached by boat. Everything after the crossing is reached on foot, from the edge of the landing.</summary>
-    public enum Place { Landing, Reeds, Temple, Crossing, Forest, Slope, Cave, Rift, Pier }
+    public enum Place { Landing, Reeds, Temple, Crossing, Forest, Slope, Cave, Rift, Pier, Plain }
 
     /// <summary>Where the duelist's sister is in her own story. Fleeing and Coming are the only ones that move her around the reeds.</summary>
     public enum SisterState { Hiding, Fleeing, Coming, Met, Following, Home, Leaving, Gone }
@@ -247,8 +247,7 @@ namespace VanDao.Core
             if (Sister != SisterState.Hiding && Sister != SisterState.Fleeing) return;
             Vec2 d = SisterBody.Position - PlayerPos;
             if (d.Length <= Search.CallRange) { Sister = SisterState.Coming; Emit(EventKind.SisterAnswered, SisterBody.Position); return; }
-            string[] around = { "east", "north_east", "north", "north_west", "west", "south_west", "south", "south_east" };
-            Emit(EventKind.ReedsStirred, SisterBody.Position, 0, around[((int)Math.Round(Math.Atan2(d.Y, d.X) / (Math.PI / 4)) + 8) % 8]);
+            Emit(EventKind.ReedsStirred, SisterBody.Position, 0, DirectionTo(SisterBody.Position));
         }
     }
 }

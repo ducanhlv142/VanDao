@@ -4,10 +4,10 @@ using System.IO;
 
 namespace VanDao.Core
 {
-    public enum GameScreen { Help, Play, Pause, Wardrobe, Talk, Naming, Skills, Maker, Bag }
+    public enum GameScreen { Help, Play, Pause, Wardrobe, Talk, Naming, Skills, Maker, Bag, Map }
 
     /// <summary>Things a player can ask for, whatever key they are bound to.</summary>
-    public enum GameAction { SlotLeft, SlotRight, SlotSwift, Interact, Inventory, SwapOutfit, Retry, Save, Load, Help, Back, Quit, Choice1, Choice2, Choice3, Choice4, Choice5, Choice6, Choice7, Choice8, Choice9, Choice10, Circuit, Core, Skills, Up, Down, Prev, Next }
+    public enum GameAction { SlotLeft, SlotRight, SlotSwift, Interact, Inventory, SwapOutfit, Retry, Save, Load, Help, Back, Quit, Choice1, Choice2, Choice3, Choice4, Choice5, Choice6, Choice7, Choice8, Choice9, Choice10, Circuit, Core, Skills, Up, Down, Prev, Next, Map }
 
     /// <summary>Text of the data files, however the host loads them.</summary>
     public sealed class GameData
@@ -209,6 +209,7 @@ namespace VanDao.Core
                             break;
                         case GameAction.Retry: if (FightEnded && !Settled) Restart(); break;
                         case GameAction.Skills: if (World.PlayerAlive) OpenSkills(); break;
+                        case GameAction.Map: Open(GameScreen.Map); break;
                         case GameAction.Back: Open(GameScreen.Pause); break;
                         case GameAction.Help: Open(GameScreen.Help); break;
                     }
@@ -240,6 +241,9 @@ namespace VanDao.Core
                     break;
                 case GameScreen.Bag:
                     PressBag(a);
+                    break;
+                case GameScreen.Map:
+                    if (a == GameAction.Map || a == GameAction.Back || a == GameAction.Interact) Open(GameScreen.Play);
                     break;
             }
         }

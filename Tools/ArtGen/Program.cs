@@ -22,6 +22,9 @@ static partial class ArtGen
         if (args.Length > 1 && args[0] == "self") { SelfSheet(args[1]); return 0; }
         if (args.Length > 1 && args[0] == "moves") { MoveSheet(args[1]); return 0; }
         if (args.Length > 2 && args[0] == "scene") { SceneSheet(args[1], args[2]); return 0; }
+        if (args.Length > 3 && args[0] == "plain") { PlainScene(args[1], args[2], args[3]); return 0; } // a seed, then the name of a landmark or "all"
+        if (args.Length > 2 && args[0] == "map") { MapSheet(args[1], args[2]); return 0; }
+        if (args.Length > 1 && args[0] == "items") { ItemSheet(args[1]); return 0; }
         root = args[0];
         Directory.CreateDirectory(root);
         Everything();

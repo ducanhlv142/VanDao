@@ -1,0 +1,72 @@
+using System;
+using System.Collections.Generic;
+using VanDao.Core;
+
+namespace VanDao
+{
+    /// <summary>The map of the plain as somebody would draw it on the way: only what has been walked through is there. No UnityEngine, so it can be looked at without the game.</summary>
+    public static class PlainPaper
+    {
+        /// <summary>Pixels to a unit.</summary>
+        public const int PerUnit = 3;
+
+        static readonly uint[] Fields = { 0xFF7FAE9E, 0xFFBFA36C, 0xFF7E98A0, 0xFF93A968, 0xFF9A7F62, 0xFFA9B866, 0xFFD2B45E };
+        const uint Blank = 0xFF3A3340, BlankLine = 0xFF443C49, Inked = 0xFF33262E, Road = 0xFFE7D7AA, Red = 0xFFC23A34;
+
+        /// <summary>Changes whenever the map would look different.</summary>
+        public static int Key(World w)
+        {
+            int k = w.ExploreCount * 2 + (w.KnowsLairs ? 1 : 0);
+            for (int i = 0; i < w.PlainLand.Lairs.Count; i++) k = k * 3 + (w.IsLairEmpty(i) ? 1 : 0);
+            foreach (LandmarkDef l in w.Plain.Landmarks) k = k * 3 + (w.HasSeen(l.Id) ? 2 : w.HasHeardOf(l.Id) ? 1 : 0);
+            return k;
+        }
+
+        public static PixelCanvas Paint(World w, IEnumerable<(string id, string name, Vec2 at, bool seen)> marks)
+        {
+            PlainMap m = w.PlainLand;
+            var c = new PixelCanvas((int)(w.Plain.Width * PerUnit), (int)(w.Plain.Height * PerUnit));
+            int X(float x) => (int)(x * PerUnit); int Y(float y) => c.H - 1 - (int)(y * PerUnit);
+            void Known(int x, int y, uint ink) { if (x >= 0 && y >= 0 && x < c.W && y < c.H && w.Explored(new Vec2((x + 0.5f) / PerUnit, (c.H - y - 0.5f) / PerUnit))) c.Put(x, y, ink); }
+            foreach (PlainTile t in PlainGround.Of(m, w.Plain))
+            {
+                if (t.Layer == 0)
+                {
+                    uint face = Fields[t.Picture[t.Picture.Length - 1] - '0'], bund = Ink.Mix(face, Inked, 0.35f), row = Ink.Mix(face, Inked, 0.1f);
+                    int x0 = X(t.At.X), y1 = Y(t.At.Y), wide = (int)(PlainGround.FieldWide * PerUnit), high = (int)(PlainGround.FieldHigh * PerUnit);
+                    for (int y = 0; y < high; y++) for (int x = 0; x < wide; x++) Known(x0 + x, y1 - y, x == 0 || y == 0 ? bund : y % 3 == 0 && (x + y) % 4 != 0 ? row : face);
+                }
+                else if (t.Layer == 4) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) if (x * y == 0) Known(X(t.At.X) + x, Y(t.At.Y) + y, Road);
+            }
+            for (int i = 0; i < m.Props.Count; i++)
+            {
+                Vec2 p = m.Ground.Solid[i].Position; int x = X(p.X), y = Y(p.Y); string k = m.Props[i];
+                if (k == "plain_house" || k == "plain_inn") { for (int a = -3; a <= 3; a++) for (int b = 0; b < 5; b++) if (Math.Abs(a) <= b + 1) Known(x + a, y - 4 + b, b < 3 ? Inked : 0xFFE4D6B4); }
+                else if (k == "plain_pond") { for (int a = -4; a <= 4; a++) for (int b = -3; b <= 3; b++) if (a * a + b * b * 2 < 17) Known(x + a, y + b, 0xFF4F8296); }
+                else if (k == "plain_tree" || k == "plain_bamboo" || k == "plain_palm" || k == "plain_banyan") { uint leaf = k == "plain_bamboo" ? 0xFF55793F : 0xFF3F6A48; Known(x, y - 2, leaf); Known(x - 1, y - 1, leaf); Known(x, y - 1, leaf); Known(x + 1, y - 1, leaf); Known(x, y, Inked); }
+            }
+            // Ragged where the ink stops, and faint squares over what nobody has walked yet.
+            for (int y = 0; y < c.H; y++)
+                for (int x = 0; x < c.W; x++)
+                    if (c.At(x, y) == 0) c.Put(x, y, (x + y) % 6 == 0 && y % 2 == 0 ? BlankLine : Blank);
+                    else if ((x + y & 1) == 0 && (Bare(x - 1, y) || Bare(x + 1, y) || Bare(x, y - 1) || Bare(x, y + 1))) c.Put(x, y, Blank);
+            bool Bare(int x, int y) => x >= 0 && y >= 0 && x < c.W && y < c.H && !w.Explored(new Vec2((x + 0.5f) / PerUnit, (c.H - y - 0.5f) / PerUnit));
+
+            if (w.KnowsLairs)
+                for (int i = 0; i < m.Lairs.Count; i++)
+                {
+                    int x = X(m.Lairs[i].at.X), y = Y(m.Lairs[i].at.Y);
+                    uint ink = w.IsLairEmpty(i) ? 0xFF8A8088 : Red;
+                    for (int k = -3; k <= 3; k++) foreach (int s in new[] { -1, 1 }) { c.Put(x + k, y + k * s + 1, Inked); c.Put(x + k + 1, y + k * s, Inked); }
+                    for (int k = -3; k <= 3; k++) { c.Put(x + k, y + k, ink); c.Put(x + k, y - k, ink); }
+                }
+            foreach (var g in m.Ground.Gates) { int x = X(g.Value.X), y = Y(g.Value.Y); x = Math.Max(4, Math.Min(c.W - 5, x)); for (int a = -4; a <= 4; a++) for (int b = -4; b <= 4; b++) if (Math.Abs(a) + Math.Abs(b) <= 4) c.Put(x + a, y + b, Math.Abs(a) + Math.Abs(b) == 4 ? Inked : 0xFF8FD0C4); }
+            foreach (var k in marks)
+            {
+                int x = X(k.at.X), y = Y(k.at.Y);
+                for (int a = -4; a <= 4; a++) for (int b = -4; b <= 4; b++) { int d = a * a + b * b; if (d <= 18 && (k.seen || d > 5)) c.Put(x + a, y + b, d > 12 || !k.seen && d < 7 ? Inked : 0xFFF2CF7A); }
+            }
+            return c;
+        }
+    }
+}

@@ -23,9 +23,10 @@ Mốc hiện tại: P0 xong trên Unity 6.3 LTS (6000.3.31f1), đang ở bước
 | P1 boss mẫu ở bến cũ, nhiều lối qua | Đạt | Đã build. Lượt `-vdstart` không hình đạt 104/104: tới nơi, mở bảng, mọi đòn chạy một lần, đánh gục. Hình, tiếng và độ khó chưa ai xem | Chờ Kolf |
 | P1 bế quan 1, 10, 100 năm và hệ quả lên thế giới | Đạt | Đã build. Lượt `-vdstart` không hình đạt 106/106: đóng cửa mười năm, mở bảng chuyện đã qua, đi tiếp các nơi sau đó. Bảng và người mới trong cảnh chưa ai nhìn | Chờ Kolf |
 | Làm lại toàn bộ đồ hoạ bằng pixel: người, quái, chín nền đất, đồ vật, hiệu ứng, biểu tượng, đồ trong túi, khung bảng | Đạt (149/149, có test vẽ mọi người ở mọi hướng) | **Chưa biên dịch và chưa chạy trong Unity.** Làm trên máy không có Unity, mới kiểm kiểu dữ liệu bằng thư viện Unity 2021 và khai báo giả. Hình chỉ xem trên bảng ghép | Chờ Kolf |
+| P2 bước đầu: Đồng Ngoài Đê, vùng rộng đi lại tự do, bản đồ, năm người mới, một chuyện dài | Đạt (159/159) | **Chưa biên dịch và chưa chạy trong Unity.** Làm trên máy không có Unity: phần hiển thị mới kiểm kiểu với thư viện Unity 2021. Hình cảnh và tờ bản đồ đã xem trên ảnh ghép (`Tools\art.ps1 -Plain`) | Chờ Kolf |
 | P0.4 cảnh sạch và cảnh nhiều hiệu ứng ở 900p | | Cùng nhật ký đòn, có ảnh cả hai | Chờ Kolf |
 
-- Test logic: 149/149. Chạy một nhóm: `Tools\test.ps1 only "Bến cũ"`. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi.
+- Test logic: 159/159. Chạy một nhóm: `Tools\test.ps1 only "Bến cũ"`. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi.
 - Hình nhân vật mới đã xem trên bảng ghép (`Tools\art.ps1 -Sheet`), chưa xem trong cảnh game.
 - Kolf đã chơi tay bản Unity ngày 25/12/2026 và nói "ok r". Chưa có nhận xét riêng cho tủ đồ, chân dung Lục Nghi, lưu và nạp.
 - Khung hình trên máy của Kolf, đọc từ màn F3 khi chơi thật, 1600×900, cảnh nhiều hiệu ứng: trung bình 143,9 FPS, 1% low 132,8, p95 7,0 ms, p99 7,0 ms, chậm nhất 13,9 ms trên 3600 khung. Đây là một lần chụp, **chưa đo theo cách của đặc tả** (làm nóng 30 giây, ba lượt 60 giây). Lệnh đo có sẵn: `Tools\unity.ps1 -Bench`.
@@ -129,6 +130,14 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
   - Được gì: đầy khí; từ 10 năm yên ổn mài phẩm chất một bậc, 100 năm mài hết; linh lực thêm theo lần ngồi lâu nhất, không cộng dồn.
   - Bản lưu schema 14, `save-v13.json` do bản 1d1088e ghi ra thật.
 
+- **Đồng Ngoài Đê** (`Core/Plain.cs`, số ở `folk.p1.json` mục `wilds.plain`, đồ ở `items.p1.json` mục `plain`, hiển thị ở `Runtime/PlainView.cs` và `HudMap.cs`, hình ở `Tools/ArtGen/Plain.cs`). Kolf dặn ngày 29/12/2026: có pixel rồi thì làm thế giới mở hơn. Rộng 96 × 54 đơn vị, chừng 25 lần sân bến, camera chạy theo. Vào từ mép dưới bến hoặc từ sườn núi.
+  - Mỗi đời mới một thửa đất khác: chín mốc, đường nối, bốn ổ thú, chín chỗ giấu đồ, cây cối đều sinh từ seed. Đi bộ qua cả chín mốc mất khoảng 72 giây nếu không dừng.
+  - Bản đồ (M) chỉ hiện chỗ đã đi qua, mốc nghe kể thì vẽ vòng rỗng. Tắt tiếng chuyển sang phím N. Nền đất và tờ bản đồ (`Runtime/Pixel/PlainGround.cs`, `PlainPaper.cs`) là C# thuần nên xem được bằng công cụ hình.
+  - Thú tự đuổi khi lại gần và bỏ cuộc khi chạy đủ xa. Ổ trống 15 ngày.
+  - **Người thứ bốn mươi hai.** Đêm vỡ đê 31 năm trước sổ ghi 41 người mà đếm được 42. Người ấy là một trong ba (hàng phở, thợ lợp, thầy trống), tùy đời. Ba chỗ cho ba dấu, mỗi người trong ba có đúng hai dấu, nên phải đủ dấu và nói chuyện mới loại được. Đoán sai trước mặt thì hỏi hết đường. Kết thúc nào cũng để lại hệ quả lâu dài.
+  - Bản lưu schema 15, `save-v14.json` do bản dfdeb62 ghi ra thật. Thế giới cũ giữ nguyên, chỉ thêm một lối ở sườn núi.
+  - Thứ tự lớp vẽ: đồ đứng dùng 0 đến khoảng 1200 vì đồng sâu, mọi hiệu ứng từ 1600 trở lên.
+
 ### Mồi đã gieo và chỗ trả
 
 | Gieo | Trả | Còn mở |
@@ -158,6 +167,7 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 | Thanh đao của kẻ chặn bến | Sau khi gã mất, đao có người giữ. Ai giữ và có đưa cho người chơi không là tùy chuyện cũ | |
 | Ngọn đèn hai mươi năm của người em | Trả đèn thì cô sống tới già, không trả thì cô mất sớm | |
 | Hai người lập Trường Minh Quán | Gặp mặt trong lúc người chơi bế quan | Chưa có cảnh nào người chơi đứng xem |
+| Nút dây thuyền trên mái nhà trôi, cùng kiểu với thuyền cha Lục Nghi (Lục Viễn) | Người thứ bốn mươi hai lên bằng con thuyền ấy, nhẫn nút dây là vật còn lại | Lục Viễn đi đâu sau khi đưa người ấy lên mái |
 | Bài vị để trống trong môn phái | | Chưa có cảnh trả |
 
 ## Giả thuyết đang thử
@@ -171,6 +181,9 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 - Biển "Bến đã thông" kẹt lại khi trận đánh mở lại sau hòa ước, và biển thắng thật có thể không hiện. Kolf báo ngày 25/12/2026. Có test giữ.
 
 ## Việc kế
+
+- Build trong Unity lần đầu cho cả đồ hoạ pixel lẫn Đồng Ngoài Đê (`Tools\unity.ps1 -Build`), sửa lỗi biên dịch nếu có.
+- Nối thêm vùng rộng thứ hai theo cùng cách, hoặc trả tiếp mồi còn mở.
 
 0. Kolf thử bế quan, độ khó của boss và bốn kiểu địch.
 1. Vẽ lại cảnh nền cho hợp với nhân vật mới.

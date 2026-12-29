@@ -277,7 +277,7 @@ namespace VanDao
             Flow.Autopilot = Still;
             for (int i = 0; i < 600 && !World.IsSafePoint; i++) yield return null;
             Check(Flow.Screen == GameScreen.Play && World.IsSafePoint, "free to leave the rift");
-            foreach (Place to in new[] { Place.Slope, Place.Forest, Place.Landing, Place.Pier })
+            foreach (Place to in new[] { Place.Slope, Place.Plain, Place.Landing, Place.Pier })
             {
                 World.RehearseGate(to);
                 yield return null;
@@ -285,6 +285,28 @@ namespace VanDao
                 for (int i = 0; i < 10; i++) yield return null;
                 Check(World.Place == to, "on foot to " + to + ", from " + World.Place + ", " + Flow.Screen);
                 if (World.Place != to) yield break;
+                if (to != Place.Plain) continue;
+                // Every landmark once, every board that opens there, one beast, and the map over all of it.
+                foreach (LandmarkDef l in World.Plain.Landmarks)
+                {
+                    World.RehearseStand(World.PlainLand.Ground.Points[l.Id]);
+                    for (int i = 0; i < 10; i++) yield return null;
+                    Check(World.HasSeen(l.Id), "found " + l.Id);
+                    Flow.Press(GameAction.Interact);
+                    yield return null;
+                    if (Flow.Screen == GameScreen.Talk) Flow.Press(GameAction.Back);
+                    yield return null;
+                    if (l.Id == "roof") yield return LookAtMap();
+                }
+                World.RehearseStand(World.PlainLand.Lairs[0].at + new Core.Vec2(1.5f, 0));
+                for (int i = 0; i < 10; i++) yield return null;
+                Check(World.Hunted, "a beast in the plain");
+                Flow.Autopilot = Dodge;
+                for (int i = 0; i < 6000 && World.InTrial; i++) { World.RehearseHealth(); yield return null; }
+                Check(World.AtPlain && !World.InTrial, "beaten in the plain");
+                Flow.Autopilot = Still;
+                for (int i = 0; i < 600 && !World.IsSafePoint; i++) yield return null;
+                yield return LookAtMap();
             }
             foreach (string thing in new[] { "stele", "seal_2" })
             {
@@ -326,6 +348,16 @@ namespace VanDao
             Command c = t % 2800 == 300 ? Command.Skill : t % 1700 == 900 ? Command.Dash : t % 1400 == 700 && gap < 1.6f ? Command.Slash : Command.None;
             Core.Vec2 to = (w.DuelistPos - w.PlayerPos).NormalizedOr(Core.Vec2.Zero);
             return new PlayerInput { AimPoint = w.DuelistPos, Press = c, Move = gap > 2.4f ? to : new Core.Vec2(-to.Y, to.X) * 0.8f };
+        }
+
+        IEnumerator LookAtMap()
+        {
+            Flow.Press(GameAction.Map);
+            yield return null;
+            Check(Flow.Screen == GameScreen.Map, "the map opens");
+            Flow.Press(GameAction.Map);
+            yield return null;
+            Check(Flow.Screen == GameScreen.Play, "the map closes");
         }
 
         /// <summary>Out of marked ground, then at the shade while it recovers.</summary>

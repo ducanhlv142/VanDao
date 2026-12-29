@@ -2,7 +2,8 @@
 # With -Sheet <file.png> it only draws everybody on one sheet for people to look at, by the very code the game runs.
 # With -Self <file.png> it draws choices for the player, with -Moves <file.png> walking and blows.
 # With -Scene landing or -Scene forest and -Out <file.png> it puts a place together.
-param([string]$Sheet, [string]$Self, [string]$Moves, [string]$Scene, [string]$Out)
+# With -Plain <landmark, all or map> and -Out <file.png> it shows the land outside the dike.
+param([string]$Sheet, [string]$Self, [string]$Moves, [string]$Scene, [string]$Plain, [string]$Out)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $csc = Get-ChildItem 'C:\Program Files*\Microsoft Visual Studio\*\*\MSBuild\Current\Bin\Roslyn\csc.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -13,6 +14,7 @@ $runtime = Join-Path $root 'Assets\_VanDao\Runtime'
 & $csc.FullName -nologo -langversion:9 -optimize+ -warnaserror+ -nowarn:0649 -utf8output -codepage:65001 -target:exe "-out:$bin\ArtGen.exe" (Join-Path $root 'Tools\ArtGen\*.cs') "$runtime\Puppet.cs" "$runtime\Wardrobe.cs" "$runtime\Pixel\*.cs" (Join-Path $root 'Assets\_VanDao\Core\*.cs')
 if ($LASTEXITCODE) { throw 'Bien dich that bai.' }
 if ($Scene) { if (-not $Out) { throw '-Scene can -Out <file.png>.' }; & "$bin\ArtGen.exe" scene $Scene $Out; exit $LASTEXITCODE }
+if ($Plain) { if (-not $Out) { throw '-Plain can -Out <file.png>.' }; Push-Location $root; if ($Plain -eq 'map') { & "$bin\ArtGen.exe" map xem $Out } else { & "$bin\ArtGen.exe" plain xem $Plain $Out }; $code = $LASTEXITCODE; Pop-Location; exit $code }
 if ($Moves) { & "$bin\ArtGen.exe" moves $Moves; exit $LASTEXITCODE }
 if ($Self) { & "$bin\ArtGen.exe" self $Self; exit $LASTEXITCODE }
 if ($Sheet) { & "$bin\ArtGen.exe" sheet $Sheet; exit $LASTEXITCODE }

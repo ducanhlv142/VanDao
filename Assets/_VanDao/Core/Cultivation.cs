@@ -456,7 +456,7 @@ namespace VanDao.Core
         void CallShade()
         {
             ShadeHp = Foe.Hp;
-            Vec2 away = PlayerPos.X > Tuning.Width / 2 ? new Vec2(-4, 0.6f) : new Vec2(4, 0.6f);
+            Vec2 away = PlayerPos.X > Floor.X / 2 ? new Vec2(-4, 0.6f) : new Vec2(4, 0.6f);
             ShadePos = Resolve(PlayerPos + away, Tuning.DuelistRadius);
             SetShade(ShadePhase.Chase);
             Emit(EventKind.ShadeCame, ShadePos, 0, ShadeOf);
@@ -644,6 +644,7 @@ namespace VanDao.Core
         void SayFromStorm(GameEvent e)
         {
             SayFromPier(e);
+            SayFromPlain(e);
             switch (e.Kind)
             {
                 case EventKind.StormCame: Say(World.InRift ? "ui.rift.storm" : World.Realm == Realm.Qi ? "ui.storm.came_first" : "ui.storm.came_second", 7); break;

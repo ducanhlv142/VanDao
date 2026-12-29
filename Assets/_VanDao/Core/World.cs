@@ -25,7 +25,8 @@ namespace VanDao.Core
         ShadeCame, ShadeRaised, ShadeStruck, ShadeHit, ShadeGone,
         LastStood, WardSpent,
         ArtStarted, ArtReleased, ArtLost, ArtLearned, FoeHeld, StarsClosed, StarBroken, LightningFell, IceBroken, BraceHeld,
-        WardenSpoke, ThreadCut, ChainWrapped, ChainBroke, GuideLampHit, SealLit
+        WardenSpoke, ThreadCut, ChainWrapped, ChainBroke, GuideLampHit, SealLit,
+        PlaceFound, ShadeLost
     }
 
     public readonly struct GameEvent
@@ -214,6 +215,7 @@ namespace VanDao.Core
             TickSister();
             TickTempleFolk();
             TickWildFolk();
+            TickPlain();
             TickWatch();
             TickRiver();
             TickTrial();
@@ -307,7 +309,7 @@ namespace VanDao.Core
                 if (Drawing && Action == PlayerAction.None) factor = 0;
                 if (Shelled) factor *= Way.ShellSpeed;
                 PlayerMoving = move.LengthSq > 0.01f && factor > 0;
-                PlayerPos = Resolve(PlayerPos + move * (Tuning.PlayerSpeed * factor * Dt), Tuning.PlayerRadius);
+                PlayerPos = Resolve(PlayerPos + move * (Tuning.PlayerSpeed * factor * Stride * Dt), Tuning.PlayerRadius);
             }
 
             if (TimeMs >= QiRegenFromMs) QiMilli = Math.Min(MaxQi * 1000, QiMilli + Tuning.QiPerSecond * TickMs);
@@ -453,7 +455,7 @@ namespace VanDao.Core
 
         bool SwordBlocked()
         {
-            if (SwordPos.X < 0 || SwordPos.X > Tuning.Width || SwordPos.Y < 0 || SwordPos.Y > Tuning.Height) return true;
+            if (SwordPos.X < 0 || SwordPos.X > Floor.X || SwordPos.Y < 0 || SwordPos.Y > (AtPlain ? Floor.Y : Tuning.Height)) return true;
             foreach (Column c in Columns)
                 if (Vec2.Distance(SwordPos, c.Position) < c.Radius + Skill.Radius) return true;
             return false;
@@ -686,9 +688,10 @@ namespace VanDao.Core
         Vec2 Resolve(Vec2 p, float radius)
         {
             if (OnRiver) return new Vec2(Math.Max(Opening.DeckMin.X, Math.Min(Opening.DeckMax.X, p.X)), Math.Max(Opening.DeckMin.Y, Math.Min(Opening.DeckMax.Y, p.Y)));
+            Vec2 floor = Floor;
             for (int pass = 0; pass < 3; pass++)
             {
-                p = new Vec2(Math.Max(radius, Math.Min(Tuning.Width - radius, p.X)), Math.Max(radius, Math.Min(Tuning.WaterEdgeY - radius, p.Y)));
+                p = new Vec2(Math.Max(radius, Math.Min(floor.X - radius, p.X)), Math.Max(radius, Math.Min(floor.Y - radius, p.Y)));
                 foreach (Column c in Columns)
                 {
                     Vec2 d = p - c.Position;

@@ -120,7 +120,9 @@
       {"id": "boar", "move": "charge", "hp": 95, "damage": 24, "speed": 2.2, "range": 6.5, "arcDegrees": 20, "sight": 4, "rush": 10, "telegraphMs": 750, "recoverMs": 900},
       {"id": "wisp", "move": "burst", "hp": 60, "damage": 18, "speed": 1.9, "range": 1.3, "arcDegrees": 360, "sight": 4, "rush": 0, "telegraphMs": 850, "recoverMs": 900},
       {"id": "stone", "move": "slam", "hp": 120, "damage": 30, "speed": 1.7, "range": 2.4, "arcDegrees": 360, "sight": 6, "rush": 0, "telegraphMs": 950, "recoverMs": 1500},
-      {"id": "mirror", "move": "cut", "hp": 100, "damage": 20, "speed": 2.8, "range": 1.9, "arcDegrees": 110, "sight": 6, "rush": 0, "telegraphMs": 520, "recoverMs": 750}
+      {"id": "mirror", "move": "cut", "hp": 100, "damage": 20, "speed": 2.8, "range": 1.9, "arcDegrees": 110, "sight": 6, "rush": 0, "telegraphMs": 520, "recoverMs": 750},
+      {"id": "buffalo", "move": "charge", "hp": 140, "damage": 26, "speed": 2.4, "range": 7.5, "arcDegrees": 20, "sight": 4.5, "rush": 11, "telegraphMs": 800, "recoverMs": 1000},
+      {"id": "scarecrow", "move": "slam", "hp": 85, "damage": 24, "speed": 2.6, "range": 2.2, "arcDegrees": 360, "sight": 2.6, "rush": 0, "telegraphMs": 720, "recoverMs": 1300}
     ],
     "pier": {
       "landingGate": {"x": 0.6, "y": 3.0}, "gate": {"x": 9.0, "y": 0.7}, "stand": {"x": 9.0, "y": 6.5}, "lamp": {"x": 12.2, "y": 7.8}, "stele": {"x": 5.0, "y": 1.6},
@@ -140,6 +142,36 @@
         "chainWraps": 2, "chainBelow": 50, "lampHits": 3, "lampStaggerMs": 2200, "shoveAfter": 100, "sealMs": 700, "sealLastMs": 30000, "sealQi": 8, "sealBelow": 50, "sealHoldMs": 2600,
         "fuel": 2, "burnBelow": 35, "burnOwn": 100, "burnWeakMs": 2600, "ringMs": 2800, "ambushMs": 1500, "holdMostMs": 900,
         "downDays": 1, "othersDays": 30, "sealCoins": 15, "sealMerit": 10, "breathPercent": 150
+      }
+    },
+    "plain": {
+      "width": 96, "height": 54, "scatter": 160, "nooks": 9,
+      "landingGate": {"x": 5.6, "y": 0.6}, "entry": {"x": 0.8, "y": 42.0},
+      "landmarks": [
+        {"id": "market", "clear": 6.6, "bodies": [{"x": 0, "y": 2.5, "radius": 1.3, "prop": "plain_inn"}, {"x": -4.4, "y": 1.9, "radius": 1.0, "prop": "plain_house"}, {"x": 4.4, "y": 1.6, "radius": 1.0, "prop": "plain_house"}]},
+        {"id": "sluice", "clear": 5.0, "bodies": [{"x": 0, "y": 2.2, "radius": 1.2, "prop": "plain_sluice"}, {"x": 3.9, "y": 2.1, "radius": 1.0, "prop": "plain_house"}]},
+        {"id": "roof", "clear": 3.2, "bodies": [{"x": 0, "y": 1.6, "radius": 0.9, "prop": "plain_roof"}]},
+        {"id": "graves", "clear": 4.0, "bodies": [{"x": -1.7, "y": 1.2, "radius": 0.5, "prop": "plain_mound"}, {"x": 1.7, "y": 1.3, "radius": 0.5, "prop": "plain_mound"}, {"x": 0, "y": 1.5, "radius": 0.5, "prop": "plain_mound"}, {"x": -0.9, "y": 2.8, "radius": 0.5, "prop": "plain_mound"}, {"x": 1.0, "y": 2.9, "radius": 0.5, "prop": "plain_mound"}]},
+        {"id": "well", "clear": 3.0, "bodies": [{"x": 0, "y": 1.3, "radius": 0.6, "prop": "plain_well"}]},
+        {"id": "banyan", "clear": 4.2, "bodies": [{"x": 0, "y": 2.0, "radius": 1.1, "prop": "plain_banyan"}]},
+        {"id": "kiln", "clear": 4.0, "bodies": [{"x": 0, "y": 2.2, "radius": 1.4, "prop": "plain_kiln"}]},
+        {"id": "tower", "clear": 3.6, "bodies": [{"x": 0, "y": 1.7, "radius": 0.9, "prop": "plain_tower"}]},
+        {"id": "lotus", "clear": 4.6, "bodies": [{"x": 0, "y": 2.4, "radius": 1.7, "prop": "plain_pond"}]}
+      ],
+      "wood": [
+        {"prop": "plain_tree", "radius": 0.45}, {"prop": "plain_bamboo", "radius": 0.6}, {"prop": "plain_stack", "radius": 0.75}, {"prop": "plain_palm", "radius": 0.35}, {"prop": "plain_bush", "radius": 0.4}
+      ],
+      "lairs": ["buffalo", "scarecrow", "wisp"],
+      "people": [
+        {"home": "sluice", "person": {"id": "npc.ngoai_de.dikekeeper", "trade": "dikekeeper", "regionId": "region.ben_tro", "gender": "m", "work": {"x": 11.4, "y": 4.5}, "shelter": {"x": 11.4, "y": 4.5}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []}},
+        {"home": "market", "person": {"id": "npc.ngoai_de.noodle", "trade": "noodle", "regionId": "region.ben_tro", "gender": "f", "work": {"x": 5.8, "y": 3.7}, "shelter": {"x": 5.8, "y": 3.7}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []}},
+        {"home": "market", "person": {"id": "npc.ngoai_de.thatcher", "trade": "thatcher", "regionId": "region.van_tan", "gender": "m", "work": {"x": 12.7, "y": 2.7}, "shelter": {"x": 12.7, "y": 2.7}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []}},
+        {"home": "market", "person": {"id": "npc.ngoai_de.drummer", "trade": "drummer", "regionId": "region.cuu_do", "gender": "m", "work": {"x": 9.4, "y": 0.9}, "shelter": {"x": 9.4, "y": 0.9}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []}},
+        {"home": null, "person": {"id": "npc.ngoai_de.peddler", "trade": "peddler", "regionId": "region.van_tan", "gender": "f", "work": {"x": 6.9, "y": 3.3}, "shelter": {"x": 6.9, "y": 3.3}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []}}
+      ],
+      "numbers": {
+        "stride": 1.35, "sight": 7.5, "findAt": 5.5, "leashGap": 10, "leashHome": 20, "lairDays": 15, "innCoins": 2, "badInnCoins": 5, "downDays": 2, "downCoins": 3, "drumCoins": 5,
+        "kilnCoins": 5, "reportCoins": 8, "kilnDays": 3, "peddlerDays": 4, "newsCoins": 4, "lotusDensity": 5, "lotusDays": 2, "stockDays": 3
       }
     },
     "storm": {"bolts": 8, "firstGapMs": 2300, "lastGapMs": 1400, "damage": 24},
@@ -163,7 +195,12 @@
       {"id": "npc.tho_dang.novice", "regionId": "region.cuu_do", "gender": "f", "least": 8, "most": 20, "heirs": true},
       {"id": "npc.tho_dang.wanderer", "regionId": "region.van_tan", "gender": "m", "least": 12, "most": 28, "heirs": true},
       {"id": "npc.van_tan.collier", "regionId": "region.van_tan", "gender": "m", "least": 12, "most": 30, "heirs": true},
-      {"id": "npc.van_tan.seeker", "regionId": "region.cuu_do", "gender": "m", "least": 30, "most": 55, "heirs": false}
+      {"id": "npc.van_tan.seeker", "regionId": "region.cuu_do", "gender": "m", "least": 30, "most": 55, "heirs": false},
+      {"id": "npc.ngoai_de.dikekeeper", "regionId": "region.ben_tro", "gender": "m", "least": 3, "most": 7, "heirs": true},
+      {"id": "npc.ngoai_de.noodle", "regionId": "region.ben_tro", "gender": "f", "least": 16, "most": 34, "heirs": true},
+      {"id": "npc.ngoai_de.thatcher", "regionId": "region.van_tan", "gender": "m", "least": 12, "most": 28, "heirs": true},
+      {"id": "npc.ngoai_de.drummer", "regionId": "region.cuu_do", "gender": "m", "least": 10, "most": 26, "heirs": true},
+      {"id": "npc.ngoai_de.peddler", "regionId": "region.van_tan", "gender": "f", "least": 20, "most": 40, "heirs": true}
     ]
   }
 }

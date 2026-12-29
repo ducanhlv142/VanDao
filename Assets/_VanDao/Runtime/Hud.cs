@@ -165,6 +165,7 @@ namespace VanDao
             pauseText = Write("", pauseBoard, Centre, Centre, Vector2.zero, new Vector2(380, 224), 19, Paper);
 
             BuildBag();
+            BuildMap();
 
             talk = Screen("Talk");
             RectTransform frame = Panel("Portrait", talk.transform, BottomMid, BottomLeft, new Vector2(-517, 24), new Vector2(196, 196));
@@ -275,7 +276,7 @@ namespace VanDao
             }
 
             Say(notePanel, note, flow.MessageLeft > 0 ? flow.Message : flow.InteractPrompt);
-            ((RectTransform)notePanel.transform).anchoredPosition = new Vector2(0, flow.Screen == GameScreen.Talk || flow.Screen == GameScreen.Bag || flow.Screen == GameScreen.Wardrobe || flow.Screen == GameScreen.Skills || flow.Screen == GameScreen.Maker ? root.rect.height - 60 : 182); // clear of the boards and the globes
+            ((RectTransform)notePanel.transform).anchoredPosition = new Vector2(0, flow.Screen == GameScreen.Talk || flow.Screen == GameScreen.Bag || flow.Screen == GameScreen.Wardrobe || flow.Screen == GameScreen.Skills || flow.Screen == GameScreen.Maker || flow.Screen == GameScreen.Map ? root.rect.height - 60 : 182); // clear of the boards and the globes
             Say(endPanel, end, flow.EndBanner);
             Say(barkPanel, bark, flow.Screen == GameScreen.Play ? stage.Bark : null);
             if (barkPanel.activeSelf)
@@ -304,6 +305,8 @@ namespace VanDao
             Show(help, screen == GameScreen.Help);
             Show(pause, screen == GameScreen.Pause);
             Show(bagScreen, screen == GameScreen.Bag || screen == GameScreen.Wardrobe);
+            Show(mapScreen, screen == GameScreen.Map);
+            if (screen == GameScreen.Map) RenderMap();
             Show(talk, screen == GameScreen.Talk);
             Show(naming, screen == GameScreen.Naming);
             Show(maker, screen == GameScreen.Maker);

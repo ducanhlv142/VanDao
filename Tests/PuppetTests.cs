@@ -85,7 +85,7 @@ static partial class CoreTests
     static void EverybodyIsPainted()
     {
         var cast = new List<Look> { Wardrobe.Self(false, false), Wardrobe.Self(true, true), Wardrobe.Duelist, Wardrobe.Ferryman, Wardrobe.Sister, Wardrobe.Lender };
-        foreach (string trade in new[] { "fisher", "herbalist", "porter", "healer", "abbot", "novice", "wanderer", "collier", "seeker" }) cast.Add(Wardrobe.Of(trade).Look);
+        foreach (string trade in new[] { "fisher", "herbalist", "porter", "healer", "abbot", "novice", "wanderer", "collier", "seeker", "dikekeeper", "noodle", "thatcher", "drummer", "peddler" }) cast.Add(Wardrobe.Of(trade).Look);
         foreach (float scale in new[] { FigurePainter.PlayScale, 1, FigurePainter.CloseScale })
         {
             var painter = new FigurePainter(scale);

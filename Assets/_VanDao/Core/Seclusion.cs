@@ -223,7 +223,7 @@ namespace VanDao.Core
 
         /// <summary>Whether time counts for this person at all right now.</summary>
         bool Lives(LifeDef l) =>
-            l.Id == DuelistId ? Duelist == DuelistState.Peace : l.Id == SisterId ? Sister == SisterState.Home : l.Id == Wilds?.SeekerId ? Heard.Contains("seeker_in")
+            l.Id == DuelistId ? Duelist == DuelistState.Peace : HasGone(l.Id) ? false : l.Id == SisterId ? Sister == SisterState.Home : l.Id == Wilds?.SeekerId ? Heard.Contains("seeker_in")
             : l.Id != Paths.NoviceId || TempleRenamed; // she was paid in years, until the house stopped buying them
 
         int EndOf(LifeDef l)

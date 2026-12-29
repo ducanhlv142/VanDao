@@ -22,8 +22,8 @@ static partial class CoreTests
     {
         World w = f.World;
         Place from = w.Place;
-        if (calm && to != Place.Landing) w.Slain[to] = w.Day;
-        Vec2 gate = from == Place.Landing ? to == Place.Pier ? w.Pier.LandingGate : w.Wilds.LandingGate : w.Map(from).Gates[to];
+        if (calm && to != Place.Landing && to != Place.Plain) w.Slain[to] = w.Day;
+        Vec2 gate = from == Place.Landing ? to == Place.Pier ? w.Pier.LandingGate : to == Place.Plain ? w.Plain.LandingGate : w.Wilds.LandingGate : w.Map(from).Gates[to];
         Stand(f, gate);
         Equal("gate." + to, w.WildThing, "at the gate of " + from);
         Check(f.InteractPrompt != null && !f.InteractPrompt.Contains("["), "no prompt");
@@ -109,7 +109,7 @@ static partial class CoreTests
         for (int i = 0; i < 100; i++)
         {
             World w = Started(seed: "f" + i).World;
-            var here = w.Spots.Where(s => s.Def.Nook >= 0).ToList();
+            var here = w.Spots.Where(s => s.Def.Nook >= 0 && s.Def.Place != Place.Plain).ToList();
             Equal(7, here.Count, "hollows");
             Check(here.All(s => s.Items.Count > 0 || s.Coins > 0), "an empty hollow");
             var unique = w.Spots.SelectMany(s => s.Items).Where(id => w.Goods.Find(id).Slot != null).ToList();
