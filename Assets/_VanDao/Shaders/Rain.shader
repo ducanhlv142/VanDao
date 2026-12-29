@@ -22,13 +22,13 @@ Shader "VanDao/Rain"
                 float2 size = 2 * _Box.xy + float2(2, 2);
                 float2 q = i.start * size - _Drift.xy + float2(-0.12, -1) * i.shape.x * _Fall;
                 q = frac(q / size) * size - size * 0.5;
-                q += float2(0.12, 1) * (i.position.y * i.shape.y) + float2(i.position.x * 0.012, 0);
+                q += float2(0.12, 1) * (i.position.y * i.shape.y) + float2(i.position.x * 0.026, 0);
                 Varyings o;
                 o.position = TransformObjectToHClip(float3(q, 0));
                 o.fade = 1 - i.position.y;
                 return o;
             }
-            float4 frag(Varyings i) : SV_Target { return float4(0.70, 0.80, 0.88, 0.30 * i.fade); }
+            float4 frag(Varyings i) : SV_Target { return float4(0.70, 0.80, 0.88, 0.24 * i.fade); }
             ENDHLSL
         }
     }

@@ -34,7 +34,9 @@ namespace VanDao
             MakePier(fx);
         }
 
-        static string WoodOf(Place p) => p == Place.Forest ? "wild_tree" : p == Place.Slope ? "wild_rock" : p == Place.Cave ? "wild_stone" : p == Place.Pier ? "wild_mooring" : "wild_shard";
+        /// <summary>Never stretched: a wide foot gets a picture of its own.</summary>
+        static string WoodOf(Place p, int i, float radius) =>
+            p == Place.Forest ? i % 3 == 0 ? "wild_tree" : "wild_tree_" + i % 3 : p == Place.Slope ? radius > 0.7f ? "wild_rock_1" : "wild_rock" : p == Place.Pier ? "wild_mooring" : (p == Place.Cave ? "wild_stone" : "wild_shard") + (i % 2 == 1 ? "_1" : "");
         Color WildSky(Place p) => p == Place.Forest ? WoodSky : p == Place.Slope ? HighSky : p == Place.Cave ? CaveSky : p == Place.Pier ? PierSky : RiftSky;
 
         /// <summary>Called after the place or the whole world has changed.</summary>
@@ -60,9 +62,8 @@ namespace VanDao
             {
                 wildWood[i].enabled = i < m.Solid.Count;
                 if (i >= m.Solid.Count) continue;
-                wildWood[i].sprite = bank.Get(WoodOf(w.Place));
+                wildWood[i].sprite = bank.Get(WoodOf(w.Place, i, m.Solid[i].Radius));
                 wildWood[i].flipX = i % 2 == 1;
-                wildWood[i].transform.localScale = Vector3.one * (m.Solid[i].Radius / 0.55f);
             }
             foreach (SpriteRenderer r in wildThings.Values) r.enabled = false;
             foreach (var g in m.Gates) Thing("gate." + g.Key, g.Value);

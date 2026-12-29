@@ -13,12 +13,9 @@ namespace VanDao
         public bool HandsBusy;
     }
 
-    /// <summary>Turns an appearance recipe or a trade into sprites. The only place that knows which part id is which picture.</summary>
+    /// <summary>Turns an appearance recipe or a trade into what FigurePainter wears. The only place that knows which part id is which clothes.</summary>
     public static class Wardrobe
     {
-        /// <summary>False: people are drawn by Tools/ArtGen alone. True: they are cut from the paintings in Tools/ArtGen/Source. Run Tools/art.ps1 after changing it.</summary>
-        public static readonly bool FromPaintings = false;
-
         public static Look Player(CosmeticCatalog catalog, AppearanceRecipe a) =>
             Self(catalog.ResolvePart("sex", a.SexId), catalog.ResolvePart("face", a.FaceId), catalog.ResolvePart("skin", a.SkinId), catalog.ResolvePart("hair", a.HairId), catalog.ResolvePart("build", a.BuildId), catalog.ResolvePart("outer", a.OuterId));
 
@@ -35,10 +32,9 @@ namespace VanDao
             float tall = build == "build.slim" ? 0.99f : build == "build.sturdy" ? 1.03f : build == "build.tall" ? 1.1f : 1.02f;
             var look = new Look
             {
-                Painted = FromPaintings, Body = outer == "outer.wide_sleeve" ? "player_wide" : outer == "outer.ferry_short" ? "player_short" : "player_" + Tail(outer),
+                Body = outer == "outer.wide_sleeve" ? "player_wide" : outer == "outer.ferry_short" ? "player_short" : "player_" + Tail(outer),
                 Hair = hair == "hair.loose_long" ? "loose" : Tail(hair), Scabbard = true, Weapon = "sword", Stance = (woman ? 7 : 8) * wide, Broad = wide * (woman ? 0.9f : 1), Tall = tall * (woman ? 0.96f : 1), Habit = Habit.Scabbard
             };
-            if (FromPaintings) return look; // there is one painted body
             look.Face = (woman ? "face_f_" : "face_m_") + Tail(face);
             look.Cut = woman ? "_f" : null;
             look.Girth = wide;
@@ -47,8 +43,8 @@ namespace VanDao
             return look;
         }
 
-        public static readonly Look Duelist = new Look { Painted = FromPaintings, Body = "duelist", Hair = "duelist", Weapon = "dao", Stance = 12, Broad = 1.14f, Tall = 1.06f, Habit = Habit.Looming };
-        public static readonly Look Ferryman = new Look { Painted = FromPaintings, Body = "ferryman", Hair = "ferryman", Hat = true, Pole = true, Stance = 6, Broad = 0.9f, Tall = 0.95f, Habit = Habit.Pole };
+        public static readonly Look Duelist = new Look { Body = "duelist", Hair = "duelist", Weapon = "dao", Stance = 12, Broad = 1.14f, Tall = 1.06f, Habit = Habit.Looming };
+        public static readonly Look Ferryman = new Look { Body = "ferryman", Hair = "ferryman", Hat = true, Pole = true, Stance = 6, Broad = 0.9f, Tall = 0.95f, Habit = Habit.Pole };
 
         public static readonly Look Sister = new Look { Body = "sister", Hair = "sister", Stance = 6, Broad = 0.86f, Tall = 0.94f, Habit = Habit.Folded };
 
@@ -59,10 +55,10 @@ namespace VanDao
         {
             switch (trade)
             {
-                case "fisher": return new Workplace { Look = new Look { Painted = FromPaintings, Body = "fisher", Hair = "fisher", Stance = 6.5f, Broad = 0.88f, Tall = 0.93f, Habit = Habit.Folded }, Prop = "net_rack", PropAt = new Vec2(0.95f, 0.06f), Facing = Facing.Right, HandsBusy = true };
-                case "herbalist": return new Workplace { Look = new Look { Painted = FromPaintings, Body = "herbalist", Hair = "herbalist", Pack = "pack_basket", Stance = 6.5f, Broad = 0.92f, Tall = 1.05f, Habit = Habit.Strap }, Facing = Facing.Front };
-                case "porter": return new Workplace { Look = new Look { Painted = FromPaintings, Body = "porter", Hair = "porter", Stance = 11, Broad = 1.2f, Tall = 0.94f, Habit = Habit.Akimbo }, Prop = "rice_sacks", PropAt = new Vec2(-0.1f, 0.42f), Facing = Facing.Front };
-                case "healer": return new Workplace { Look = new Look { Painted = FromPaintings, Body = "healer", Hair = "healer", Stance = 8, Broad = 0.95f, Tall = 0.97f, Hips = FromPaintings ? 68 : 0, Back = FromPaintings ? 25 : 0, Habit = Habit.Folded }, Facing = Facing.Front };
+                case "fisher": return new Workplace { Look = new Look { Body = "fisher", Hair = "fisher", Stance = 6.5f, Broad = 0.88f, Tall = 0.93f, Habit = Habit.Folded }, Prop = "net_rack", PropAt = new Vec2(0.95f, 0.06f), Facing = Facing.Right, HandsBusy = true };
+                case "herbalist": return new Workplace { Look = new Look { Body = "herbalist", Hair = "herbalist", Pack = "pack_basket", Stance = 6.5f, Broad = 0.92f, Tall = 1.05f, Habit = Habit.Strap }, Facing = Facing.Front };
+                case "porter": return new Workplace { Look = new Look { Body = "porter", Hair = "porter", Stance = 11, Broad = 1.2f, Tall = 0.94f, Habit = Habit.Akimbo }, Prop = "rice_sacks", PropAt = new Vec2(-0.1f, 0.42f), Facing = Facing.Front };
+                case "healer": return new Workplace { Look = new Look { Body = "healer", Hair = "healer", Stance = 8, Broad = 0.95f, Tall = 0.97f, Habit = Habit.Folded }, Facing = Facing.Front };
                 case "sister": return new Workplace { Look = Sister, Facing = Facing.Front };
                 case "abbot": return new Workplace { Look = new Look { Body = "abbot", Hair = "abbot", Stance = 6, Broad = 1, Tall = 1.08f, Habit = Habit.Folded }, Prop = "tea_table", PropAt = new Vec2(1.05f, -0.1f), Facing = Facing.Front };
                 case "novice": return new Workplace { Look = new Look { Body = "novice", Hair = "novice", Stance = 6.5f, Broad = 0.86f, Tall = 0.92f, Habit = Habit.Plain }, Facing = Facing.Right, HandsBusy = true };
@@ -83,7 +79,7 @@ namespace VanDao
             bool odd = nth % 2 == 1;
             look.Tall *= odd ? 1.06f : 0.95f;
             look.Broad *= odd ? 0.93f : 1.06f;
-            if (!FromPaintings) look.Skin = odd ? new Tone(0.864f, 0.759f, 0.66f) : new Tone(0.96f, 0.929f, 0.893f);
+            look.Skin = odd ? new Tone(0.864f, 0.759f, 0.66f) : new Tone(0.96f, 0.929f, 0.893f);
             return look;
         }
 

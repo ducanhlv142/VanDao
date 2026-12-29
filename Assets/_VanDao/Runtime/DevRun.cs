@@ -383,7 +383,7 @@ namespace VanDao
             void Hold(params Key[] down) => InputSystem.QueueStateEvent(keys, new KeyboardState(down));
             void Point(Vector2 world, bool left = false, bool right = false)
             {
-                var s = new MouseState { position = root.stage.view.WorldToScreenPoint(world) };
+                var s = new MouseState { position = root.stage.WindowOf(world) };
                 if (left) s = s.WithButton(MouseButton.Left);
                 if (right) s = s.WithButton(MouseButton.Right);
                 InputSystem.QueueStateEvent(mouse, s);
@@ -601,7 +601,7 @@ namespace VanDao
             cam.transform.position = new Vector3(400 + (Cols - 1) * 0.75f, -1.72f * (Rows - 1) / 2 + 0.72f, -10);
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.33f, 0.36f, 0.46f);
-            var rt = new RenderTexture(2100, 1376, 24) { antiAliasing = 4 };
+            var rt = new RenderTexture(2100, 1376, 24);
             cam.targetTexture = rt;
             yield return null;
             yield return new WaitForEndOfFrame();

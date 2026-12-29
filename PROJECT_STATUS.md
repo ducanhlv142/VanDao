@@ -1,4 +1,4 @@
-# Trạng thái · 25/12/2026
+# Trạng thái · 29/12/2026
 
 Mốc hiện tại: P0 xong trên Unity 6.3 LTS (6000.3.31f1), đang ở bước đầu của P1. Đặc tả: v3. Bản tạm bằng WinForms đã bỏ, chỉ còn một game.
 
@@ -15,20 +15,21 @@ Mốc hiện tại: P0 xong trên Unity 6.3 LTS (6000.3.31f1), đang ở bước
 | P1 Thọ Đăng Quán, ba con đường, đêm canh đèn, đặt tên môn phái, tên thế lực | Đạt | Đã build. Lượt khởi động không hình (`-vdstart`) đạt 8/8: mở ba vùng, một đêm canh, lưu và nạp. Hình trong game và bảng đặt tên chưa ai nhìn, gõ tên bằng bộ gõ tiếng Việt chưa thử | Chờ Kolf |
 | P1 đoạn mở đầu: đò đêm, ba thân phận, người chờ ở bến | Đạt | Đã build. Lượt `-vdstart` đạt cả đoạn trên đò và các vùng cũ. Hình trong game chưa ai nhìn, chỉ xem riêng tấm nền thuyền | Chờ Kolf |
 | P1 tu luyện: Luyện Khí, Trúc Cơ, Kim Đan, hai lần lôi kiếp, đạp kiếm qua sông | Đạt | Đã build. Lượt `-vdstart` đi qua cả hai lần đột phá, so kiếm, bay, lưu và nạp. Hình và tiếng chưa ai xem trong game | Chờ Kolf |
-| P1 giao diện chiến đấu: hai quả cầu, 13 ô chiêu xếp lại được, khung nói chuyện vừa chữ | Đạt | Đã build. Lượt `-vdstart` mở bảng chiêu, xếp chiêu, lưu và nạp, khung nói chuyện cao 130 đến 236 trên 900. Hình chỉ xem trên bảng ghép (`Tools\art.ps1 -Hud`), chưa ai nhìn trong game. Kéo thả bằng chuột và tự chỉnh cỡ cửa sổ chưa ai thử | Chờ Kolf |
+| P1 giao diện chiến đấu: hai quả cầu, 13 ô chiêu xếp lại được, khung nói chuyện vừa chữ | Đạt | Đã build. Lượt `-vdstart` mở bảng chiêu, xếp chiêu, lưu và nạp, khung nói chuyện cao 130 đến 236 trên 900. Hình chỉ xem trên bảng ghép (`Tools\art.ps1`), chưa ai nhìn trong game. Kéo thả bằng chuột và tự chỉnh cỡ cửa sổ chưa ai thử | Chờ Kolf |
 | P1 tạo nhân vật: tên, giới tính, gương mặt, màu da, tóc, vóc dáng, y phục | Đạt | Đã build. Lượt `-vdstart` đạt hết: gõ "Nguyễn Vạn Đạo" qua bàn phím giả lập theo cách Unikey gửi, đổi mọi dòng, tên dài nhất vừa khung, vào đò. Hình các lựa chọn chỉ xem trên bảng ghép (`Tools\art.ps1 -Self`), bảng trong game chưa ai nhìn, Unikey thật và chuột chưa thử | Chờ Kolf |
-| P1 trang bị và túi đồ: 27 món mặc được, 8 ô, rương, xác, trộm, mua, được cho; thời trang ở trang riêng | Đạt | Đã build. Lượt `-vdstart` mở một rương, mở túi, mặc lần lượt mọi món, bảng vừa cửa sổ hẹp nhất. Hình món đồ chỉ xem trên bảng ghép (`Tools\art.ps1 -Hud`), bảng và rương trong game chưa ai nhìn, chuột chưa thử | Chờ Kolf |
-| P1 mười một chiêu mới, học trong thế giới: kiếm 3, phù 4, thể 4 | Đạt | Đã build. Lượt `-vdstart` không hình đạt: dùng đủ mười một chiêu trong trận so kiếm, bảng chiêu ba cột vừa cửa sổ hẹp nhất, lưu và nạp. Hình chiêu chỉ xem trên bảng ghép (`Tools\art.ps1 -Hud`), hiệu ứng, tiếng và độ mạnh yếu chưa ai thử trong game | Chờ Kolf |
+| P1 trang bị và túi đồ: 27 món mặc được, 8 ô, rương, xác, trộm, mua, được cho; thời trang ở trang riêng | Đạt | Đã build. Lượt `-vdstart` mở một rương, mở túi, mặc lần lượt mọi món, bảng vừa cửa sổ hẹp nhất. Hình món đồ chỉ xem trên bảng ghép (`Tools\art.ps1`), bảng và rương trong game chưa ai nhìn, chuột chưa thử | Chờ Kolf |
+| P1 mười một chiêu mới, học trong thế giới: kiếm 3, phù 4, thể 4 | Đạt | Đã build. Lượt `-vdstart` không hình đạt: dùng đủ mười một chiêu trong trận so kiếm, bảng chiêu ba cột vừa cửa sổ hẹp nhất, lưu và nạp. Hình chiêu chỉ xem trên bảng ghép (`Tools\art.ps1`), hiệu ứng, tiếng và độ mạnh yếu chưa ai thử trong game | Chờ Kolf |
 | P1 rừng, sườn núi, động phủ, bí cảnh; bốn kiểu địch; mỗi đời mới một thế giới riêng | Đạt | Đã build. Lượt `-vdstart` không hình đạt 92/92: đi bộ qua cả bốn nơi, đánh thắng, mở mọi bảng. Hình, tiếng và độ khó chưa ai xem, kể cả bảng ghép | Chờ Kolf |
 | P1 boss mẫu ở bến cũ, nhiều lối qua | Đạt | Đã build. Lượt `-vdstart` không hình đạt 104/104: tới nơi, mở bảng, mọi đòn chạy một lần, đánh gục. Hình, tiếng và độ khó chưa ai xem | Chờ Kolf |
 | P1 bế quan 1, 10, 100 năm và hệ quả lên thế giới | Đạt | Đã build. Lượt `-vdstart` không hình đạt 106/106: đóng cửa mười năm, mở bảng chuyện đã qua, đi tiếp các nơi sau đó. Bảng và người mới trong cảnh chưa ai nhìn | Chờ Kolf |
+| Làm lại toàn bộ đồ hoạ bằng pixel: người, quái, chín nền đất, đồ vật, hiệu ứng, biểu tượng, đồ trong túi, khung bảng | Đạt (149/149, có test vẽ mọi người ở mọi hướng) | **Chưa biên dịch và chưa chạy trong Unity.** Làm trên máy không có Unity, mới kiểm kiểu dữ liệu bằng thư viện Unity 2021 và khai báo giả. Hình chỉ xem trên bảng ghép | Chờ Kolf |
 | P0.4 cảnh sạch và cảnh nhiều hiệu ứng ở 900p | | Cùng nhật ký đòn, có ảnh cả hai | Chờ Kolf |
 
-- Test logic: 148/148. Chạy một nhóm: `Tools\test.ps1 only "Bến cũ"`. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi.
+- Test logic: 149/149. Chạy một nhóm: `Tools\test.ps1 only "Bến cũ"`. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi.
 - Hình nhân vật mới đã xem trên bảng ghép (`Tools\art.ps1 -Sheet`), chưa xem trong cảnh game.
 - Kolf đã chơi tay bản Unity ngày 25/12/2026 và nói "ok r". Chưa có nhận xét riêng cho tủ đồ, chân dung Lục Nghi, lưu và nạp.
 - Khung hình trên máy của Kolf, đọc từ màn F3 khi chơi thật, 1600×900, cảnh nhiều hiệu ứng: trung bình 143,9 FPS, 1% low 132,8, p95 7,0 ms, p99 7,0 ms, chậm nhất 13,9 ms trên 3600 khung. Đây là một lần chụp, **chưa đo theo cách của đặc tả** (làm nóng 30 giây, ba lượt 60 giây). Lệnh đo có sẵn: `Tools\unity.ps1 -Bench`.
-- Mọi hình và tiếng vẫn là đồ tạm do code sinh ra (`placeholder`).
+- Mọi hình và tiếng do code sinh ra. Hình là pixel từ ngày 29/12/2026, tiếng vẫn là đồ tạm.
 
 ## Cách làm việc
 
@@ -52,9 +53,13 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 ## Kiểu nhân vật (Kolf dặn ngày 25/12/2026)
 
 - Đầu theo tỉ lệ người bình thường, không đầu to thân nhỏ. Mặt đủ mắt mũi miệng, cằm ngắn. Tóc nhiều lọn, áo nhiều lớp, mỗi người một dáng riêng, đúng khí chất của họ.
+- **Đồ hoạ pixel** (29/12/2026, thay mọi quyết định cũ về hình): 42 điểm ảnh mỗi đơn vị, bóng ngả xanh, sáng ngả vàng, ánh sáng từ góc trên trái, viền tối.
+  - Người: `Runtime/Pixel/Cast.cs` (áo, tóc, mặt của từng người), `FigurePainter.cs` (vẽ theo khớp của `Puppet`), `PixelCanvas.cs` (bút vẽ). Game vẽ lại mỗi người 12 lần một giây lúc đứng, 24 lần lúc đi và đánh. Chân dung dùng cùng nét ở cỡ lớn gấp bốn. Không còn file hình người.
+  - Cảnh, đồ, quái, biểu tượng: `Tools/ArtGen` (`Grounds.cs`, `Props.cs`, `Icons.cs`), chạy được trên mọi máy có .NET.
+  - `Runtime/PixelScreen.cs`: cảnh vẽ vào một khung nhỏ rồi phóng lên cửa sổ, camera chỉ đứng ở điểm ảnh nguyên. Toạ độ chuột đi qua `StageView.AimAt`, không dùng `view.ScreenToWorldPoint`.
+  - Hình trong giao diện được phóng sẵn 3 đến 6 lần, nên hiện ở cỡ nào nét cũng đều. Chữ vẫn là font thường để đọc rõ dấu tiếng Việt.
 - Mọi cử động nằm trong `Runtime/Puppet.cs`, không dùng UnityEngine, nên bảng hình của `art.ps1 -Sheet` tạo dáng đúng như trong game. Tay và chân là một hình liền được uốn, không cắt ở khuỷu và gối.
-- 25/12/2026 Kolf chọn quay về nhân vật vẽ bằng code (`People.cs`) để đỡ tốn token, miễn vẫn đa dạng. Gỗ và thô sửa sau. Bộ dựng từ tranh ChatGPT được giữ lại (`Tools/ArtGen/Source`, `Painted.cs`, `Dyed.cs`, `Healer.cs`): đổi `Wardrobe.FromPaintings` thành `true`, chạy `Tools/art.ps1` rồi `unity.ps1 -Setup` là bật lại. Góc ngang của Diệp Tảo ở bộ tranh chưa xem lại.
-- Còn yếu: nét còn thô, khuôn mặt nam nữ gần giống nhau.
+- Tranh ChatGPT của Kolf (Lãng khách, Diệp Tảo) vẫn giữ trong `Tools/ArtGen/Source`, game không dùng. Bộ dựng từ tranh nằm trong lịch sử git ở a279407.
 - Ảnh Kolf gửi chỉ để mượn phong cách. Tranh nhân vật là của Kolf (ChatGPT vẽ), phần còn lại tự vẽ bằng `Tools/ArtGen`.
 
 ## Tự sáng tác
@@ -89,7 +94,7 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 - **Trang bị** (`Core/Items.cs`, số ở `items.p1.json`, lời thoại và bảng ở `Core/ItemFlow.cs`, hiển thị ở `Runtime/HudBag.cs`). Kolf dặn ngày 25/12/2026: không nâng cấp, nhặt đồ kiểu Baldur's Gate, tách khỏi thời trang. Món nào đáng nói đều có tên, chuyện riêng và một cách đánh riêng. Mỗi món độc nhất, chỉ thuốc và cơm là dùng rồi hết. Không ô nào cộng dồn: hiệu ứng luôn tính lại từ những gì đang mặc. Đồ ban đầu không đổi một tick nào của trận đánh, có test giữ.
 - **Đồ của người ta.** Lấy trước mặt ai thì người đó nhớ, không thấy ai thì cuối ngày chủ mới biết là mất. Nhân chứng khác kể lại cho chủ. Trả đủ đồ hoặc đền tiền thì thôi giận mà không quên. Đeo món đã lấy trước mặt chủ thì lộ. Phu khuân vác vẫn cho khuân thuê, để luôn có đường kiếm tiền đền.
 - **NPC nhận ra trang bị thật**, không bao giờ nhận ra thời trang (đặc tả 3.3). Mặc đồ chưa đổi hình nhân vật trong cảnh.
-- Thêm món: một mục trong `items.p1.json`, chữ `item.<mã>` và `.story`, hình trong `Tools/ArtGen/ItemArt.cs`, rồi `art.ps1 -Bar` và `unity.ps1 -Setup`. Test báo món thiếu chữ, thiếu hình hoặc không có chỗ nhặt.
+- Thêm món: một mục trong `items.p1.json`, chữ `item.<mã>` và `.story`, hình trong `Tools/ArtGen/Icons.cs`, rồi `art.ps1` và `unity.ps1 -Setup`. Test báo món thiếu chữ, thiếu hình hoặc không có chỗ nhặt.
 - Đồ nằm trong bản lưu (schema 10). Bản cũ nhận đồ ban đầu, đệ tử nhận thêm áo quán. `save-v9.json` do bản 4c5438b ghi ra thật.
 - Dung mạo nằm trong bản lưu (schema 9). Bản cũ giữ đúng hình cũ, không có tên, đặt tên và sửa dung mạo ở tủ đồ bằng phím 4. `save-v8.json` do bản b18bfe1 ghi ra thật.
 - Cách xếp chiêu nằm trong bản lưu (schema 8, bản cũ nhận cách xếp mặc định, `save-v7.json` do bản d5aee6a ghi ra thật). Tắt tên nút là cài đặt của máy, nằm ở `settings.json` cạnh bản lưu.
@@ -102,13 +107,13 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 - Chiêu đã học nằm trong bản lưu (schema 11). Bản cũ mở ra không có chiêu mới. `save-v10.json` do bản 36ae30e ghi ra thật.
 - Đang chơi mà cần build thì dùng `Tools/unity.ps1 -Build -Aside`, ra `Build/Next`, không đụng bản đang mở.
 
-- **Đường lên núi** (`Core/Wilds.cs`, số ở `folk.p1.json` mục `wilds`, hiển thị ở `Runtime/WildView.cs`, hình ở `Tools/ArtGen/WildArt.cs`). Đi bộ từ mép phải của bến. Bản đồ, thú, đồ nhặt, chuyện nhỏ trong rừng, chủ động phủ, kiểu thử của bí cảnh đều sinh từ seed; bản đồ nào có chỗ không đi tới được thì vẽ lại. Đồ nhặt có mười gói cho bảy chỗ, nên thế giới nào cũng thiếu vài món.
+- **Đường lên núi** (`Core/Wilds.cs`, số ở `folk.p1.json` mục `wilds`, hiển thị ở `Runtime/WildView.cs`, hình ở `Tools/ArtGen/Props.cs`). Đi bộ từ mép phải của bến. Bản đồ, thú, đồ nhặt, chuyện nhỏ trong rừng, chủ động phủ, kiểu thử của bí cảnh đều sinh từ seed; bản đồ nào có chỗ không đi tới được thì vẽ lại. Đồ nhặt có mười gói cho bảy chỗ, nên thế giới nào cũng thiếu vài món.
 - **Hồi Mạch.** Cả rừng một cây, có hạn ngày. Người bệnh của Diệp Tảo bên kia sông là em trai Lục Nghi. Cứu bằng rễ thì khỏe, bằng thang của người đốt than thì mất trí nhớ, để muộn thì chết. Rễ cũng dùng được cho lần đột phá của mình. Không hái thì người hái thuốc hoặc gã đeo găng lấy.
 - **Động phủ** ba lối vào: găng trái, lỗ thông khói, sức Trúc Cơ. Cho gã đeo găng ở cùng thì hắn thành người hộ pháp, đuổi thì hắn đi hẳn.
 - **Bí cảnh** năm ngày mở hai. Thua không chết, có người hộ pháp thì mất ít hơn. Thắng thì chọn một trong ba thứ và thấy một cảnh trả mồi cũ.
 - Đời mới trong game thật có seed mới (`GameFlow.NextSeed`), chơi lại và nạp thì giữ thế giới cũ. Bản lưu schema 12, `save-v11.json` do bản 0a84490 ghi ra thật.
 
-- **Bến cũ** (`Core/Warden.cs`, số ở `folk.p1.json` mục `wilds.pier`, hiển thị ở `Runtime/PierView.cs`, hình ở `Tools/ArtGen/PierArt.cs`). Đi bộ từ mép trái của bến. Huyết Đăng đứng vào chỗ của "cái bóng", nên mọi chiêu của người chơi đánh trúng hắn mà không phải sửa chiêu nào. Hắn cảnh báo một lần, qua vạch bậc đá thứ hai mới đánh.
+- **Bến cũ** (`Core/Warden.cs`, số ở `folk.p1.json` mục `wilds.pier`, hiển thị ở `Runtime/PierView.cs`, hình ở `Tools/ArtGen/Props.cs`). Đi bộ từ mép trái của bến. Huyết Đăng đứng vào chỗ của "cái bóng", nên mọi chiêu của người chơi đánh trúng hắn mà không phải sửa chiêu nào. Hắn cảnh báo một lần, qua vạch bậc đá thứ hai mới đánh.
   - Sáu đòn, đòn nào cũng đi bộ tránh được: quét xích (sát người là an toàn), kéo, đấm, đòi mạng (cọc chắn), dìm bến (đánh đèn), đốt thọ (ngực mở). Hai lần quấn cọc hoặc còn nửa máu thì đứt xích. Hắn chỉ học từ đòn đánh hụt mà hắn thấy.
   - Kết cục: giết, trấn bằng ba hòn đá khi hắn dưới nửa máu, đọc đúng tên trong đèn, bỏ đi, hoặc để 30 ngày thì người khác lo. Vỡ đèn thì mất lối đọc tên. Mỗi kết cục đổi lời người ở bến; giết thì đò đi vòng mất một ngày.
   - Thua mất một đêm, không mất đồ. Máy biết né thắng trong 25 đến 42 giây ở Trúc Cơ, người thật sẽ lâu hơn nhiều. Chưa ai đánh tay.

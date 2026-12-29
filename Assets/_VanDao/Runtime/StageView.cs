@@ -50,6 +50,7 @@ namespace VanDao
 
         GameFlow flow;
         CombatTuning tuning;
+        PixelScreen screen;
         FigureRig player, duelist, ferryman, sister;
         SpriteRenderer heldLamp, heldStrip;
         Place shownPlace;
@@ -89,6 +90,7 @@ namespace VanDao
             if (snags.Length != search.Snags.Count || thickets.Length != search.Spots.Count) throw new DataException("The reeds in the scene do not match the data. Run the menu Van Dao / Rebuild scene.");
             PathsDef paths = flow.World.Paths;
             if (pillars.Length != paths.Columns.Count || nameLamps.Length != paths.Lamps.Count) throw new DataException("The temple in the scene does not match the data. Run the menu Van Dao / Rebuild scene.");
+            screen = new PixelScreen(view, bank.crisp, HalfHeight * Farthest);
             boatAt = boat.localPosition;
             var people = new GameObject("People").transform;
             people.SetParent(transform, false);
@@ -99,7 +101,6 @@ namespace VanDao
             sister.Dress(Wardrobe.Sister);
             heldLamp = bank.Make("lantern_lit", people, 0, false);
             heldStrip = bank.Make("strip", people, 0, false);
-            heldLamp.transform.localScale = heldStrip.transform.localScale = Vector3.one * 0.6f;
             duelist.Dress(Wardrobe.Duelist);
             ferryman.Dress(Wardrobe.Ferryman);
             for (int i = 0; i < Everybody(flow.World); i++)
@@ -118,7 +119,7 @@ namespace VanDao
             foreach (SpotState spot in flow.World.Spots)
             {
                 SpriteRenderer prop = spot.Def.Prop == null ? null : bank.Make(spot.Def.Prop, people, OrderAt(spot.Def.Position.Y));
-                if (prop != null) { prop.transform.localPosition = spot.Def.Position.ToUnity(); prop.transform.localScale = Vector3.one * 1.4f; }
+                if (prop != null) prop.transform.localPosition = spot.Def.Position.ToUnity();
                 finds.Add(prop);
             }
             banner = bank.Make("banner", people, OrderAt(BannerAt.y));
@@ -386,14 +387,14 @@ namespace VanDao
         void MoveCamera(World w, float dt)
         {
             zoom = snap ? zoomWanted : Mathf.Lerp(zoom, zoomWanted, 1 - Mathf.Exp(-12 * Time.unscaledDeltaTime));
-            float halfH = view.orthographicSize = HalfHeight * zoom, halfW = halfH * view.aspect;
+            float halfH = HalfHeight * zoom, halfW = halfH * Screen.width / Mathf.Max(1, Screen.height);
             Vector2 want = playerAt + w.PlayerFacing.ToUnity() * 0.6f + new Vector2(0, 0.6f);
             want.x = Within(want.x, halfW - MarginX, tuning.Width + MarginX - halfW);
             want.y = Within(want.y, halfH - 1, tuning.Height + 1.8f - halfH);
             focus = snap ? want : Vector2.Lerp(focus, want, 1 - Mathf.Exp(-6 * dt));
             shake = Mathf.Max(0, shake - Time.unscaledDeltaTime * 0.55f);
             float t = Time.unscaledTime * 38;
-            view.transform.position = new Vector3(focus.x + Mathf.Sin(t) * shake, focus.y + Mathf.Sin(t * 1.31f + 1) * shake, -10);
+            screen.Look(focus + new Vector2(Mathf.Sin(t), Mathf.Sin(t * 1.31f + 1)) * shake, halfH);
         }
 
         static float Within(float v, float lo, float hi) => lo > hi ? (lo + hi) / 2 : Mathf.Clamp(v, lo, hi);
@@ -672,8 +673,7 @@ namespace VanDao
                 ripples[i].transform.localScale = new Vector3(0.7f + 0.7f * beat, 1, 1);
                 ripples[i].color = new Color(1, 1, 1, 0.25f + 0.4f * beat);
             }
-            boat.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(time * 0.9f) * 0.8f);
-            boat.localPosition = boatAt + Vector2.up * (Mathf.Sin(time * 1.2f) * 0.03f);
+            boat.localPosition = boatAt + Vector2.up * (Mathf.Sin(time * 1.2f) * 0.045f);
             for (int i = 0; i < reeds.Length; i++) reeds[i].localRotation = Quaternion.Euler(0, 0, Mathf.Sin(time * 0.8f + i * 0.9f) * 2.2f - 1);
             // Nobody says where she is, but the clump she holds on to never lies still.
             World w = flow.World;
@@ -686,7 +686,7 @@ namespace VanDao
             for (int i = 0; i < lanternLights.Length; i++) lanternLights[i].intensity = 1.35f * (0.94f + 0.06f * Mathf.Sin(time * 6.1f + i * 3));
             if (!Heavy) return;
 
-            float halfH = view.orthographicSize, halfW = halfH * view.aspect;
+            float halfH = screen.Half.y, halfW = screen.Half.x;
             for (int i = 0; i < mist.Length; i++)
             {
                 float span = mist[i].size.x / 2;
@@ -726,10 +726,16 @@ namespace VanDao
             for (; n < shapes.Length; n++) shapes[n].enabled = false;
         }
 
+        /// <summary>Where something in the scene is in the window: as a share of it, and in pixels.</summary>
+        public Vector2 ShareOf(Vector2 world) => screen.ToShare(world);
+        public Vector2 WindowOf(Vector2 world) => screen.ToWindow(world);
+
+        void OnDestroy() => screen?.Release();
+
         /// <summary>Where the pointer touches the ground. Pointing at the duelist's body counts as pointing at his feet.</summary>
-        public Vector2 AimAt(Vector2 screen)
+        public Vector2 AimAt(Vector2 window)
         {
-            Vector2 p = view.ScreenToWorldPoint(screen);
+            Vector2 p = screen.ToWorld(window);
             Vector2 d = p - duelistAt;
             return flow.World.AtLanding && flow.World.DuelistAlive && Mathf.Abs(d.x) < 0.45f && d.y > -0.1f && d.y < 1.4f ? duelistAt : p;
         }

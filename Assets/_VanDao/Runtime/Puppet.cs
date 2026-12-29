@@ -29,7 +29,6 @@ namespace VanDao
         public float Girth, Limbs; // how much wider than drawn the trunk and the limbs are, 0 for as drawn
         public float Hips, Back;  // height of the belt and length of the back in figure pixels, 0 for the usual 56 and 33
         public Habit Habit;
-        public bool Painted;     // cut from a painting: limbs have a front and a back edge, and the long hair a side view
     }
 
     /// <summary>What the body is doing this frame. Angles are world radians. Twist runs from -1, wound up, to 1, blow delivered.</summary>
@@ -43,7 +42,7 @@ namespace VanDao
 
     public enum Slot
     {
-        Pack, HairLong, Tail, Pole, Scabbard, SkirtFar, LegL, BootL, LegR, BootR, Skirt, Torso, Wound0, Wound1, Wound2,
+        Pack, HairLong, Tail, Pole, Scabbard, LegL, BootL, LegR, BootR, Skirt, Torso, Wound0, Wound1, Wound2,
         ArmL, DrapeL, HandL, ArmR, DrapeR, Weapon, HandR, Head, Eyes, Hair, Knot, Hat, Count
     }
 
@@ -61,60 +60,15 @@ namespace VanDao
         const float Round = 11; // how far from the elbow the curve starts
 
         // Far to near.
-        static readonly Slot[] FrontOrder = { Slot.Pack, Slot.HairLong, Slot.Tail, Slot.SkirtFar, Slot.LegL, Slot.BootL, Slot.LegR, Slot.BootR, Slot.Skirt, Slot.Torso, Slot.Wound0, Slot.Wound1, Slot.Wound2, Slot.Scabbard, Slot.Pole, Slot.ArmL, Slot.DrapeL, Slot.HandL, Slot.ArmR, Slot.DrapeR, Slot.Weapon, Slot.HandR, Slot.Head, Slot.Eyes, Slot.Hair, Slot.Knot, Slot.Hat };
-        static readonly Slot[] BackOrder = { Slot.Weapon, Slot.HandR, Slot.DrapeR, Slot.ArmR, Slot.HandL, Slot.DrapeL, Slot.ArmL, Slot.SkirtFar, Slot.LegL, Slot.BootL, Slot.LegR, Slot.BootR, Slot.Skirt, Slot.Torso, Slot.Wound0, Slot.Wound1, Slot.Wound2, Slot.Scabbard, Slot.Pole, Slot.Head, Slot.Eyes, Slot.HairLong, Slot.Tail, Slot.Hair, Slot.Pack, Slot.Knot, Slot.Hat };
-        static readonly Slot[] RightOrder = { Slot.ArmL, Slot.DrapeL, Slot.HandL, Slot.Scabbard, Slot.Pack, Slot.Pole, Slot.SkirtFar, Slot.LegL, Slot.BootL, Slot.LegR, Slot.BootR, Slot.Skirt, Slot.Torso, Slot.Wound0, Slot.Wound1, Slot.Wound2, Slot.HairLong, Slot.Tail, Slot.Head, Slot.Eyes, Slot.Hair, Slot.Knot, Slot.Hat, Slot.ArmR, Slot.DrapeR, Slot.Weapon, Slot.HandR };
-        static readonly Slot[] LeftOrder = { Slot.ArmR, Slot.DrapeR, Slot.Weapon, Slot.HandR, Slot.Pack, Slot.Pole, Slot.SkirtFar, Slot.LegR, Slot.BootR, Slot.LegL, Slot.BootL, Slot.Skirt, Slot.Torso, Slot.Wound0, Slot.Wound1, Slot.Wound2, Slot.Scabbard, Slot.HairLong, Slot.Tail, Slot.Head, Slot.Eyes, Slot.Hair, Slot.Knot, Slot.Hat, Slot.ArmL, Slot.DrapeL, Slot.HandL };
+        static readonly Slot[] FrontOrder = { Slot.Pack, Slot.HairLong, Slot.Tail, Slot.LegL, Slot.BootL, Slot.LegR, Slot.BootR, Slot.Skirt, Slot.Torso, Slot.Wound0, Slot.Wound1, Slot.Wound2, Slot.Scabbard, Slot.Pole, Slot.ArmL, Slot.DrapeL, Slot.HandL, Slot.ArmR, Slot.DrapeR, Slot.Weapon, Slot.HandR, Slot.Head, Slot.Eyes, Slot.Hair, Slot.Knot, Slot.Hat };
+        static readonly Slot[] BackOrder = { Slot.Weapon, Slot.HandR, Slot.DrapeR, Slot.ArmR, Slot.HandL, Slot.DrapeL, Slot.ArmL, Slot.LegL, Slot.BootL, Slot.LegR, Slot.BootR, Slot.Skirt, Slot.Torso, Slot.Wound0, Slot.Wound1, Slot.Wound2, Slot.Scabbard, Slot.Pole, Slot.Head, Slot.Eyes, Slot.HairLong, Slot.Tail, Slot.Hair, Slot.Pack, Slot.Knot, Slot.Hat };
+        static readonly Slot[] RightOrder = { Slot.ArmL, Slot.DrapeL, Slot.HandL, Slot.Scabbard, Slot.Pack, Slot.Pole, Slot.LegL, Slot.BootL, Slot.LegR, Slot.BootR, Slot.Skirt, Slot.Torso, Slot.Wound0, Slot.Wound1, Slot.Wound2, Slot.HairLong, Slot.Tail, Slot.Head, Slot.Eyes, Slot.Hair, Slot.Knot, Slot.Hat, Slot.ArmR, Slot.DrapeR, Slot.Weapon, Slot.HandR };
+        static readonly Slot[] LeftOrder = { Slot.ArmR, Slot.DrapeR, Slot.Weapon, Slot.HandR, Slot.Pack, Slot.Pole, Slot.LegR, Slot.BootR, Slot.LegL, Slot.BootL, Slot.Skirt, Slot.Torso, Slot.Wound0, Slot.Wound1, Slot.Wound2, Slot.Scabbard, Slot.HairLong, Slot.Tail, Slot.Head, Slot.Eyes, Slot.Hair, Slot.Knot, Slot.Hat, Slot.ArmL, Slot.DrapeL, Slot.HandL };
 
         public static Slot[] Order(Facing f) => f == Facing.Front ? FrontOrder : f == Facing.Back ? BackOrder : f == Facing.Right ? RightOrder : LeftOrder;
 
         /// <summary>Pictures that bend. The rest are stiff.</summary>
-        public static bool Bends(Slot s) => s == Slot.ArmL || s == Slot.ArmR || s == Slot.LegL || s == Slot.LegR || s == Slot.Skirt || s == Slot.SkirtFar || s == Slot.HairLong || s == Slot.Tail || s == Slot.DrapeL || s == Slot.DrapeR;
-
-        /// <summary>Parts only some people have; no picture means nothing is worn there.</summary>
-        public static bool Optional(Slot s) => s == Slot.Eyes || s == Slot.HairLong || s == Slot.SkirtFar || s == Slot.Tail || s == Slot.Knot || s == Slot.DrapeL || s == Slot.DrapeR;
-
-        public static string SpriteOf(Slot s, in Look k, Facing f)
-        {
-            bool side = f == Facing.Left || f == Facing.Right;
-            string view = side ? "side" : f == Facing.Back ? "back" : "front";
-            switch (s)
-            {
-                case Slot.Torso: return k.Body + k.Cut + "_torso_" + view;
-                case Slot.Skirt: return k.Body + k.Cut + "_skirt_" + view;
-                case Slot.SkirtFar: return k.Painted && side ? k.Body + "_skirt_far" : null;
-                case Slot.Head: return !k.Painted ? (k.Face ?? k.Body) + "_head_" + view : f == Facing.Back ? null : k.Hair + "_head_" + view; // a painted face comes with its hair
-                case Slot.Eyes: return k.Face == null || f == Facing.Back ? null : k.Face + "_eyes_" + view;
-                case Slot.ArmL: case Slot.ArmR: return k.Body + (k.Painted && !side ? "_arm_front" : "_arm");
-                case Slot.LegL: case Slot.LegR: return k.Body + (k.Painted && !side ? "_leg_front" : "_leg");
-                case Slot.HandL: case Slot.HandR: return k.Body + "_hand";
-                case Slot.DrapeL: case Slot.DrapeR: return k.Body + "_drape";
-                case Slot.BootL: case Slot.BootR: return k.Body + (side ? "_boot_side" : k.Painted && f == Facing.Back ? "_boot_back" : "_boot_front");
-                case Slot.Hair: return k.Painted && f == Facing.Front ? null : "hair_" + k.Hair + "_" + (f == Facing.Back ? "cap" : view);
-                case Slot.HairLong: return "hair_" + k.Hair + (k.Painted && side ? "_long_side" : "_long");
-                case Slot.Tail: return "hair_" + k.Hair + "_tail";
-                case Slot.Knot: return k.Hat ? null : "hair_" + k.Hair + "_knot"; // a hat replaces the knot, taking it off brings it back
-                case Slot.Pack: return k.Pack;
-                case Slot.Hat: return k.Hat ? "hat" : null;
-                case Slot.Pole: return k.Pole ? "pole" : null;
-                case Slot.Weapon: return k.Weapon;
-                case Slot.Scabbard: return k.Scabbard ? "scabbard" : null;
-                default: return "wound";
-            }
-        }
-
-        public static bool Flipped(Slot s, in Look k, Facing f)
-        {
-            if (k.Painted && f == Facing.Left && (Bends(s) || s == Slot.HandL || s == Slot.HandR)) return true;
-            if (k.Painted && (s == Slot.BootL || s == Slot.ArmL || s == Slot.HandL) && f == Facing.Front) return true; // painted once, turned a little outwards
-            if (k.Painted && (s == Slot.BootR || s == Slot.ArmR || s == Slot.HandR) && f == Facing.Back) return true;
-            switch (s)
-            {
-                case Slot.Torso: case Slot.Skirt: case Slot.Head: case Slot.Eyes: case Slot.Hair: case Slot.BootL: case Slot.BootR: case Slot.Knot: return f == Facing.Left;
-                case Slot.Tail: return f == Facing.Left || f == Facing.Front; // it streams behind, and to one side when seen from the front
-                default: return false;
-            }
-        }
+        public static bool Bends(Slot s) => s == Slot.ArmL || s == Slot.ArmR || s == Slot.LegL || s == Slot.LegR || s == Slot.Skirt || s == Slot.HairLong || s == Slot.Tail || s == Slot.DrapeL || s == Slot.DrapeR;
 
         // ---- the solved pose ----
 
@@ -227,7 +181,7 @@ namespace VanDao
             float lean = p.Lean + (side ? dir * (6 * m + 5 * twist + (looming ? 2 : 0)) : Cos(p.BladeAngle) * 4 * twist - settle * 0.9f + m * sin * 0.8f);
             var hip = new Vec2(settle + (side ? dir * 3 * twist : 0), -(k.Hips > 0 ? k.Hips : 56) * tall + 1.4f + idle * 0.3f * breath + m * (3.4f * sin * sin - 0.6f) + 2 * Math.Abs(twist));
             var chest = new Vec2(hip.X + lean, hip.Y - (k.Back > 0 ? k.Back : 33) * tall + 0.4f - 0.7f * breath * (1 - m) + (looming ? 1.2f : 0) + (front ? 1.5f : 0) * Math.Max(0, twist));
-            var head = new Vec2(chest.X + lean * 0.3f + (side ? dir * (2 + (looming ? 2 : 0)) : settle * 0.35f), chest.Y - (k.Painted ? 22 : 20) + (looming ? 1.4f : 0) + m * 0.8f * cos * cos);
+            var head = new Vec2(chest.X + lean * 0.3f + (side ? dir * (2 + (looming ? 2 : 0)) : settle * 0.35f), chest.Y - 17 + (looming ? 1.4f : 0) + m * 0.8f * cos * cos);
             float nod = side ? -dir * (1.5f * m + 3 * twist) + idle * drift : settle * 1.5f + idle * 1.2f * drift;
             float tip = (settle * 1.7f + (side ? 0 : m * sin * 3)) / Deg; // shoulder line
 
@@ -326,10 +280,9 @@ namespace VanDao
             cloth.Step(drag * 0.62f + step * 0.10f - (side ? dir * 0.12f * twist : 0) + 0.02f * Sin(p.Time * 1.3f), dt, 14, 0.5f);
             sleeve.Step(drag * 0.9f + step * 0.12f + 0.03f * Sin(p.Time * 1.9f), dt, 13, 0.4f);
             float hang = side ? -dir * 0.05f : 0;
-            q = OnHead(side ? -7 * dir : 0, -2); Hang(Slot.HairLong, q, hang + hair.X * 0.35f, hang + hair.X * 1.3f, 58, 1, side && !k.Painted ? 0.6f : 1);
+            q = OnHead(side ? -7 * dir : 0, -2); Hang(Slot.HairLong, q, hang + hair.X * 0.35f, hang + hair.X * 1.3f, 58, 1, side ? 0.6f : 1);
             q = OnHead(side ? -6 * dir : 0, -14); Hang(Slot.Tail, q, hair.X * 0.3f, hair.X * 1.25f, 50);
             Hang(Slot.Skirt, hip, cloth.X * 0.3f, cloth.X + (side ? 0.05f * m * Sin(2 * p.Stride) : 0), 40, tall * (1 - 0.03f * m * sin * sin), girth);
-            curves[(int)Slot.SkirtFar] = curves[(int)Slot.Skirt];
             foreach (Slot arm in new[] { Slot.ArmL, Slot.ArmR })
             {
                 ref Curve c = ref curves[(int)arm];

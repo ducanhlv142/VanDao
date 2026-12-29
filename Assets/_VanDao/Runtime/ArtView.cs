@@ -22,7 +22,6 @@ namespace VanDao
             {
                 stakes[i] = bank.Make("flying_sword", people, 0, false);
                 stakes[i].transform.localRotation = Quaternion.Euler(0, 0, -90);
-                stakes[i].transform.localScale = Vector3.one * 0.85f;
                 stakes[i].enabled = false;
                 stakeRing[i] = Line("Stake ring", fx, ShadowOrder + 1, true);
             }
