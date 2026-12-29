@@ -40,6 +40,7 @@ namespace VanDao
             MakeHerbs(people, fx);
             MakeHaul(people);
             MakeGreats(people, fx);
+            MakeFeud(people, fx);
         }
 
         /// <summary>Never stretched: a wide foot gets a picture of its own.</summary>

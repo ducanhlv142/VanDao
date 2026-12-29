@@ -6,8 +6,9 @@
 # With -Plain <landmark, all or map> and -Out <file.png> it shows the land outside the dike.
 # With -Coast <landmark, all or map>, -Tide <low, half, high or spring> and -Out <file.png> it shows the flats at the river mouth.
 # With -Town <landmark, all or map>, -Hour <day, dusk or night> and -Out <file.png> it shows the town that keeps the watches.
+# With -Feud <fight, blade, cup, maker or map> and -Out <file.png> it shows five flags round an eye, a camp, the cart, or the map with them on it.
 # With -Sky <landmark, entry, all or map> and -Out <file.png> it shows the islands over the clouds.
-param([string]$Sheet, [string]$Self, [string]$Moves, [string]$Gear, [string]$Scene, [string]$Plain, [string]$Coast, [string]$Tide = 'low', [string]$Town, [string]$Hour = 'day', [string]$Sky, [string]$Out)
+param([string]$Sheet, [string]$Self, [string]$Moves, [string]$Gear, [string]$Scene, [string]$Plain, [string]$Coast, [string]$Tide = 'low', [string]$Town, [string]$Hour = 'day', [string]$Sky, [string]$Feud, [string]$Out)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $csc = Get-ChildItem 'C:\Program Files*\Microsoft Visual Studio\*\*\MSBuild\Current\Bin\Roslyn\csc.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -22,6 +23,7 @@ if ($Plain) { if (-not $Out) { throw '-Plain can -Out <file.png>.' }; Push-Locat
 if ($Coast) { if (-not $Out) { throw '-Coast can -Out <file.png>.' }; Push-Location $root; if ($Coast -eq 'map') { & "$bin\ArtGen.exe" map xem $Out coast } else { & "$bin\ArtGen.exe" coast xem $Coast $Tide $Out }; $code = $LASTEXITCODE; Pop-Location; exit $code }
 if ($Town) { if (-not $Out) { throw '-Town can -Out <file.png>.' }; Push-Location $root; if ($Town -eq 'map') { & "$bin\ArtGen.exe" map xem $Out town } else { & "$bin\ArtGen.exe" town xem $Town $Hour $Out }; $code = $LASTEXITCODE; Pop-Location; exit $code }
 if ($Sky) { if (-not $Out) { throw '-Sky can -Out <file.png>.' }; Push-Location $root; if ($Sky -eq 'map') { & "$bin\ArtGen.exe" map xem $Out sky } else { & "$bin\ArtGen.exe" sky xem $Sky $Out }; $code = $LASTEXITCODE; Pop-Location; exit $code }
+if ($Feud) { if (-not $Out) { throw '-Feud can -Out <file.png>.' }; Push-Location $root; if ($Feud -eq 'map') { & "$bin\ArtGen.exe" map xem $Out feud } else { & "$bin\ArtGen.exe" feud xem $Feud $Out }; $code = $LASTEXITCODE; Pop-Location; exit $code }
 if ($Gear) { if (-not $Out) { throw '-Gear can -Out <file.png>.' }; & "$bin\ArtGen.exe" gear $Gear $Out; exit $LASTEXITCODE }
 if ($Moves) { & "$bin\ArtGen.exe" moves $Moves; exit $LASTEXITCODE }
 if ($Self) { & "$bin\ArtGen.exe" self $Self; exit $LASTEXITCODE }

@@ -23,7 +23,7 @@ namespace VanDao.Core
 
     public static class SaveCodec
     {
-        public const int Schema = 23; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier, 14 added seclusion and the history of the world, 15 added the plain, 16 added the coast, 17 added the town, 18 added the veins, 19 added which gear is hidden, 20 added alchemy, 21 added the cart, 22 added the three great beasts, 23 added the islands
+        public const int Schema = 24; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier, 14 added seclusion and the history of the world, 15 added the plain, 16 added the coast, 17 added the town, 18 added the veins, 19 added which gear is hidden, 20 added alchemy, 21 added the cart, 22 added the three great beasts, 23 added the islands, 24 added the two houses at the eyes
         public const string Content = "p0";
         const long MaxTime = 1L << 50;
 
@@ -122,7 +122,7 @@ namespace VanDao.Core
             foreach (var kv in w.Slain) slain[kv.Key.ToString()] = kv.Value;
             return new Dictionary<string, object> { ["root"] = w.Root.ToString(), ["rootDay"] = w.RootDay, ["patient"] = w.Patient.ToString(), ["patientDay"] = w.PatientDay, ["slain"] = slain, ["people"] = folk,
                 ["pier"] = new Dictionary<string, object> { ["warden"] = w.Warden.ToString(), ["day"] = w.PierDay, ["lampBroken"] = w.GuideLampBroken, ["hasRing"] = w.WardenHasRing },
-                ["plain"] = PlainOf(w), ["coast"] = CoastOf(w), ["town"] = TownOf(w), ["veins"] = VeinsOf(w), ["alchemy"] = AlchemyOf(w), ["haul"] = HaulOf(w), ["greats"] = GreatsOf(w), ["sky"] = SkyOf(w) };
+                ["plain"] = PlainOf(w), ["coast"] = CoastOf(w), ["town"] = TownOf(w), ["veins"] = VeinsOf(w), ["alchemy"] = AlchemyOf(w), ["haul"] = HaulOf(w), ["greats"] = GreatsOf(w), ["sky"] = SkyOf(w), ["feud"] = FeudOf(w) };
         }
 
         static Dictionary<string, object> LandOf(LandState land)
@@ -358,6 +358,49 @@ namespace VanDao.Core
             if (schema >= 21) { if (o.IsNull("haul")) o.Ignore("haul"); else ReadHaul(o.Object("haul"), w); }
             if (schema >= 22) { if (o.IsNull("greats")) o.Ignore("greats"); else ReadGreats(o.Object("greats"), w); }
             if (schema >= 23) ReadSky(o.Object("sky"), w);
+            if (schema >= 24) ReadFeud(o.Object("feud"), w);
+            o.Done();
+        }
+
+        static Dictionary<string, object> FeudOf(World w)
+        {
+            var eyes = new Dictionary<string, object>();
+            foreach (var kv in w.EyeFlags) eyes[kv.Key] = kv.Value.ToString();
+            return new Dictionary<string, object>
+            {
+                ["day"] = w.FeudDay, ["turn"] = w.FeudTurn, ["blade"] = w.Strength[1], ["cup"] = w.Strength[2], ["bladeBroken"] = w.Broke[1], ["cupBroken"] = w.Broke[2], ["bladeBare"] = w.Bare[1], ["cupBare"] = w.Bare[2],
+                ["bladeName"] = w.BladeName, ["cupName"] = w.CupName, ["banner"] = w.Banner.ToString(), ["passUntil"] = w.PassUntil, ["kits"] = w.Kits, ["news"] = w.FeudNews, ["newsEye"] = w.FeudNewsEye, ["newsSide"] = w.FeudNewsSide.ToString(), ["eyes"] = eyes
+            };
+        }
+
+        static void ReadFeud(JsonObject o, World w)
+        {
+            const int Many = 1000000000;
+            FeudDef d = w.Feud;
+            w.FeudDay = o.Int("day", -1, w.Day + d.WaitDays);
+            w.FeudTurn = o.Int("turn", 0, Many);
+            for (int s = 1; s <= 2; s++)
+            {
+                string k = s == 1 ? "blade" : "cup";
+                w.Strength[s] = o.Int(k, 0, d.StrengthMost); w.Broke[s] = o.Int(k + "Broken", 0, Many); w.Bare[s] = o.Int(k + "Bare", 0, Many);
+            }
+            w.BladeName = o.StringOrNull("bladeName"); w.CupName = o.StringOrNull("cupName");
+            if ((w.BladeName == null) != (w.CupName == null)) throw new DataException(o.Where + ".cupName: only one of them has a name");
+            w.Banner = Word<Side>(o, "banner");
+            if (w.Banner == Side.Player || w.Banner != Side.None && !w.FeudOpen) throw new DataException(o.Where + ".banner: nobody gives that away");
+            w.PassUntil = o.Int("passUntil", -1, w.Day + d.PassDays);
+            w.Kits = o.Int("kits", 0, d.KitsMost);
+            JsonObject eyes = o.Object("eyes");
+            bool Real(string id) { foreach (Place land in new[] { Place.Plain, Place.Coast, Place.Town }) for (int i = 1; i < w.Veins.Eyes; i++) if (World.EyeId(land, i) == id) return true; return false; }
+            foreach (string id in eyes.Keys)
+            {
+                Side s = Word<Side>(eyes, id);
+                if (!Real(id) || s == Side.None || !w.FeudBegun || w.FeudOver && s != Side.Player) throw new DataException(eyes.Where + "." + id + ": no flags can stand there");
+                w.EyeFlags[id] = s;
+            }
+            eyes.Done();
+            w.FeudNews = o.StringOrNull("news"); w.FeudNewsEye = o.StringOrNull("newsEye"); w.FeudNewsSide = Word<Side>(o, "newsSide");
+            if (w.FeudNews != null && (Array.IndexOf(new[] { "took", "failed", "own_lost", "own_kept" }, w.FeudNews) < 0 || w.FeudNewsEye == null || !Real(w.FeudNewsEye) || w.FeudNewsSide != Side.Blade && w.FeudNewsSide != Side.Cup)) throw new DataException(o.Where + ".news: nobody would say that");
             o.Done();
         }
 

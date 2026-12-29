@@ -179,7 +179,7 @@ namespace VanDao.Core
         public IReadOnlyList<FactionName> Suggestions { get; private set; } = new FactionName[0];
         int round;
 
-        IEnumerable<string> TakenNames => new[] { World.Paths.TempleName, World.Seclusion.NewTempleName };
+        IEnumerable<string> TakenNames { get { yield return World.Paths.TempleName; yield return World.Seclusion.NewTempleName; if (World.BladeName != null) yield return World.BladeName; if (World.CupName != null) yield return World.CupName; } }
 
         void BeginNaming()
         {

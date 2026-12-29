@@ -71,6 +71,9 @@ namespace VanDao
         public static readonly Look Bandit = new Look { Body = "bandit", Hair = "bandit", Pole = true, Stance = 10, Broad = 1.06f, Tall = 1.02f, Habit = Habit.Pole };
 
         /// <summary>Whoever runs for the crates: a mother, a grandfather, a boy. Always the same three.</summary>
+        /// <summary>The young ones who mind the flags of a house.</summary>
+        public static Look Disciple(bool blade, int who) => new Look { Body = blade ? "blade_young" : "cup_young", Hair = (blade ? "blade_young" : "cup_young") + (who % 2 == 0 ? "" : "_1"), Stance = 7, Broad = who % 2 == 0 ? 0.94f : 0.88f, Tall = who % 2 == 0 ? 0.98f : 0.94f, Habit = blade ? Habit.Folded : Habit.Plain };
+
         public static Look Runner(int who) => who == 0 ? new Look { Body = "runner_mother", Hair = "runner_mother", Stance = 6.5f, Broad = 0.88f, Tall = 0.94f, Habit = Habit.Plain }
             : who == 1 ? new Look { Body = "runner_old", Hair = "runner_old", Stance = 7, Broad = 0.96f, Tall = 0.92f, Habit = Habit.Plain } : new Look { Body = "runner_boy", Hair = "runner_boy", Stance = 6, Broad = 0.8f, Tall = 0.84f, Habit = Habit.Plain };
 
@@ -106,6 +109,9 @@ namespace VanDao
                 case "swordsman": return new Workplace { Look = new Look { Body = "swordsman", Hair = "swordsman", Weapon = "sword", Scabbard = true, Stance = 7.5f, Broad = 0.88f, Tall = 1.0f, Habit = Habit.Scabbard }, Facing = Facing.Left };
                 case "talismanist": return new Workplace { Look = new Look { Body = "talismanist", Hair = "talismanist", Stance = 6.5f, Broad = 0.94f, Tall = 1.06f, Habit = Habit.Folded }, Facing = Facing.Left };
                 case "tinker": return new Workplace { Look = new Look { Body = "tinker", Hair = "tinker", Stance = 8.5f, Broad = 1.08f, Tall = 0.93f, Habit = Habit.Plain }, Prop = "loot_basket", PropAt = new Vec2(0.85f, 0.1f), Facing = Facing.Left, HandsBusy = true };
+                case "swordelder": return new Workplace { Look = new Look { Body = "swordelder", Hair = "swordelder", Weapon = "sword", Scabbard = true, Stance = 7, Broad = 0.96f, Tall = 1.04f, Habit = Habit.Scabbard }, Facing = Facing.Front };
+                case "pillelder": return new Workplace { Look = new Look { Body = "pillelder", Hair = "pillelder", Stance = 9, Broad = 1.16f, Tall = 0.95f, Habit = Habit.Folded }, Facing = Facing.Front };
+                case "flagmaker": return new Workplace { Look = new Look { Body = "flagmaker", Hair = "flagmaker", Stance = 7, Broad = 0.9f, Tall = 0.95f, Habit = Habit.Plain }, Facing = Facing.Front, HandsBusy = true };
                 case "anchorer": return new Workplace { Look = new Look { Body = "anchorer", Hair = "anchorer", Stance = 9, Broad = 1.12f, Tall = 0.96f, Habit = Habit.Akimbo }, Facing = Facing.Front };
                 case "cranekeeper": return new Workplace { Look = new Look { Body = "cranekeeper", Hair = "cranekeeper", Stance = 6.5f, Broad = 0.86f, Tall = 1.02f, Habit = Habit.Folded }, Facing = Facing.Right };
                 case "gatechild": return new Workplace { Look = new Look { Body = "gatechild", Hair = "gatechild", Stance = 5.5f, Broad = 0.8f, Tall = 0.8f, Habit = Habit.Plain }, Facing = Facing.Front };

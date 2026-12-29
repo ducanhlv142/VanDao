@@ -254,6 +254,7 @@ namespace VanDao
             Flow.Type(new string('\b', 30) + "Nguyễn Vạn Đạo");
             Flow.Press(GameAction.Interact);
             yield return null;
+            World.RehearsePeace(); // nobody shuts an eye until the walk with the flags
             Check(Flow.Screen == GameScreen.Play && World.OnRiver && Flow.PlayerName == "Nguyễn Vạn Đạo", "a new life");
             yield return ComeAshore(null);
             Flow.Autopilot = Still;
@@ -495,6 +496,7 @@ namespace VanDao
                 yield return AlongTheVein();
                 yield return AtTheFurnace();
                 if (to == Place.Plain) yield return BesideTheCart();
+                if (to == Place.Plain) yield return AmongTheFlags();
                 yield return HuntTheGreat(to == Place.Plain);
                 if (to == Place.Plain) yield return AmongTheIslands();
                 yield return LookAtMap();
@@ -713,6 +715,60 @@ namespace VanDao
             Move = Core.Vec2.Distance(w.ShadePos, w.PlayerPos) > 1.2f ? (w.ShadePos - w.PlayerPos).NormalizedOr(Core.Vec2.Zero) : Core.Vec2.Zero,
             Press = w.Action == PlayerAction.None && Core.Vec2.Distance(w.ShadePos, w.PlayerPos) < w.Tuning.SlashRange ? Command.Slash : Command.None
         };
+
+        /// <summary>The three who came with the flags, one array of each house broken from inside, and one held against whoever comes to pull it up.</summary>
+        IEnumerator AmongTheFlags()
+        {
+            yield return Safe();
+            World.RehearseFeud();
+            yield return Frames(10);
+            foreach (string trade in FeudDef.Trades)
+            {
+                string who = World.Feud.Who(trade);
+                World.RehearseStand(World.PersonOf(who).Position + new Core.Vec2(0.7f, 0));
+                yield return Frames(20);
+                yield return Safe();
+                Flow.Press(GameAction.Interact);
+                yield return null;
+                Check(Flow.TalkingTo == who, "somebody to talk to: " + trade);
+                if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
+            }
+            yield return LookAtMap();
+            foreach (Side side in new[] { Side.Blade, Side.Cup })
+            {
+                World.RehearseHealth();
+                int eye = World.RehearseArray(side), broken = World.BrokenOf(side);
+                Core.Vec2 hub = World.VeinOf(World.Place).Eyes[eye];
+                World.RehearseStand(hub);
+                Flow.Autopilot = Still;
+                for (int i = 0; i < 900 && World.Phase != ArrayPhase.Fighting; i++) yield return null;
+                Check(World.Phase == ArrayPhase.Fighting && World.InTrial, "the flags of " + side + " wake: " + World.Phase);
+                Flow.Autopilot = CutFlags;
+                for (int i = 0; i < 9000 && World.ArrayOn; i++) { World.RehearseHealth(); yield return null; }
+                Flow.Autopilot = Still;
+                Check(World.BrokenOf(side) == broken + 1 && World.FlagsAt(World.Place, eye) == Side.None, "the flags of " + side + " fall after " + World.ArrayMs);
+                yield return Frames(60);
+                if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
+            }
+            World.RehearseHold();
+            yield return Frames(3);
+            Check(World.Phase == ArrayPhase.Holding, "standing by one's own flags: " + World.Phase);
+            Flow.Autopilot = Still;
+            for (int i = 0; i < 9000 && World.ArrayOn; i++) { World.RehearseHealth(); yield return null; }
+            Check(!World.ArrayOn && World.Phase != ArrayPhase.Holding, "it is over one way or the other");
+            yield return Frames(60);
+            if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
+            World.RehearsePeace();
+            World.RehearseHealth();
+        }
+
+        static PlayerInput CutFlags(World w)
+        {
+            if (!w.ArrayOn) return Still(w);
+            Core.Vec2 to = w.OpenFlag >= 0 ? w.FlagSpots(w.Place, w.ArrayEye)[w.OpenFlag] : w.NextOpen >= 0 ? w.FlagSpots(w.Place, w.ArrayEye)[w.NextOpen] : w.VeinOf(w.Place).Eyes[w.ArrayEye];
+            float far = Core.Vec2.Distance(to, w.PlayerPos);
+            return new PlayerInput { AimPoint = to, Move = far > 1 ? (to - w.PlayerPos).NormalizedOr(Core.Vec2.Zero) : Core.Vec2.Zero, Press = w.OpenFlag >= 0 && far <= w.Tuning.SlashRange && w.Action == PlayerAction.None ? Command.Slash : Command.None };
+        }
 
         /// <summary>A whole trip beside the cart from gate to gate: asked for in words, stopped on the way, whatever fell picked up and put back, paid at the end. Then the camp once from close by.</summary>
         IEnumerator BesideTheCart()

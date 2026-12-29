@@ -353,7 +353,7 @@ namespace VanDao.Core
         string Speak(string line, string id)
         {
             // The player learns exactly the names that were said, and from whom.
-            foreach (var (mark, who) in new[] { ("{self}", World.HolderOf(id)), ("{duelist}", VanDao.Core.World.DuelistId), ("{sibling}", VanDao.Core.World.DuelistId + ".sibling"), ("{student}", World.HolderOf(World.StudentId)), ("{lender}", World.Origin?.LenderId) })
+            foreach (var (mark, who) in new[] { ("{self}", World.HolderOf(id)), ("{duelist}", VanDao.Core.World.DuelistId), ("{sibling}", VanDao.Core.World.DuelistId + ".sibling"), ("{student}", World.HolderOf(World.StudentId)), ("{lender}", World.Origin?.LenderId), ("{swordelder}", World.Feud?.Who("swordelder")), ("{pillelder}", World.Feud?.Who("pillelder")), ("{flagmaker}", World.Feud?.Who("flagmaker")) })
             {
                 if (who == null || !line.Contains(mark)) continue;
                 string name = Session.Names.Of(who).BirthName;
@@ -361,6 +361,8 @@ namespace VanDao.Core
                 Session.Names.Learn(VanDao.Core.World.PlayerId, who, NameKind.Birth, name, id ?? "read", 0); // a save needs to know from where
             }
             if (PlayerName != null) line = line.Replace("{me}", PlayerName);
+            if (line.Contains("{blade}")) line = line.Replace("{blade}", HouseName(Side.Blade));
+            if (line.Contains("{cup}")) line = line.Replace("{cup}", HouseName(Side.Cup));
             if (World.Sect != null) line = line.Replace("{sect}", World.Sect.Name);
             if (World.Paths != null && World.TempleRenamed) line = line.Replace(World.Paths.TempleName, World.TempleName);
             return line;

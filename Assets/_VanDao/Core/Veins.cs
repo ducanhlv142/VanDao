@@ -5,7 +5,7 @@ using System.Globalization;
 namespace VanDao.Core
 {
     /// <summary>What an eye of the vein is doing. Only an open one gives anything to somebody who sits there.</summary>
-    public enum EyeState { Open, Resting, Nailed, Drunk, Sunk, Asleep }
+    public enum EyeState { Open, Resting, Nailed, Drunk, Sunk, Asleep, Held }
 
     /// <summary>Somebody who cultivates out here, and how they fight when asked politely.</summary>
     public sealed class RivalDef
@@ -141,14 +141,15 @@ namespace VanDao.Core
         public bool AllNailsSeen => NailsSeen == Veins.Rivals.Count;
         int VeinPercent => VeinPulled ? Veins.FreePercent : VeinKept ? Veins.KeptPercent : VeinSeated ? Veins.SeatPercent : 100;
         /// <summary>A full vein feeds whatever drinks from it.</summary>
-        int LairRest => Math.Max(1, (VeinPulled ? Land.Def.LairDays / 2 : VeinKept ? Land.Def.LairDays * 2 : Land.Def.LairDays) / (IsSlainIn(Land.Def.Place) ? 2 : 1)); // where the big one is gone, the small ones come back sooner
+        int LairRest => (FeudEnd == "blade" && AtPlain ? 2 : 1) * Math.Max(1, (VeinPulled ? Land.Def.LairDays / 2 : VeinKept ? Land.Def.LairDays * 2 : Land.Def.LairDays) / (IsSlainIn(Land.Def.Place) ? 2 : 1)); // where the big one is gone, the small ones come back sooner
         int EyeRest => VeinPulled ? Math.Max(1, Veins.RestDays / 2) : Veins.RestDays;
 
         /// <summary>In the fields the beast next to it drinks it, on the flats the sea lies on it, in the town so many feet by day keep it down.</summary>
         public EyeState StateOfEye(Place land, int i)
         {
             if (i == 0 && !VeinPulled && !VeinSeated) return EyeState.Nailed;
-            if (EyeDays.TryGetValue(EyeId(land, i), out int day) && Day - day < EyeRest) return EyeState.Resting;
+            if (EyeDays.TryGetValue(EyeId(land, i), out int day) && Day - day < EyeRestAt(land, i)) return EyeState.Resting;
+            if (i > 0 && Feud != null && !IsEyeSunk(land, i) && ShutAt(land, i)) return EyeState.Held;
             if (land == Place.Plain) return Place == Place.Plain && !IsLairEmpty(DrinkerOf(i)) ? EyeState.Drunk : EyeState.Open;
             if (land == Place.Coast) return IsEyeSunk(land, i) ? EyeState.Sunk : EyeState.Open;
             return Hour == TownHour.Day ? EyeState.Asleep : EyeState.Open;
@@ -162,7 +163,7 @@ namespace VanDao.Core
             for (int k = 1; k < lairs.Count; k++) if (Vec2.Distance(lairs[k].at, eye) < Vec2.Distance(lairs[near].at, eye)) near = k;
             return near;
         }
-        bool IsEyeSunk(Place land, int i) => land == Place.Coast && WaterLevel - MapOf(StateOf(land)).Tide.HeightAt(VeinOf(land).Eyes[i]) > Coast.Deep;
+        public bool IsEyeSunk(Place land, int i) => land == Place.Coast && WaterLevel - MapOf(StateOf(land)).Tide.HeightAt(VeinOf(land).Eyes[i]) > Coast.Deep;
 
         /// <summary>The eye in reach that the player has seen, or -1.</summary>
         public int EyeHere => WildThing is string t && t.StartsWith("eye.", StringComparison.Ordinal) ? t[4] - '0' : -1;
@@ -274,7 +275,7 @@ namespace VanDao.Core
             if (!CanSitAtEye(i, shared)) return 0;
             // Whoever has been beaten fairly moves over.
             bool half = shared && !HasWon(SitterAt(Place, i));
-            int more = CanPractise ? Practise(Veins.Density, Veins.SitDays, VeinPercent * (half ? Veins.SharePercent : 100) / 100) : 0;
+            int more = CanPractise ? Practise(Veins.Density, Veins.SitDays, (VeinPercent + FeudPercent(Place, i)) * (half ? Veins.SharePercent : 100) / 100) : 0;
             EyeDays[EyeId(Place, i)] = Day;
             Heard.Add("open." + EyeId(Place, i));
             PassDays(Veins.SitDays);
@@ -400,10 +401,11 @@ namespace VanDao.Core
                 return;
             }
             EyeState state = w.StateOfEye(w.Place, i);
-            string body = T(title + ".text") + "\n\n" + T("ui.eye.state." + state.ToString().ToLowerInvariant());
+            string body = T(title + ".text") + "\n\n" + T("ui.eye.state." + state.ToString().ToLowerInvariant()) + EyeFlagsText(i);
             if (w.CanSitAtEye(i, false)) Do(Fill(T("ui.eye.sit"), d.SitDays), () => SatAtEye(i, false));
             if (w.CanKnock) Do(T("ui.past.do_knock"), KnockAtNail);
-            GoAlongOption(list);
+            EyeFlagOptions(i, title, list);
+            if (list.Count < MaxOptions - 1) GoAlongOption(list);
             Leave();
             Board(title, body, list);
         }

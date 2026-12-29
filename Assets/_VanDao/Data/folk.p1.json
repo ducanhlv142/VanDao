@@ -388,6 +388,29 @@
         "half": [165, 130, 108], "quicken": [100, 85, 72], "potency": [100, 150, 200], "toxin": [4, 2, 1]
       }
     },
+    "feud": {
+      "people": [
+        {"id": "npc.linh_mach.swordelder", "trade": "swordelder", "regionId": "region.van_tan", "gender": "f", "work": {"x": 9, "y": 4}, "shelter": {"x": 9, "y": 4}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []},
+        {"id": "npc.linh_mach.pillelder", "trade": "pillelder", "regionId": "region.cuu_do", "gender": "m", "work": {"x": 9, "y": 4}, "shelter": {"x": 9, "y": 4}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []},
+        {"id": "npc.linh_mach.flagmaker", "trade": "flagmaker", "regionId": "region.ben_tro", "gender": "f", "work": {"x": 9, "y": 4}, "shelter": {"x": 9, "y": 4}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []}
+      ],
+      "array": {
+        "radius": 3.4, "least": 2.2, "leaveAt": 3.2, "wakeMs": 1300, "beatMs": 2400, "hasteMs": 200, "breakAt": 3, "rebound": 6, "slowMs": 1400, "slowFactor": 0.5, "push": 1.4, "lockMs": 420,
+        "mendMs": 4200, "stunMs": 4000, "mendsEach": 1, "handSpeed": 2.6, "handsFrom": 2.4, "pullMs": 2600, "holdMs": 45000, "flagReach": 2.4,
+        "waves": [{"ms": 1000, "hands": 2}, {"ms": 12000, "hands": 2}, {"ms": 23000, "hands": 3}, {"ms": 33000, "hands": 3}],
+        "blows": {
+          "wood": {"damage": 10, "warnMs": 800, "reach": 1.3, "wide": 0},
+          "fire": {"damage": 20, "warnMs": 900, "reach": 1.1, "wide": 0},
+          "earth": {"damage": 22, "warnMs": 1200, "reach": 4.6, "wide": 1.7},
+          "metal": {"damage": 24, "warnMs": 750, "reach": 8, "wide": 0.45},
+          "water": {"damage": 14, "warnMs": 850, "reach": 5.5, "wide": 70}
+        }
+      },
+      "numbers": {
+        "waitDays": 3, "turnDays": 4, "tireDays": 240, "strengthMost": 10, "strengthFrom": 6, "oddsPercent": 8, "ownLostPercent": 40, "downDays": 1, "kitCoins": 14, "kitsMost": 3, "passCoins": 8, "passDays": 12,
+        "plantCoins": 8, "holdCoins": 12, "ownPercent": 15, "joinedPercent": 20, "leaveTurns": 4, "cornerPercent": 35
+      }
+    },
     "storm": {"bolts": 8, "firstGapMs": 2300, "lastGapMs": 1400, "damage": 24},
     "numbers": {
       "beastDays": 15, "rootDaysMin": 8, "rootDaysMore": 6, "patientDays": 18, "wakeDays": 4, "rootCoins": 14, "labourDays": 4, "kilnCoins": 4,

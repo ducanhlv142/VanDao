@@ -59,6 +59,7 @@ namespace VanDao
             HideHerbs();
             HideHaul();
             HideGreats();
+            HideFeud();
             gaze = 0;
             passing = false;
             passIn = 9;

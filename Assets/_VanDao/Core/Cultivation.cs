@@ -264,7 +264,7 @@ namespace VanDao.Core
         public bool Storming { get; private set; }
         /// <summary>Only the player and their own shadow, no storm. Nothing is won or lost.</summary>
         public bool Sparring { get; private set; }
-        public bool InTrial => Storming || Sparring || Hunted;
+        public bool InTrial => Storming || Sparring || Hunted || ArrayOn;
         public readonly List<Bolt> Bolts = new List<Bolt>();
         public readonly List<Spark> Sparks = new List<Spark>();
         public readonly HashSet<int> BurntWood = new HashSet<int>();
@@ -393,6 +393,7 @@ namespace VanDao.Core
         {
             if (Sparring) { EndSpar("lost"); return; }
             if (OnRiver) { RiverDown(); return; }
+            if (ArrayOn) { ArrayDown(); return; }
             if (Hunted) { if (!StoodUpFor()) WildDown(); return; }
             if (GuardId != null && !guardSpent)
             {
@@ -680,6 +681,7 @@ namespace VanDao.Core
             SayFromAlchemy(e);
             SayFromHaul(e);
             SayFromGreat(e);
+            SayFromFeud(e);
             SayFromPlain(e);
             switch (e.Kind)
             {
@@ -713,6 +715,7 @@ namespace VanDao.Core
             get
             {
                 World w = World;
+                if (w.ArrayOn) return FeudHint;
                 if (!w.Storming) return w.RivalId != null ? T("ui.trial.bout") : w.Sparring ? T("ui.trial.spar") : w.FightsWarden && w.Hunted ? WardenHint : w.FightsGreat && w.Hunted ? GreatHint : w.Hunted ? T("ui.foe." + w.Foe.Id + ".hint") : null;
                 if (w.InRift) return Fill(T("ui.trial.rift"), w.BoltsLeft + w.Bolts.Count);
                 return Fill(T(w.Realm == Realm.Qi ? "ui.trial.first" : "ui.trial.second"), w.BoltsLeft + w.Bolts.Count, w.SparksTaken);

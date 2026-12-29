@@ -233,6 +233,16 @@ namespace VanDao
                     case EventKind.CoreReleased: Play("burst"); break;
                     case EventKind.ShadeCame: Play("alert"); break;
                     case EventKind.ShadeRaised: Play("danger"); break;
+                    case EventKind.FeudBegan: Play("alert"); break;
+                    case EventKind.ArrayWakes: Play(e.Tag == "warn" ? "danger" : "burst"); break;
+                    case EventKind.ArrayEnded: Play(e.Tag == "broken" || e.Tag == "kept" ? "won" : e.Tag == "left" ? "out" : "lost"); break;
+                    case EventKind.FlagLit: Play("locked"); break;
+                    case EventKind.FlagStruck: Play(e.Amount == 1 ? "burst" : e.Amount == 4 ? "splash" : e.Amount == 0 ? "rustle" : "strike"); break;
+                    case EventKind.FlagCut: Play("cut"); if (e.Tag != "torn") Play("block"); break;
+                    case EventKind.FlagRaised: Play("catch"); break;
+                    case EventKind.FlagRebound: Play("block"); break;
+                    case EventKind.HandsCame: Play("alert"); break;
+                    case EventKind.HandStruck: Play("cut"); break;
                     case EventKind.GreatNear: Play("out"); break;
                     case EventKind.GreatWarns: Play("growl"); break;
                     case EventKind.Rustle: Play(e.Tag == "water" ? "splash" : "rustle"); break;

@@ -342,6 +342,7 @@ namespace VanDao
             ShowHerbs(w, dt);
             ShowHaul(w, dt);
             ShowGreats(w, dt);
+            ShowFeud(w);
             ShowSky(w, dt);
             ShowQi(w, dt);
             ShowArts(w, dt);

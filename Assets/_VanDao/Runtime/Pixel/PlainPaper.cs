@@ -26,6 +26,7 @@ namespace VanDao
             if (under && w.Alchemy != null) { k = k * 2 + (w.HasFoundFurnace(at) ? 1 : 0); for (int i = 0; i < w.HerbsOf(at).Beds.Count; i++) k = k * 2 + (w.KnowsBed(at, i) ? 1 : 0); }
             if (w.AtPlain && w.Carting != null) k = k * 4096 + (w.CartHere && w.Heard.Contains("haul_seen") ? 1 + (int)(w.CartAlong / 1.5f) * 4 : 0) + (w.CampFound ? 2 : w.Heard.Contains("camp_trail") ? 1 : 0) * 1024;
             if (at == Place.Plain && w.Heard.Contains("seen.updraft")) k++;
+            if (under && w.FeudBegun) { k = k * 3 + 1; for (int i = 1; i < w.Veins.Eyes; i++) k = k * 4 + (w.HasFound(at, i) ? (int)w.FlagsAt(at, i) : 0); }
             if (w.GreatIn(at) != null) k = k * 32 + (w.GreatIn(at).Phase == GreatPhase.Down ? 31 : w.TracesRead(at) + 1);
             k = k * 2 + (w.VeinPulled || w.VeinSeated ? 1 : 0);
             return (k * 2 + (w.InTown && w.KnowsRounds ? 1 : 0)) * 8 + (int)w.Land.Def.Place % 8;
@@ -126,6 +127,17 @@ namespace VanDao
                 if (!w.HasFound(land.Place, i)) continue;
                 Vec2 e = w.VeinOf(land.Place).Eyes[i]; int x = X(e.X), y = Y(e.Y); bool open = w.HasOpened(land.Place, i), nailed = i == 0 && !w.VeinPulled && !w.VeinSeated;
                 for (int a = -4; a <= 4; a++) for (int b = -4; b <= 4; b++) { int d = Math.Abs(a) + Math.Abs(b); if (d <= 4 && (open || d > 1)) c.Put(x + a, y + b, d == 4 ? Inked : nailed ? 0xFF9A8AA8 : 0xFF7FF0D0); }
+            }
+            // A small flag over an eye somebody holds, and where they camp.
+            if (!sky && w.FeudBegun)
+            {
+                void Flag(Vec2 at, Side side) { int x = X(at.X), y = Y(at.Y); uint cloth = side == Side.Blade ? 0xFF8E9CE0 : side == Side.Cup ? 0xFFF0CE82 : 0xFFE8B0A0; for (int b = -14; b <= -3; b++) c.Put(x, y + b, Inked); for (int a = 1; a <= 7; a++) for (int b = -14; b <= -8; b++) c.Put(x + a, y + b, a == 7 || b == -14 || b == -8 ? Inked : cloth); }
+                for (int i = 1; i < w.Veins.Eyes; i++) if (w.HasFound(land.Place, i) && w.FlagsAt(land.Place, i) != Side.None) Flag(w.VeinOf(land.Place).Eyes[i], w.FlagsAt(land.Place, i));
+                if (land.Place == Place.Plain) for (int k = 0; k < 3; k++)
+                {
+                    Vec2 p = w.FeudCamp(FeudDef.Trades[k]); int x = X(p.X), y = Y(p.Y);
+                    for (int b = -5; b <= 2; b++) for (int a = -(b + 6) / 2 - 1; a <= (b + 6) / 2 + 1; a++) c.Put(x + a, y + b, Math.Abs(a) > (b + 6) / 2 || b == 2 ? Inked : k == 0 ? 0xFF8E9CE0 : k == 1 ? 0xFFF0CE82 : 0xFFE8B0A0);
+                }
             }
             // Two wheels under a box where the cart is now, a thread of smoke where somebody cooks.
             if (w.AtPlain && w.Carting != null)

@@ -35,6 +35,8 @@ static partial class ArtGen
         if (args.Length > 1 && args[0] == "haul") { HaulSheet(args[1]); return 0; }
         if (args.Length > 1 && args[0] == "greats") { GreatSheet(args[1]); return 0; }
         if (args.Length > 3 && args[0] == "sky") { SkyScene(args[1], args[2], args[3]); return 0; } // a seed, a landmark, "entry", "lair0" or "all", a file
+        if (args.Length > 1 && args[0] == "flags") { FeudSheet(args[1]); return 0; }
+        if (args.Length > 3 && args[0] == "feud") { FeudScene(args[1], args[2], args[3]); return 0; } // a seed, then fight, blade, cup or maker, a file
         if (args.Length > 1 && args[0] == "islands") { SkySheet(args[1]); return 0; }
         root = args[0];
         Directory.CreateDirectory(root);

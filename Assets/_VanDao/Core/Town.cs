@@ -240,7 +240,7 @@ namespace VanDao.Core
             TownMs += TickMs;
             if (TownMs >= Town.CycleMs) { if (PlayerAlive) PassDays(1); TownMs = 0; }
             if (Hour != before) Emit(EventKind.HourTurned, PlayerPos, 0, Hour.ToString().ToLowerInvariant() + (Hour == TownHour.Night && CurfewLifted ? "_free" : ""));
-            if (!CurfewOn || !PlayerAlive || RivalId != null || FightsGreat && Hunted) { Watch.Clear(); return; }
+            if (!CurfewOn || !PlayerAlive || RivalId != null || ArrayOn || FightsGreat && Hunted) { Watch.Clear(); return; }
             if (Watch.Count == 0) CallOutWatch();
             foreach (Watchman m in Watch) { TickWatchman(m); if (Watch.Count == 0) return; }
         }

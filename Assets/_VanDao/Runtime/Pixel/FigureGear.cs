@@ -89,6 +89,12 @@ namespace VanDao
                     for (int i = 0; i < 5; i++) c.Stroke(1, 1, 14 + i * 9, 0, 18 + i * 9, -4).Fill(0xFF7E93AE);
                     Hilt(c, Ramp.Of(0x4E7296), Ramp.Of(0xF0E4C8));
                     return;
+                case "weapon.oathblade": // short, wide and square at the end, with three red cuts that were counted
+                    c.Poly(4, -4.4f, 36, -4, 44, 0.5f, 36, 4.2f, 4, 4.4f).Fill(Steel.Base);
+                    c.Poly(4, 0.6f, 43, 0.6f, 36, 4.2f, 4, 4.4f).Fill(Steel.Lite);
+                    for (int i = 0; i < 3; i++) c.Stroke(1.2f, 1.2f, 10 + i * 6, -3.4f, 12 + i * 6, -0.6f).Fill(0xFFC04A5A);
+                    Hilt(c, Ramp.Of(0xB89A7A), Ramp.Of(0x5E6488));
+                    return;
                 case "weapon.anchorhook":
                     Shaft(c, -28, 40, Wood);
                     c.Stroke(5.6f, 5, 36, 0, 52, 0).Shade(DarkIron, 0.6f);
@@ -363,6 +369,7 @@ namespace VanDao
                 case "charm.raindrop": c.Blob(0, -1, 2.4f, 4, 3.8f, 7.4f, 0, 11, -3.8f, 7.4f, -2.4f, 4).Shade(Ramp.Of(0x7CC4E8), 0.8f, close); c.Dot(-1, 6, 0xFFFFFFFF); break;
                 case "charm.vane": c.Stroke(1.2f, 1.2f, 0, 3, 1, 13).Fill(0xFFA8B45E); foreach (int i in new[] { 0, 1, 2, 3 }) { double a = i * 1.5708 + 0.4 + sway * 0.08f; float x = (float)Math.Cos(a), y = (float)Math.Sin(a); c.Poly(0, 3.4f, x * 5.4f, 3.4f + y * 5.4f, x * 3.4f - y * 3, 3.4f + y * 3.4f + x * 3).Fill(i % 2 == 0 ? 0xFFD8604A : 0xFFF0E0B8); } c.Dot(0, 3.4f, 0xFFE2B252); break;
                 case "charm.letterash": c.Blob(-2, 0, 2, 0, 4.8f, 6.6f, 0, 10.4f, -4.8f, 6.6f).Shade(Ramp.Of(0xC86A70), 0.5f, close); c.Stroke(1.4f, 1.4f, -2, 1.6f, 2, 1.6f).Fill(0xFFE2B252); c.Oval(0, 6, 1.4f, 1.4f).Fill(0xFFFFC86A); break;
+                case "charm.fiveflag": c.Stroke(1.2f, 1.2f, -3.6f, 1, -3.6f, 12).Fill(0xFFC9A85C); { uint[] five = { 0xFF58B062, 0xFFE8583C, 0xFFDCA444, 0xFFE4E8F4, 0xFF4A86D8 }; for (int i = 0; i < 5; i++) c.Box(-3, 1.4f + i * 1.7f, 7, 1.7f).Fill(five[i]); } break;
                 case "charm.lastpage": c.Poly(-3.4f, 0, 3.4f, 0.4f, 3, 11, -3, 10.4f).Shade(Paper, 0.2f, close); c.Stroke(1, 1, 0, 2, 0, 7).Fill(0xFF3A3452); c.Stroke(1, 1, -1.6f, 3.4f, 1.6f, 3.4f).Fill(0xFF3A3452); c.Dot(1.6f, 9, 0xFFC8302E); break;
                 default: throw new ArgumentException("no picture of the charm " + id);
             }

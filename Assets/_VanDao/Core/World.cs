@@ -34,7 +34,8 @@ namespace VanDao.Core
         FerrymanAsks, FerrymanSpoke, BoatSeized, RiverSaved, Murmured, DuelistCalled, LampGutters, DuelistLunged,
         CartMet, CartLeft, CartArrived, CartRobbed, RaidBegan, CrateTaken, CrateFell, CrateLost, RaidEnded, CampFound,
         GreatNear, GreatWarns, GreatTricks, Rustle,
-        Surged, MoteTaken, SkyFell, CloudWarns, CloudStruck, KiteFled, KiteCaught, RaceBegan, RingPassed, RaceEnded
+        Surged, MoteTaken, SkyFell, CloudWarns, CloudStruck, KiteFled, KiteCaught, RaceBegan, RingPassed, RaceEnded,
+        FeudBegan, ArrayWakes, ArrayEnded, FlagLit, FlagStruck, FlagCut, FlagRaised, FlagRebound, HandsCame, HandStruck
     }
 
     public readonly struct GameEvent
@@ -233,6 +234,7 @@ namespace VanDao.Core
             TickVeins();
             TickAlchemy();
             TickHaul();
+            TickFeud();
             TickWatch();
             TickRiver();
             TickTrial();

@@ -409,6 +409,7 @@ namespace VanDao.Core
         /// <summary>A blade that reaches a runner costs them the crate and nothing else.</summary>
         void StrikeRunners(Func<Vec2, bool> reaches)
         {
+            StrikeFlags(reaches);
             if (!RaidOn) return;
             foreach (Runner r in Runners)
             {

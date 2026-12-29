@@ -34,6 +34,7 @@ namespace VanDao.Core
         public AlchemyDef Alchemy;
         public HaulDef Haul;
         public GreatsDef Greats;
+        public FeudDef Feud;
         public int BeastDays, RootDaysMin, RootDaysMore, PatientDays, WakeDays, RootCoins, LabourDays, KilnCoins, SeatDensity, SeatDays, RootProgress, SubPowder, SubDays, DownDays, DownCoins, RiftPeriod, RiftOpenDays, RiftDownDays, RiftYears, RiftProgress;
 
         public FoeDef Foe(string id) => Foes.Find(f => f.Id == id);
@@ -82,6 +83,8 @@ namespace VanDao.Core
             d.Alchemy = AlchemyDef.Parse(o.Object("alchemy"), d.People, trade => trade == "healer"); // she lives at the landing
             d.Haul = HaulDef.Parse(o.Object("haul"), d.People, trade => trade == "healer" || trade == "porter");
             d.Greats = GreatsDef.Parse(o.Object("greats"), new LandDef[] { d.Plain, d.Coast, d.Town });
+            d.Feud = FeudDef.Parse(o.Object("feud"), person);
+            d.People.AddRange(d.Feud.People);
             string Who(string trade) => (d.People.Find(v => v.Trade == trade) ?? throw new DataException(o.Where + ".people: nobody is the " + trade)).Id;
             d.CollierId = Who("collier");
             d.SeekerId = Who("seeker");
@@ -284,7 +287,7 @@ namespace VanDao.Core
             }
         }
 
-        bool IsInWilds(Villager v) => LandOf(v.Def.Id) is LandDef land ? Place == land.Place && !HasGone(v.Def.Id) && (!IsCarter(v.Def.Id) || CartHere) && (land != Town || IsUp(v.Def)) && (Veins.Rival(v.Def.Id) is null || RivalId != v.Def.Id && SitterAt(Place, SeatOf(Veins.Rival(v.Def.Id))) != null) : v.Def.Id == Wilds.CollierId ? Place == Place.Forest : !Heard.Contains("seeker_gone") && Place == (Heard.Contains("seeker_in") ? Place.Cave : Place.Slope);
+        bool IsInWilds(Villager v) => LandOf(v.Def.Id) is LandDef land ? Place == land.Place && !HasGone(v.Def.Id) && (!IsCarter(v.Def.Id) || CartHere) && (land != Town || IsUp(v.Def)) && (!IsFeudFolk(v.Def.Id) || FeudBegun) && (Veins.Rival(v.Def.Id) is null || RivalId != v.Def.Id && SitterAt(Place, SeatOf(Veins.Rival(v.Def.Id))) != null) : v.Def.Id == Wilds.CollierId ? Place == Place.Forest : !Heard.Contains("seeker_gone") && Place == (Heard.Contains("seeker_in") ? Place.Cave : Place.Slope);
 
         void TickWildFolk()
         {
@@ -321,6 +324,7 @@ namespace VanDao.Core
         void ComeTo(Place to)
         {
             LeaveHaul();
+            QuietArray();
             Place from = Place;
             if (Shade != ShadePhase.None) SetShade(ShadePhase.None);
             beast = null;
@@ -585,6 +589,7 @@ namespace VanDao.Core
                 if (InTown && Hour == TownHour.Night) PassDays(1);
                 if (InTown) WaitHour(TownHour.Dusk);
                 if (AtPlain) LairDays[DrinkerOf(i)] = Day;
+                if (ShutAt(Place, i)) EyeFlags.Remove(EyeId(Place, i));
                 if (i == 0 || StateOfEye(Place, i) == EyeState.Open && SitterAt(Place, i) == null) break;
                 PassDays(1);
             }
@@ -774,6 +779,7 @@ namespace VanDao.Core
             if (TownPersonLine(id) is string town) return town;
             if (SkyPersonLine(id) is string air) return air;
             if (RivalLine(id) is string rival) return rival;
+            if (FeudLine(id) is string feud) return feud;
             if (id == w.Wilds.CollierId) return T(w.ColdCollier && !w.Heard.Contains("kiln_done") ? "talk.collier.cold" : w.Heard.Contains("kiln_done") ? "talk.collier.after" : "talk.collier.waiting");
             if (id == w.Wilds.SeekerId) return T(w.Heard.Contains("seeker_in") ? "talk.seeker.home" : w.CaveOpen ? "talk.seeker.open" : "talk.seeker.waiting");
             if (w.PersonOf(id).Def.Trade != "herbalist") return null;
@@ -802,7 +808,7 @@ namespace VanDao.Core
                 Once(w.Heard.Contains("rift_saw.2"), "told_child", "talk.ask.child", "talk.luc_nghi.child");
                 return;
             }
-            if (id == Him || id == Her || d.Plain.People.Exists(v => v.Id == id) || d.Coast.People.Exists(v => v.Id == id) || d.Town.People.Exists(v => v.Id == id) || d.Sky.People.Exists(v => v.Id == id) || d.Veins.Rival(id) != null) return;
+            if (id == Him || id == Her || d.Plain.People.Exists(v => v.Id == id) || d.Coast.People.Exists(v => v.Id == id) || d.Town.People.Exists(v => v.Id == id) || d.Sky.People.Exists(v => v.Id == id) || d.Veins.Rival(id) != null || d.Feud.People.Exists(v => v.Id == id)) return;
             string trade = w.PersonOf(id).Def.Trade;
             if (w.IsHeir(id))
             {

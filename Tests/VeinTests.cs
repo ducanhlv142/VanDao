@@ -95,7 +95,7 @@ static partial class CoreTests
     {
         foreach (Place land in Wide)
         {
-            GameFlow f = Over(land); World w = f.World; w.Realm = Realm.Qi;
+            GameFlow f = Over(land); World w = f.World; w.Realm = Realm.Qi; w.RehearsePeace();
             // A nailed one gives nothing.
             OpenEye(f, 0); Check(!f.TalkOptions.Any(o => o.Text.StartsWith(f.T("ui.eye.sit").Split('{')[0])), "sits on a nail"); CloseBoard(f); Equal(0, w.SitAtEye(0, false), "by hand");
             // Each land shuts them its own way.
@@ -115,7 +115,7 @@ static partial class CoreTests
 
     static void VeinWays()
     {
-        GameFlow f = Over(Place.Plain); World w = f.World;
+        GameFlow f = Over(Place.Plain); World w = f.World; w.RehearsePeace();
         void Sit(int i) { AtEye(f, i); w.SitAtEye(i, false); Quiet(f); }
         Sit(1); Equal(0, w.WaysAlong().Count, "a way to itself"); OpenEye(f, 1); Check(!f.TalkOptions.Any(o => o.Text == T2(f, "ui.eye.go", w.Veins.TravelQi)), "a way to nowhere"); CloseBoard(f);
         Sit(2); Visit(f, Place.Town); Sit(1); Visit(f, Place.Coast); Sit(2); Equal(3, w.WaysAlong().Count, "ways from the shore");
