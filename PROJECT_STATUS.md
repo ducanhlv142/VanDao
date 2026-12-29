@@ -33,9 +33,10 @@ Mốc hiện tại: P0 xong trên Unity 6.3 LTS (6000.3.31f1), đang ở bước
 | Làm lại đoạn mở đầu: đò đêm trôi thật có đánh nhau, bến dài 28 ô, vạch chặn bến nói chuyện được, trận đầu có đòn lao và gió tắt đèn, nấm mộ sau kho | Đạt (217/217) | Đã build trên máy Kolf rạng sáng 30/12/2026. Bản Windows tự qua đò, lên bến và xong trận đầu (`-vdstart`, 423/423, có và không có card hình), log sạch. Bản lưu cũ của Kolf (schema 10) và bản mẫu schema 20 mở được, lưu lại được. **Chưa ai xem hình trong game** | Kolf chê bản cũ tù và không hấp dẫn. Bản mới chờ Kolf |
 | P2 quá khứ của nhân vật chính: ba nơi ở ba vùng rộng, một đoạn kết ở nấm mộ sau kho, ba ngả, hệ quả giữ lại | Đạt (225/225) | Đã build trên máy Kolf rạng sáng 30/12/2026. Bản Windows tự chơi ba đời mới, mỗi đời một thân phận và một ngả kết, đi từ đò tới hết mạch rồi lưu và nạp lại (`-vdstory`, 162/162, không có card hình). Bản tự đi qua mọi vùng vẫn 423/423, có và không có card hình. Log sạch. Bản lưu cũ của Kolf (schema 10) và bản mẫu schema 20 mở được, lưu lại được. **Chưa ai xem hình trong game** | Chờ Kolf |
 | P2 yêu thú lớn, mỗi vùng rộng một con: hỏi người, lần ba dấu vết, đánh ngoài đất trống, chạy được, hạ hay tha | Đạt (235/235) | Đã build trên máy Kolf rạng sáng 30/12/2026. Bản Windows tự lần dấu, đánh cả ba con, cho ra đủ đòn và mẹo, hạ con ở đồng và tha hai con kia (`-vdstart`, 465/465, có và không có card hình), log sạch. Máu người chơi được giữ đầy suốt trận nên chưa nói gì về độ khó. Bản lưu cũ của Kolf (schema 10) và bản mẫu schema 21 mở được, lưu lại được. **Chưa ai xem hình trong game** | Chờ Kolf |
+| P2 vùng rộng thứ tư: Biển Mây, hai mươi đảo nổi đi lại bằng đạp kiếm, đua với hạc, đuổi diều, mây dông, bốn người mới | Đạt (246/246) | Chỉ kiểm tra kiểu với thư viện Unity 2021 trên cloud. Kịch bản tự chơi vùng này chạy khô với lõi thật trên 12 thế giới, không lỗi. **Chưa build trong Unity**, chưa ai thấy trong game | Chờ build, rồi Kolf |
 | P0.4 cảnh sạch và cảnh nhiều hiệu ứng ở 900p | | Cùng nhật ký đòn, có ảnh cả hai | Chờ Kolf |
 
-- Test logic: 235/235 trên .NET 8 và trên Mono của Unity. Chạy một nhóm: `Tools\test.ps1 only "Bến cũ"`. Chia phần để chạy song song: thêm `part 1 3`, `part 2 3`, `part 3 3`. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi. 420 bản đồ của 60 thế giới giống hệt nhau trên hai runtime. `Tools\test-both.ps1` chạy cả hai bên rồi so bản đồ. Mono tính số thực khác .NET một chút: so sánh khít số phải chừa sai số, rút vị trí khi vẽ bản đồ thì dùng `StableRandom.Cm` và ép `(float)` ở mỗi bước tính khoảng rút. `Tools\try-build.ps1` cho bản build tự đi qua mọi nơi và mở bản sao của bản lưu cũ, khoảng một phút, không mở cửa sổ.
+- Test logic: 246/246 trên .NET 8 (sau khi thêm Biển Mây, chưa chạy trên Mono). Bản trước đó 235/235 trên cả .NET 8 và Mono của Unity. Chạy một nhóm: `Tools\test.ps1 only "Bến cũ"`. Chia phần để chạy song song: thêm `part 1 3`, `part 2 3`, `part 3 3`. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi. 420 bản đồ của 60 thế giới giống hệt nhau trên hai runtime. `Tools\test-both.ps1` chạy cả hai bên rồi so bản đồ. Mono tính số thực khác .NET một chút: so sánh khít số phải chừa sai số, rút vị trí khi vẽ bản đồ thì dùng `StableRandom.Cm` và ép `(float)` ở mỗi bước tính khoảng rút. `Tools\try-build.ps1` cho bản build tự đi qua mọi nơi và mở bản sao của bản lưu cũ, khoảng một phút, không mở cửa sổ.
 - Hình nhân vật mới đã xem trên bảng ghép (`Tools\art.ps1 -Sheet`), chưa xem trong cảnh game.
 - Kolf đã chơi tay bản Unity ngày 25/12/2026 và nói "ok r". Chưa có nhận xét riêng cho tủ đồ, chân dung Lục Nghi, lưu và nạp.
 - Khung hình trên máy của Kolf, đọc từ màn F3 khi chơi thật, 1600×900, cảnh nhiều hiệu ứng: trung bình 143,9 FPS, 1% low 132,8, p95 7,0 ms, p99 7,0 ms, chậm nhất 13,9 ms trên 3600 khung. Đây là một lần chụp, **chưa đo theo cách của đặc tả** (làm nóng 30 giây, ba lượt 60 giây). Lệnh đo có sẵn: `Tools\unity.ps1 -Bench`.
@@ -206,6 +207,14 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
   - Gục rồi thì chọn: hạ (được món đồ riêng, thú nhỏ trong vùng về sớm hơn), tha (thú nhỏ không đánh người chơi nữa, ở bãi lội nước nhẹ hơn, ở trấn lính tuần nhìn gần hơn), hoặc để đó tới hết ngày.
   - Đo bằng tay giả, 12 trận mỗi kiểu, thắng khi vụng / đều tay / biết nết: đồng 8, 12, 12; bãi 6, 12, 11; trấn 8, 12, 12. Mỗi trận 16 đến 32 giây. Người thật chưa thử.
   - Bản lưu schema 22, `save-v21.json` do bản 901b16b ghi ra thật.
+- **Biển Mây** (`Core/Sky.cs`, số ở `folk.p1.json` mục `wilds.sky`, hiển thị ở `Runtime/SkyView.cs`, đảo do game vẽ lúc chạy ở `Runtime/Pixel/IslePainter.cs`, đồ vật ở `Tools/ArtGen/Sky.cs`). Xem hình không cần Unity: `Tools\art.ps1 -Sky <landmark|entry|all|map> -Out <file.png>`.
+  - Lên bằng cột gió giữa đồng, từ Trúc Cơ (cần đạp kiếm). Đi bộ hay lướt không ra khỏi mép đảo. Hết linh lực giữa trời thì rơi, có người vớt, không chết.
+  - Bay là chơi: luồng gió đẩy nhanh, cột gió nâng, hạt linh khí ăn giữa trời, bấm lướt lúc đạp kiếm thì vọt. Mây dông báo vòng trước khi đánh, bay thẳng thì trúng, đổi hướng thì né được.
+  - Đua với hạc qua các vòng, đuổi diều mang thư (chạy một lúc thì mỏi). Tay giả thắng hạc 6/6 hơn 12% đường, bắt diều trung bình 4,8 giây. Người thật chưa thử.
+  - Cột gió trên đồng đặt bằng dòng số riêng nên thế giới cũ không dời vật gì. Không có linh mạch ở trên này, và chuyện của vùng giải thích vì sao.
+  - Ma gió nhảy ra sau lưng chỉ trong đảo của nó. Trước khi sửa, có lần nó nhảy sang đảo bên cạnh, đi bộ không tới được.
+  - Chuyện dài "Núi Không Chân": ba lá thư, ba người, ba cách kết. Người nào nhận thư nào đổi theo thế giới, đọc thói quen mới biết. Trao nhầm thì họ nhớ nhầm.
+  - Bản lưu schema 23, `save-v22.json` do bản trước ghi ra thật.
 
 ### Mồi đã gieo và chỗ trả
 
@@ -226,7 +235,7 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 | Bia sổ đò có hai vạch và chỗ chữ "về" bị mài | Người giữ bến chờ đò cha Lục Nghi. Đeo nhẫn hai vạch thì hắn đòi nhẫn | Mấy ngọn sóng quay đầu vào bờ sau khi giết hắn: thứ gì dưới sông |
 | Nhẫn khắc hai vạch nước trong xác thuyền ở Bãi Lau, cỡ tay thiếu niên | Lục Nghi nhận ra vạch cô khắc cho em trai | Em trai là người bệnh của Diệp Tảo. Thuyền ai thì còn mở |
 | Găng tay trái trong hốc lau, thêu ba nét của một chữ chưa xong | Phu khuân vác nhận ra: gã tìm kiếm phổ chỉ đeo chiếc bên phải | Trả ở động phủ: chữ là họ của gã, thầy gã thêu |
-| Mấy tờ kiếm phổ rời ở Bãi Lau, gáy khâu hai lần chỉ, chữ bên lề của người viết tay trái | Nối với chiếc găng trái và nửa quyển kiếm phổ. Trả ở linh mạch: chủ động phủ viết, học trò làm thợ đóng đinh xé, vì thức cuối dạy kiếm biết nghe | Thức cuối ấy còn ở đâu |
+| Mấy tờ kiếm phổ rời ở Bãi Lau, gáy khâu hai lần chỉ, chữ bên lề của người viết tay trái | Nối với chiếc găng trái và nửa quyển kiếm phổ. Trả ở linh mạch: chủ động phủ viết, học trò làm thợ đóng đinh xé, vì thức cuối dạy kiếm biết nghe | Trang ấy trả ở Biển Mây |
 | Phiến gỗ sét vẽ, có người lấy than tô thêm nét | Tán tu và quán chủ đều nhớ đêm sấm | Người đốt than tô hồi chín tuổi, chủ động phủ cầm tay |
 | Phù kinh chép ngược, trang cuối có một dòng viết xuôi | Quán chủ nói từng muốn đọc ngược cả một đêm | Ai viết dòng ấy, quán chủ đã thử chưa |
 | Lục Nghi biết gọi nước lên ván "để vạch cũ không ai đọc được" | Hai vạch nước trên đò | Cô che vạch khỏi mắt ai |
@@ -269,6 +278,8 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 
 ## Việc kế
 
+- Build Biển Mây trên máy Kolf (`Tools\unity.ps1 -Build`, tự chạy setup vì có hình mới), commit các `.png.meta` mới.
+- Kolf nhìn trước nhất ở Biển Mây: mép đảo có rõ chỗ nào đứng được không, bay có sướng không, luồng gió có đọc được hướng không, vòng báo sét có kịp né không, vòng đua kế tiếp có dễ thấy không, lần đầu lên có khựng hình không (game vẽ hai mươi đảo lúc vào).
 - Kolf nhìn trước nhất ở yêu thú lớn: thú quay trái phải có giật không, vòng báo đòn có đọc kịp không, cỏ động và gợn nước có đủ thấy không, ba con cáo có phân biệt được không.
 - Kolf nhìn trước nhất ở mạch quá khứ: dòng việc có đủ để biết đi đâu không, lời ở nấm mộ có dài quá không, hình cạnh nấm mộ có hiện êm không.
 - Kolf nhìn trước nhất ở mở đầu: hai bờ và nước trôi có mượt không, hình lan can có che người không, lần đầu bị trèo lên thuyền có hiểu phải làm gì không, đọc kịp lời giữa lúc đánh không, vệt báo đòn lao có rõ không.
@@ -278,7 +289,7 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 - Kolf nhìn trước nhất ở linh mạch: sợi khí khi bấm V, độ cao lúc đạp kiếm, camera khi trồi lên ở vùng khác, tu sĩ lúc so chiêu.
 - Kolf nhìn trước nhất ở Trấn Cầm Canh: độ tối ban đêm, hình quạt của lính, đèn đường.
 - Xem mặt nước ở Bãi Vọng Triều lên xuống có đúng không (SpriteMask, chưa thử trong Unity).
-- Trả tiếp mồi còn mở, hoặc nối thêm vùng rộng thứ tư theo cùng cách.
+- Trả tiếp mồi còn mở.
 
 0. Kolf thử bế quan, độ khó của boss và bốn kiểu địch.
 1. Vẽ lại cảnh nền cho hợp với nhân vật mới.

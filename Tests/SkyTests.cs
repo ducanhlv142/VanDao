@@ -77,6 +77,20 @@ static partial class CoreTests
             for (int k = 0; k < 900 && w.Hunted; k++) { Vec2 to = den + new Vec2(14, 0); f.Autopilot = x => Glide(x, to); w.PlayerHp = w.MaxHp; w.QiMilli = w.MaxQi * 1000; f.Update(0.01); if (w.ShadeHere) Check(sky.Edge(w.ShadePos) < 0, who + " walks on nothing"); }
             Check(!w.Hunted && w.AtSky, "it never gave up");
         }
+        // One that blinks stays on its own island, however close the next one is.
+        int close = 0, fled = 0;
+        for (int s = 0; s < 6; s++)
+        {
+            GameFlow g = Aloft("map" + s); World v = g.World;
+            for (int i = 0; i < v.LandMap.Lairs.Count; i++)
+            {
+                Hush(g); v.LairDays.Remove(i); Vec2 den = v.LandMap.Lairs[i].at; v.PlayerPos = den + new Vec2(1.6f, 0); Frames(g, 2); v.WakeBeast(); Isle home = v.LandMap.Sky.IsleAt(den);
+                g.Autopilot = x => { Vec2 d = x.ShadePos - x.PlayerPos; bool near = d.Length < x.Tuning.SlashRange; return new PlayerInput { AimPoint = x.ShadePos, Move = d.Length > 1.2f ? d.NormalizedOr(Vec2.Zero) : Vec2.Zero, Press = near && x.Action == PlayerAction.None ? Command.Slash : Command.None }; };
+                for (int k = 0; k < 6000 && v.Hunted; k++) { v.PlayerHp = v.MaxHp; g.Update(0.01); if (v.ShadeHere && v.LandMap.Sky.IsleAt(v.ShadePos) != home) fled++; }
+                close++; Check(!v.Hunted, v.Foe.Id + " could not be caught, map" + s);
+            }
+        }
+        Check(close == 18 && fled == 0, "left its island " + fled + " times");
         // Beaten by one of them: somebody finds the player and ties a rope to their foot.
         Hush(f); Land(f);
         w.LairDays.Remove(0); w.PlayerPos = w.LandMap.Lairs[0].at + new Vec2(1.5f, 0); Frames(f, 2); w.WakeBeast(); w.PlayerHp = 1; f.Autopilot = Idle; for (int k = 0; k < 1500 && w.Hunted; k++) f.Update(0.01);

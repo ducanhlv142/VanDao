@@ -99,6 +99,7 @@ namespace VanDao
         {
             if (!w.InLand || w.Veins == null) return;
             gaze = Mathf.MoveTowards(gaze, w.Gazing ? 1 : 0, Time.unscaledDeltaTime * 3);
+            if (!w.OverVein) { ShowBuried(w); ShowPasser(w, dt); return; } // no vein runs up here
             Place land = w.Place;
             VeinMap m = w.VeinOf(land);
             if (veinShown != m) LayThreads(m);

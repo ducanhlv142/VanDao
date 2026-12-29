@@ -353,6 +353,7 @@ static partial class ArtGen
     static void MapSheet(string seed, string file, string land)
     {
         GameFlow flow = Loaded(seed); World w = flow.World;
+        if (land == "sky") { w.Place = Place.Sky; w.Heard.Add("lairs_told.sky"); foreach (Vec2[] road in w.LandMap.Roads) foreach (Vec2 p in road) w.RehearseExplore(p); PixelCanvas high = PlainPaper.Paint(w, flow.Marks()); Png(file, high.Px, high.W, high.H, 4); return; }
         if (land == "town") { w.Place = Place.Town; w.Heard.Add("rounds_told"); foreach (Vec2[] road in w.LandMap.Roads) foreach (Vec2 p in road) w.RehearseExplore(p); PixelCanvas town = PlainPaper.Paint(w, flow.Marks()); Png(file, town.Px, town.W, town.H, 4); return; }
         if (land == "coast") { w.Place = Place.Coast; w.Heard.Add("lairs_told.coast"); w.Heard.Add("told.steps"); foreach (Vec2[] road in w.LandMap.Roads) if (road != w.LandMap.Roads[1]) foreach (Vec2 p in road) w.RehearseExplore(p); PixelCanvas sea = PlainPaper.Paint(w, flow.Marks()); Png(file, sea.Px, sea.W, sea.H, 4); return; }
         w.Heard.Add("lairs_told"); w.Heard.Add("told.tower"); w.Heard.Add("told.lotus");

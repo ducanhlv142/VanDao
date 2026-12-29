@@ -30,7 +30,7 @@ namespace VanDao
 
         void ShowHerbs(World w, float dt)
         {
-            if (!w.InLand || w.Alchemy == null) { if (kiln.enabled) HideHerbs(); return; }
+            if (!w.OverVein || w.Alchemy == null) { if (kiln.enabled) HideHerbs(); return; }
             HerbMap m = w.HerbsOf(w.Place);
             for (int i = 0; i < beds.Length; i++)
             {
@@ -78,7 +78,7 @@ namespace VanDao
                 case EventKind.BrewBegan: bits.Burst(Bit.Mist, 14, at + Vector2.up * 0.9f, 1.4f, 0.7f, 0.2f); break;
                 case EventKind.PillTurned: Wave(at, 1.4f + 0.6f * e.Amount, GoldQi); bits.Burst(Bit.Gold, 14 + 10 * e.Amount, at + Vector2.up, 2.4f, 0.8f, 0.1f); break;
                 case EventKind.BrewEnded:
-                    Vector2 fire = w.InLand ? w.HerbsOf(w.Place).Furnace.ToUnity() + Vector2.up : at;
+                    Vector2 fire = w.OverVein ? w.HerbsOf(w.Place).Furnace.ToUnity() + Vector2.up : at;
                     if (e.Amount > 0) { Wave(fire, 1.2f + e.Amount, Smoke); bits.Burst(Bit.Gold, 20 * e.Amount, fire, 2.6f, 1, 0.11f); }
                     else if (e.Tag == "burst") { shake = Mathf.Max(shake, 0.22f); bits.Burst(Bit.Spark, 40, fire, 5, 0.7f, 0.13f); bits.Burst(Bit.Shade, 16, fire, 2, 1, 0.4f); }
                     else bits.Burst(Bit.Shade, 18, fire, 1.2f, 1.1f, 0.32f);

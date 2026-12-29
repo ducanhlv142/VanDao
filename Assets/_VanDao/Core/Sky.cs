@@ -76,7 +76,7 @@ namespace VanDao.Core
             foreach (Vec2 at in m.Ground.Nooks) Add(at, def.NookIsle);
         }
 
-        Isle Nearest(Vec2 p, out float edge)
+        internal Isle Nearest(Vec2 p, out float edge)
         {
             Isle best = null; edge = float.MaxValue;
             foreach (Isle i in Isles)
@@ -90,6 +90,8 @@ namespace VanDao.Core
             return best;
         }
 
+        /// <summary>The island somebody stands on, or null.</summary>
+        public Isle IsleAt(Vec2 p) { Isle i = Nearest(p, out float e); return e <= 0 ? i : null; }
         /// <summary>How far outside the ground somebody is. Below 0 on it.</summary>
         public float Edge(Vec2 p) { Nearest(p, out float e); return e; }
 

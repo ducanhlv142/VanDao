@@ -63,6 +63,8 @@ namespace VanDao
 
         /// <summary>How high above the ground they are, so that the shadow stays down there.</summary>
         public float Lift;
+        /// <summary>Nothing under them for a shadow to fall on.</summary>
+        public bool OverNothing;
 
         /// <summary>For somebody who is not really there. </summary>
         public void Tint(Color c) => view.color = c;
@@ -74,6 +76,7 @@ namespace VanDao
             group.sortingOrder = order;
             if (p.Flash != flashing) { flashing = p.Flash; view.sharedMaterial = flashing ? bank.flash : bank.lit; }
             shadow.transform.localPosition = new Vector3(0, -Lift, 0);
+            shadow.enabled = !OverNothing;
             shadow.transform.localScale = new Vector3(1 + 0.9f * p.Fallen, 1, 1);
 
             puppet.Solve(p, look, ground.x);

@@ -342,6 +342,7 @@ namespace VanDao
             ShowHerbs(w, dt);
             ShowHaul(w, dt);
             ShowGreats(w, dt);
+            ShowSky(w, dt);
             ShowQi(w, dt);
             ShowArts(w, dt);
             ShowPlace(dt);
@@ -386,6 +387,7 @@ namespace VanDao
             if (w.Action == PlayerAction.CastWindup || w.Action == PlayerAction.CastRecovery) { p.Reaching = true; p.BladeAngle = aim; p.Twist = w.Action == PlayerAction.CastWindup ? -0.7f : 0.8f; }
             if (w.Action == PlayerAction.Dash) p.Lean = Mathf.Sign(w.PlayerPos.X - prevPlayer.X) * 10;
             player.Lift = Aloft;
+            player.OverNothing = w.OverVoid;
             player.Show(playerAt + new Vector2(0, Aloft - SunkBy(w)), w.Riding ? OrderAt(0) + 1 : OrderAt(w.PlayerAlive ? playerAt.y : playerAt.y + 0.6f), p);
             heldLamp.enabled = heldStrip.enabled = w.Action == PlayerAction.RaiseLamp;
             if (heldLamp.enabled)

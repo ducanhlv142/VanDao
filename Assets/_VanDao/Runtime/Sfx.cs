@@ -283,6 +283,16 @@ namespace VanDao
                     case EventKind.CampFound: Play("spark"); break;
                     case EventKind.RideBegan: Play("throw"); break;
                     case EventKind.RideEnded: Play("catch"); break;
+                    case EventKind.Surged: Play("dash"); break;
+                    case EventKind.MoteTaken: Play("spark"); break;
+                    case EventKind.SkyFell: Play("lost"); Play("wave"); break;
+                    case EventKind.CloudWarns: Play("danger"); break;
+                    case EventKind.CloudStruck: Play("thunder"); break;
+                    case EventKind.KiteFled: Play("evade"); break;
+                    case EventKind.KiteCaught: Play("catch"); break;
+                    case EventKind.RaceBegan: Play("alert"); break;
+                    case EventKind.RingPassed: Play("spark"); break;
+                    case EventKind.RaceEnded: Play(e.Tag == "lost" ? "out" : "won"); break;
                     case EventKind.TideTurned: if (e.Tag == "rising") Play("wave"); break;
                     case EventKind.HourTurned: Play(e.Tag == "day" ? "peace" : e.Tag == "night" ? "burst" : "block"); break;
                     case EventKind.WatchHears: Play("locked"); break;

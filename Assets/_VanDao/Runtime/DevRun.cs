@@ -496,6 +496,7 @@ namespace VanDao
                 yield return AtTheFurnace();
                 if (to == Place.Plain) yield return BesideTheCart();
                 yield return HuntTheGreat(to == Place.Plain);
+                if (to == Place.Plain) yield return AmongTheIslands();
                 yield return LookAtMap();
             }
             foreach (string thing in new[] { "stele", "seal_2" })
@@ -892,6 +893,73 @@ namespace VanDao
             }
             World.RehearseBag(false);
             yield return null;
+        }
+
+        /// <summary>Up out of the plain, over the edge on the sword, one of everything that is met up there, and down again.</summary>
+        IEnumerator AmongTheIslands()
+        {
+            for (int i = 0; i < 600 && !World.IsSafePoint; i++) yield return null;
+            Flow.Autopilot = Still;
+            World.RehearseQi();
+            World.RehearseStand(World.UpdraftAt);
+            for (int i = 0; i < 10; i++) yield return null;
+            Flow.Press(GameAction.Interact);
+            yield return null;
+            Check(World.WildThing == "updraft" && Flow.Screen == GameScreen.Talk, "the wind out of the field: " + World.WildThing + ", " + Flow.Screen);
+            TalkOption up = null;
+            foreach (TalkOption o in Flow.TalkOptions) if (o.Text == Flow.T("ui.sky.rise")) up = o;
+            Check(up != null, "it carries: " + World.WhyNotRise);
+            if (up == null) { Flow.Press(GameAction.Back); yield return null; yield break; }
+            up.Pick();
+            for (int i = 0; i < 20; i++) yield return null;
+            Check(World.AtSky, "up among the islands, not " + World.Place);
+            if (!World.AtSky) yield break;
+            SkyDef sky = World.Sky;
+            foreach (LandmarkDef l in sky.Landmarks)
+            {
+                World.RehearseStand(World.LandMap.Ground.Points[l.Id]);
+                for (int i = 0; i < 10; i++) yield return null;
+                Check(World.HasSeen(l.Id), "found " + l.Id);
+                Flow.Press(GameAction.Interact);
+                yield return null;
+                if (Flow.Screen == GameScreen.Talk) Flow.Press(GameAction.Back);
+                yield return null;
+            }
+            // One round against the crane: every ring, the streams, the clouds and the push.
+            World.RehearseStand(World.LandMap.Ground.Points[SkyDef.Cranes]);
+            for (int i = 0; i < 10; i++) yield return null;
+            World.BeginRace();
+            Check(World.Racing && World.Riding, "the race begins: " + World.WhyNotRise);
+            Flow.Autopilot = w =>
+            {
+                Core.Vec2 to = w.Racing ? w.RaceRings[w.RaceRing] - w.PlayerPos : Core.Vec2.Zero;
+                bool struck = w.SkyMarks.Exists(m => Core.Vec2.Distance(m.At, w.PlayerPos) < w.Sky.CloudReach + 1);
+                return new PlayerInput { AimPoint = w.PlayerPos + w.PlayerFacing, Move = to.NormalizedOr(Core.Vec2.Zero), Press = struck ? Command.Dash : Command.None };
+            };
+            int rings = 0;
+            for (int i = 0; i < 9000 && World.Racing && World.AtSky; i++) { World.RehearseQi(); World.RehearseHealth(); rings = Mathf.Max(rings, World.RaceRing); yield return null; }
+            Check(World.AtSky && !World.Racing && rings > 2, "flown past " + rings + " rings");
+            Flow.Autopilot = Still;
+            if (World.Riding) World.RehearseStand(World.LandMap.Ground.Points[SkyDef.Cranes]);
+            for (int i = 0; i < 10; i++) yield return null;
+            if (World.Riding) yield return Tapped(Key.G);
+            Check(!World.Riding, "down on the island");
+            int awake = 0;
+            while (awake < World.LandMap.Lairs.Count - 1 && (World.IsLairAsleep(awake) || World.IsLairEmpty(awake))) awake++;
+            World.RehearseStand(World.LandMap.Lairs[awake].at + new Core.Vec2(1.5f, 0));
+            for (int i = 0; i < 10; i++) yield return null;
+            Check(World.Hunted, "a beast among the islands");
+            Flow.Autopilot = CloseIn;
+            for (int i = 0; i < 6000 && World.InTrial; i++) { World.RehearseHealth(); yield return null; }
+            Check(World.AtSky && !World.InTrial, "beaten among the islands");
+            Flow.Autopilot = Still;
+            for (int i = 0; i < 600 && !World.IsSafePoint; i++) yield return null;
+            yield return LookAtMap();
+            World.RehearseGate(Place.Plain);
+            yield return null;
+            Flow.Press(GameAction.Interact);
+            for (int i = 0; i < 10; i++) yield return null;
+            Check(World.AtPlain, "back on the plain, not " + World.Place);
         }
 
         IEnumerator LookAtMap()

@@ -21,17 +21,19 @@ namespace VanDao
             for (int i = 0; i < w.LandMap.Lairs.Count; i++) k = k * 3 + (w.IsLairEmpty(i) ? 1 : 0);
             foreach (LandmarkDef l in w.Land.Def.Landmarks) k = k * 3 + (w.HasSeen(l.Id) ? 2 : w.HasHeardOf(l.Id) ? 1 : 0);
             Place at = w.Land.Def.Place;
-            for (int i = 0; w.Veins != null && i < w.Veins.Eyes; i++) k = k * 3 + (w.HasOpened(at, i) ? 2 : w.HasFound(at, i) ? 1 : 0);
-            if (w.Alchemy != null) { k = k * 2 + (w.HasFoundFurnace(at) ? 1 : 0); for (int i = 0; i < w.HerbsOf(at).Beds.Count; i++) k = k * 2 + (w.KnowsBed(at, i) ? 1 : 0); }
+            bool under = at != Place.Sky; // neither the vein nor what grows by it is up there
+            for (int i = 0; under && w.Veins != null && i < w.Veins.Eyes; i++) k = k * 3 + (w.HasOpened(at, i) ? 2 : w.HasFound(at, i) ? 1 : 0);
+            if (under && w.Alchemy != null) { k = k * 2 + (w.HasFoundFurnace(at) ? 1 : 0); for (int i = 0; i < w.HerbsOf(at).Beds.Count; i++) k = k * 2 + (w.KnowsBed(at, i) ? 1 : 0); }
             if (w.AtPlain && w.Carting != null) k = k * 4096 + (w.CartHere && w.Heard.Contains("haul_seen") ? 1 + (int)(w.CartAlong / 1.5f) * 4 : 0) + (w.CampFound ? 2 : w.Heard.Contains("camp_trail") ? 1 : 0) * 1024;
-            if (w.Greats != null) k = k * 32 + (w.GreatIn(at).Phase == GreatPhase.Down ? 31 : w.TracesRead(at) + 1);
+            if (at == Place.Plain && w.Heard.Contains("seen.updraft")) k++;
+            if (w.GreatIn(at) != null) k = k * 32 + (w.GreatIn(at).Phase == GreatPhase.Down ? 31 : w.TracesRead(at) + 1);
             k = k * 2 + (w.VeinPulled || w.VeinSeated ? 1 : 0);
-            return (k * 2 + (w.InTown && w.KnowsRounds ? 1 : 0)) * 4 + (int)w.Land.Def.Place % 4;
+            return (k * 2 + (w.InTown && w.KnowsRounds ? 1 : 0)) * 8 + (int)w.Land.Def.Place % 8;
         }
 
         public static PixelCanvas Paint(World w, IEnumerable<(string id, string name, Vec2 at, bool seen)> marks)
         {
-            PlainMap m = w.LandMap; LandDef land = w.Land.Def; bool coast = land.Place == Place.Coast, town = land.Place == Place.Town;
+            PlainMap m = w.LandMap; LandDef land = w.Land.Def; bool coast = land.Place == Place.Coast, town = land.Place == Place.Town, sky = land.Place == Place.Sky;
             var c = new PixelCanvas((int)(land.Width * PerUnit), (int)(land.Height * PerUnit));
             int X(float x) => (int)(x * PerUnit); int Y(float y) => c.H - 1 - (int)(y * PerUnit);
             void Known(int x, int y, uint ink) { if (x >= 0 && y >= 0 && x < c.W && y < c.H && w.Explored(new Vec2((x + 0.5f) / PerUnit, (c.H - y - 0.5f) / PerUnit))) c.Put(x, y, ink); }
@@ -44,7 +46,24 @@ namespace VanDao
                         bool wave = y % 4 == 0 && (x + y * 3) % 9 < 5;
                         Known(x, y, h > CoastGround.SandFrom ? wave ? 0xFFD3BE88 : 0xFFDFCB98 : h > low ? h > w.Coast.HighWater ? 0xFFB7A78A : wave ? 0xFF857B78 : 0xFF958A84 : h > low - w.Coast.Deep ? 0xFF8FC0BE : wave ? 0xFF5B8CA8 : 0xFF4B7A98);
                     }
-            foreach (PlainTile t in coast ? CoastGround.Of(m, w.Coast) : town ? TownGround.Of(m, w.Town) : PlainGround.Of(m, w.Plain))
+            // White where there is nothing, and the islands with a dark rim under their near side. The streams are dotted in.
+            if (sky)
+            {
+                for (int y = 0; y < c.H; y++)
+                    for (int x = 0; x < c.W; x++)
+                    {
+                        var p = new Vec2((x + 0.5f) / PerUnit, (c.H - y - 0.5f) / PerUnit); float e = m.Sky.Edge(p);
+                        bool curl = (x + y / 5 * 7) % 17 < 6 && y % 5 == 0;
+                        Known(x, y, e > 0 ? m.Sky.Edge(p + new Vec2(0, 0.9f)) < 0 ? 0xFF6C6A8A : curl ? 0xFFFFFFFF : 0xFFC6D6EA : e > -0.35f ? Inked : m.Sky.IsleAt(p)?.Landmark == SkyDef.Root ? 0xFF9296AC : (x + y * 3) % 7 == 0 ? 0xFF6C9A70 : 0xFF82B07E);
+                    }
+                foreach (Vec2[] road in m.Roads)
+                    for (int k = 1; k < road.Length; k++)
+                    {
+                        int steps = (int)(Vec2.Distance(road[k - 1], road[k]) * PerUnit);
+                        for (int n = 0; n < steps; n++) { Vec2 p = road[k - 1] + (road[k] - road[k - 1]) * (n / (float)steps); if (n % 6 < 3 && m.Sky.Edge(p) > 0.4f) Known(X(p.X), Y(p.Y), 0xFF7C9CCB); }
+                    }
+            }
+            foreach (PlainTile t in sky ? new List<PlainTile>() : coast ? CoastGround.Of(m, w.Coast) : town ? TownGround.Of(m, w.Town) : PlainGround.Of(m, w.Plain))
             {
                 if (coast) { if (t.Layer == CoastGround.Path) Known(X(t.At.X), Y(t.At.Y), Road); }
                 else if (t.Layer == 0)
@@ -58,9 +77,9 @@ namespace VanDao
             for (int i = 0; i < m.Props.Count; i++)
             {
                 Vec2 p = m.Ground.Solid[i].Position; int x = X(p.X), y = Y(p.Y); string k = m.Props[i];
-                if (k == "plain_house" || k == "plain_inn" || k == "coast_house" || k == "town_house" || k == "town_shop" || k == "town_inn" || k == "town_watch" || k == "town_archive" || k == "town_copyhouse" || k == "town_lampshop" || k == "town_stage") { for (int a = -3; a <= 3; a++) for (int b = 0; b < 5; b++) if (Math.Abs(a) <= b + 1) Known(x + a, y - 4 + b, b < 3 ? Inked : 0xFFE4D6B4); }
+                if (k == "plain_house" || k == "plain_inn" || k == "coast_house" || k == "town_house" || k == "town_shop" || k == "town_inn" || k == "town_watch" || k == "town_archive" || k == "town_copyhouse" || k == "town_lampshop" || k == "town_stage" || k == "sky_house" || k == "sky_letterhouse") { for (int a = -3; a <= 3; a++) for (int b = 0; b < 5; b++) if (Math.Abs(a) <= b + 1) Known(x + a, y - 4 + b, b < 3 ? Inked : 0xFFE4D6B4); }
                 else if (k == "plain_pond") { for (int a = -4; a <= 4; a++) for (int b = -3; b <= 3; b++) if (a * a + b * b * 2 < 17) Known(x + a, y + b, 0xFF4F8296); }
-                else if (k == "plain_tree" || k == "plain_bamboo" || k == "plain_palm" || k == "plain_banyan" || k == "coast_pine" || k == "coast_mangrove" || k == "town_tree") { uint leaf = k == "plain_bamboo" ? 0xFF55793F : 0xFF3F6A48; Known(x, y - 2, leaf); Known(x - 1, y - 1, leaf); Known(x, y - 1, leaf); Known(x + 1, y - 1, leaf); Known(x, y, Inked); }
+                else if (k == "plain_tree" || k == "plain_bamboo" || k == "plain_palm" || k == "plain_banyan" || k == "coast_pine" || k == "coast_mangrove" || k == "sky_pine" || k == "town_tree") { uint leaf = k == "plain_bamboo" ? 0xFF55793F : 0xFF3F6A48; Known(x, y - 2, leaf); Known(x - 1, y - 1, leaf); Known(x, y - 1, leaf); Known(x + 1, y - 1, leaf); Known(x, y, Inked); }
             }
             // Ragged where the ink stops, and faint squares over what nobody has walked yet.
             for (int y = 0; y < c.H; y++)
@@ -102,7 +121,7 @@ namespace VanDao
                 for (int a = -4; a <= 4; a++) for (int b = -4; b <= 4; b++) { int d = a * a + b * b; if (d <= 18 && (k.seen || d > 5)) c.Put(x + a, y + b, d > 12 || !k.seen && d < 7 ? Inked : 0xFFF2CF7A); }
             }
             // An eye of the vein is a drop of green, full once somebody can come up there.
-            for (int i = 0; w.Veins != null && i < w.Veins.Eyes; i++)
+            for (int i = 0; !sky && w.Veins != null && i < w.Veins.Eyes; i++)
             {
                 if (!w.HasFound(land.Place, i)) continue;
                 Vec2 e = w.VeinOf(land.Place).Eyes[i]; int x = X(e.X), y = Y(e.Y); bool open = w.HasOpened(land.Place, i), nailed = i == 0 && !w.VeinPulled && !w.VeinSeated;
@@ -124,7 +143,12 @@ namespace VanDao
                     else for (int b = -8; b <= 2; b++) { int sway = (b + 8) / 2 % 4 < 2 ? 0 : 1; c.Put(x + sway, y + b, 0xFFF4F0F4); c.Put(x + sway + 1, y + b, 0xFF8A8088); }
                 }
             }
-            if (w.Alchemy == null) return c;
+            if (land.Place == Place.Plain && w.Sky != null && w.HasSeen("updraft")) // three strokes that go up
+            {
+                int x = X(w.UpdraftAt.X), y = Y(w.UpdraftAt.Y);
+                foreach (int a in new[] { -3, 0, 3 }) for (int b = -7; b <= 1; b++) { int sway = (b + 8) / 3 % 2; c.Put(x + a + sway + 1, y + b, Inked); c.Put(x + a + sway, y + b, 0xFFF4FCFF); }
+            }
+            if (sky || w.Alchemy == null) return c;
             // A leaf where something was picked before, a little fire where the furnace stands.
             HerbMap herbs = w.HerbsOf(land.Place);
             for (int i = 0; i < herbs.Beds.Count; i++)

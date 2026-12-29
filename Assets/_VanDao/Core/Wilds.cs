@@ -408,6 +408,7 @@ namespace VanDao.Core
             foreach (Vec2 way in new[] { away, new Vec2(-away.Y, away.X), new Vec2(away.Y, -away.X), away * -1 })
             {
                 Vec2 at = Resolve(PlayerPos + way * 4.4f, Tuning.DuelistRadius);
+                if (AtSky && LandMap.Sky.Nearest(at, out _) != LandMap.Sky.Nearest(ShadePos, out _)) continue; // not to another island, where no blade reaches it
                 if (Vec2.Distance(at, PlayerPos) > Vec2.Distance(best, PlayerPos) + 0.05f) best = at;
             }
             ShadePos = best;
