@@ -341,10 +341,11 @@ namespace VanDao
             int turn = 0;
             Flow.Autopilot = w =>
             {
+                if (Array.TrueForAll(ArtCatalog.Ids, used.Contains)) return new PlayerInput { AimPoint = w.ShadePos, Press = w.Action == PlayerAction.None ? Command.SinkMountain : Command.None }; // only a blow taken in the stance is left, and with so many spells between it may never fall together by itself
                 var side = new Core.Vec2(w.TimeMs / 400 % 3 - 1, w.TimeMs / 700 % 3 - 1);
                 return new PlayerInput { AimPoint = w.ShadePos + side * 0.7f, Press = w.TimeMs % 800 == 0 ? order[turn++ % order.Length] : Command.None };
             };
-            for (int i = 0; i < 12000 && !Array.TrueForAll(ArtCatalog.Ids, used.Contains); i++)
+            for (int i = 0; i < 12000 && !(Array.TrueForAll(ArtCatalog.Ids, used.Contains) && used.Contains("braced")); i++)
             {
                 if (!World.InTrial) World.Spar();
                 World.RehearseArts();
@@ -457,8 +458,11 @@ namespace VanDao
             {
                 World.RehearseGate(to);
                 yield return null;
+                if (!walked.Contains(to)) DrawnApart(to);
+                float last = Time.realtimeSinceStartup, longest = 0;
                 Flow.Press(GameAction.Interact);
-                for (int i = 0; i < 10; i++) yield return null;
+                for (int i = 0; i < 10; i++) { yield return null; float now = Time.realtimeSinceStartup; longest = Mathf.Max(longest, now - last); last = now; }
+                report.AppendLine($"      through the gate to {to}, {(walked.Contains(to) ? "again" : "the first time")}: the longest frame took {longest * 1000:0} ms");
                 Check(World.Place == to, "on foot to " + to + ", from " + World.Place + ", " + Flow.Screen);
                 if (World.Place != to) yield break;
                 if (to != Place.Plain && to != Place.Coast && to != Place.Town || !walked.Add(to)) continue;
@@ -816,6 +820,22 @@ namespace VanDao
             }
             Check(World.BorrowEnd != null && !World.SoulOut, "the coat is back: " + World.BorrowEnd);
             World.RehearseHealth();
+        }
+
+        /// <summary>What a wide land is made of, drawn one after another before going in, to see which part takes the time. The frame at the gate is then only the scenery.</summary>
+        void DrawnApart(Place land)
+        {
+            if (land != Place.Plain && land != Place.Coast && land != Place.Town) return;
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            string said = "";
+            void Part(string name, Action draw) { long from = clock.ElapsedMilliseconds; draw(); said += $", {name} {clock.ElapsedMilliseconds - from}"; }
+            Part("ground and veins", () => World.VeinOf(land));
+            Part("herbs", () => World.HerbsOf(land));
+            if (land == Place.Plain) Part("camps and wind", () => { _ = World.CampAt; _ = World.UpdraftAt; foreach (string t in FeudDef.Trades) World.FeudCamp(t); });
+            if (land == Place.Plain) Part("cart route", () => _ = World.RouteLength);
+            Part("great beast", () => World.GreatMapOf(land));
+            if (World.Insight != null) Part("insight", () => World.InsightSpot(land, World.Insight.Places.Find(p => p.Land == land).Id));
+            report.AppendLine($"      drawing {land} took {clock.ElapsedMilliseconds} ms" + said);
         }
 
         /// <summary>Every place of this land where a spell can be understood: its board opens, and where the hour is right somebody sits down and follows the light. On the plain, the stall.</summary>

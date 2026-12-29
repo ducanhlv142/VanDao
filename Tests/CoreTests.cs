@@ -27,6 +27,7 @@ static partial class CoreTests
     static void MapSample()
     {
         var lines = new string[60];
+        Started("no-such-folder/slot.json", "map0"); // once alone: Unity's Mono falls over when several threads read their first enum at the same moment
         System.Threading.Tasks.Parallel.For(0, lines.Length, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) }, i =>
         {
             World w = Started("no-such-folder/slot.json", "map" + i).World;
@@ -40,7 +41,7 @@ static partial class CoreTests
                 foreach (Vec2 v in m.Gates.Values) Add(v);
                 foreach (Vec2 v in m.Points.Values) Add(v);
                 foreach (Vec2 v in m.Nooks) Add(v);
-                if (p >= Place.Plain && p < Place.Sky) foreach (Vec2 v in w.VeinOf(p).Eyes) Add(v);
+                if (p >= Place.Plain && p < Place.Sky) { foreach (Vec2 v in w.VeinOf(p).Eyes) Add(v); foreach (InsightPlace at in w.Insight.Places) if (at.Land == p) Add(w.SpotOf(at)); }
                 if (p == Place.Sky) { Add(w.UpdraftAt); foreach (Isle isle in w.MapOf(w.StateOf(p)).Sky.Isles) Add(isle.At + new Vec2(isle.Radius, isle.Reach(new Vec2(1, 2)))); }
                 uint hash = 2166136261;
                 foreach (char c in said.ToString()) hash = (hash ^ c) * 16777619;
