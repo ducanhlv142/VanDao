@@ -64,6 +64,7 @@ SpriteAtlasAsset:
     - {fileID: 21300000, guid: 7a196be501661034c8200b4684fd5664, type: 3}
     - {fileID: 21300000, guid: f73e5de74e9586b4f80b19d7ae641be4, type: 3}
     - {fileID: 21300000, guid: 6b67659a0b24b894fa9073bbe3211771, type: 3}
+    - {fileID: 21300000, guid: ef039f31270b06e49ba0db5706d9c42b, type: 3}
     - {fileID: 21300000, guid: e742d58896e395a4aa43d69b4f3a0f81, type: 3}
     - {fileID: 21300000, guid: 4806bffc874a64346b11c297b654ea93, type: 3}
     - {fileID: 21300000, guid: ae1195fe956951042bedab540503e1df, type: 3}
@@ -110,6 +111,7 @@ SpriteAtlasAsset:
     - {fileID: 21300000, guid: b1ebf97c4b7e5c64898ba3eaa18f72e0, type: 3}
     - {fileID: 21300000, guid: c9ee1f28f0413354b90248a1c34513df, type: 3}
     - {fileID: 21300000, guid: b782ded936d759f48878d082b1e30fe7, type: 3}
+    - {fileID: 21300000, guid: 26df59eac1675824883eb026e01fd01f, type: 3}
     - {fileID: 21300000, guid: d7533a9d99842e146afdb44f5701087d, type: 3}
     - {fileID: 21300000, guid: 034c4d759c385da4b86cd572cd8f9aee, type: 3}
     - {fileID: 21300000, guid: 8daa8376c5e09894e9ea02ca1fe0baa7, type: 3}
@@ -129,6 +131,7 @@ SpriteAtlasAsset:
     - {fileID: 21300000, guid: f8bb1e3480d99174ebbacc1b128ff390, type: 3}
     - {fileID: 21300000, guid: e61d2719d6b87344d9fbc3cbd4e09b8e, type: 3}
     - {fileID: 21300000, guid: ec79ebeaccf31904180f6a840d9fbfea, type: 3}
+    - {fileID: 21300000, guid: a890addde128d984faa93450b7955c59, type: 3}
     - {fileID: 21300000, guid: 3463836c46a3aa74697e805336bfaef3, type: 3}
     - {fileID: 21300000, guid: 25e2b13da58bcd84faa7134200e107e1, type: 3}
     - {fileID: 21300000, guid: ef8096d9899eb454d875d262f203319f, type: 3}
@@ -165,6 +168,7 @@ SpriteAtlasAsset:
     - {fileID: 21300000, guid: 9fd808cffd7825547ad0d92250730041, type: 3}
     - {fileID: 21300000, guid: 22a129f0b4e543a498aadde60b3fd010, type: 3}
     - {fileID: 21300000, guid: 4447bba75d82afd40a1777664dc8ac16, type: 3}
+    - {fileID: 21300000, guid: e5c04d0d9cc91794ca98c4de86d41381, type: 3}
     - {fileID: 21300000, guid: fae788951eb5a4346929f049be19028c, type: 3}
     - {fileID: 21300000, guid: d0d5c5be2d07bb1459e6fb5ffd9a41f1, type: 3}
     - {fileID: 21300000, guid: a2445bccc9916e341a09035b354bc626, type: 3}
