@@ -14,8 +14,8 @@ namespace VanDao.Core
         public Item PickedItem { get; private set; }
 
         /// <summary>What is carried but not worn, in the order it was found. Things that get used up lie in one heap for each kind.</summary>
-        public List<Item> Unworn => World.Bag.FindAll(i => !World.IsWorn(i) && (i.Def.Slot != null || World.Bag.Find(x => x.Def == i.Def) == i));
-        public int CountOf(Item i) => i.Def.Slot != null ? 1 : World.Bag.FindAll(x => x.Def == i.Def).Count;
+        public List<Item> Unworn => World.Bag.FindAll(i => !World.IsWorn(i) && (i.Def.Slot != null || World.Bag.Find(x => x.Def == i.Def && x.Turns == i.Turns) == i));
+        public int CountOf(Item i) => i.Def.Slot != null ? 1 : World.Bag.FindAll(x => x.Def == i.Def && x.Turns == i.Turns).Count;
 
         List<Item> Everything()
         {
@@ -56,10 +56,11 @@ namespace VanDao.Core
                 return;
             }
             if (i.Def.Teaches != null) { ReadPicked(i); return; }
-            if (!World.CanUse(i)) { Say("ui.bag.no_heal"); return; }
-            World.Use(i);
-            Say("ui.bag.used", 2, NameOf(i.Def));
-            PickedItem = Unworn.Find(x => x.Def == i.Def) ?? World.Worn(GearSlot.Weapon);
+            if (i.Def.Herb) { Say("ui.bag.herb", 4); return; }
+            if (i.Def.Pill) SwallowPicked(i);
+            else if (!World.CanUse(i)) { Say("ui.bag.no_heal"); return; }
+            else { World.Use(i); Say("ui.bag.used", 2, NameOf(i.Def)); }
+            PickedItem = Unworn.Find(x => x.Def == i.Def && x.Turns == i.Turns) ?? World.Worn(GearSlot.Weapon);
         }
 
         void PressBag(GameAction a)
@@ -81,7 +82,9 @@ namespace VanDao.Core
         public string NameOf(ItemDef d) => T("item." + d.Id);
 
         /// <summary>One line for each thing it does.</summary>
-        public List<string> EffectsOf(ItemDef d)
+        public List<string> EffectsOf(ItemDef d) => d.Pill ? PillLines(d, 1) : d.Herb ? new List<string> { T("fx.herb") } : StatsOf(d);
+
+        List<string> StatsOf(ItemDef d)
         {
             var list = new List<string>();
             if (d.Teaches != null) list.Add(Fill(T("fx.teaches"), T("ability." + d.Teaches)));
@@ -102,9 +105,10 @@ namespace VanDao.Core
         /// <summary>Everything the board says about the picked thing, below its name.</summary>
         public string DetailOf(Item i)
         {
-            string s = i.Def.Slot is GearSlot slot ? T("slot." + slot) : T("slot.none");
+            string s = i.Def.Slot is GearSlot slot ? T("slot." + slot) : T(i.Def.Herb ? "slot.herb" : i.Def.Pill ? "slot.pill" : "slot.none") + (i.Turns > 0 ? "   " + TurnsWord(i.Turns) : "");
             if (World.IsWorn(i)) s += "   " + T("ui.bag.worn");
-            s += "\n\n" + string.Join("\n", EffectsOf(i.Def)) + "\n\n" + T("item." + i.Def.Id + ".story") + "\n\n" + Fill(T("item.how." + i.How), i.FromId == null ? "" : PersonLabel(i.FromId));
+            s += "\n\n" + string.Join("\n", EffectsOf(i)) + "\n\n" + T("item." + i.Def.Id + ".story") + "\n\n" + Fill(T("item.how." + i.How), i.FromId == null ? "" : PersonLabel(i.FromId));
+            if (i.Turns > 0) s += "\n" + ToxinLine;
             if (i.Def.Price > 0) s += "\n" + Fill(T("ui.bag.price"), i.Def.Price);
             if (i.Def.Slot is GearSlot place && !World.IsWorn(i) && World.Worn(place) is Item now) s += "\n\n" + T("ui.bag.compare") + NameOf(now.Def) + "\n" + string.Join("\n", EffectsOf(now.Def));
             return s;

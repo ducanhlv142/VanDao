@@ -28,9 +28,10 @@ Mốc hiện tại: P0 xong trên Unity 6.3 LTS (6000.3.31f1), đang ở bước
 | P2 vùng rộng thứ ba: Trấn Cầm Canh, ngày và đêm, giới nghiêm, lính tuần, năm người mới, mười lăm món đồ, một chuyện dài | Đạt (181/181) | Đã build trên máy Kolf ngày 29/12/2026. Bản Windows tự đi qua mọi nơi kể cả trấn (`-vdstart`, 190/190, có và không có card hình), log sạch. Bản lưu cũ của Kolf (schema 10) và bản mẫu schema 16 mở được, lưu lại được (`-vdload`). **Chưa ai xem hình trong game** | Chờ Kolf |
 | P2 linh mạch dưới cả ba vùng rộng: vọng khí, linh nhãn, đi theo mạch, đạp kiếm, ba tu sĩ so chiêu, sáu món đồ, một chuyện dài nối ba vùng | Đạt (191/191) | Đã build trên máy Kolf ngày 29/12/2026. Bản Windows tự đi qua mọi nơi, bấm V và G thật, ngồi và đi giữa các linh nhãn, so chiêu ở đồng và bãi (`-vdstart`, 263/263, có và không có card hình), log sạch. Bản lưu cũ của Kolf (schema 10) và bản mẫu schema 17 mở được, lưu lại được. So chiêu ở trấn mới có test logic. **Chưa ai xem hình trong game** | Chờ Kolf |
 | P2 đồ thật hiện lên người: 14 vũ khí, 8 áo, mũ khăn, bao tay, đai, giày, nhẫn, vật đeo; giấu được áo và mũ ở trang thời trang | Đạt (194/194) | Đã build trên máy Kolf ngày 29/12/2026. Bản Windows tự mặc từng món, ném và cưỡi cả 14 vũ khí, trang thời trang cao 557 trên mức 694 (`-vdstart`, 322/322, có và không có card hình), log sạch. Bản lưu cũ của Kolf (schema 10) và bản mẫu schema 18 mở được, lưu lại được. **Chưa ai xem hình trong game** | Chờ Kolf |
+| P2 nghề luyện đan: năm loại cây thuốc, ba lò, giữ lửa theo thời gian thực, bảy loại đan, bốn người mua, ba món đồ, một chuyện dài nối ba vùng | Đạt (205/205) | **Chưa build trong Unity.** Phần hiển thị mới chỉ được soát kiểu trên máy ảo với thư viện Unity 2021 và khung giả. Hình đã xem trên bảng ghép | Chưa |
 | P0.4 cảnh sạch và cảnh nhiều hiệu ứng ở 900p | | Cùng nhật ký đòn, có ảnh cả hai | Chờ Kolf |
 
-- Test logic: 194/194 trên .NET 8. Chạy một nhóm: `Tools\test.ps1 only "Bến cũ"`. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi. Trên Mono của Unity cũng 194/194, và 420 bản đồ của 60 thế giới giống hệt nhau trên hai runtime. `Tools\test-both.ps1` chạy cả hai bên rồi so bản đồ. Mono tính số thực khác .NET một chút: so sánh khít số phải chừa sai số, rút vị trí khi vẽ bản đồ thì dùng `StableRandom.Cm` và ép `(float)` ở mỗi bước tính khoảng rút. `Tools\try-build.ps1` cho bản build tự đi qua mọi nơi và mở bản sao của bản lưu cũ, khoảng một phút, không mở cửa sổ.
+- Test logic: 205/205 trên .NET 8 (phần luyện đan chưa chạy trên Mono). Chạy một nhóm: `Tools\test.ps1 only "Bến cũ"`. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi. Trên Mono của Unity lần gần nhất 194/194, và 420 bản đồ của 60 thế giới giống hệt nhau trên hai runtime. `Tools\test-both.ps1` chạy cả hai bên rồi so bản đồ. Mono tính số thực khác .NET một chút: so sánh khít số phải chừa sai số, rút vị trí khi vẽ bản đồ thì dùng `StableRandom.Cm` và ép `(float)` ở mỗi bước tính khoảng rút. `Tools\try-build.ps1` cho bản build tự đi qua mọi nơi và mở bản sao của bản lưu cũ, khoảng một phút, không mở cửa sổ.
 - Hình nhân vật mới đã xem trên bảng ghép (`Tools\art.ps1 -Sheet`), chưa xem trong cảnh game.
 - Kolf đã chơi tay bản Unity ngày 25/12/2026 và nói "ok r". Chưa có nhận xét riêng cho tủ đồ, chân dung Lục Nghi, lưu và nạp.
 - Khung hình trên máy của Kolf, đọc từ màn F3 khi chơi thật, 1600×900, cảnh nhiều hiệu ứng: trung bình 143,9 FPS, 1% low 132,8, p95 7,0 ms, p99 7,0 ms, chậm nhất 13,9 ms trên 3600 khung. Đây là một lần chụp, **chưa đo theo cách của đặc tả** (làm nóng 30 giây, ba lượt 60 giây). Lệnh đo có sẵn: `Tools\unity.ps1 -Bench`.
@@ -167,6 +168,14 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
   - **Ba cây đinh.** Nhãn 0 của mỗi vùng bị đóng đinh từ 31 năm trước. Người đóng là ông thợ vá nồi, chữ và bùa của thầy ông, chủ động phủ. Thấy đủ ba thì chọn: nhổ (khí ×1,5, ổ thú đầy nhanh gấp đôi), đóng sâu (khí ×0,7, ổ thú thưa đi), hoặc ba người ngồi thay (khí ×1,25), lối cuối cần thắng cả ba và hỏi ra người đóng.
   - Người đạp kiếm bay ngang trời thỉnh thoảng đi qua đồng và bãi, chỉ để nhìn, nhiều hay ít theo cách chuyện kết thúc.
   - Bản lưu schema 18, `save-v17.json` do bản 1f5fea2 ghi ra thật. Thế giới cũ giữ nguyên.
+- **Luyện đan** (`Core/Alchemy.cs`, số ở `folk.p1.json` mục `wilds.alchemy`, hiển thị ở `Runtime/HerbView.cs` và `HudBrew.cs`, hình ở `Tools/ArtGen/Alchemy.cs`).
+  - Cây thuốc và lò vẽ sau linh mạch bằng dòng ngẫu nhiên riêng, thế giới cũ không xê dịch. Mỗi loại cây mở một kiểu: cỏ lúc nào cũng hái được, ngải đợi dọn ổ thú gần nhất, rong đợi nước ngập ngang mắt cá, hoa đèn đợi đêm, nấm chỉ thấy khi vọng khí. Hái rồi vài ngày mọc lại, chỗ hái có dấu lá trên bản đồ.
+  - Nấu: bỏ hai vị, giữ F đưa linh lực vào lửa, buông cho nguội. Lửa có quán tính. Giữ kim trong khoảng sáng đang trôi bốn giây là một chuyển, tối đa ba. Sau chuyển đầu thì E mở nắp lấy, hoặc giữ tiếp với khoảng hẹp và trôi nhanh hơn. Ngoài khoảng quá 3,4 giây cộng dồn thì hỏng, quá nóng thì nổ (mất 25 máu, không chết). Phím lướt để bỏ lò. Bị đánh thì giữ phần đã xong. Mỗi mẻ một ngày.
+  - Ba lò ba tính: đồng có gió báo trước 0,7 giây, bãi nguội nhanh, trấn bốc nhanh.
+  - Độ khó đo bằng tay giả phản ứng chậm 150, 250 và 330 ms, mỗi loại đan 36 mẻ mỗi lò: gần như mẻ nào cũng qua chuyển đầu, 150 ms luôn được ba chuyển, 250 ms được 2 đến 12 trên 12, 330 ms gần như không. Người thật chưa thử.
+  - Mười cặp thuốc, bảy cặp ra đan, ba cặp ra xỉ, sổ đan nhớ cặp đã thử. Càng nhiều chuyển càng mạnh (100, 150, 200%) và càng ít độc (4, 2, 1 trên giới hạn 6, hai ngày tan một). Mỗi lúc chỉ một viên giữ sức, qua ngày thì tan.
+  - **Ba cái lò là một người.** Thầy của Diệp Tảo vốn là lò đan thành người, hết thuốc giữ hình thì về đất sau khi nhường phần cuối cho một đứa bé (là người chơi nếu mang thân phận dòng máu sông). Diệp Tảo nếm thuốc tới mất vị giác. Đọc đủ ba lò rồi hỏi cô thì chọn: thả viên Giữ Hình vào lửa (ông về giữ lửa, lò hết tính nết), đậy nắp cho ngủ (lò lâu hỏng hơn), hoặc đưa viên ấy cho cô nếm (cô mua đan giá gấp đôi). Người nối nghề cũng kể được, nhưng không nhận viên đan.
+  - Bản lưu schema 20, `save-v19.json` do bản 27c3975 ghi ra thật.
 
 ### Mồi đã gieo và chỗ trả
 
@@ -178,7 +187,7 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 | Hai vạch nước, khoảng ván khô, Lục Nghi lỡ miệng trên đò | Lục Nghi kể lại, thuyền nặng hay nhẹ sau khi điền tên | |
 | Che đèn hay để sáng khi thuyền đỏ qua | Che: người giữ bấc kể người chèo thấy ai đó đứng che. Để sáng: có giấy mời, quán chủ pha sẵn hai chén | |
 | Gã đeo găng tìm nửa quyển kiếm phổ, phu khuân vác có chỉ mặt hay không | | Gã đã có mặt ở sườn núi. Chưa đọc cờ `kin_yes`, `kin_no` |
-| Thuốc giữ hình người, có hoặc không có thang mới | | Điều gì xảy ra khi hết thuốc |
+| Thuốc giữ hình người, có hoặc không có thang mới | Trả ở luyện đan: hết thuốc thì về lại thứ mình vốn là. Thầy Diệp Tảo đã về lại thành lò | Người chơi mang dòng máu sông mà hết thuốc thì ra sao, chưa có cảnh |
 | Áo đệ tử khâu hai lần chỉ, tán tu bảo lật cổ tay áo ra xem | Gợi ý: gáy kiếm phổ cũng khâu hai lần, trong đó là bấc đèn | Trả ở Trấn Cầm Canh: của chính người mặc áo |
 | Mạch hoang ấm giữa bãi bùn, "đừng mở nắp ở đây, sấm xuống sân thì tắt nhiều đèn" | Quán chủ vỡ đan ở đó vì tán tu bỏ chỗ hộ pháp đi vớt một đứa nhỏ. Mảnh kiếm lộ ra sau lần đột phá đầu | Đứa nhỏ là Lục Nghi, trả ở bến cũ |
 | Cái bóng ở lần hai mang mặt ai | Kẻ chặn bến nếu đã giết, người gửi đèn nếu đã viết tên mình, còn lại là chính mình | |
@@ -227,6 +236,8 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 
 ## Việc kế
 
+- Build phần luyện đan trong Unity (có hình mới nên `-Build` tự chạy cài đặt, xong commit các `.png.meta`). Kịch bản tự chạy đã có thêm một mẻ thuốc ở mỗi vùng (`AtTheFurnace`).
+- Kolf nhìn trước nhất ở luyện đan: thanh lửa có dễ đọc không, tay có theo kịp không, cây thuốc có lẫn vào cỏ không, lò đứng trước hay sau người.
 - Kolf nhìn trước nhất ở đồ trên người: vũ khí dài lúc chém và lúc đứng yên, giày cà kheo, vật đeo ở hông có rối mắt không.
 - Kolf nhìn trước nhất ở linh mạch: sợi khí khi bấm V, độ cao lúc đạp kiếm, camera khi trồi lên ở vùng khác, tu sĩ lúc so chiêu.
 - Kolf nhìn trước nhất ở Trấn Cầm Canh: độ tối ban đêm, hình quạt của lính, đèn đường.

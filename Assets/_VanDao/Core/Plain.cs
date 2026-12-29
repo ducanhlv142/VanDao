@@ -691,7 +691,7 @@ namespace VanDao.Core
             Board(title, text, list);
         }
 
-        string PlainTodo => CoastTodo is string sea ? sea : TownTodo is string town ? town : VeinTodo is string vein ? vein : !World.CountOpen ? null : World.Clues3 == 0 ? T("ui.plain.todo") : World.Clues3 < 3 ? Fill(T("ui.plain.todo_clues"), World.Clues3) : T("ui.plain.todo_all");
+        string PlainTodo => CoastTodo is string sea ? sea : TownTodo is string town ? town : VeinTodo is string vein ? vein : AlchemyTodo is string brew ? brew : !World.CountOpen ? null : World.Clues3 == 0 ? T("ui.plain.todo") : World.Clues3 < 3 ? Fill(T("ui.plain.todo_clues"), World.Clues3) : T("ui.plain.todo_all");
 
         string PlainLine(string id)
         {

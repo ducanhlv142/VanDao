@@ -385,6 +385,7 @@ namespace VanDao
             ShowBlades(w, alpha, dt);
             ShowStains(dt);
             ShowVeins(w, dt);
+            ShowHerbs(w, dt);
             ShowQi(w, dt);
             ShowArts(w, dt);
             ShowPlace(dt);

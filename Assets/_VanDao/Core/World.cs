@@ -29,7 +29,8 @@ namespace VanDao.Core
         PlaceFound, ShadeLost,
         TideTurned, WaterDeep, SweptAway,
         HourTurned, WatchHears, WatchSees, WatchLost, WatchGreets, WatchCaught,
-        VeinFelt, EyeFound, GazeEnded, RideBegan, RideEnded
+        VeinFelt, EyeFound, GazeEnded, RideBegan, RideEnded,
+        FurnaceFound, BrewBegan, GustRose, PillTurned, BrewEnded, PillTaken, PillFaded
     }
 
     public readonly struct GameEvent
@@ -159,7 +160,7 @@ namespace VanDao.Core
         public bool PlayerInvulnerable => Action == PlayerAction.Dash && ActionElapsedMs >= Tuning.DashSafeFromMs && ActionElapsedMs < Tuning.DashSafeUntilMs;
 
         /// <summary>No fight and no unfinished action, so a save holds everything that matters.</summary>
-        public bool IsSafePoint => !Watching && !InTrial && !Chased && !Riding && Action == PlayerAction.None && Sword == SwordLeg.None && (!DuelistAlive || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
+        public bool IsSafePoint => !Watching && !InTrial && !Chased && !Riding && Batch == null && Action == PlayerAction.None && Sword == SwordLeg.None && (!DuelistAlive || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
 
         public bool CanTendLamp => AtLanding && PlayerAlive && !LampLit && Vec2.Distance(PlayerPos, Tuning.Lamp) <= Tuning.LampReach;
 
@@ -205,6 +206,7 @@ namespace VanDao.Core
 
             TickBreath(PlayerAlive && input.Draw);
             TickGear();
+            if (Batch != null) { TickBrew(input); input = new PlayerInput { AimPoint = InLand ? HerbsOf(Place).Furnace : PlayerPos + PlayerFacing }; } // both hands are busy
             if (PlayerAlive) TickPlayer(input);
             TickSword();
             if (Way != null) { TickWaves(); TickCharge(); }
@@ -222,6 +224,7 @@ namespace VanDao.Core
             TickTown();
             TickLand();
             TickVeins();
+            TickAlchemy();
             TickWatch();
             TickRiver();
             TickTrial();
@@ -414,6 +417,7 @@ namespace VanDao.Core
             HurtUntilMs = TimeMs + Tuning.HurtMs;
             if (Riding) { Alight(); Emit(EventKind.RideEnded, PlayerPos, 0, "hit"); }
             Emit(EventKind.PlayerHit, PlayerPos, amount, cause);
+            if (Batch != null) EndBrew("chased");
             bool steady = (braced || Fx(Effect.Poise) > 0) && PlayerHp > 0;
             if (Action == PlayerAction.CastWindup && !steady) Emit(EventKind.CastInterrupted, PlayerPos);
             if ((Action == PlayerAction.ArtWindup || Action == PlayerAction.Sheathed) && !steady) LoseArt();

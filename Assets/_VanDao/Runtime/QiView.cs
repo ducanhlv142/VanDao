@@ -69,6 +69,7 @@ namespace VanDao
                 case EventKind.ThreadCut: case EventKind.ChainWrapped: case EventKind.ChainBroke: case EventKind.GuideLampHit: case EventKind.SealLit: PierEvent(e, w); break;
                 case EventKind.RideBegan: Wave(at, 1.4f, JadeQi); bits.Burst(Bit.Mist, 12, at + Vector2.up * 0.15f, 1.4f, 0.5f, 0.18f); break;
                 case EventKind.EyeFound: Wave(at, 2.6f, JadeQi); bits.Burst(Bit.Qi, 30, at + Vector2.up * 0.2f, 2, 1.2f, 0.11f); break;
+                case EventKind.FurnaceFound: case EventKind.BrewBegan: case EventKind.PillTurned: case EventKind.BrewEnded: case EventKind.PillTaken: case EventKind.PillFaded: HerbEvent(e, w); break;
                 case EventKind.TrialEnded:
                     if (e.Tag == "failed" || e.Tag.StartsWith("spar_")) break;
                     Wave(at, 5, w.Realm == Realm.Core ? GoldQi : JadeQi);

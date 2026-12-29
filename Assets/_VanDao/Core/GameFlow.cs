@@ -188,7 +188,8 @@ namespace VanDao.Core
                         case GameAction.Circuit: press = Command.Circuit; break;
                         case GameAction.Core: press = Command.Core; break;
                         case GameAction.Interact:
-                            if (World.Riding) PressRide();
+                            if (World.Batch != null) World.LiftLid();
+                            else if (World.Riding) PressRide();
                             else if (World.ThingInReach != RiverThing.None && !NearerToHer) TouchRiver();
                             else if (World.CanTendLamp || World.LampInNeed >= 0) press = Command.Tend;
                             else if (SpotBefore is SpotState near) OpenSpot(near);
@@ -211,7 +212,7 @@ namespace VanDao.Core
                             break;
                         case GameAction.Retry: if (FightEnded && !Settled) Restart(); break;
                         case GameAction.Skills: if (World.PlayerAlive) OpenSkills(); break;
-                        case GameAction.Gaze: PressGaze(); break;
+                        case GameAction.Gaze: if (World.Batch == null) PressGaze(); break;
                         case GameAction.Ride: PressRide(); break;
                         case GameAction.Map: Open(GameScreen.Map); break;
                         case GameAction.Back: Open(GameScreen.Pause); break;
@@ -383,6 +384,7 @@ namespace VanDao.Core
         /// <summary>The prompt for the interact key, or null.</summary>
         public string InteractPrompt =>
             Screen != GameScreen.Play ? null
+            : World.Batch != null ? World.Batch.Turns > 0 ? T("ui.prompt.lid") : null
             : World.Riding ? T("ui.prompt.alight")
             : World.ThingInReach != RiverThing.None && !NearerToHer ? RiverPrompt
             : World.CanTendLamp && World.Action == PlayerAction.None ? T("ui.prompt.lamp")

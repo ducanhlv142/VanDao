@@ -22,6 +22,7 @@ namespace VanDao
             foreach (LandmarkDef l in w.Land.Def.Landmarks) k = k * 3 + (w.HasSeen(l.Id) ? 2 : w.HasHeardOf(l.Id) ? 1 : 0);
             Place at = w.Land.Def.Place;
             for (int i = 0; w.Veins != null && i < w.Veins.Eyes; i++) k = k * 3 + (w.HasOpened(at, i) ? 2 : w.HasFound(at, i) ? 1 : 0);
+            if (w.Alchemy != null) { k = k * 2 + (w.HasFoundFurnace(at) ? 1 : 0); for (int i = 0; i < w.HerbsOf(at).Beds.Count; i++) k = k * 2 + (w.KnowsBed(at, i) ? 1 : 0); }
             k = k * 2 + (w.VeinPulled || w.VeinSeated ? 1 : 0);
             return (k * 2 + (w.InTown && w.KnowsRounds ? 1 : 0)) * 4 + (int)w.Land.Def.Place % 4;
         }
@@ -98,7 +99,22 @@ namespace VanDao
                 Vec2 e = w.VeinOf(land.Place).Eyes[i]; int x = X(e.X), y = Y(e.Y); bool open = w.HasOpened(land.Place, i), nailed = i == 0 && !w.VeinPulled && !w.VeinSeated;
                 for (int a = -4; a <= 4; a++) for (int b = -4; b <= 4; b++) { int d = Math.Abs(a) + Math.Abs(b); if (d <= 4 && (open || d > 1)) c.Put(x + a, y + b, d == 4 ? Inked : nailed ? 0xFF9A8AA8 : 0xFF7FF0D0); }
             }
+            if (w.Alchemy == null) return c;
+            // A leaf where something was picked before, a little fire where the furnace stands.
+            HerbMap herbs = w.HerbsOf(land.Place);
+            for (int i = 0; i < herbs.Beds.Count; i++)
+            {
+                if (!w.KnowsBed(land.Place, i)) continue;
+                int x = X(herbs.Beds[i].at.X), y = Y(herbs.Beds[i].at.Y); uint leaf = Leaves[(int)herbs.Beds[i].herb.Need];
+                for (int a = -3; a <= 3; a++) for (int b = -3; b <= 3; b++) { int d = Math.Abs(a + b) + Math.Abs(a - b) * 2; if (d <= 6) c.Put(x + a, y + b, d > 4 || Math.Abs(a + b) == 6 ? Inked : leaf); }
+            }
+            if (w.HasFoundFurnace(land.Place))
+            {
+                int x = X(herbs.Furnace.X), y = Y(herbs.Furnace.Y);
+                for (int b = -6; b <= 4; b++) { int half = b < -2 ? (b + 7) / 2 : b < 2 ? 4 : 5 - (b - 1); for (int a = -half; a <= half; a++) c.Put(x + a, y + b, Math.Abs(a) == half || b == 4 ? Inked : b > -1 && Math.Abs(a) < 2 ? 0xFFFFE08A : 0xFFE0703A); }
+            }
             return c;
         }
+        static readonly uint[] Leaves = { 0xFF5FA858, 0xFFD8603A, 0xFF4EB0A0, 0xFFF0B850, 0xFFA8F0E8 };
     }
 }

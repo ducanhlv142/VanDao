@@ -12,7 +12,8 @@ namespace VanDao.Core
         DashCm, DashCooldownMs, EvadeQi, EvadeFreesDash,
         SkillQi, SkillRangeCm, SkillBackDamage, SkillBlood,
         MaxHp, MaxQi, DrawQi, WaterQi, QiGuard, Poise, LastStand, SlowHeal,
-        Unseen, SoftStep, BoltWard, TendPercent, Afloat
+        Unseen, SoftStep, BoltWard, TendPercent, Afloat,
+        ToxinRoom, PillTime, BrewCalm
     }
 
     /// <summary>A real thing with an owner and a past. The rules know nothing of its look: Gear in the runtime draws it by its id, and AppearanceRecipe says what is hidden.</summary>
@@ -24,6 +25,10 @@ namespace VanDao.Core
         public int Price, Heal;
         /// <summary>The art a book holds, or null. Reading uses the book up.</summary>
         public string Teaches;
+        /// <summary>Grows somewhere and goes into a furnace.</summary>
+        public bool Herb;
+        /// <summary>Comes out of a furnace. See AlchemyDef for the rest of it.</summary>
+        public bool Pill;
         public readonly int[] Effects = new int[World.EffectCount];
         /// <summary>Trades of the people who know this thing when they see it worn.</summary>
         public readonly List<string> KnownBy = new List<string>();
@@ -81,6 +86,13 @@ namespace VanDao.Core
                 string slot = o.StringOrNull("slot");
                 if (slot != null) d.Slot = Enum.TryParse(slot, out GearSlot g) && g.ToString() == slot ? g : throw new DataException(o.Where + ".slot: no slot " + slot);
                 else if (o.Has("teaches")) d.Teaches = o.String("teaches");
+                else if (o.Has("kind"))
+                {
+                    string kind = o.String("kind");
+                    d.Herb = kind == "herb"; d.Pill = kind == "pill";
+                    if (!d.Herb && !d.Pill) throw new DataException(o.Where + ".kind: no kind " + kind);
+                    if (d.Pill) d.Heal = o.Int("heal", 0, 100000);
+                }
                 else d.Heal = o.Int("heal", 1, 100000);
                 JsonObject e = o.Object("effects");
                 foreach (string key in e.Keys)
@@ -191,7 +203,11 @@ namespace VanDao.Core
                 if (bundles.Count < land.Nooks) throw new DataException(open.Where + ".bundles: not enough to go round");
                 open.Done();
             }
-            foreach (string id in new[] { World.SluiceKey, World.BoatKnot, World.PaperKite, World.Compass, World.SedgeShoes, World.SeaLamp, World.NightPass, World.InkRing, World.Clapper, World.Puppet, World.NailRing, World.HammerBelt, World.VeinSeed }) Once(id, "items: what is given out there"); // see Plain.cs, Coast.cs, Town.cs and Veins.cs
+            foreach (string id in new[] { World.SluiceKey, World.BoatKnot, World.PaperKite, World.Compass, World.SedgeShoes, World.SeaLamp, World.NightPass, World.InkRing, World.Clapper, World.Puppet, World.NailRing, World.HammerBelt, World.VeinSeed, World.MedicineBelt, World.CauldronCharm, World.SpoonRing }) Once(id, "items: what is given out there"); // see Plain.cs, Coast.cs, Town.cs, Veins.cs and Alchemy.cs
+            AlchemyDef brew = folk.Wilds.Alchemy;
+            foreach (HerbDef h in brew.Herbs) if (cat.Find(h.Id)?.Herb != true) throw new DataException("folk.wilds.alchemy.herbs: no such herb among the items: " + h.Id);
+            foreach (PillDef p in brew.Pills) if (cat.Find(p.Id)?.Pill != true) throw new DataException("folk.wilds.alchemy.pills: no such pill among the items: " + p.Id);
+            foreach (ItemDef d in cat.Items) if (d.Herb && brew.Herb(d.Id) == null || d.Pill && brew.Pill(d.Id) == null) throw new DataException("items: " + d.Id + " grows nowhere and is made by nobody");
             foreach (RivalDef r in folk.Wilds.Veins.Rivals) Once(r.PrizeId, "folk.wilds.veins: what " + r.Person.Id + " gives away");
             Once(DisciplesRobe, "items: the robe of the house"); // handed out by the house, see World.Join
             Once(RiftCharm, "items: the gift of the rift"); // see World.TakeRiftGift
@@ -215,6 +231,8 @@ namespace VanDao.Core
         public string Id, How, FromId;
         public ItemDef Def;
         public int Day;
+        /// <summary>How many turns a pill went through, 1 to 3. 0 for everything else.</summary>
+        public int Turns;
     }
 
     /// <summary>What is left in a chest or a basket.</summary>
@@ -234,7 +252,7 @@ namespace VanDao.Core
         public readonly List<SpotState> Spots = new List<SpotState>();
         internal readonly SortedDictionary<string, int> Owed = new SortedDictionary<string, int>(StringComparer.Ordinal);
         internal readonly SortedSet<string> Given = new SortedSet<string>(StringComparer.Ordinal);
-        public static readonly string[] WaysToGet = { "own", "found", "body", "stolen", "bought", "given", "lent" };
+        public static readonly string[] WaysToGet = { "own", "found", "body", "stolen", "bought", "given", "lent", "brewed" };
         public int Hauls { get; internal set; }
         internal int StoodDay = -1, ItemsMade;
 
@@ -266,7 +284,7 @@ namespace VanDao.Core
 
         internal Item Gain(string defId, string how, string from)
         {
-            var i = new Item { Id = "item." + ++ItemsMade, Def = Goods.Find(defId), How = how, FromId = how == "stolen" ? from : HolderOf(from), Day = Day }; // robbing is a matter with a trade, giving is one with a person
+            var i = new Item { Id = "item." + ++ItemsMade, Def = Goods.Find(defId), How = how, Turns = Goods.Find(defId).Pill ? 1 : 0, FromId = how == "stolen" ? from : HolderOf(from), Day = Day }; // robbing is a matter with a trade, giving is one with a person
             Bag.Add(i);
             return i;
         }
@@ -303,6 +321,7 @@ namespace VanDao.Core
         {
             Array.Clear(effects, 0, effects.Length);
             foreach (Item i in worn) if (i != null) for (int e = 0; e < effects.Length; e++) effects[e] += i.Def.Effects[e];
+            AddPill();
             PlayerHp = Math.Min(PlayerHp, MaxHp);
             QiMilli = Math.Min(QiMilli, MaxQi * 1000);
         }
@@ -317,7 +336,7 @@ namespace VanDao.Core
         /// <summary>A weapon is only ever changed for another one.</summary>
         public void TakeOff(GearSlot slot) { if (CanChangeGear && slot != GearSlot.Weapon) { worn[(int)slot] = null; Refresh(); } }
 
-        public bool CanUse(Item i) => CanChangeGear && Bag.Contains(i) && i.Def.Heal > 0 && PlayerHp < MaxHp;
+        public bool CanUse(Item i) => CanChangeGear && Bag.Contains(i) && !i.Def.Pill && i.Def.Heal > 0 && PlayerHp < MaxHp;
         public void Use(Item i)
         {
             if (!CanUse(i)) return;

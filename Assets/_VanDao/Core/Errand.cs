@@ -65,6 +65,7 @@ namespace VanDao.Core
             List<TalkOption> list = topic == null ? ErrandOptions(id) : new List<TalkOption>();
             if (topic == "lessons") { LessonOptions(id, list); return list; }
             if (topic == "verdict") { VerdictOptions(list); return list; }
+            if (InBrewTopic) { AlchemyOptions(id, list); return list; }
             if (InItemTopic) { ItemOptions(id, list); return list; }
             if (!World.IsHeir(id)) StoryOptions(id, list);
             if (InStoryTopic) return list;
@@ -76,6 +77,7 @@ namespace VanDao.Core
             PlainOptions(id, list);
             CoastOptions(id, list);
             TownOptions(id, list);
+            AlchemyOptions(id, list);
             VeinOptions(id, list);
             PierOptions(id, list);
             WayOptions(id, list);

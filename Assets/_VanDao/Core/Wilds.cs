@@ -30,6 +30,7 @@ namespace VanDao.Core
         public CoastDef Coast;
         public TownDef Town;
         public VeinsDef Veins;
+        public AlchemyDef Alchemy;
         public int BeastDays, RootDaysMin, RootDaysMore, PatientDays, WakeDays, RootCoins, LabourDays, KilnCoins, SeatDensity, SeatDays, RootProgress, SubPowder, SubDays, DownDays, DownCoins, RiftPeriod, RiftOpenDays, RiftDownDays, RiftYears, RiftProgress;
 
         public FoeDef Foe(string id) => Foes.Find(f => f.Id == id);
@@ -73,6 +74,7 @@ namespace VanDao.Core
             d.People.AddRange(d.Town.People);
             d.Veins = VeinsDef.Parse(o.Object("veins"), person, p => { FoeDef x = ReadFoe(p); p.Done(); return x; });
             foreach (RivalDef r in d.Veins.Rivals) d.People.Add(r.Person);
+            d.Alchemy = AlchemyDef.Parse(o.Object("alchemy"), d.People, trade => trade == "healer"); // she lives at the landing
             string Who(string trade) => (d.People.Find(v => v.Trade == trade) ?? throw new DataException(o.Where + ".people: nobody is the " + trade)).Id;
             d.CollierId = Who("collier");
             d.SeekerId = Who("seeker");
@@ -365,6 +367,7 @@ namespace VanDao.Core
                 {
                     List<Vec2> eyes = VeinOf(Place).Eyes;
                     for (int i = 0; i < eyes.Count; i++) if (HasFound(Place, i)) Try("eye." + i, eyes[i]);
+                    if (Alchemy != null) ReachForHerbs(Try);
                 }
                 return near;
             }
@@ -619,6 +622,7 @@ namespace VanDao.Core
         {
             if (World.AtPier && !thing.StartsWith("gate.", StringComparison.Ordinal)) return PierPrompt(thing);
             if (thing.StartsWith("eye.", StringComparison.Ordinal)) return T("ui.prompt.eye") + T(EyeKey(World.Place, thing[4] - '0'));
+            if (thing == "furnace" || thing.StartsWith("herb.", StringComparison.Ordinal)) return AlchemyPrompt(thing);
             if (!thing.StartsWith("gate.", StringComparison.Ordinal)) return T(thing == "event" ? "ui.prompt.wild.event_" + World.ForestEvent : thing == "root" && World.Root != RootState.Growing ? "ui.prompt.wild.root_gone" : "ui.prompt.wild." + thing);
             var to = (Place)Enum.Parse(typeof(Place), thing.Substring(5));
             string key = to == Place.Cave && !World.CaveOpen || to == Place.Rift && !World.RiftOpen ? ".shut" : World.Hunted || World.Chased ? ".flee" : "";
@@ -631,6 +635,7 @@ namespace VanDao.Core
             WildsDef d = w.Wilds;
             if (w.AtPier && !thing.StartsWith("gate.", StringComparison.Ordinal)) { TouchPier(thing); return; }
             if (thing.StartsWith("eye.", StringComparison.Ordinal)) { TouchEye(thing[4] - '0'); return; }
+            if (thing == "furnace" || thing.StartsWith("herb.", StringComparison.Ordinal)) { TouchAlchemy(thing); return; }
             if (w.AtPlain && !thing.StartsWith("gate.", StringComparison.Ordinal)) { TouchPlain(thing); return; }
             if (w.AtCoast && !thing.StartsWith("gate.", StringComparison.Ordinal)) { TouchCoast(thing); return; }
             if (w.InTown && !thing.StartsWith("gate.", StringComparison.Ordinal)) { TouchTown(thing); return; }

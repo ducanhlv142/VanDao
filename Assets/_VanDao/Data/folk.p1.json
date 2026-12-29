@@ -255,6 +255,41 @@
         "density": 9, "sitDays": 2, "restDays": 6, "moveDays": 5, "sharePercent": 50, "freePercent": 150, "keptPercent": 70, "seatPercent": 125, "realmHpPercent": 45
       }
     },
+    "alchemy": {
+      "beds": {"apart": 4.5, "clear": 0.9, "findAt": 7},
+      "herbs": [
+        {"id": "herb.dike", "need": "Nothing", "days": 4, "grows": {"Plain": 4}},
+        {"id": "herb.ember", "need": "Lair", "days": 5, "grows": {"Plain": 2}},
+        {"id": "herb.brine", "need": "Tide", "days": 4, "grows": {"Coast": 4}},
+        {"id": "herb.lantern", "need": "Night", "days": 5, "grows": {"Town": 3}},
+        {"id": "herb.hidden", "need": "Gaze", "days": 6, "grows": {"Plain": 1, "Coast": 1, "Town": 1}}
+      ],
+      "fires": {
+        "Plain": {"risePercent": 100, "fallPercent": 100, "gust": 420, "gustEveryMs": 4200},
+        "Coast": {"risePercent": 100, "fallPercent": 140, "gust": 0, "gustEveryMs": 60000},
+        "Town": {"risePercent": 145, "fallPercent": 100, "gust": 0, "gustEveryMs": 60000}
+      },
+      "pills": [
+        {"id": "pill.mend", "first": "herb.dike", "second": "herb.brine", "lastMs": 120000, "swing": 110, "periodMs": 9000, "practice": 0, "ward": false},
+        {"id": "pill.fury", "first": "herb.dike", "second": "herb.ember", "lastMs": 90000, "swing": 170, "periodMs": 7600, "practice": 0, "ward": false},
+        {"id": "pill.tide", "first": "herb.brine", "second": "herb.lantern", "lastMs": 240000, "swing": 190, "periodMs": 10400, "practice": 0, "ward": false},
+        {"id": "pill.hush", "first": "herb.lantern", "second": "herb.hidden", "lastMs": 180000, "swing": 130, "periodMs": 8000, "practice": 0, "ward": false},
+        {"id": "pill.origin", "first": "herb.ember", "second": "herb.hidden", "lastMs": 0, "swing": 200, "periodMs": 8400, "practice": 4, "ward": false},
+        {"id": "pill.barrier", "first": "herb.dike", "second": "herb.hidden", "lastMs": 0, "swing": 150, "periodMs": 7600, "practice": 0, "ward": true},
+        {"id": "pill.form", "first": "herb.ember", "second": "herb.lantern", "lastMs": 300000, "swing": 210, "periodMs": 8800, "practice": 0, "ward": false}
+      ],
+      "buyers": [
+        {"trade": "healer", "pillId": "pill.mend", "coins": 5},
+        {"trade": "diver", "pillId": "pill.tide", "coins": 7},
+        {"trade": "fence", "pillId": "pill.hush", "coins": 9},
+        {"trade": "swordsman", "pillId": "pill.fury", "coins": 6}
+      ],
+      "numbers": {
+        "middle": 540, "risePerSecond": 520, "fallPerSecond": 380, "pull": 1600, "qiPerSecond": 6, "turnMs": 4000, "graceMs": 3500, "foulMs": 3400, "warnMs": 700,
+        "burstHp": 25, "days": 1, "toxinLimit": 6, "toxinDays": 2, "orderDays": 6, "tastedPercent": 200,
+        "half": [165, 130, 108], "quicken": [100, 85, 72], "potency": [100, 150, 200], "toxin": [4, 2, 1]
+      }
+    },
     "storm": {"bolts": 8, "firstGapMs": 2300, "lastGapMs": 1400, "damage": 24},
     "numbers": {
       "beastDays": 15, "rootDaysMin": 8, "rootDaysMore": 6, "patientDays": 18, "wakeDays": 4, "rootCoins": 14, "labourDays": 4, "kilnCoins": 4,

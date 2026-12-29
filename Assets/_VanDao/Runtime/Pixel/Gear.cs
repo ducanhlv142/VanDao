@@ -61,7 +61,7 @@ namespace VanDao
         public static readonly Dictionary<string, (Ramp Sash, Ramp Cord)> Belts = new Dictionary<string, (Ramp, Ramp)>
         {
             ["belt.rope"] = (Hemp, R(0x8E744A)), ["belt.keys"] = (R(0x5A2A3E), Gold), ["belt.hammer"] = (Leather, R(0xC79A5A)), ["belt.vine"] = (R(0x4E7A3E), R(0x9CCB5A)), ["belt.chain"] = (R(0x3C3648), Iron),
-            ["belt.drum"] = (R(0x8A4A34), Bone), ["belt.floats"] = (R(0x8E744A), R(0xE09050)), ["belt.actor"] = (R(0xC23A66), R(0xF0C85A)), ["belt.clapper"] = (R(0x4A4458), Bone)
+            ["belt.drum"] = (R(0x8A4A34), Bone), ["belt.floats"] = (R(0x8E744A), R(0xE09050)), ["belt.actor"] = (R(0xC23A66), R(0xF0C85A)), ["belt.clapper"] = (R(0x4A4458), Bone), ["belt.medicine"] = (R(0x9A6A48), R(0x7FA87A))
         };
 
         public static readonly HashSet<string> Heads = new HashSet<string> { "head.hat", "head.band", "head.pin", "head.leaf", "head.mourning", "head.diver", "head.scholar" };
@@ -70,14 +70,14 @@ namespace VanDao
         public static readonly Dictionary<string, uint> Rings = new Dictionary<string, uint>
         {
             ["ring.copper"] = 0xFFD98A4E, ["ring.brother"] = 0xFFE6EDF4, ["ring.nail"] = 0xFF8E9AB4, ["ring.stone"] = 0xFFA8A49C, ["ring.straw"] = 0xFFE8D078,
-            ["ring.buffalo"] = 0xFF4A3C46, ["ring.knot"] = 0xFFC8B078, ["ring.coral"] = 0xFFF0705E, ["ring.seal"] = 0xFFD83A3A, ["ring.ink"] = 0xFF2C2C54
+            ["ring.buffalo"] = 0xFF4A3C46, ["ring.knot"] = 0xFFC8B078, ["ring.coral"] = 0xFFF0705E, ["ring.seal"] = 0xFFD83A3A, ["ring.ink"] = 0xFF2C2C54, ["ring.spoon"] = 0xFFC8E4F0
         };
 
         /// <summary>Hangs from the sash on the side away from the scabbard. The painter knows each shape.</summary>
         public static readonly HashSet<string> Charms = new HashSet<string>
         {
             "charm.burnt", "charm.scale", "charm.coin", "charm.cup", "charm.vein", "charm.bell", "charm.rift", "charm.heron", "charm.toad", "charm.sluice", "charm.kite",
-            "charm.saltbag", "charm.conch", "charm.compass", "charm.sealamp", "charm.dice", "charm.redlamp", "charm.nightpass", "charm.puppet"
+            "charm.saltbag", "charm.conch", "charm.compass", "charm.sealamp", "charm.dice", "charm.redlamp", "charm.nightpass", "charm.puppet", "charm.cauldron"
         };
 
         static readonly Ramp Usual = R(0x4A3040);

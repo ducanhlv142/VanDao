@@ -141,7 +141,7 @@ namespace VanDao.Core
 
         void TickBreath(bool wanted)
         {
-            Drawing = wanted && !Riding && Way != null && Action == PlayerAction.None && (TimeMs >= HurtUntilMs || Heard.Contains(LampBreath));
+            Drawing = wanted && !Riding && Batch == null && Way != null && Action == PlayerAction.None && (TimeMs >= HurtUntilMs || Heard.Contains(LampBreath));
             if (Way == null) return;
             int rate = Drawing ? (InCurrent ? Way.DrawInCurrent : Way.DrawPerSecond) + Fx(Effect.DrawQi) : HasCircuit && InCurrent ? Way.FlowInCurrent : 0;
             if (Drawing && Heard.Contains(LampBreath)) rate = rate * Pier.BreathPercent / 100;
@@ -657,6 +657,7 @@ namespace VanDao.Core
         {
             SayFromPier(e);
             SayFromVeins(e);
+            SayFromAlchemy(e);
             SayFromPlain(e);
             switch (e.Kind)
             {

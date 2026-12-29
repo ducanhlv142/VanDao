@@ -36,6 +36,7 @@ namespace VanDao
             MakeCoast(people);
             MakeTown(people, fx);
             MakeVeins(people, fx);
+            MakeHerbs(people, fx);
         }
 
         /// <summary>Never stretched: a wide foot gets a picture of its own.</summary>

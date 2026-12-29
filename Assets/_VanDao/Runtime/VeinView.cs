@@ -56,6 +56,7 @@ namespace VanDao
         void ResetVeins(World w)
         {
             HideVeins();
+            HideHerbs();
             gaze = 0;
             passing = false;
             passIn = 9;

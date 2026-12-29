@@ -23,7 +23,7 @@ namespace VanDao.Core
 
     public static class SaveCodec
     {
-        public const int Schema = 19; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier, 14 added seclusion and the history of the world, 15 added the plain, 16 added the coast, 17 added the town, 18 added the veins, 19 added which gear is hidden
+        public const int Schema = 20; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier, 14 added seclusion and the history of the world, 15 added the plain, 16 added the coast, 17 added the town, 18 added the veins, 19 added which gear is hidden
         public const string Content = "p0";
         const long MaxTime = 1L << 50;
 
@@ -122,7 +122,7 @@ namespace VanDao.Core
             foreach (var kv in w.Slain) slain[kv.Key.ToString()] = kv.Value;
             return new Dictionary<string, object> { ["root"] = w.Root.ToString(), ["rootDay"] = w.RootDay, ["patient"] = w.Patient.ToString(), ["patientDay"] = w.PatientDay, ["slain"] = slain, ["people"] = folk,
                 ["pier"] = new Dictionary<string, object> { ["warden"] = w.Warden.ToString(), ["day"] = w.PierDay, ["lampBroken"] = w.GuideLampBroken, ["hasRing"] = w.WardenHasRing },
-                ["plain"] = PlainOf(w), ["coast"] = CoastOf(w), ["town"] = TownOf(w), ["veins"] = VeinsOf(w) };
+                ["plain"] = PlainOf(w), ["coast"] = CoastOf(w), ["town"] = TownOf(w), ["veins"] = VeinsOf(w), ["alchemy"] = AlchemyOf(w) };
         }
 
         static Dictionary<string, object> LandOf(LandState land)
@@ -206,6 +206,42 @@ namespace VanDao.Core
             o.Done();
         }
 
+        static Dictionary<string, object> AlchemyOf(World w)
+        {
+            if (w.Alchemy == null) return null;
+            Dictionary<string, object> beds = new Dictionary<string, object>(), orders = new Dictionary<string, object>();
+            foreach (var kv in w.BedDays) beds[kv.Key] = kv.Value;
+            foreach (var kv in w.OrderDays) orders[kv.Key] = kv.Value;
+            return new Dictionary<string, object> { ["toxin"] = w.Toxin, ["beds"] = beds, ["orders"] = orders, ["pillId"] = w.ActivePill?.Id, ["pillTurns"] = w.ActiveTurns, ["pillLeftMs"] = w.ActivePill == null ? 0 : w.PillUntilMs - w.TimeMs };
+        }
+
+        static void ReadAlchemy(JsonObject o, World w)
+        {
+            if (w.Alchemy == null) throw new DataException(o.Where + ": there is no alchemy here");
+            w.Toxin = o.Int("toxin", 0, 1000);
+            JsonObject beds = o.Object("beds"), orders = o.Object("orders");
+            foreach (string key in beds.Keys)
+            {
+                bool real = false;
+                for (Place p = Place.Plain; p <= Place.Town; p++) for (int i = 0; i < w.HerbsOf(p).Beds.Count; i++) real |= key == World.EyeId(p, i);
+                if (!real) throw new DataException(beds.Where + ": no such bed " + key);
+                w.BedDays[key] = beds.Int(key, 0, w.Day);
+            }
+            beds.Done();
+            foreach (string key in orders.Keys) w.OrderDays[w.Alchemy.Buyers.Exists(b => b.Trade == key) ? key : throw new DataException(orders.Where + ": nobody buys as " + key)] = orders.Int(key, 0, w.Day);
+            orders.Done();
+            string pill = o.StringOrNull("pillId");
+            int turns = o.Int("pillTurns", pill == null ? 0 : 1, pill == null ? 0 : 3), left = o.Int("pillLeftMs", 0, 100000000);
+            if (left % World.TickMs != 0) throw new DataException(o.Where + ".pillLeftMs: must be a multiple of " + World.TickMs + " ms");
+            if (pill != null)
+            {
+                PillDef p = w.Alchemy.Pill(pill);
+                if (p == null || p.LastMs == 0) throw new DataException(o.Where + ".pillId: nothing that lasts: " + pill);
+                w.RestorePill(p, turns, w.TimeMs + left);
+            }
+            o.Done();
+        }
+
         static void ReadWilds(JsonObject o, World w, HashSet<string> ids, int schema)
         {
             const int Many = 1000000000;
@@ -240,6 +276,7 @@ namespace VanDao.Core
             if (schema >= 16) ReadCoast(o.Object("coast"), w);
             if (schema >= 17) ReadTown(o.Object("town"), w);
             if (schema >= 18) ReadVeins(o.Object("veins"), w);
+            if (schema >= 20) { if (o.IsNull("alchemy")) o.Ignore("alchemy"); else ReadAlchemy(o.Object("alchemy"), w); }
             o.Done();
         }
 
@@ -348,14 +385,14 @@ namespace VanDao.Core
         {
             if (w.Goods == null) return null;
             List<object> bag = new List<object>(), spots = new List<object>(), owed = new List<object>();
-            foreach (Item i in w.Bag) bag.Add(new Dictionary<string, object> { ["id"] = i.Id, ["defId"] = i.Def.Id, ["how"] = i.How, ["fromId"] = i.FromId, ["day"] = i.Day, ["worn"] = w.IsWorn(i) });
+            foreach (Item i in w.Bag) bag.Add(new Dictionary<string, object> { ["id"] = i.Id, ["defId"] = i.Def.Id, ["how"] = i.How, ["fromId"] = i.FromId, ["day"] = i.Day, ["turns"] = i.Turns, ["worn"] = w.IsWorn(i) });
             foreach (SpotState s in w.Spots) spots.Add(new Dictionary<string, object> { ["id"] = s.Def.Id, ["coins"] = s.Coins, ["items"] = new List<object>(s.Items) });
             foreach (var kv in w.Owed) owed.Add(new Dictionary<string, object> { ["ownerId"] = kv.Key, ["coins"] = kv.Value });
             return new Dictionary<string, object> { ["made"] = w.ItemsMade, ["hauls"] = w.Hauls, ["stoodDay"] = w.StoodDay, ["bag"] = bag, ["spots"] = spots, ["owed"] = owed, ["given"] = new List<object>(w.Given) };
         }
 
         /// <summary>Places the save has never heard of keep what they start with. A thing there is one of can only be in one place.</summary>
-        static void ReadItems(JsonObject o, World w, HashSet<string> ids)
+        static void ReadItems(JsonObject o, World w, HashSet<string> ids, int schema)
         {
             const int Many = 1000000000;
             var seen = new HashSet<string>();
@@ -372,7 +409,8 @@ namespace VanDao.Core
             foreach (object raw in o.List("bag"))
             {
                 var p = new JsonObject(raw, o.Where + ".bag[" + n++ + "]");
-                var i = new Item { Id = p.String("id"), Def = Known(p.String("defId"), p.Where), How = p.String("how"), FromId = p.StringOrNull("fromId"), Day = p.Int("day", 0, w.Day) };
+                var i = new Item { Id = p.String("id"), Def = Known(p.String("defId"), p.Where), How = p.String("how"), FromId = p.StringOrNull("fromId"), Day = p.Int("day", 0, w.Day), Turns = schema >= 20 ? p.Int("turns", 0, 3) : 0 };
+                if (i.Turns > 0 != i.Def.Pill) throw new DataException(p.Where + ".turns: only a pill has them");
                 if (!ids.Add(i.Id)) throw new DataException(p.Where + ".id: duplicate " + i.Id);
                 if (Array.IndexOf(World.WaysToGet, i.How) < 0) throw new DataException(p.Where + ".how: unknown value " + i.How);
                 w.Bag.Add(i);
@@ -630,7 +668,7 @@ namespace VanDao.Core
                 if (w.Way != null && raw.TryGetValue("cultivation", out object grown) && grown != null) ReadCultivation(root.Object("cultivation"), w);
                 else root.Ignore("cultivation");
             }
-            if (schema >= 10 && w.Goods != null && raw.TryGetValue("items", out object things) && things != null) ReadItems(root.Object("items"), w, ids);
+            if (schema >= 10 && w.Goods != null && raw.TryGetValue("items", out object things) && things != null) ReadItems(root.Object("items"), w, ids, schema);
             else { if (schema >= 10) root.Ignore("items"); w.CatchUp(); }
             if (schema >= 11)
             {

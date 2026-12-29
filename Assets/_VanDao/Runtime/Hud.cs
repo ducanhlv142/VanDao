@@ -140,6 +140,7 @@ namespace VanDao
             foeName = Write("", foePanel.transform, TopLeft, TopLeft, Vector2.zero, new Vector2(400, 24), 17, Paper);
             foe = MakeBar(foePanel.transform, TopLeft, TopLeft, new Vector2(-3, -26), new Vector2(400, 14), new Color(0.82f, 0.47f, 0.22f));
 
+            BuildBrew(play.transform);
             errand = Write("", play.transform, TopLeft, TopLeft, new Vector2(25, -20), new Vector2(430, 80), 18, new Color(0.96f, 0.86f, 0.66f));
             barkPanel = Panel("Bark", play.transform, Centre, BottomMid, Vector2.zero, new Vector2(200, 40)).gameObject;
             bark = Write("", barkPanel.transform, Centre, Centre, Vector2.zero, new Vector2(900, 34), 20, new Color(0.99f, 0.92f, 0.78f), TextAnchor.MiddleCenter);
@@ -292,7 +293,9 @@ namespace VanDao
             if (standing != null) todo += (todo == "" ? "" : "\n\n") + standing;
             string hour = flow.TideLine ?? flow.TownLine;
             if (hour != null) todo = hour + (todo == "" ? "" : "\n\n") + todo;
+            if (flow.PillLine is string pill) todo = pill + (todo == "" ? "" : "\n\n") + todo;
             todo = flow.TrialLine ?? todo;
+            RenderBrew();
             if (errand.text != todo) errand.text = todo;
             // The row across is a moment of dark: one place goes, the other comes up out of it.
             if (placeShown != w.Place) { placeShown = w.Place; covered = 1; }

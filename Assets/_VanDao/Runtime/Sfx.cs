@@ -247,6 +247,13 @@ namespace VanDao
                     case EventKind.VeinFelt: Play("catch"); break;
                     case EventKind.EyeFound: Play("spark"); break;
                     case EventKind.GazeEnded: Play("out"); break;
+                    case EventKind.FurnaceFound: Play("catch"); break;
+                    case EventKind.BrewBegan: Play("cast"); break;
+                    case EventKind.GustRose: Play("evade"); break;
+                    case EventKind.PillTurned: Play("spark"); break;
+                    case EventKind.BrewEnded: Play(e.Amount > 0 ? "catch" : e.Tag == "burst" ? "burst" : "out"); break;
+                    case EventKind.PillTaken: Play("spark"); break;
+                    case EventKind.PillFaded: Play("out"); break;
                     case EventKind.RideBegan: Play("throw"); break;
                     case EventKind.RideEnded: Play("catch"); break;
                     case EventKind.TideTurned: if (e.Tag == "rising") Play("wave"); break;

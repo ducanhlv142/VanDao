@@ -322,6 +322,7 @@ namespace VanDao
                     for (int i = 0; i < 60; i++) yield return null;
                     Check(World.CurfewOn && World.Watch.Count == World.Town.Watchmen, "the watch is out");
                     yield return AlongTheVein();
+                    yield return AtTheFurnace();
                     yield return LookAtMap();
                     continue;
                 }
@@ -339,6 +340,7 @@ namespace VanDao
                 Flow.Autopilot = Still;
                 for (int i = 0; i < 600 && !World.IsSafePoint; i++) yield return null;
                 yield return AlongTheVein();
+                yield return AtTheFurnace();
                 yield return LookAtMap();
             }
             foreach (string thing in new[] { "stele", "seal_2" })
@@ -381,6 +383,30 @@ namespace VanDao
             Command c = t % 2800 == 300 ? Command.Skill : t % 1700 == 900 ? Command.Dash : t % 1400 == 700 && gap < 1.6f ? Command.Slash : Command.None;
             Core.Vec2 to = (w.DuelistPos - w.PlayerPos).NormalizedOr(Core.Vec2.Zero);
             return new PlayerInput { AimPoint = w.DuelistPos, Press = c, Move = gap > 2.4f ? to : new Core.Vec2(-to.Y, to.X) * 0.8f };
+        }
+
+        /// <summary>The board of the furnace, one batch tended to the end, and what came of it swallowed.</summary>
+        IEnumerator AtTheFurnace()
+        {
+            Place land = World.Place;
+            if (land == Place.Town) World.WaitHour(TownHour.Dusk); // nobody comes to ask
+            for (int i = 0; i < 600 && !World.IsSafePoint; i++) yield return null;
+            World.RehearseFurnace();
+            for (int i = 0; i < 10; i++) yield return null;
+            Check(World.WildThing == "furnace", "the furnace is in reach in " + land + ", not " + World.WildThing);
+            Flow.Press(GameAction.Interact);
+            yield return null;
+            Check(Flow.Screen == GameScreen.Talk, "the board of the furnace");
+            for (int i = 0; i < 6 && Flow.Screen == GameScreen.Talk; i++) { Flow.Press(GameAction.Back); yield return null; }
+            Check(World.BeginBrew("herb.dike", "herb.brine"), "a fire in " + land);
+            Flow.Autopilot = w => new PlayerInput { AimPoint = w.PlayerPos + new Core.Vec2(0, 1), Draw = w.Batch != null && w.Batch.Heat + w.Batch.Speed * 0.15f < w.Batch.Center };
+            for (int i = 0; i < 6000 && World.Batch != null; i++) yield return null;
+            Flow.Autopilot = Still;
+            Item pill = World.Bag.Find(i => i.Turns > 0);
+            Check(World.Batch == null && pill != null, "a pill in " + land + ": " + Flow.Message);
+            for (int i = 0; i < 600 && !World.IsSafePoint; i++) yield return null;
+            if (pill != null) World.Swallow(pill);
+            for (int i = 0; i < 20; i++) yield return null;
         }
 
         /// <summary>Qi sight and the sword by their own keys, the nail, both open eyes, the way between them, and a bout with whoever lives there.</summary>
