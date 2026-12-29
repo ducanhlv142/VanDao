@@ -485,13 +485,32 @@ namespace VanDao
             }
         }
 
-        /// <summary>One bad stretch of road beside the cart, whatever fell picked up and put back, and the camp once from close by.</summary>
+        static PlayerInput Beside(World w)
+        {
+            Core.Vec2 to = w.CartPos + new Core.Vec2(0, -1.6f) - w.PlayerPos;
+            return new PlayerInput { AimPoint = w.CartPos, Move = to.Length > 0.6f ? to.NormalizedOr(Core.Vec2.Zero) : Core.Vec2.Zero };
+        }
+        /// <summary>A tree in the way is no reason to miss the rest of the trip.</summary>
+        void KeepUp() { if (Core.Vec2.Distance(World.PlayerPos, World.CartPos) > 6) World.RehearseStand(World.CartPos + new Core.Vec2(0, -1.6f)); }
+
+        /// <summary>A whole trip beside the cart from gate to gate: asked for in words, stopped on the way, whatever fell picked up and put back, paid at the end. Then the camp once from close by.</summary>
         IEnumerator BesideTheCart()
         {
             for (int i = 0; i < 600 && !World.IsSafePoint; i++) yield return null;
-            World.RehearseRaid();
+            World.RehearseRun();
             Flow.Autopilot = Still;
-            for (int i = 0; i < 1200 && !World.RaidOn; i++) yield return null;
+            for (int i = 0; i < 6; i++) yield return null;
+            yield return Tapped(Key.E);
+            string ask = Flow.T("talk.ask.escort").Split('{')[0];
+            TalkOption along = null;
+            foreach (TalkOption o in Flow.TalkOptions) if (o.Text.StartsWith(ask)) along = o;
+            Check(Flow.TalkingTo == World.CarterId && along != null, "the carter wants company: " + Flow.TalkingTo + ", " + World.WildThing);
+            along?.Pick();
+            yield return null;
+            for (int i = 0; i < 6 && Flow.Screen == GameScreen.Talk; i++) { Flow.Press(GameAction.Back); yield return null; }
+            Check(World.Escorting && World.Cart == CartPhase.Rolling, "the cart leaves: " + World.Cart);
+            Flow.Autopilot = Beside;
+            for (int i = 0; i < 9000 && World.Cart == CartPhase.Rolling && World.Escorting; i++) { KeepUp(); yield return null; }
             Check(World.RaidOn && World.Runners.Count == 2 && World.Foe.Id == World.Bandit, "somebody stops the cart: " + World.Cart);
             Flow.Autopilot = w =>
             {
@@ -508,6 +527,11 @@ namespace VanDao
                 int lying = World.Loose.Count, aboard = World.Aboard;
                 yield return Tapped(Key.E);
                 Check(World.Loose.Count == lying - 1 && World.CratesHeld == 1, "E picks up a crate: " + Flow.Message);
+                Flow.Press(GameAction.Inventory);
+                for (int i = 0; i < 3; i++) yield return null;
+                Check(Flow.Screen == GameScreen.Bag, "the bag with a crate in it");
+                Flow.Press(GameAction.Back);
+                yield return null;
                 World.RehearseStand(World.CartPos + new Core.Vec2(0, -1.0f));
                 for (int i = 0; i < 6; i++) yield return null;
                 yield return Tapped(Key.E);
@@ -515,6 +539,12 @@ namespace VanDao
                 Check(World.Aboard == aboard + 1 && World.CratesHeld == 0, "it is back on the cart: " + Flow.Message);
                 for (int i = 0; i < 6 && Flow.Screen == GameScreen.Talk; i++) { Flow.Press(GameAction.Back); yield return null; }
             }
+            int coins = World.Coins;
+            Flow.Autopilot = Beside;
+            for (int i = 0; i < 12000 && World.Cart != CartPhase.Done; i++) { KeepUp(); yield return null; }
+            Flow.Autopilot = Still;
+            Check(World.Cart == CartPhase.Done && World.Coins > coins, "the cart gets there and pays: " + World.Cart + ", " + coins + " to " + World.Coins + ", " + Flow.Message);
+            for (int i = 0; i < 20; i++) yield return null;
             World.RehearseStand(World.CampAt + new Core.Vec2(0, -0.6f));
             for (int i = 0; i < 20; i++) yield return null;
             Check(World.CampFound, "the camp is seen");

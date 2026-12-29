@@ -515,13 +515,13 @@ namespace VanDao.Core
         }
 
 #if VANDAO_DEV
-        /// <summary>For the start-up check only: the cart just before the bad stretch, with the player beside it.</summary>
-        public void RehearseRaid()
+        /// <summary>For the start-up check only: a cart still at its gate, the player beside whoever drives it, and no beast on the way.</summary>
+        public void RehearseRun()
         {
             BeginRun(Day / Carting.EveryDays);
-            Escort();
-            CartAlong = AmbushAt - 0.6f;
-            RehearseStand(CartPos + new Vec2(0, -1.6f));
+            for (int k = 0; k < LandMap.Lairs.Count; k++) LairDays[k] = Day;
+            TickWildFolk();
+            RehearseStand(WhereIs(CarterId) + new Vec2(0, -0.8f));
         }
 #endif
     }
