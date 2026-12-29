@@ -422,7 +422,7 @@ namespace VanDao.Core
             if (Alchemy == null) return;
             if (swallowed != null) { Emit(EventKind.PillTaken, PlayerPos, swallowed.Turns, swallowed.Def.Id); swallowed = null; }
             if (ActivePill != null && TimeMs >= PillUntilMs) PillWearsOff();
-            if (!InLand || Heard.Contains(FurnaceKey(Place)) || Vec2.Distance(HerbsOf(Place).Furnace, PlayerPos) > Alchemy.FindAt) return;
+            if (!OverVein || Heard.Contains(FurnaceKey(Place)) || Vec2.Distance(HerbsOf(Place).Furnace, PlayerPos) > Alchemy.FindAt) return;
             Heard.Add(FurnaceKey(Place));
             Emit(EventKind.FurnaceFound, HerbsOf(Place).Furnace, FurnacesFound);
         }
@@ -667,7 +667,7 @@ namespace VanDao.Core
         public IEnumerable<(string name, Vec2 at, bool furnace)> HerbMarks()
         {
             World w = World;
-            if (w.Alchemy == null || !w.KnowsLand) yield break;
+            if (w.Alchemy == null || !w.KnowsLand || w.Land.Def.Place == Place.Sky) yield break;
             Place land = w.Land.Def.Place;
             HerbMap m = w.HerbsOf(land);
             if (w.HasFoundFurnace(land)) yield return (T("ui.furnace." + PlaceKey(land)), m.Furnace, true);

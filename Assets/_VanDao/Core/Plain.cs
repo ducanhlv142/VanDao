@@ -144,6 +144,8 @@ namespace VanDao.Core
         public readonly List<Vec2[]> Roads = new List<Vec2[]>();
         /// <summary>How high the ground lies, where there is a tide. Null where there is none.</summary>
         public TideGround Tide { get; private set; }
+        /// <summary>Where there is ground at all, in the land that hangs in the air. Null where there is ground everywhere.</summary>
+        public SkyGround Sky { get; private set; }
 
         const float Apart = 14, Edge = 3.4f;
 
@@ -219,12 +221,14 @@ namespace VanDao.Core
                 }
                 if (!whole) continue;
                 if (shore != null) m.Tide = new TideGround(r, shore, m);
+                if (def is SkyDef air) m.Sky = new SkyGround(r, air, m);
                 for (int i = 0, tries = 0; i < def.Scatter && tries < def.Scatter * 12; tries++)
                 {
                     PlainBody w = def.Wood[r.Next(def.Wood.Count)];
                     Vec2 at = Any(1);
                     if (w.Dry is bool dry && m.Tide != null && m.Tide.HeightAt(at) >= 1 != dry) continue;
-                    if (!Free(at, w.Radius) || m.FromRoad(at) < w.Radius + 0.9f || m.Lairs.Exists(x => Vec2.Distance(x.at, at) < w.Radius + 2.2f) || g.Nooks.Exists(x => Vec2.Distance(x, at) < w.Radius + 0.75f) || g.Solid.Exists(x => Vec2.Distance(x.Position, at) < w.Radius + x.Radius + 0.9f)) continue;
+                    if (m.Sky != null && m.Sky.Edge(at) > -w.Radius - 0.35f) continue;
+                    if (m.Sky == null && m.FromRoad(at) < w.Radius + 0.9f || !Free(at, m.Sky != null ? -0.6f : w.Radius) || m.Lairs.Exists(x => Vec2.Distance(x.at, at) < w.Radius + 2.2f) || g.Nooks.Exists(x => Vec2.Distance(x, at) < w.Radius + 0.75f) || g.Solid.Exists(x => Vec2.Distance(x.Position, at) < w.Radius + x.Radius + 0.9f)) continue;
                     g.Solid.Add(new Column { Position = at, Radius = w.Radius });
                     m.Props.Add(w.Prop);
                     i++;
@@ -419,11 +423,11 @@ namespace VanDao.Core
         public bool AtPlain => Place == Place.Plain;
         /// <summary>In one of the wide lands.</summary>
         public bool InLand => Place >= Place.Plain;
-        LandState plainState, coastState, townState, shownLand;
+        LandState plainState, coastState, townState, skyState, shownLand;
         /// <summary>The wide land the player is in, or was in last. This is what the map shows.</summary>
         public LandState Land => InLand ? StateOf(Place) : shownLand ?? StateOf(Place.Plain);
-        internal LandState StateOf(Place p) => p == Place.Coast ? coastState ??= new LandState(Coast) : p == Place.Town ? townState ??= new LandState(Town) : plainState ??= new LandState(Plain);
-        LandDef LandOf(string person) => Plain == null ? null : Plain.People.Exists(v => v.Id == person) ? Plain : Coast.People.Exists(v => v.Id == person) ? Coast : Town.People.Exists(v => v.Id == person) ? Town : Veins.Rival(person) is RivalDef r ? StateOf(r.Land).Def : null;
+        internal LandState StateOf(Place p) => p == Place.Coast ? coastState ??= new LandState(Coast) : p == Place.Town ? townState ??= new LandState(Town) : p == Place.Sky ? skyState ??= new LandState(Sky) : plainState ??= new LandState(Plain);
+        LandDef LandOf(string person) => Plain == null ? null : Plain.People.Exists(v => v.Id == person) ? Plain : Coast.People.Exists(v => v.Id == person) ? Coast : Town.People.Exists(v => v.Id == person) ? Town : Sky.People.Exists(v => v.Id == person) ? Sky : Veins.Rival(person) is RivalDef r ? StateOf(r.Land).Def : null;
 
         public PlainMap MapOf(LandState land)
         {
@@ -481,7 +485,7 @@ namespace VanDao.Core
             }
         }
 
-        Vec2 LandSpotOf(VillagerDef v) => IsCarter(v.Id) ? CarterAt : Veins.Rival(v.Id) is RivalDef r ? VeinOf(r.Land).Eyes[SeatOf(r)] + BesideEye : LandMap.Ground.Points[AtPlain ? Plain.Homes.TryGetValue(v.Id, out string home) ? home : PeddlerAt : AtCoast ? CoastHomeOf(v) : Town.Homes[v.Id]] + v.Work - new Vec2(Tuning.Width / 2, Tuning.WaterEdgeY / 2);
+        Vec2 LandSpotOf(VillagerDef v) => IsCarter(v.Id) ? CarterAt : Veins.Rival(v.Id) is RivalDef r ? VeinOf(r.Land).Eyes[SeatOf(r)] + BesideEye : LandMap.Ground.Points[AtPlain ? Plain.Homes.TryGetValue(v.Id, out string home) ? home : PeddlerAt : AtCoast ? CoastHomeOf(v) : AtSky ? SkyHeld && v.Trade == "sweeper" ? SkyDef.Root : Sky.Homes[v.Id] : Town.Homes[v.Id]] + v.Work - new Vec2(Tuning.Width / 2, Tuning.WaterEdgeY / 2);
         /// <summary>Goods stand next to whoever sells them.</summary>
         Vec2 WaresAt(SpotDef s) => PersonOf(s.OwnerId).Position + new Vec2(1.15f, 0.25f);
 
@@ -555,12 +559,12 @@ namespace VanDao.Core
             LairDays[lair] = Day;
             lair = -1;
             Heard.Add("slew." + fallen.Id);
-            if (fallen.Id == "wisp") QiMilli = MaxQi * 1000;
+            if (fallen.Id == "wisp" || fallen.Id == "windling") QiMilli = MaxQi * 1000;
             if (Goods == null) return;
             if (fallen.Id == "buffalo") { Gain("heal.meat", "found", null); Gain("heal.meat", "found", null); }
             else if (fallen.Id == "scarecrow") Coins += 4;
             else if (fallen.Id == "crab") Gain("heal.meat", "found", null);
-            else if (fallen.Id == "drowned") Coins += 5;
+            else if (fallen.Id == "drowned" || fallen.Id == "husk") Coins += 5;
         }
 
         /// <summary>Somebody finds whoever lies out there and brings them to where people are.</summary>
@@ -569,6 +573,7 @@ namespace VanDao.Core
             LandDef def = Land.Def;
             if (RaidOn) RaidLost();
             EndTrial();
+            Riding = false;
             lair = -1;
             PassDays(def.DownDays);
             Coins -= Math.Min(Coins, def.DownCoins);
@@ -690,6 +695,7 @@ namespace VanDao.Core
         {
             SayFromCoast(e);
             SayFromTown(e);
+            SayFromSky(e);
             if (e.Kind == EventKind.PlaceFound) { Message = T("ui.plain.found") + " " + T("ui.mark." + e.Tag) + ". " + T("ui.mark." + e.Tag + ".first"); MessageLeft = 6; }
             else if (e.Kind == EventKind.ShadeLost) Say(e.Tag == VanDao.Core.World.Bandit ? "ui.haul.fighter_left" : "ui.plain.lost_it", 4);
         }
@@ -762,7 +768,7 @@ namespace VanDao.Core
             Board(title, text, list);
         }
 
-        string PlainTodo => HaulTodo is string haul ? haul : GreatTodo is string hunt ? hunt : CoastTodo is string sea ? sea : TownTodo is string town ? town : VeinTodo is string vein ? vein : AlchemyTodo is string brew ? brew : !World.CountOpen ? HaulStoryTodo : World.Clues3 == 0 ? T("ui.plain.todo") : World.Clues3 < 3 ? Fill(T("ui.plain.todo_clues"), World.Clues3) : T("ui.plain.todo_all");
+        string PlainTodo => HaulTodo is string haul ? haul : GreatTodo is string hunt ? hunt : CoastTodo is string sea ? sea : TownTodo is string town ? town : SkyTodo is string air ? air : VeinTodo is string vein ? vein : AlchemyTodo is string brew ? brew : !World.CountOpen ? HaulStoryTodo : World.Clues3 == 0 ? T("ui.plain.todo") : World.Clues3 < 3 ? Fill(T("ui.plain.todo_clues"), World.Clues3) : T("ui.plain.todo_all");
 
         string PlainLine(string id)
         {
@@ -837,6 +843,7 @@ namespace VanDao.Core
             if (w.Plain == null || !w.KnowsLand) yield break;
             foreach (LandmarkDef l in w.Land.Def.Landmarks)
                 if (w.HasSeen(l.Id) || w.HasHeardOf(l.Id)) yield return (l.Id, T("ui.mark." + l.Id), w.LandMap.Ground.Points[l.Id], w.HasSeen(l.Id));
+            if (w.Land.Def.Place == Place.Plain && w.Sky != null && (w.HasSeen("updraft") || w.HasHeardOf("updraft"))) yield return ("updraft", T("ui.mark.updraft"), w.UpdraftAt, w.HasSeen("updraft"));
         }
 
         public string MapNote
@@ -846,7 +853,7 @@ namespace VanDao.Core
                 World w = World;
                 if (w.Plain == null || !w.KnowsLand) return T("ui.map.none");
                 int seen = 0, cells = w.ExploreColumns * w.ExploreRows;
-                foreach (var m in Marks()) if (m.seen) seen++;
+                foreach (var m in Marks()) if (m.seen && m.id != "updraft") seen++;
                 return T("ui.map.land." + w.Land.Def.Key) + Fill(T("ui.map.note"), w.ExploreCount * 100 / cells, seen, w.Land.Def.Landmarks.Count) + (w.InLand ? "" : "\n" + T("ui.map.away"));
             }
         }

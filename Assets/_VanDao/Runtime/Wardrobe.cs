@@ -106,6 +106,10 @@ namespace VanDao
                 case "swordsman": return new Workplace { Look = new Look { Body = "swordsman", Hair = "swordsman", Weapon = "sword", Scabbard = true, Stance = 7.5f, Broad = 0.88f, Tall = 1.0f, Habit = Habit.Scabbard }, Facing = Facing.Left };
                 case "talismanist": return new Workplace { Look = new Look { Body = "talismanist", Hair = "talismanist", Stance = 6.5f, Broad = 0.94f, Tall = 1.06f, Habit = Habit.Folded }, Facing = Facing.Left };
                 case "tinker": return new Workplace { Look = new Look { Body = "tinker", Hair = "tinker", Stance = 8.5f, Broad = 1.08f, Tall = 0.93f, Habit = Habit.Plain }, Prop = "loot_basket", PropAt = new Vec2(0.85f, 0.1f), Facing = Facing.Left, HandsBusy = true };
+                case "anchorer": return new Workplace { Look = new Look { Body = "anchorer", Hair = "anchorer", Stance = 9, Broad = 1.12f, Tall = 0.96f, Habit = Habit.Akimbo }, Facing = Facing.Front };
+                case "cranekeeper": return new Workplace { Look = new Look { Body = "cranekeeper", Hair = "cranekeeper", Stance = 6.5f, Broad = 0.86f, Tall = 1.02f, Habit = Habit.Folded }, Facing = Facing.Right };
+                case "gatechild": return new Workplace { Look = new Look { Body = "gatechild", Hair = "gatechild", Stance = 5.5f, Broad = 0.8f, Tall = 0.8f, Habit = Habit.Plain }, Facing = Facing.Front };
+                case "sweeper": return new Workplace { Look = new Look { Body = "sweeper", Hair = "sweeper", Pole = true, Stance = 6.5f, Broad = 0.94f, Tall = 1.0f, Habit = Habit.Pole }, Facing = Facing.Left };
                 default: throw new DataException("Nobody has drawn the trade " + trade);
             }
         }

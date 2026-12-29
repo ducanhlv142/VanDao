@@ -41,7 +41,7 @@ namespace VanDao.Core
             {
                 var p = new JsonObject(raw, o.Where + ".people[" + d.Rivals.Count + "]");
                 string land = p.String("land");
-                var r = new RivalDef { Land = Enum.TryParse(land, out Place at) && at >= Place.Plain && at.ToString() == land ? at : throw new DataException(p.Where + ".land: not a wide land: " + land), Person = person(p.Object("person")), Foe = foe(p.Object("foe")), PrizeId = p.String("prizeId") };
+                var r = new RivalDef { Land = Enum.TryParse(land, out Place at) && at >= Place.Plain && at < Place.Sky && at.ToString() == land ? at : throw new DataException(p.Where + ".land: not a wide land: " + land), Person = person(p.Object("person")), Foe = foe(p.Object("foe")), PrizeId = p.String("prizeId") };
                 if (r.Foe.Id != "rival." + r.Person.Trade) throw new DataException(p.Where + ".foe.id: must be rival." + r.Person.Trade);
                 if (d.Rivals.Exists(x => x.Land == r.Land)) throw new DataException(p.Where + ".land: somebody is there already");
                 p.Done();
@@ -171,7 +171,7 @@ namespace VanDao.Core
         {
             get
             {
-                if (!InLand || Veins == null || !Free) return -1;
+                if (!OverVein || Veins == null || !Free) return -1;
                 List<Vec2> eyes = VeinOf(Place).Eyes;
                 for (int i = 0; i < eyes.Count; i++) if (Vec2.Distance(eyes[i], PlayerPos) <= Tuning.TalkRange + 1.3f && !IsEyeSunk(Place, i)) return i;
                 return -1;
@@ -185,6 +185,7 @@ namespace VanDao.Core
         public string ToggleGaze()
         {
             if (Gazing) { Gazing = false; return null; }
+            if (AtSky) return "gaze_sky";
             if (!InLand || !PlayerAlive) return "gaze_here";
             if (QiMilli < Veins.GazeQi * 1000 && !GazesFreely) return "no_qi";
             Gazing = true;
@@ -197,7 +198,7 @@ namespace VanDao.Core
             if (Gazing && (!InLand || !PlayerAlive)) Gazing = false;
             if (Riding && (!InLand || !PlayerAlive)) Riding = false;
             if (!InLand) return;
-            if (Heard.Add("vein_felt")) Emit(EventKind.VeinFelt, PlayerPos);
+            if (OverVein && Heard.Add("vein_felt")) Emit(EventKind.VeinFelt, PlayerPos);
             if (Gazing)
             {
                 if (!GazesFreely) { QiMilli -= Veins.GazeQi * TickMs; QiRegenFromMs = Math.Max(QiRegenFromMs, TimeMs + 500); }
@@ -207,10 +208,11 @@ namespace VanDao.Core
                     if (Vec2.Distance(eyes[i], PlayerPos) <= Veins.FindAt && Heard.Add("eye." + EyeId(Place, i))) Emit(EventKind.EyeFound, eyes[i], i, i == 0 && !VeinSettled ? "nailed" : Place.ToString().ToLowerInvariant());
             }
             if (!Riding) return;
-            QiMilli -= Veins.RideQi * TickMs;
+            QiMilli -= RideCost * TickMs;
             QiRegenFromMs = Math.Max(QiRegenFromMs, TimeMs + 500);
             if (QiMilli > 0) return;
             QiMilli = 0;
+            if (OverVoid) { FallFromSky("empty"); return; }
             Alight();
             Emit(EventKind.RideEnded, PlayerPos, 0, "empty");
         }
@@ -221,12 +223,14 @@ namespace VanDao.Core
         /// <summary>Returns why not, or null. The town has a law about it.</summary>
         public string ToggleRide()
         {
-            if (Riding) { Alight(); return null; }
+            if (Riding) { if (OverVoid) return "ride_void"; Alight(); return null; }
             if (!HasCircuit) return "ride_realm";
             if (InTown) return "ride_town";
             if (CratesHeld > 0) return "ride_laden";
             if (!InLand) return "ride_here";
-            if (InTrial || !IsSafePoint) return "ride_fight";
+            // On an island there is no other way to run.
+            bool flees = AtSky && Hunted && RivalId == null && PlayerAlive && Action == PlayerAction.None && Sword == SwordLeg.None;
+            if ((InTrial || !IsSafePoint) && !flees) return "ride_fight";
             if (QiMilli < Veins.RideLeast * 1000) return "no_qi";
             Riding = true;
             Emit(EventKind.RideBegan, PlayerPos);
@@ -239,7 +243,7 @@ namespace VanDao.Core
             if (!Riding) return;
             Riding = false;
             Vec2 at = PlayerPos;
-            bool Fits(Vec2 p) => p.X >= Tuning.PlayerRadius && p.Y >= Tuning.PlayerRadius && p.X <= Floor.X - Tuning.PlayerRadius && p.Y <= Floor.Y - Tuning.PlayerRadius && !Columns.Exists(c => Vec2.Distance(c.Position, p) < c.Radius + Tuning.PlayerRadius);
+            bool Fits(Vec2 p) => (!AtSky || LandMap.Sky.Edge(p) <= -Tuning.PlayerRadius) && p.X >= Tuning.PlayerRadius && p.Y >= Tuning.PlayerRadius && p.X <= Floor.X - Tuning.PlayerRadius && p.Y <= Floor.Y - Tuning.PlayerRadius && !Columns.Exists(c => Vec2.Distance(c.Position, p) < c.Radius + Tuning.PlayerRadius);
             for (int ring = 0; ring < 60; ring++)
                 for (int k = 0; k < (ring == 0 ? 1 : 16); k++)
                 {
@@ -494,7 +498,7 @@ namespace VanDao.Core
         public IEnumerable<(string name, Vec2 at, bool open, bool nailed)> EyeMarks()
         {
             World w = World;
-            if (w.Veins == null || !w.KnowsLand) yield break;
+            if (w.Veins == null || !w.KnowsLand || w.Land.Def.Place == Place.Sky) yield break;
             Place land = w.Land.Def.Place;
             for (int i = 0; i < w.Veins.Eyes; i++)
                 if (w.HasFound(land, i)) yield return (T(EyeKey(land, i)), w.VeinOf(land).Eyes[i], w.HasOpened(land, i), i == 0 && !w.VeinPulled && !w.VeinSeated);

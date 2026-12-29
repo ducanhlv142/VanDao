@@ -115,7 +115,22 @@
     {"id": "heal.rice", "slot": null, "price": 2, "heal": 15, "effects": {}, "knownBy": []},
     {"id": "book.swap", "slot": null, "price": 0, "teaches": "sword.shadow_swap", "effects": {}, "knownBy": []},
     {"id": "book.lightning", "slot": null, "price": 0, "teaches": "talisman.lightning", "effects": {}, "knownBy": []},
-    {"id": "book.reverse", "slot": null, "price": 20, "teaches": "talisman.reverse", "effects": {}, "knownBy": []}
+    {"id": "book.reverse", "slot": null, "price": 20, "teaches": "talisman.reverse", "effects": {}, "knownBy": []},
+    {"id": "weapon.featheredge", "slot": "Weapon", "price": 0, "effects": {"SlashWindupMs": -20, "DashCm": 25, "SlashDamage": -2}, "knownBy": []},
+    {"id": "weapon.anchorhook", "slot": "Weapon", "price": 0, "effects": {"SlashRangeCm": 25, "SlashDamage": 8, "SlashRecoveryMs": 60}, "knownBy": []},
+    {"id": "head.gauze", "slot": "Head", "price": 0, "effects": {"EvadeQi": 4, "MaxQi": 6}, "knownBy": []},
+    {"id": "robe.plume", "slot": "Robe", "price": 0, "effects": {"DashCm": 30, "DashCooldownMs": -80}, "knownBy": []},
+    {"id": "hands.towline", "slot": "Hands", "price": 0, "effects": {"MaxHp": 14, "SkillBackDamage": 4}, "knownBy": []},
+    {"id": "belt.kitecord", "slot": "Belt", "price": 0, "effects": {"SkillRangeCm": 80, "SkillQi": -1}, "knownBy": []},
+    {"id": "ring.mutebell", "slot": "Ring", "price": 0, "effects": {"SoftStep": 20, "QiGuard": 3}, "knownBy": []},
+    {"id": "charm.raindrop", "slot": "Charm", "price": 0, "effects": {"DrawQi": 7, "WaterQi": 4}, "knownBy": []},
+    {"id": "feet.cloudsole", "slot": "Feet", "price": 18, "effects": {"DashCooldownMs": -130, "SoftStep": 10}, "knownBy": []},
+    {"id": "charm.vane", "slot": "Charm", "price": 14, "effects": {"DashCm": 25, "DrawQi": 3}, "knownBy": []},
+    {"id": "feet.crane", "slot": "Feet", "price": 0, "effects": {"DashCm": 50, "DashCooldownMs": -120, "MaxHp": -5}, "knownBy": []},
+    {"id": "belt.anchor", "slot": "Belt", "price": 0, "effects": {"MaxHp": 30, "Poise": 1}, "knownBy": []},
+    {"id": "charm.letterash", "slot": "Charm", "price": 0, "effects": {"MaxQi": 30, "SlashDamage": 3, "MaxHp": -15}, "knownBy": []},
+    {"id": "robe.skein", "slot": "Robe", "price": 0, "effects": {"MaxQi": 20, "DrawQi": 8, "SlowHeal": 20}, "knownBy": []},
+    {"id": "charm.lastpage", "slot": "Charm", "price": 0, "effects": {"SkillBackDamage": 10, "SkillQi": -3}, "knownBy": []}
   ],
   "start": ["weapon.plain", "robe.road", "feet.straw"],
   "spots": [
@@ -257,6 +272,36 @@
       {"id": "town.counter", "ownerId": "npc.cam_canh.innkeeper", "prop": "town_counter", "coins": 5, "items": ["heal.rice", "heal.meat"]},
       {"id": "town.bench", "ownerId": "npc.cam_canh.lanternsmith", "prop": "town_counter", "coins": 4, "items": ["charm.redlamp"]},
       {"id": "town.cloth", "ownerId": "npc.cam_canh.fence", "prop": "town_cloth", "coins": 8, "items": ["robe.black", "charm.dice", "heal.powder"]}
+    ]
+  },
+  "sky": {
+    "spots": [
+      {"id": "sky.feathers", "prop": "loot_basket"},
+      {"id": "sky.chest", "prop": "loot_chest"},
+      {"id": "sky.jar", "prop": "loot_jar"},
+      {"id": "sky.kite", "prop": "loot_kite"},
+      {"id": "sky.altar", "prop": "loot_shrine"},
+      {"id": "sky.bundle", "prop": "loot_bundle"},
+      {"id": "sky.nest", "prop": "loot_basket"},
+      {"id": "sky.crate", "prop": "loot_crate"},
+      {"id": "sky.sleeve", "prop": "loot_bundle"}
+    ],
+    "bundles": [
+      {"coins": 0, "items": ["weapon.featheredge"]},
+      {"coins": 0, "items": ["weapon.anchorhook"]},
+      {"coins": 0, "items": ["head.gauze"]},
+      {"coins": 0, "items": ["robe.plume"]},
+      {"coins": 0, "items": ["hands.towline"]},
+      {"coins": 0, "items": ["belt.kitecord"]},
+      {"coins": 2, "items": ["ring.mutebell"]},
+      {"coins": 0, "items": ["charm.raindrop"]},
+      {"coins": 12, "items": []},
+      {"coins": 0, "items": ["heal.powder", "heal.powder"]},
+      {"coins": 5, "items": ["heal.rice"]},
+      {"coins": 3, "items": ["heal.powder"]}
+    ],
+    "wares": [
+      {"id": "sky.shelf", "ownerId": "npc.vo_can.anchorer", "prop": "sky_shelf", "coins": 3, "items": ["heal.rice", "heal.powder", "feet.cloudsole", "charm.vane"]}
     ]
   },
   "theft": {"reach": 1.2, "sight": 7, "near": 1.3},

@@ -23,7 +23,7 @@ namespace VanDao.Core
 
     public static class SaveCodec
     {
-        public const int Schema = 22; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier, 14 added seclusion and the history of the world, 15 added the plain, 16 added the coast, 17 added the town, 18 added the veins, 19 added which gear is hidden, 20 added alchemy, 21 added the cart, 22 added the three great beasts
+        public const int Schema = 23; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier, 14 added seclusion and the history of the world, 15 added the plain, 16 added the coast, 17 added the town, 18 added the veins, 19 added which gear is hidden, 20 added alchemy, 21 added the cart, 22 added the three great beasts
         public const string Content = "p0";
         const long MaxTime = 1L << 50;
 
@@ -122,7 +122,7 @@ namespace VanDao.Core
             foreach (var kv in w.Slain) slain[kv.Key.ToString()] = kv.Value;
             return new Dictionary<string, object> { ["root"] = w.Root.ToString(), ["rootDay"] = w.RootDay, ["patient"] = w.Patient.ToString(), ["patientDay"] = w.PatientDay, ["slain"] = slain, ["people"] = folk,
                 ["pier"] = new Dictionary<string, object> { ["warden"] = w.Warden.ToString(), ["day"] = w.PierDay, ["lampBroken"] = w.GuideLampBroken, ["hasRing"] = w.WardenHasRing },
-                ["plain"] = PlainOf(w), ["coast"] = CoastOf(w), ["town"] = TownOf(w), ["veins"] = VeinsOf(w), ["alchemy"] = AlchemyOf(w), ["haul"] = HaulOf(w), ["greats"] = GreatsOf(w) };
+                ["plain"] = PlainOf(w), ["coast"] = CoastOf(w), ["town"] = TownOf(w), ["veins"] = VeinsOf(w), ["alchemy"] = AlchemyOf(w), ["haul"] = HaulOf(w), ["greats"] = GreatsOf(w), ["sky"] = SkyOf(w) };
         }
 
         static Dictionary<string, object> LandOf(LandState land)
@@ -184,6 +184,20 @@ namespace VanDao.Core
             w.TownMs = o.Int("townMs", 0, w.Town.CycleMs - 1);
             if (w.TownMs % World.TickMs != 0) throw new DataException(o.Where + ".townMs: must be a multiple of " + World.TickMs + " ms");
             w.Caught = o.Int("caught", 0, 1000000000);
+            o.Done();
+        }
+
+        static Dictionary<string, object> SkyOf(World w)
+        {
+            Dictionary<string, object> d = LandOf(w.StateOf(Place.Sky));
+            d["raceDay"] = w.RaceDay;
+            return d;
+        }
+
+        static void ReadSky(JsonObject o, World w)
+        {
+            ReadLand(o, w.StateOf(Place.Sky), w.Day);
+            w.RaceDay = o.Int("raceDay", -1, w.Day);
             o.Done();
         }
 
@@ -343,6 +357,7 @@ namespace VanDao.Core
             if (schema >= 20) { if (o.IsNull("alchemy")) o.Ignore("alchemy"); else ReadAlchemy(o.Object("alchemy"), w); }
             if (schema >= 21) { if (o.IsNull("haul")) o.Ignore("haul"); else ReadHaul(o.Object("haul"), w); }
             if (schema >= 22) { if (o.IsNull("greats")) o.Ignore("greats"); else ReadGreats(o.Object("greats"), w); }
+            if (schema >= 23) ReadSky(o.Object("sky"), w);
             o.Done();
         }
 

@@ -177,6 +177,7 @@ namespace VanDao.Core
             DaysOfPlain(Day - days, Day);
             DaysOfCoast(Day - days, Day);
             DaysOfTown(Day - days, Day);
+            DaysOfSky(Day - days, Day);
             DaysOfAlchemy(Day - days, Day);
             DaysOfHaul(Day - days, Day);
             DaysOfGreats(Day - days, Day);

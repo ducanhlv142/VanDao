@@ -83,6 +83,20 @@ namespace VanDao
                     c.Poly(50, -2, 48, -8, 57, -6, 57, -2).Fill(Steel.Dark);
                     c.Poly(49, 2, 45, 2, 41, -7, 46, -5, 47, -9).Shade(Ramp.Of(0xB93A3E), 0.3f);
                     return;
+                case "weapon.featheredge": // thin as a quill, and barbed like one
+                    c.Poly(4, -1.8f, 22, -4.4f, 46, -4, 62, 0.6f, 44, 2, 4, 1.8f).Fill(0xFFE4EEF8);
+                    c.Poly(4, 0, 58, 0.4f, 44, 2, 4, 1.8f).Fill(0xFFA4B8D4);
+                    for (int i = 0; i < 5; i++) c.Stroke(1, 1, 14 + i * 9, 0, 18 + i * 9, -4).Fill(0xFF7E93AE);
+                    Hilt(c, Ramp.Of(0x4E7296), Ramp.Of(0xF0E4C8));
+                    return;
+                case "weapon.anchorhook":
+                    Shaft(c, -28, 40, Wood);
+                    c.Stroke(5.6f, 5, 36, 0, 52, 0).Shade(DarkIron, 0.6f);
+                    c.Stroke(5, 2, 50, 0, 58, 6, 54, 16, 42, 17).Shade(DarkIron, 0.5f);
+                    c.Poly(45, 12, 36, 17, 45, 21).Fill(DarkIron.Lite);
+                    c.Poly(50, -2, 57, -3, 55, -8, 49, -6).Fill(DarkIron.Dark);
+                    c.Stroke(4.6f, 4.6f, 32, 0, 37, 0).Shade(Twine, 0.4f);
+                    return;
                 case "weapon.saltknife":
                     c.Poly(3, -3, 24, -3.6f, 36, -1, 30, 2.4f, 12, 1.6f, 3, 3).Fill(0xFFE6EEF0);
                     c.Poly(3, 0.4f, 28, 0, 30, 2.4f, 12, 1.6f, 3, 3).Fill(0xFF9AA8B0);
@@ -288,6 +302,13 @@ namespace VanDao
                 case "belt.actor":
                     for (int i = -2; i <= 2; i++) { float x = i * w * 0.42f; Line(S, i % 2 == 0 ? g.Sash.Lite : g.Sash.Base, 2, x, 0, x * 1.3f, 17 - Math.Abs(i) * 2); Line(S, g.Cord.Base, 2.4f, x * 1.3f, 16 - Math.Abs(i) * 2, x * 1.36f, 21 - Math.Abs(i) * 2); }
                     break;
+                case "belt.kitecord":
+                    foreach (int i in new[] { 0, 1, 2 }) { float x = outer * (0.9f - i * 0.5f); Line(S, new[] { 0xFFD8604Au, 0xFFE8B848u, 0xFF5A8CC0u }[i], 1.8f, x, 0, x + 1.6f, 9 + i * 3, x - 0.6f, 17 + i * 3); }
+                    Drop(outer, 15, () => Canvas.Poly(0, 0, 4.4f, 4.6f, 0, 11, -4.4f, 4.6f).Shade(Ramp.Of(0xE8B848), 0.2f, close));
+                    break;
+                case "belt.anchor":
+                    Drop(outer, 3, () => { Canvas.Oval(0, 0, 2.2f, 2.2f).Fill(DarkIron.Lite); Canvas.Stroke(2.6f, 2.6f, 0, 1, 0, 14).Fill(DarkIron.Base); Canvas.Stroke(2, 2, -3.6f, 4.4f, 3.6f, 4.4f).Fill(DarkIron.Lite); Canvas.Stroke(2.4f, 1.8f, -6, 8.6f, -4, 13, 0, 15, 4, 13, 6, 8.6f).Shade(DarkIron, 0.5f, close); });
+                    break;
                 case "belt.clapper":
                     Drop(outer, 4, () => { foreach (int i in new[] { -1, 1 }) Canvas.Poly(i * 0.6f, 0, i * 4.4f, 0, i * 5.4f, 14, i * 1.4f, 14).Shade(i < 0 ? Wood : Wood.Darker(0.25f), 0.1f, close); });
                     break;
@@ -339,6 +360,10 @@ namespace VanDao
                 case "charm.cauldron": c.Stroke(1.6f, 1.6f, -2.4f, 6, -3, 10.4f).Fill(0xFF8A4C40); c.Stroke(1.6f, 1.6f, 2.4f, 6, 3, 9.4f).Fill(0xFF8A4C40); c.Blob(-4.6f, 3.4f, -3.4f, 0, 3.4f, 0, 4.6f, 3.4f, 2.6f, 7.4f, -2.6f, 7.4f).Shade(Ramp.Of(0xB8694A), 0.6f, close); c.Oval(0, 3.8f, 1.6f, 1.4f).Fill(0xFFFFC85A); break;
                 case "charm.foxfire": c.Blob(-2, 0, 2, 0, 3.4f, 5, 1.6f, 9, -1.8f, 9, -3.4f, 5).Shade(Ramp.Of(0xF0DCC4), 0.6f, close); c.Blob(-2.6f, 6.4f, 0, 5, 2.6f, 6.4f, 1.4f, 11, 0, 13, -1.6f, 10.4f).Fill(0xFFF08A34); c.Oval(0, 8.6f, 1, 1.8f).Fill(0xFFFFF0B4); break;
                 case "charm.puppet": c.Oval(0, 1.4f, 2.4f, 2.4f).Shade(Ramp.Of(0xF0C8A0), 0.6f, close); c.Poly(-2.6f, 4, 2.6f, 4, 3.4f, 9, -3.4f, 9).Shade(Ramp.Of(0x4E7FB0), 0.2f, close); c.Stroke(1.2f, 1.2f, -1.6f, 9, -3, 13).Fill(0xFF9A6A3E); c.Stroke(1.2f, 1.2f, 1.6f, 9, 2.2f, 13).Fill(0xFF9A6A3E); break;
+                case "charm.raindrop": c.Blob(0, -1, 2.4f, 4, 3.8f, 7.4f, 0, 11, -3.8f, 7.4f, -2.4f, 4).Shade(Ramp.Of(0x7CC4E8), 0.8f, close); c.Dot(-1, 6, 0xFFFFFFFF); break;
+                case "charm.vane": c.Stroke(1.2f, 1.2f, 0, 3, 1, 13).Fill(0xFFA8B45E); foreach (int i in new[] { 0, 1, 2, 3 }) { double a = i * 1.5708 + 0.4 + sway * 0.08f; float x = (float)Math.Cos(a), y = (float)Math.Sin(a); c.Poly(0, 3.4f, x * 5.4f, 3.4f + y * 5.4f, x * 3.4f - y * 3, 3.4f + y * 3.4f + x * 3).Fill(i % 2 == 0 ? 0xFFD8604A : 0xFFF0E0B8); } c.Dot(0, 3.4f, 0xFFE2B252); break;
+                case "charm.letterash": c.Blob(-2, 0, 2, 0, 4.8f, 6.6f, 0, 10.4f, -4.8f, 6.6f).Shade(Ramp.Of(0xC86A70), 0.5f, close); c.Stroke(1.4f, 1.4f, -2, 1.6f, 2, 1.6f).Fill(0xFFE2B252); c.Oval(0, 6, 1.4f, 1.4f).Fill(0xFFFFC86A); break;
+                case "charm.lastpage": c.Poly(-3.4f, 0, 3.4f, 0.4f, 3, 11, -3, 10.4f).Shade(Paper, 0.2f, close); c.Stroke(1, 1, 0, 2, 0, 7).Fill(0xFF3A3452); c.Stroke(1, 1, -1.6f, 3.4f, 1.6f, 3.4f).Fill(0xFF3A3452); c.Dot(1.6f, 9, 0xFFC8302E); break;
                 default: throw new ArgumentException("no picture of the charm " + id);
             }
         }
@@ -356,6 +381,15 @@ namespace VanDao
                     if (front) { foreach (int m in new[] { -1, 1 }) c.Stroke(2.8f, 2.2f, m * 12, -6, m * 13.4f + s, 8, m * 12.6f + s * 1.4f, 24).Shade(h.Band, 0, close); }
                     else { float x = side ? -12 : 0; c.Stroke(3, 2.4f, x, -7, x - 3 + s, 10, x - 4 + s * 1.6f, 32).Shade(h.Band, 0, close); c.Stroke(3, 2.4f, x, -7, x + 3 + s, 9, x + 2 + s * 1.6f, 26).Shade(h.Band.Darker(0.12f), 0, close); }
                     break;
+                case "head.gauze": // thin cloth across the brow and down behind, and a veil the wind keeps lifting
+                {
+                    Ramp r = Ramp.Of(0xC4D4E8);
+                    if (back) c.Poly(-13.4f, -10, 0, -14, 13.4f, -10, 14 + s, 14, 6 + s, 22, -4 + s, 20, -14 + s, 13).Shade(r, 0.3f, close);
+                    else if (side) { c.Poly(-6, -13, -13.6f, -9, -17 + s, 6, -18 + s * 1.4f, 20, -10 + s, 16, -9, -2).Shade(r, 0.3f, close); c.Stroke(3.6f, 3.6f, -13, -9, 0, -10.6f, 11, -8).Shade(r, 0.2f, close); }
+                    else { foreach (int m in new[] { -1, 1 }) c.Poly(m * 11.4f, -10, m * 14.4f, -7, m * 15.6f + s, 8, m * 14 + s, 20, m * 10.4f + s, 16, m * 11.6f, 0).Shade(r, 0.3f, close); c.Stroke(3.6f, 3.6f, -12.4f, -8.6f, 0, -11, 12.4f, -8.6f).Shade(r, 0.2f, close); }
+                    if (!back) c.Oval(side ? 8 : 0, -10.4f, 1.6f, 1.6f).Fill(0xFFE8B848);
+                    break;
+                }
                 case "head.leaf":
                     for (int i = 0; i < 9; i++)
                     {

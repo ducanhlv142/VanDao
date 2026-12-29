@@ -31,7 +31,7 @@ static partial class CoreTests
         {
             World w = Started("no-such-folder/slot.json", "map" + i).World;
             var all = new StringBuilder();
-            foreach (Place p in new[] { Place.Forest, Place.Slope, Place.Cave, Place.Rift, Place.Plain, Place.Coast, Place.Town })
+            foreach (Place p in new[] { Place.Forest, Place.Slope, Place.Cave, Place.Rift, Place.Plain, Place.Coast, Place.Town, Place.Sky })
             {
                 WildMap m = w.Map(p);
                 var said = new StringBuilder();
@@ -40,7 +40,8 @@ static partial class CoreTests
                 foreach (Vec2 v in m.Gates.Values) Add(v);
                 foreach (Vec2 v in m.Points.Values) Add(v);
                 foreach (Vec2 v in m.Nooks) Add(v);
-                if (p >= Place.Plain) foreach (Vec2 v in w.VeinOf(p).Eyes) Add(v);
+                if (p >= Place.Plain && p < Place.Sky) foreach (Vec2 v in w.VeinOf(p).Eyes) Add(v);
+                if (p == Place.Sky) { Add(w.UpdraftAt); foreach (Isle isle in w.MapOf(w.StateOf(p)).Sky.Isles) Add(isle.At + new Vec2(isle.Radius, isle.Reach(new Vec2(1, 2)))); }
                 uint hash = 2166136261;
                 foreach (char c in said.ToString()) hash = (hash ^ c) * 16777619;
                 all.Append(i + " " + p + " " + m.Attempts + " " + m.Solid.Count + " " + hash.ToString("x8") + "\n");
@@ -288,6 +289,17 @@ static partial class CoreTests
             ("Yêu thú lớn: sau 1, 10 và 100 năm vẫn đủ người và đủ chữ", GreatYears),
             ("Yêu thú lớn: mọi câu có chữ, mọi hình đã vẽ, dữ liệu sai bị báo", GreatWords),
             ("Yêu thú lớn: lưu và nạp, bản lưu thật của phiên bản trước vẫn mở", GreatSaved),
+            ("Biển Mây: 60 thế giới, đảo nào cũng đứng được, cột gió không xê dịch đồng", SkyMaps),
+            ("Biển Mây: không ai bước hay lướt ra khỏi mép đảo, thú cũng vậy, đạp kiếm thì thoát", SkyEdges),
+            ("Biển Mây: luồng gió, linh lực, hạt linh khí, cú vọt, hết linh lực giữa trời thì rơi", SkyRide),
+            ("Biển Mây: mây dông báo trước, đổi hướng thì né được, trúng thì không chết", SkyStorms),
+            ("Biển Mây: diều mang thư chạy một lúc thì mỏi, đuổi là bắt được", SkyKites),
+            ("Biển Mây: đua với hạc, thắng một lần có giày, mỗi ngày một lần có tiền", SkyRaceRun),
+            ("Biển Mây: đồ giấu trên chín đảo nhỏ, nghỉ, ngồi, nhìn quanh, kệ hàng đầy lại", SkyFinds),
+            ("Biển Mây: chuyện dài đi hết mọi nhánh", SkyStory),
+            ("Biển Mây: bế quan 1, 10, 100 năm rồi lên lại", SkyYears),
+            ("Biển Mây: mọi câu có chữ, mọi hình đã vẽ, dữ liệu sai bị báo", SkyWords),
+            ("Biển Mây: lưu và nạp, bản lưu thật của phiên bản trước vẫn mở", SkySaved),
             ("Thanh chiêu: lưu và nạp, bản lưu cũ vẫn mở, tên nút nhớ riêng", BarSaved),
             ("Tên thế lực: 10 seed, mỗi seed 30 nhà, không trùng, không lặp chữ", FactionNames),
             ("Tên: cùng seed cùng tên, đổi thứ tự tạo không đổi tên", NamesStable),

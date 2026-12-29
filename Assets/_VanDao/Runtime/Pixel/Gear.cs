@@ -29,7 +29,9 @@ namespace VanDao
             ["robe.raincoat"] = new Garb { Coat = R(0xA48A52), Trim = R(0x6E5A34), Under = R(0x59442F), Sash = R(0x6E5638), Cord = R(0xE0C878), Pants = R(0x5E5648), Boots = Leather, Wrap = R(0x7A5F47), Over = R(0xD8B862), Hem = 38, Worn = Worn.Straw },
             ["robe.sail"] = new Garb { Coat = R(0xE6DCC2), Trim = R(0xB0603C), Under = R(0x4E7A92), Sash = R(0xB0603C), Cord = Bone, Pants = R(0x5E6E80), Boots = Leather, Wrap = R(0xCDBE9C), Over = R(0xD2C096), Hem = 40, Worn = Worn.Cape },
             ["robe.quilt"] = new Garb { Coat = R(0xB8705A), Trim = R(0xF0E0C0), Under = R(0x6A4A5E), Sash = R(0x4E6A7E), Cord = R(0xF0CF6A), Pants = R(0x54506A), Boots = Leather, Wrap = R(0x8A6A72), Over = R(0xE0B868), Sleeve = Sleeve.Wide, Hem = 38 },
-            ["robe.black"] = new Garb { Coat = R(0x2C2A40), Trim = R(0x504A68), Under = R(0x1E1C2C), Sash = R(0x3E3850), Cord = R(0x7A7494), Pants = R(0x24222F), Boots = R(0x24222F), Wrap = R(0x3A3650), Over = R(0x38344E), Hem = 26, Worn = Worn.Scarf }
+            ["robe.black"] = new Garb { Coat = R(0x2C2A40), Trim = R(0x504A68), Under = R(0x1E1C2C), Sash = R(0x3E3850), Cord = R(0x7A7494), Pants = R(0x24222F), Boots = R(0x24222F), Wrap = R(0x3A3650), Over = R(0x38344E), Hem = 26, Worn = Worn.Scarf },
+            ["robe.plume"] = new Garb { Coat = R(0xEEF0F6), Trim = R(0x34304A), Under = R(0xC8D4E6), Sash = R(0xC86A70), Cord = Bone, Pants = R(0x5A6484), Boots = Black, Wrap = R(0xD4DCEA), Over = R(0xF8F8FC), Sleeve = Sleeve.Wide, Hem = 46, Worn = Worn.Pelt | Worn.Panel },
+            ["robe.skein"] = new Garb { Coat = R(0xE4D8C4), Trim = R(0xD8604A), Under = R(0x4E6A94), Sash = R(0xE8B848), Cord = R(0x5A8CC0), Pants = R(0x5E5470), Boots = Black, Wrap = R(0x7AA870), Over = R(0xB07AB8), Hem = 44, Worn = Worn.Net | Worn.Scarf | Worn.Tassel }
         };
 
         public static readonly Dictionary<string, HandWear> Hands = new Dictionary<string, HandWear>
@@ -43,7 +45,8 @@ namespace VanDao
             ["hands.thimble"] = new HandWear { Color = R(0xE0A850), Arm = false, Palm = false },
             ["hands.net"] = new HandWear { Color = R(0xCDB98A) },
             ["hands.diver"] = new HandWear { Color = R(0x5C7F8C), Arm = false },
-            ["hands.inked"] = new HandWear { Color = R(0xD8D4CC) }
+            ["hands.inked"] = new HandWear { Color = R(0xD8D4CC) },
+            ["hands.towline"] = new HandWear { Color = R(0xB08A64) }
         };
 
         public static readonly Dictionary<string, FootWear> Feet = new Dictionary<string, FootWear>
@@ -55,30 +58,33 @@ namespace VanDao
             ["feet.field"] = new FootWear { Shoe = R(0xD0B888), Sole = R(0x8A6A48), Thick = 1.2f, Shin = R(0xE6DCC4) },
             ["feet.goat"] = new FootWear { Shoe = R(0x5E4636), Sole = R(0x34283A), Thick = 2, Shin = R(0xDCCDB0) },
             ["feet.mud"] = new FootWear { Shoe = R(0x7E5E40), Sole = R(0x5A4230), Thick = 3 },
-            ["feet.cloth"] = new FootWear { Shoe = R(0x34304A), Sole = R(0xF0EADC), Thick = 2.8f, Shin = R(0xE6DFD0) }
+            ["feet.cloth"] = new FootWear { Shoe = R(0x34304A), Sole = R(0xF0EADC), Thick = 2.8f, Shin = R(0xE6DFD0) },
+            ["feet.cloudsole"] = new FootWear { Shoe = R(0x7AA0CC), Sole = R(0xF4F4F8), Thick = 4.4f, Shin = R(0xDCE4F0) },
+            ["feet.crane"] = new FootWear { Shoe = R(0xF4F4F8), Sole = R(0x34304A), Thick = 2.2f, Shin = R(0xD8504A) }
         };
 
         /// <summary>Colours of the sash and of what ties it. What hangs from it is drawn by the painter.</summary>
         public static readonly Dictionary<string, (Ramp Sash, Ramp Cord)> Belts = new Dictionary<string, (Ramp, Ramp)>
         {
             ["belt.rope"] = (Hemp, R(0x8E744A)), ["belt.keys"] = (R(0x5A2A3E), Gold), ["belt.hammer"] = (Leather, R(0xC79A5A)), ["belt.vine"] = (R(0x4E7A3E), R(0x9CCB5A)), ["belt.chain"] = (R(0x3C3648), Iron),
-            ["belt.drum"] = (R(0x8A4A34), Bone), ["belt.floats"] = (R(0x8E744A), R(0xE09050)), ["belt.actor"] = (R(0xC23A66), R(0xF0C85A)), ["belt.clapper"] = (R(0x4A4458), Bone), ["belt.serpent"] = (R(0x3E8A84), R(0xD86A50)), ["belt.strap"] = (R(0x8A5A34), R(0xE0B070)), ["belt.medicine"] = (R(0x9A6A48), R(0x7FA87A))
+            ["belt.drum"] = (R(0x8A4A34), Bone), ["belt.floats"] = (R(0x8E744A), R(0xE09050)), ["belt.actor"] = (R(0xC23A66), R(0xF0C85A)), ["belt.clapper"] = (R(0x4A4458), Bone), ["belt.serpent"] = (R(0x3E8A84), R(0xD86A50)), ["belt.strap"] = (R(0x8A5A34), R(0xE0B070)), ["belt.medicine"] = (R(0x9A6A48), R(0x7FA87A)), ["belt.kitecord"] = (R(0xF0E4CC), R(0xD8604A)), ["belt.anchor"] = (R(0x5A4A5E), R(0x8A94B0))
         };
 
-        public static readonly HashSet<string> Heads = new HashSet<string> { "head.hat", "head.band", "head.pin", "head.leaf", "head.mourning", "head.diver", "head.scholar" };
+        public static readonly HashSet<string> Heads = new HashSet<string> { "head.hat", "head.band", "head.pin", "head.leaf", "head.mourning", "head.diver", "head.scholar", "head.gauze" };
 
         /// <summary>The colour of a stone or a band, all a hand has room for.</summary>
         public static readonly Dictionary<string, uint> Rings = new Dictionary<string, uint>
         {
             ["ring.copper"] = 0xFFD98A4E, ["ring.brother"] = 0xFFE6EDF4, ["ring.nail"] = 0xFF8E9AB4, ["ring.stone"] = 0xFFA8A49C, ["ring.straw"] = 0xFFE8D078,
-            ["ring.buffalo"] = 0xFF4A3C46, ["ring.knot"] = 0xFFC8B078, ["ring.coral"] = 0xFFF0705E, ["ring.seal"] = 0xFFD83A3A, ["ring.ink"] = 0xFF2C2C54, ["ring.spoon"] = 0xFFC8E4F0
+            ["ring.buffalo"] = 0xFF4A3C46, ["ring.knot"] = 0xFFC8B078, ["ring.coral"] = 0xFFF0705E, ["ring.seal"] = 0xFFD83A3A, ["ring.ink"] = 0xFF2C2C54, ["ring.spoon"] = 0xFFC8E4F0, ["ring.mutebell"] = 0xFFF0C860
         };
 
         /// <summary>Hangs from the sash on the side away from the scabbard. The painter knows each shape.</summary>
         public static readonly HashSet<string> Charms = new HashSet<string>
         {
             "charm.burnt", "charm.scale", "charm.coin", "charm.cup", "charm.vein", "charm.bell", "charm.rift", "charm.heron", "charm.toad", "charm.sluice", "charm.kite",
-            "charm.saltbag", "charm.conch", "charm.compass", "charm.sealamp", "charm.dice", "charm.redlamp", "charm.nightpass", "charm.puppet", "charm.cauldron", "charm.chalk", "charm.foxfire"
+            "charm.saltbag", "charm.conch", "charm.compass", "charm.sealamp", "charm.dice", "charm.redlamp", "charm.nightpass", "charm.puppet", "charm.cauldron", "charm.chalk", "charm.foxfire",
+            "charm.raindrop", "charm.vane", "charm.letterash", "charm.lastpage"
         };
 
         static readonly Ramp Usual = R(0x4A3040);
@@ -88,7 +94,8 @@ namespace VanDao
             ["sword"] = new WeaponWear { Sheath = Usual }, ["dao"] = new WeaponWear { Sheath = Usual },
             ["weapon.keeper"] = new WeaponWear { Sheath = R(0x5E4634) }, ["weapon.tide"] = new WeaponWear { Sheath = R(0x2E6E7E) }, ["weapon.leech"] = new WeaponWear { Sheath = R(0x5A3A30) }, ["weapon.willow"] = new WeaponWear { Sheath = R(0x5F8A5A) },
             ["weapon.saltknife"] = new WeaponWear { Sheath = R(0xCFC4AE), Length = 26 }, ["weapon.paperknife"] = new WeaponWear { Sheath = R(0x34304A), Length = 28 },
-            ["weapon.oar"] = new WeaponWear(), ["weapon.ladle"] = new WeaponWear(), ["weapon.sickle"] = new WeaponWear(), ["weapon.flail"] = new WeaponWear(), ["weapon.spade"] = new WeaponWear(), ["weapon.harpoon"] = new WeaponWear(), ["weapon.halberd"] = new WeaponWear()
+            ["weapon.oar"] = new WeaponWear(), ["weapon.ladle"] = new WeaponWear(), ["weapon.sickle"] = new WeaponWear(), ["weapon.flail"] = new WeaponWear(), ["weapon.spade"] = new WeaponWear(), ["weapon.harpoon"] = new WeaponWear(), ["weapon.halberd"] = new WeaponWear(),
+            ["weapon.featheredge"] = new WeaponWear { Sheath = R(0x4E7296) }, ["weapon.anchorhook"] = new WeaponWear()
         };
 
         /// <summary>Whether a thing has a picture on the body. False for what everybody starts with.</summary>

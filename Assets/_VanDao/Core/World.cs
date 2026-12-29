@@ -33,7 +33,8 @@ namespace VanDao.Core
         FurnaceFound, BrewBegan, GustRose, PillTurned, BrewEnded, PillTaken, PillFaded,
         FerrymanAsks, FerrymanSpoke, BoatSeized, RiverSaved, Murmured, DuelistCalled, LampGutters, DuelistLunged,
         CartMet, CartLeft, CartArrived, CartRobbed, RaidBegan, CrateTaken, CrateFell, CrateLost, RaidEnded, CampFound,
-        GreatNear, GreatWarns, GreatTricks, Rustle
+        GreatNear, GreatWarns, GreatTricks, Rustle,
+        Surged, MoteTaken, SkyFell, CloudWarns, CloudStruck, KiteFled, KiteCaught, RaceBegan, RingPassed, RaceEnded
     }
 
     public readonly struct GameEvent
@@ -227,6 +228,7 @@ namespace VanDao.Core
             TickWildFolk();
             TickTide();
             TickTown();
+            TickSky();
             TickLand();
             TickVeins();
             TickAlchemy();
@@ -242,7 +244,8 @@ namespace VanDao.Core
         {
             if (input.Press != Command.None) { buffered = input.Press; bufferedAtMs = TimeMs; }
             else if (buffered != Command.None && TimeMs - bufferedAtMs > Tuning.InputBufferMs) buffered = Command.None;
-            if (Riding && buffered != Command.None && buffered != Command.Circuit) Alight(); // whoever strikes, strikes from the ground
+            if (Riding && AtSky && buffered == Command.Dash) Surge(input.Move, (input.AimPoint - PlayerPos).NormalizedOr(PlayerFacing));
+            else if (Riding && buffered != Command.None && buffered != Command.Circuit) { if (OverVoid) Refuse("ride_void"); else Alight(); } // whoever strikes, strikes from the ground
 
             // Finish the running action first so a buffered command can start on this same tick.
             switch (Action)
@@ -423,7 +426,7 @@ namespace VanDao.Core
             if (InTrial) TrialHits++; // a storm leaves no cuts to show
             else Wounds.Add(new Wound { Id = "wound." + (Wounds.Count + 1), Cause = cause, TimeMs = TimeMs, Damage = amount });
             HurtUntilMs = TimeMs + Tuning.HurtMs;
-            if (Riding) { Alight(); Emit(EventKind.RideEnded, PlayerPos, 0, "hit"); }
+            if (Riding && !OverVoid) { Alight(); Emit(EventKind.RideEnded, PlayerPos, 0, "hit"); }
             Emit(EventKind.PlayerHit, PlayerPos, amount, cause);
             if (Batch != null) EndBrew("chased");
             bool steady = (braced || Fx(Effect.Poise) > 0) && PlayerHp > 0;
@@ -740,6 +743,7 @@ namespace VanDao.Core
                     float need = c.Radius + radius;
                     if (d.Length < need) p = c.Position + d.NormalizedOr(new Vec2(1, 0)) * need;
                 }
+                if (AtSky) p = LandMap.Sky.Keep(p, radius);
             }
             return p;
         }

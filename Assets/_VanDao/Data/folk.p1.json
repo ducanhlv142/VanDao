@@ -145,7 +145,9 @@
       {"id": "scarecrow", "move": "slam", "hp": 85, "damage": 24, "speed": 2.6, "range": 2.2, "arcDegrees": 360, "sight": 2.6, "rush": 0, "telegraphMs": 720, "recoverMs": 1300},
       {"id": "crab", "move": "charge", "hp": 115, "damage": 24, "speed": 2.6, "range": 5.5, "arcDegrees": 24, "sight": 3.6, "rush": 9, "telegraphMs": 640, "recoverMs": 1400},
       {"id": "drowned", "move": "cut", "hp": 105, "damage": 22, "speed": 1.8, "range": 2.6, "arcDegrees": 90, "sight": 5.5, "rush": 0, "telegraphMs": 780, "recoverMs": 850},
-      {"id": "bandit", "move": "cut", "hp": 80, "damage": 12, "speed": 2.7, "range": 2.3, "arcDegrees": 100, "sight": 8, "rush": 0, "telegraphMs": 600, "recoverMs": 850}
+      {"id": "bandit", "move": "cut", "hp": 80, "damage": 12, "speed": 2.7, "range": 2.3, "arcDegrees": 100, "sight": 8, "rush": 0, "telegraphMs": 600, "recoverMs": 850},
+      {"id": "windling", "move": "burst", "hp": 85, "damage": 22, "speed": 2.6, "range": 1.5, "arcDegrees": 360, "sight": 3.8, "rush": 0, "telegraphMs": 720, "recoverMs": 800},
+      {"id": "husk", "move": "cut", "hp": 125, "damage": 24, "speed": 2.5, "range": 2.4, "arcDegrees": 130, "sight": 3.8, "rush": 0, "telegraphMs": 640, "recoverMs": 900}
     ],
     "pier": {
       "landingGate": {"x": 0.6, "y": 3.0}, "gate": {"x": 9.0, "y": 0.7}, "stand": {"x": 9.0, "y": 6.5}, "lamp": {"x": 12.2, "y": 7.8}, "stele": {"x": 5.0, "y": 1.6},
@@ -260,6 +262,40 @@
       "numbers": {
         "stride": 1.35, "sight": 7.5, "findAt": 5.5, "leashGap": 9, "leashHome": 16, "lairDays": 15, "downDays": 1, "downCoins": 2,
         "bedCoins": 3, "badBedCoins": 6, "sweepCoins": 5, "fineCoins": 4, "fineMost": 3, "roundsCoins": 6, "cuffYears": 1, "stockDays": 3
+      }
+    },
+    "sky": {
+      "width": 104, "height": 62, "scatter": 70, "nooks": 9,
+      "entry": {"x": 7.0, "y": 8.0},
+      "landmarks": [
+        {"id": "mooring", "clear": 5.0, "bodies": [{"x": 0, "y": 2.2, "radius": 1.0, "prop": "sky_stake"}, {"x": -3.4, "y": 1.7, "radius": 1.0, "prop": "sky_house"}, {"x": 3.3, "y": 2.0, "radius": 0.6, "prop": "sky_ropes"}]},
+        {"id": "letterhouse", "clear": 5.0, "bodies": [{"x": 0, "y": 2.4, "radius": 1.4, "prop": "sky_letterhouse"}, {"x": -3.3, "y": 1.0, "radius": 0.4, "prop": "sky_pine"}]},
+        {"id": "cranes", "clear": 4.8, "bodies": [{"x": -2.6, "y": 2.0, "radius": 0.9, "prop": "sky_nest"}, {"x": 2.6, "y": 2.2, "radius": 0.9, "prop": "sky_roost"}]},
+        {"id": "skybell", "clear": 4.4, "bodies": [{"x": 0, "y": 2.1, "radius": 1.1, "prop": "sky_bell"}]},
+        {"id": "skygate", "clear": 4.6, "bodies": [{"x": -2.0, "y": 2.0, "radius": 0.45, "prop": "sky_gatepost"}, {"x": 2.0, "y": 2.0, "radius": 0.45, "prop": "sky_gatepost"}, {"x": 3.4, "y": 0.6, "radius": 0.5, "prop": "sky_rule"}]},
+        {"id": "cloudpool", "clear": 4.6, "bodies": [{"x": -2.6, "y": 1.9, "radius": 0.6, "prop": "sky_rock"}, {"x": 2.7, "y": 1.6, "radius": 0.45, "prop": "sky_pine"}]},
+        {"id": "skyroot", "clear": 4.8, "bodies": [{"x": 0, "y": 2.3, "radius": 1.3, "prop": "sky_root"}]}
+      ],
+      "wood": [
+        {"prop": "sky_pine", "radius": 0.45},
+        {"prop": "sky_rock", "radius": 0.5},
+        {"prop": "sky_bush", "radius": 0.35},
+        {"prop": "sky_stone", "radius": 0.35}
+      ],
+      "lairs": ["windling", "husk"],
+      "people": [
+        {"home": "mooring", "person": {"id": "npc.vo_can.anchorer", "trade": "anchorer", "regionId": "region.ben_tro", "gender": "m", "work": {"x": 11.4, "y": 4.5}, "shelter": {"x": 11.4, "y": 4.5}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []}},
+        {"home": "cranes", "person": {"id": "npc.vo_can.cranekeeper", "trade": "cranekeeper", "regionId": "region.ben_tro", "gender": "f", "work": {"x": 6.4, "y": 3.9}, "shelter": {"x": 6.4, "y": 3.9}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []}},
+        {"home": "skygate", "person": {"id": "npc.vo_can.gatechild", "trade": "gatechild", "regionId": "region.van_tan", "gender": "m", "work": {"x": 7.0, "y": 4.2}, "shelter": {"x": 7.0, "y": 4.2}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []}},
+        {"home": "letterhouse", "person": {"id": "npc.vo_can.sweeper", "trade": "sweeper", "regionId": "region.cuu_do", "gender": "m", "work": {"x": 11.4, "y": 4.7}, "shelter": {"x": 11.4, "y": 4.7}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []}}
+      ],
+      "isles": {"rim": 1.7, "lair": 4.6, "nook": 2.0, "entry": 3.4},
+      "wind": {"wide": 1.7, "push": 3.6, "slowPush": 2.0, "fastPush": 6.0, "rideQi": 8, "moteApart": 9, "moteReach": 1.3, "moteQi": 8, "moteMs": 25000, "surgeMs": 250, "surgeSpeed": 13},
+      "kites": {"drift": 2.6, "flee": 10.6, "tired": 1.2, "fear": 6.5, "reach": 1.1, "fleeMs": 2400, "tiredMs": 1700},
+      "clouds": {"count": 3, "more": 2, "near": 6.5, "reach": 1.4, "gapMs": 2400, "warnMs": 900, "hp": 14, "qi": 12},
+      "numbers": {
+        "stride": 1.2, "sight": 9, "findAt": 6, "leashGap": 8, "leashHome": 12, "lairDays": 15, "downDays": 1, "downCoins": 0,
+        "ringReach": 2.0, "craneSpeed": 9.3, "raceCoins": 6, "poolDensity": 6, "poolDays": 2, "stockDays": 4
       }
     },
     "veins": {
@@ -391,7 +427,11 @@
       {"id": "npc.cam_canh.fence", "regionId": "region.van_tan", "gender": "f", "least": 14, "most": 32, "heirs": true},
       {"id": "npc.ngoai_de.swordsman", "regionId": "region.van_tan", "gender": "f", "least": 40, "most": 80, "heirs": true},
       {"id": "npc.vong_trieu.talismanist", "regionId": "region.cuu_do", "gender": "m", "least": 30, "most": 60, "heirs": true},
-      {"id": "npc.cam_canh.tinker", "regionId": "region.ben_tro", "gender": "m", "least": 8, "most": 18, "heirs": true}
+      {"id": "npc.cam_canh.tinker", "regionId": "region.ben_tro", "gender": "m", "least": 8, "most": 18, "heirs": true},
+      {"id": "npc.vo_can.anchorer", "regionId": "region.ben_tro", "gender": "m", "least": 22, "most": 44, "heirs": true},
+      {"id": "npc.vo_can.cranekeeper", "regionId": "region.ben_tro", "gender": "f", "least": 18, "most": 38, "heirs": true},
+      {"id": "npc.vo_can.gatechild", "regionId": "region.van_tan", "gender": "m", "least": 40, "most": 70, "heirs": true},
+      {"id": "npc.vo_can.sweeper", "regionId": "region.cuu_do", "gender": "m", "least": 50, "most": 90, "heirs": true}
     ]
   }
 }

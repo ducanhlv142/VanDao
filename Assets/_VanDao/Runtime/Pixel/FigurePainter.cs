@@ -407,6 +407,14 @@ namespace VanDao
         void Pole()
         {
             Ramp wood = Ramp.Of(0x9A6A3E);
+            if (look.Body == "sweeper") // no staff: a broom
+            {
+                Canvas.Stroke(3.2f, 3.2f, 0, -14, 0, -108).Shade(Ramp.Of(0xB4BC6A), 0, close, 0.3f, 0.6f);
+                Canvas.Poly(-2.6f, -18, 2.6f, -18, 9, 4, -9, 4).Shade(Ramp.Of(0xC8A45E), 0.3f, close);
+                foreach (float x in new[] { -5f, -1.6f, 2f, 5.4f }) Canvas.Stroke(1, 1, x * 0.4f, -14, x, 4).Within().Fill(Ramp.Of(0xC8A45E).Dark);
+                Canvas.Box(-3.4f, -18, 6.8f, 3).Fill(0xFFB93A3E);
+                return;
+            }
             Canvas.Stroke(3.6f, 3.6f, 0, 3, 0, -146).Shade(wood, 0, close, 0.3f, 0.6f);
             Canvas.Stroke(3.6f, 3.2f, 0, -146, 2, -152, 7, -155, 12, -152, 13, -145).Shade(wood, 0.3f, close);
             Canvas.Box(-2.4f, -62, 4.8f, 9).Shade(Ramp.Of(0xCFAE66), 0, close);
