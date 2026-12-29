@@ -5,11 +5,12 @@ using VanDao.Core;
 
 static partial class ArtGen
 {
-    static void Everything() { Grounds(); Props(); PlainArt(); CoastArt(); TownArt(); VeinArt(); AlchemyArt(); Icons(); }
+    static void Everything() { Grounds(); Props(); PlainArt(); CoastArt(); TownArt(); VeinArt(); AlchemyArt(); OpeningArt(); Icons(); }
 
     /// <summary>A place put together roughly as the game shows it, without light or weather.</summary>
     static void SceneSheet(string place, string file)
     {
+        if (place == "boat" || place == "landing") { OpeningScene(place, file); return; }
         Everything();
         const int W = 800, H = 450;
         PixelCanvas s = Paper(W, H), all = made["ground" + (place == "landing" ? "" : "_" + place)].C;

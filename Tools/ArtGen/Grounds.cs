@@ -139,20 +139,19 @@ static partial class ArtGen
 
     static void Floor(string name, PixelCanvas c) => Save(name, c, 6 * Ppu, 14 * Ppu, "ground");
 
-    static readonly uint[] DayWater = Steps(0x2A4468, 0x31547C, 0x3A6A8E, 0x46829C, 0x5A9EAA), NightWater = Steps(0x1E2E52, 0x25406A, 0x2D5279, 0x386687);
+    static readonly uint[] DayWater = Steps(0x2A4468, 0x31547C, 0x3A6A8E, 0x46829C, 0x5A9EAA);
 
-    static void Yard(bool temple)
+    static void Yard()
     {
         var c = new PixelCanvas(GW, GH);
-        var r = new Random(temple ? 31 : 11);
+        var r = new Random(31);
         int x0 = Gx(0), x1 = Gx(18), y1 = Gy(0);
-        Ramp outside = Ramp.Of(temple ? 0x7A6862 : 0x656C80), inside = Ramp.Of(temple ? 0xA28C82 : 0x8D96A4), kerb = Ramp.Of(temple ? 0xBBA48E : 0xA9B0B6);
+        Ramp outside = Ramp.Of(0x7A6862), inside = Ramp.Of(0xA28C82), kerb = Ramp.Of(0xBBA48E);
         Water(c, DayWater, Shore, r, 0xFFBCE6E2);
         Slabs(c, outside, r, Shore, GH, 0, GW, 22, 24, 52, 0.30f);
         Slabs(c, inside, r, Shore, y1, x0, x1, 26, 34, 66, 0.10f);
-        // a worn path and a pattern somebody laid long ago
-        if (temple) Ring(c, Gx(9), Gy(4.2f), 128, 66, 0xFF6E4A4A, 0xFFD8BE96);
-        else for (int x = x0; x < x1; x++) for (int y = Shore + 14; y < y1; y++) { float d = Math.Abs(y - Gy(4.2f) - 16 * (float)Math.Sin(x / 90f)); if (d < 30 && Noise(x / 5f, y / 3f, 5) > 0.45f + d / 60) c.Put(x, y, Ink.Mix(c.At(x, y), inside.Shine, 0.14f)); }
+        // a pattern somebody laid long ago
+        Ring(c, Gx(9), Gy(4.2f), 128, 66, 0xFF6E4A4A, 0xFFD8BE96);
         for (int i = 0; i < 13; i++) Puddle(c, r.Next(x0 + 30, x1 - 30), r.Next(Shore + 30, y1 - 20), 12 + r.Next(16), 4 + r.Next(4), 0xFF46607E, 0xFFA8CCDA);
         // kerb
         void Stone(int x, int y, int w, int h) { for (int py = y; py < y + h + 2; py++) for (int px = x; px < x + w; px++) c.Put(px, py, py >= y + h ? 0xFF2A2A40 : px == x || px == x + w - 1 || py == y + h - 1 ? kerb.Line : py < y + 3 ? kerb.Shine : py < y + h - 3 ? kerb.Base : kerb.Dark); }
@@ -160,7 +159,7 @@ static partial class ArtGen
         for (int x = x0 - 13; x < x1 + 13;) { int l = Math.Min(x1 + 13 - x, 36 + r.Next(28)); Stone(x, y1, l, 13); x += l; }
         // quay
         for (int y = 0; y < 14; y++) for (int x = 0; x < GW; x++) c.Put(x, Shore - 14 + y, Ink.Mix(c.At(x, Shore - 14 + y), 0xFF101A34, y / 22f));
-        Ramp plank = Ramp.Of(temple ? 0x8A5A44 : 0x96704E);
+        Ramp plank = Ramp.Of(0x8A5A44);
         for (int x = 0; x < GW;)
         {
             int l = 18 + r.Next(16); Ramp k = r.Next(3) == 0 ? plank.Darker(0.14f) : plank;
@@ -169,35 +168,24 @@ static partial class ArtGen
             if (r.Next(4) == 0) for (int k2 = 0; k2 < 12; k2++) for (int w = 0; w < 4; w++) if (x + w < GW) c.Put(x + w, Shore - 5 - k2, w == 3 || k2 > 9 ? plank.Line : w == 0 ? plank.Lite : plank.Dark); // mooring stump
             x += l;
         }
-        if (temple)
+        // shelf after shelf of small lamps, a few of them out
+        Ramp shelf = Ramp.Of(0x5E3A3A);
+        for (float wy = -3.6f; wy < 7.9f; wy += 0.62f)
         {
-            // shelf after shelf of small lamps, a few of them out
-            Ramp shelf = Ramp.Of(0x5E3A3A);
-            for (float wy = -3.6f; wy < 7.9f; wy += 0.62f)
+            bool below = wy < -0.9f;
+            int y = Gy(wy);
+            for (int x = 0; x < GW; x++) { if (!below && x > Gx(-0.85f) && x < Gx(18.85f)) continue; c.Put(x, y + 1, shelf.Lite); c.Put(x, y + 2, shelf.Base); c.Put(x, y + 3, shelf.Dark); c.Put(x, y + 4, shelf.Line); }
+            for (int x = 5; x < GW; x += 13)
             {
-                bool below = wy < -0.9f;
-                int y = Gy(wy);
-                for (int x = 0; x < GW; x++) { if (!below && x > Gx(-0.85f) && x < Gx(18.85f)) continue; c.Put(x, y + 1, shelf.Lite); c.Put(x, y + 2, shelf.Base); c.Put(x, y + 3, shelf.Dark); c.Put(x, y + 4, shelf.Line); }
-                for (int x = 5; x < GW; x += 13)
-                {
-                    if (!below && x > Gx(-1) && x < Gx(18.95f) || r.Next(9) == 0) continue;
-                    bool lit = r.Next(7) != 0;
-                    if (lit) c.Oval(x + 2, y - 4, 7, 6).Fill((px, py, old) => Ink.Mix(old, 0xFFFFB45A, 0.2f));
-                    for (int k = 0; k < 5; k++) { c.Put(x + k, y - 1, 0xFFB5764A); if (k > 0 && k < 4) c.Put(x + k, y, 0xFF7A4638); }
-                    if (lit) { c.Put(x + 2, y - 2, 0xFFFFE9A8); c.Put(x + 2, y - 3, 0xFFFFE9A8); c.Put(x + 2, y - 4, 0xFFFFB652); c.Put(x + 1, y - 2, 0xFFFFB652); c.Put(x + 3, y - 2, 0xFFFFB652); }
-                }
+                if (!below && x > Gx(-1) && x < Gx(18.95f) || r.Next(9) == 0) continue;
+                bool lit = r.Next(7) != 0;
+                if (lit) c.Oval(x + 2, y - 4, 7, 6).Fill((px, py, old) => Ink.Mix(old, 0xFFFFB45A, 0.2f));
+                for (int k = 0; k < 5; k++) { c.Put(x + k, y - 1, 0xFFB5764A); if (k > 0 && k < 4) c.Put(x + k, y, 0xFF7A4638); }
+                if (lit) { c.Put(x + 2, y - 2, 0xFFFFE9A8); c.Put(x + 2, y - 3, 0xFFFFE9A8); c.Put(x + 2, y - 4, 0xFFFFB652); c.Put(x + 1, y - 2, 0xFFFFB652); c.Put(x + 3, y - 2, 0xFFFFB652); }
             }
-            foreach (float x in new[] { -4.4f, -1.9f, 19.9f, 22.4f }) Goods(c, r, 7, Gx(x), Gy(-1.2f) + 12);
         }
-        else
-        {
-            // what a working landing leaves about, always outside the kerb
-            int[] kinds = { 0, 1, 2, 3, 4, 5, 6, 1, 0, 3, 5, 2, 4, 0 };
-            float[] at = { -4.8f, 6.9f, -2.2f, 7.1f, -5.0f, 4.6f, -1.7f, 3.0f, -4.4f, 1.6f, -2.6f, -0.6f, 19.6f, 6.6f, 21.8f, 7.0f, 23.0f, 4.4f, 20.2f, 3.4f, 22.2f, 1.4f, 19.7f, 0.2f, 3.6f, -2.6f, 14.8f, -2.4f };
-            for (int i = 0; i < kinds.Length; i++) Goods(c, r, kinds[i], Gx(at[i * 2]), Gy(at[i * 2 + 1]));
-            for (int i = 0; i < 40; i++) { int x = r.Next(4, GW - 4), y = r.Next(Shore + 24, GH - 4); if (x > x0 - 16 && x < x1 + 16 && y < y1 + 16) continue; Tuft(c, x, y, Ramp.Of(0x5E8A58), 4 + r.Next(3), r); if (i % 4 == 0) Flower(c, x + 4, y - 3, 0xFFE8B0C0); }
-        }
-        Floor(temple ? "ground_temple" : "ground", c);
+        foreach (float x in new[] { -4.4f, -1.9f, 19.9f, 22.4f }) Goods(c, r, 7, Gx(x), Gy(-1.2f) + 12);
+        Floor("ground_temple", c);
     }
 
     static void Ring(PixelCanvas c, int x, int y, int rx, int ry, uint dark, uint lite)
@@ -241,38 +229,6 @@ static partial class ArtGen
         for (int i = 0; i < 90; i++) Pebble(c, r.Next(GW), r.Next(Shore + 16, GH), 1 + r.Next(3), Ramp.Of(0x8A8E90));
         for (int i = 0; i < 26; i++) { int x = r.Next(GW), y = r.Next(Shore + 20, GH - 10); for (int k = 0; k < 4; k++) { c.Put(x + k * 7, y + k % 2 * 4, 0xFF3E4644); c.Put(x + k * 7 + 1, y + k % 2 * 4, 0xFF3E4644); c.Put(x + k * 7, y + 1 + k % 2 * 4, 0xFF4A524E); } } // a wader's tracks
         Floor("ground_reeds", c);
-    }
-
-    static void River()
-    {
-        var c = new PixelCanvas(GW, GH);
-        var r = new Random(47);
-        Water(c, NightWater, GH, r, 0xFF9CC8DC, true);
-        PixelCanvas Hull(float grow) => c.Blob(Gx(2.2f - grow), Gy(5.1f), Gx(3.6f), Gy(6.4f + grow), Gx(9), Gy(6.62f + grow), Gx(14.2f), Gy(6.4f + grow), Gx(15.9f + grow), Gy(5.2f), Gx(14.4f), Gy(3.7f - grow), Gx(9), Gy(3.42f - grow), Gx(3.6f), Gy(3.7f - grow));
-        Hull(0.5f).Fill((x, y, old) => Ink.Mix(old, 0xFF0A1028, (x + y & 1) == 0 ? 0.55f : 0.3f));
-        Hull(0.26f).Fill((x, y, old) => Ink.Mix(old, 0xFF0A1028, 0.6f));
-        Ramp rim = Ramp.Of(0x6E4638), deck = Ramp.Of(0xA57A54);
-        Hull(0.14f).Fill(rim.Line); Hull(0.08f).Fill(rim.Lite); Hull(0.0f).Fill(rim.Dark);
-        int row = 15;
-        Hull(-0.1f).Fill((x, y, old) =>
-        {
-            int n = y / row, off = n * 67 % 90, len = 70 + n * 31 % 40, px = (x + off) % len, ey = y % row;
-            float hue = Noise(n * 3.1f, (x + off) / len * 5.3f, 6);
-            uint face = Ink.Mix(deck.Base, hue < 0.5f ? deck.Dark : deck.Lite, Math.Abs(hue - 0.5f) * 0.9f);
-            if (ey == row - 1 || px == 0) return deck.Line;
-            if (ey == 0) return Ink.Mix(face, deck.Shine, 0.4f);
-            if ((px == 3 || px == len - 3) && (ey == 3 || ey == row - 5)) return deck.Line;
-            bool dry = Math.Abs(x - Gx(6.4f)) < 32 + Noise(x / 6f, y / 6f, 2) * 6 && Math.Abs(y - Gy(4.8f)) < 19 + Noise(y / 6f, x / 6f, 2) * 5; // wet everywhere but one place
-            if (Noise(x / 17f, y / 3f, 12) > 0.68f) face = Ink.Mix(face, deck.Dark, 0.55f);
-            return dry ? Ink.Mix(face, deck.Shine, 0.18f) : Noise(x / 20f, y / 8f, 19) > 0.62f ? Ink.Mix(face, 0xFF4A6E94, 0.36f) : Ink.Mix(face, 0xFF2A3A5C, 0.14f);
-        });
-        foreach (float x in new[] { 4.4f, 7.4f, 10.4f, 13.4f }) foreach (float y in new[] { 3.45f, 6.2f }) { c.Box(Gx(x), Gy(y) - 12, 5, 14).Shade(rim, 0, true); }
-        c.Stroke(5, 4, Gx(12.2f), Gy(5.9f), Gx(14.3f), Gy(6.0f)).Shade(Ramp.Of(0xB08A5C), 0.4f); // the spare oar
-        c.Oval(Gx(4.9f), Gy(5.9f), 13, 6).Shade(Ramp.Of(0xCBB07A), 0.6f, true); c.Oval(Gx(4.9f), Gy(5.95f), 6, 2.4f).Fill(0x5A4430);
-        foreach (float x in new[] { 9.55f, 9.85f }) c.Box(Gx(x), Gy(3.95f), 3, 11).Fill(0xE6E2D0); // two painted marks on the side nearest to us
-        int bx = Gx(7.8f), by = Gy(6.0f);
-        c.Oval(bx, by + 5, 15, 5).Fill(0x2A2030); c.Blob(bx - 13, by + 5, bx - 14, by - 6, bx - 4, by - 9, bx + 4, by - 9, bx + 14, by - 6, bx + 13, by + 5).Shade(Ramp.Of(0xB08C74), 0.6f, true); c.Stroke(2, 2, bx - 4, by - 9, bx - 1, by - 15, bx + 5, by - 12).Fill(0x7A3038);
-        Floor("ground_river", c);
     }
 
     static void Crags(PixelCanvas c, Random r, Ramp rock, uint far, bool crystals)
@@ -406,5 +362,5 @@ static partial class ArtGen
         Floor("ground_pier", c);
     }
 
-    static void Grounds() { Yard(false); Yard(true); Reeds(); River(); Forest(); Slope(); Cave(); Rift(); OldPier(); }
+    static void Grounds() { Yard(); Reeds(); Forest(); Slope(); Cave(); Rift(); OldPier(); }
 }

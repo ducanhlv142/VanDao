@@ -101,6 +101,7 @@ namespace VanDao.Core
             cat.Way = CultivationDef.Parse(root.Object("cultivation"), tuning);
             cat.Opening = OpeningDef.Parse(root.Object("opening"), tuning, id => cat.Villagers.Exists(v => v.Id == id), id => cat.authored.Exists(a => a.who.PersonId == id));
             cat.Wilds = WildsDef.Parse(root.Object("wilds"), tuning, Person);
+            if (cat.Wilds.LandingGate.X > cat.Opening.Dock.Width - 0.3f) throw new DataException("folk.wilds.landingGate: past the end of the dock");
             cat.Seclusion = SeclusionDef.Parse(root.Object("seclusion"), words, id => id == World.FerrymanId || id == World.DuelistId || id == World.SisterId || cat.Villagers.Concat(cat.Paths.People).Concat(cat.Wilds.People).Any(v => v.Id == id));
             root.Done();
             return cat;

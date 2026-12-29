@@ -191,6 +191,7 @@ namespace VanDao.Core
                             if (World.Batch != null) World.LiftLid();
                             else if (World.Riding) PressRide();
                             else if (World.ThingInReach != RiverThing.None && !NearerToHer) TouchRiver();
+                            else if (World.AtGrave) TouchGrave();
                             else if (World.CanTendLamp || World.LampInNeed >= 0) press = Command.Tend;
                             else if (SpotBefore is SpotState near) OpenSpot(near);
                             else if (World.TalkPartner is string who) TalkTo(who);
@@ -364,7 +365,7 @@ namespace VanDao.Core
             return line;
         }
 
-        /// <summary>What the duelist says out loud at an event, or null.</summary>
+        /// <summary>What somebody says out loud at an event, or null.</summary>
         public string BarkFor(GameEvent e)
         {
             switch (e.Kind)
@@ -373,6 +374,8 @@ namespace VanDao.Core
                 case EventKind.DuelistBetrayed: return T("bark.duelist.betrayed");
                 case EventKind.DuelistMadePeace: return T("bark.duelist.peace");
                 case EventKind.DuelistCaughtBlow: return T("bark.duelist.guard");
+                case EventKind.FerrymanSpoke: case EventKind.Murmured: return Speak(T(e.Tag), null);
+                case EventKind.DuelistCalled: return T("bark.duelist." + e.Tag);
                 case EventKind.LampLit when e.Tag == VanDao.Core.World.DuelistId && World.DuelistAlive: return T("bark.duelist.lamp_relit");
                 default: return null;
             }
@@ -387,6 +390,7 @@ namespace VanDao.Core
             : World.Batch != null ? World.Batch.Turns > 0 ? T("ui.prompt.lid") : null
             : World.Riding ? T("ui.prompt.alight")
             : World.ThingInReach != RiverThing.None && !NearerToHer ? RiverPrompt
+            : World.AtGrave ? T("ui.prompt.grave")
             : World.CanTendLamp && World.Action == PlayerAction.None ? T("ui.prompt.lamp")
             : World.LampInNeed is int lamp && lamp >= 0 ? World.Action != PlayerAction.None ? null : T(World.TempleLamps[lamp].Lit ? "ui.prompt.steady" : "ui.prompt.relight")
             : SpotBefore is SpotState near ? SpotPrompt(near)

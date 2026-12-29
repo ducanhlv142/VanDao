@@ -173,10 +173,10 @@ static partial class CoreTests
         w = Taught(Here, new Vec2(6.9f, 2), Command.IceMirror);
         var foe = new Vec2(6.9f, 2);
         Use(w, Command.IceMirror, new Vec2(6, 2), 300, foe);
-        Check(w.Ice != null && w.Columns.Count == tuning.Columns.Count + 5 && !w.LineClear(w.PlayerPos, foe), "no wall");
+        Check(w.Ice != null && w.Columns.Count == w.Opening.Dock.Solid.Count + 5 && !w.LineClear(w.PlayerPos, foe), "no wall");
         List<GameEvent> log = RunUntil(w, y => y.Ice == null, y => new PlayerInput { AimPoint = foe });
         Check(log.Any(e => e.Kind == EventKind.IceBroken && e.Tag == "foe") && w.PlayerHp == 90, "he broke it and I have " + w.PlayerHp);
-        Equal(tuning.Columns.Count, w.Columns.Count, "the wall is still solid");
+        Equal(w.Opening.Dock.Solid.Count, w.Columns.Count, "the wall is still solid");
         w = Taught(Here, foe, Command.IceMirror);
         Use(w, Command.IceMirror, new Vec2(6, 2), 480, foe);
         log = Use(w, Command.Slash, foe, 200, foe);

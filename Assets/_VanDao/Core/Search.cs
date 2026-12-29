@@ -71,7 +71,7 @@ namespace VanDao.Core
         static readonly List<Column> Nothing = new List<Column>();
         /// <summary>Everything that blocks a step or a blow. What belongs to the place comes first, raised ice after it.</summary>
         public List<Column> Columns => WithIce(Solid);
-        List<Column> Solid => OnRiver ? Nothing : InWilds ? Map(Place).Solid : Place == Place.Reeds && Search != null ? Search.Snags : Place == Place.Temple && Paths != null ? Paths.Columns : Tuning.Columns;
+        List<Column> Solid => OnRiver ? Opening.DeckSolid : InWilds ? Map(Place).Solid : Place == Place.Reeds && Search != null ? Search.Snags : Place == Place.Temple && Paths != null ? Paths.Columns : Opening != null ? Opening.Dock.Solid : Tuning.Columns;
         /// <summary>She is somewhere the player can see her, given a clear day.</summary>
         public bool SisterInSight => SisterBody != null && (AtLanding ? Sister == SisterState.Home : Place == Place.Reeds && Sister != SisterState.Hiding && Sister != SisterState.Home && Sister != SisterState.Gone);
         public bool SisterTalks => SisterInSight && Sister != SisterState.Fleeing && Sister != SisterState.Coming;

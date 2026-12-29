@@ -43,7 +43,7 @@ namespace VanDao.Core
             int Ticks(JsonObject p, string key) { int ms = p.Int(key, World.TickMs, 600000); return ms % World.TickMs == 0 ? ms : throw new DataException(p.Where + "." + key + ": must be a multiple of " + World.TickMs + " ms"); }
             Vec2 Of(string key) { JsonObject p = o.Object(key); Vec2 v = Point(p); p.Done(); return v; }
             d.Pier = PierDef.Parse(o.Object("pier"), tuning);
-            d.LandingGate = Of("landingGate");
+            { JsonObject p = o.Object("landingGate"); d.LandingGate = new Vec2(p.Float("x", 0.3f, 99), p.Float("y", 0.3f, tuning.WaterEdgeY - 0.3f)); p.Done(); } // at the far end of the dock, see FolkCatalog
             d.SeekerInside = Of("seekerInside");
             JsonObject all = o.Object("places");
             foreach (string key in all.Keys)
@@ -72,27 +72,16 @@ namespace VanDao.Core
             d.People.AddRange(d.Coast.People);
             d.Town = TownDef.Parse(o.Object("town"), tuning, person);
             d.People.AddRange(d.Town.People);
-            d.Veins = VeinsDef.Parse(o.Object("veins"), person, p => { FoeDef x = ReadFoe(p); p.Done(); return x; });
+            d.Veins = VeinsDef.Parse(o.Object("veins"), person, p => { FoeDef x = FoeDef.Read(p); p.Done(); return x; });
             foreach (RivalDef r in d.Veins.Rivals) d.People.Add(r.Person);
             d.Alchemy = AlchemyDef.Parse(o.Object("alchemy"), d.People, trade => trade == "healer"); // she lives at the landing
             string Who(string trade) => (d.People.Find(v => v.Trade == trade) ?? throw new DataException(o.Where + ".people: nobody is the " + trade)).Id;
             d.CollierId = Who("collier");
             d.SeekerId = Who("seeker");
-            FoeDef ReadFoe(JsonObject f)
-            {
-                var x = new FoeDef
-                {
-                    Id = f.String("id"), Move = f.String("move"), Hp = f.Int("hp", 1, 100000), Damage = f.Int("damage", 0, 100000), Speed = f.Float("speed", 0.1f, 15), Range = f.Float("range", 0.1f, 20), Arc = f.Float("arcDegrees", 1, 360),
-                    Sight = f.Float("sight", 0.5f, 20), Rush = f.Float("rush", 0, 20), TelegraphMs = Ticks(f, "telegraphMs"), RecoverMs = Ticks(f, "recoverMs")
-                };
-                if (Array.IndexOf(new[] { "cut", "charge", "burst", "slam" }, x.Move) < 0) throw new DataException(f.Where + ".move: unknown value " + x.Move);
-                if (x.Move == "charge" && x.Rush < 1) throw new DataException(f.Where + ".rush: too slow to be a charge");
-                return x;
-            }
             foreach (object raw in o.List("foes"))
             {
                 var f = new JsonObject(raw, o.Where + ".foes[" + d.Foes.Count + "]");
-                FoeDef x = ReadFoe(f);
+                FoeDef x = FoeDef.Read(f);
                 f.Done();
                 d.Foes.Add(x);
             }

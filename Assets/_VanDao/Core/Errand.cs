@@ -42,7 +42,7 @@ namespace VanDao.Core
         }
 
         string DuelistLine() =>
-            HeHeard("saw_return") ? "talk.duelist.home" : World.Sister == SisterState.Gone && World.Retreats > 0 ? "talk.duelist.gave_up" : HeHeard("told_truth") ? "talk.duelist.truth" : HeHeard("told_not_found") ? "talk.duelist.not_found"
+            World.Duelist == DuelistState.Idle ? HoldLine : HeHeard("saw_return") ? "talk.duelist.home" : World.Sister == SisterState.Gone && World.Retreats > 0 ? "talk.duelist.gave_up" : HeHeard("told_truth") ? "talk.duelist.truth" : HeHeard("told_not_found") ? "talk.duelist.not_found"
             : World.HasStrip ? "talk.duelist.waiting" : "talk.duelist.peace";
 
         /// <summary>From her own memories only, the heaviest first.</summary>
@@ -62,7 +62,7 @@ namespace VanDao.Core
 
         List<TalkOption> OptionsFor(string id)
         {
-            List<TalkOption> list = topic == null ? ErrandOptions(id) : new List<TalkOption>();
+            List<TalkOption> list = topic == null && !InHold ? ErrandOptions(id) : new List<TalkOption>();
             if (topic == "lessons") { LessonOptions(id, list); return list; }
             if (topic == "verdict") { VerdictOptions(list); return list; }
             if (InBrewTopic) { AlchemyOptions(id, list); return list; }

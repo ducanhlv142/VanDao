@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace VanDao.Core
 {
     public enum PlayerAction { None, SlashWindup, SlashRecovery, Dash, CastWindup, CastRecovery, TendLamp, Dead, RaiseLamp, ArtWindup, ArtRecovery, Sheathed, Braced }
-    public enum DuelistState { Idle, Chase, Search, Telegraph, Recover, ToLamp, TendLamp, Peace, Dead, /* of age, long after the peace */ Gone }
+    public enum DuelistState { Idle, Chase, Search, Telegraph, Recover, Lunge, ToLamp, TendLamp, Peace, Dead, /* of age, long after the peace */ Gone }
     public enum SwordLeg { None, Out, Back }
     public enum Command { None, Slash, Dash, Skill, Tend, Circuit, Core,
         // the arts, in the order of ArtCatalog.Ids
@@ -30,7 +30,8 @@ namespace VanDao.Core
         TideTurned, WaterDeep, SweptAway,
         HourTurned, WatchHears, WatchSees, WatchLost, WatchGreets, WatchCaught,
         VeinFelt, EyeFound, GazeEnded, RideBegan, RideEnded,
-        FurnaceFound, BrewBegan, GustRose, PillTurned, BrewEnded, PillTaken, PillFaded
+        FurnaceFound, BrewBegan, GustRose, PillTurned, BrewEnded, PillTaken, PillFaded,
+        FerrymanAsks, FerrymanSpoke, BoatSeized, RiverSaved, Murmured, DuelistCalled, LampGutters, DuelistLunged
     }
 
     public readonly struct GameEvent
@@ -182,6 +183,7 @@ namespace VanDao.Core
                 if (!AtLanding) return who;
                 foreach (Villager v in Villagers) Try(v.Def.Id, v.Position);
                 if (Duelist == DuelistState.Peace) Try(DuelistId, DuelistPos);
+                if (who == null && AcrossTheLine) who = DuelistId;
                 return who;
             }
         }
@@ -213,6 +215,7 @@ namespace VanDao.Core
             TickArts();
             if (AtLanding)
             {
+                TickDock();
                 if (DuelistAlive) TickDuelist();
                 foreach (Villager v in Villagers) TickVillager(v);
                 if (Action != PlayerAction.Dash) Separate();
@@ -497,6 +500,11 @@ namespace VanDao.Core
         void SetDuelist(DuelistState s)
         {
             if (Duelist == DuelistState.Peace) LastFight = null; // whatever comes next, the fight is not settled any more
+            if (s == DuelistState.Chase && Storied && !HasFought && AtLanding)
+            {
+                HasFought = true;
+                if (Duelist == DuelistState.Idle) Emit(EventKind.DuelistCalled, DuelistPos, 0, HoldTemper < 0 ? "lied" : DuelistHp < Tuning.DuelistMaxHp ? "struck" : HoldTemper > 0 ? "sorry" : "cross");
+            }
             Duelist = s;
             DuelistStateMs = TimeMs;
             DuelistLocked = false;
@@ -514,12 +522,12 @@ namespace VanDao.Core
 
         void DamageDuelist(int amount, string cause)
         {
-            DuelistHp = Math.Max(0, DuelistHp - amount);
+            DuelistHp = Math.Max(KeepsStanding ? 1 : 0, DuelistHp - amount);
             Emit(EventKind.DuelistHit, DuelistPos, amount, cause);
             if (cause != "core") GainCharge(1);
             // The throw that put the lamp out was already in the air when he turned, so it is not a stab in the back.
             bool unready = Duelist == DuelistState.ToLamp || Duelist == DuelistState.TendLamp || Duelist == DuelistState.Peace;
-            if (unready && !(swordPutLampOut && Sword != SwordLeg.None))
+            if (unready && !JustTurned && !(swordPutLampOut && Sword != SwordLeg.None))
             {
                 DuelistBetrayed = true;
                 Emit(EventKind.DuelistBetrayed, DuelistPos);
@@ -541,6 +549,7 @@ namespace VanDao.Core
                 SetDuelist(DuelistState.Chase);
                 Emit(EventKind.DuelistAlerted, DuelistPos, 0, "hurt");
             }
+            CallTheWind();
         }
 
         void TickDuelist()
@@ -551,7 +560,7 @@ namespace VanDao.Core
 
             // What he protects is also his weakness: he drops the fight to save the light, once a blow in progress is over.
             bool canLeave = Duelist == DuelistState.Idle || Duelist == DuelistState.Search || Duelist == DuelistState.Chase || Duelist == DuelistState.Peace;
-            if (canLeave && !LampLit && !DuelistBetrayed && Sees(DuelistPos, Tuning.DuelistSight, Tuning.Lamp))
+            if (canLeave && !LampLit && !DuelistBetrayed && (LampBlownOut || Sees(DuelistPos, Tuning.DuelistSight, Tuning.Lamp)))
             {
                 SetDuelist(DuelistState.ToLamp);
                 Emit(EventKind.DuelistLeftForLamp, DuelistPos);
@@ -570,7 +579,7 @@ namespace VanDao.Core
                     else WalkTo(Tuning.Lamp);
                     break;
                 case DuelistState.TendLamp:
-                    if (DuelistElapsedMs >= Tuning.DuelistTendMs) LightLamp(DuelistId);
+                    if (DuelistElapsedMs >= DuelistTendMs) LightLamp(DuelistId);
                     break;
                 case DuelistState.Peace:
                     // Goes to stand by the light, but never shoves the player out of the way for it.
@@ -579,6 +588,7 @@ namespace VanDao.Core
                     break;
                 case DuelistState.Idle:
                 case DuelistState.Search:
+                    if (HoldsDock) { HoldTheLine(sees); break; }
                     if (sees) { SetDuelist(DuelistState.Chase); Emit(EventKind.DuelistAlerted, DuelistPos, 0, "saw"); }
                     else if (Duelist == DuelistState.Search && DuelistElapsedMs > 1500 && WalkTo(Tuning.DuelistSpawn)) SetDuelist(DuelistState.Idle);
                     break;
@@ -586,21 +596,32 @@ namespace VanDao.Core
                     if (sees && toPlayer.Length <= Tuning.DuelistStartRange)
                     {
                         DuelistFacing = toPlayer.NormalizedOr(DuelistFacing);
-                        SetDuelist(DuelistState.Telegraph);
-                        Emit(EventKind.TelegraphStarted, DuelistPos);
+                        Raise(DuelistMove.Cut);
+                    }
+                    else if (sees && CanLunge(toPlayer.Length))
+                    {
+                        DuelistFacing = toPlayer.NormalizedOr(DuelistFacing);
+                        Raise(DuelistMove.Lunge);
                     }
                     else if (WalkTo(lastKnownPlayer) && !sees) SetDuelist(DuelistState.Search);
                     break;
                 case DuelistState.Telegraph:
-                    if (!DuelistLocked && DuelistElapsedMs >= Tuning.TelegraphMs - Tuning.LockMs)
+                    if (!DuelistLocked && DuelistElapsedMs >= DuelistTelegraphMs - Tuning.LockMs)
                     {
                         DuelistLocked = true;
                         Emit(EventKind.TelegraphLocked, DuelistPos);
                     }
                     if (!DuelistLocked && sees) DuelistFacing = toPlayer.NormalizedOr(DuelistFacing);
-                    if (DuelistElapsedMs >= Tuning.TelegraphMs) { DuelistStrike(); CutIce(DuelistPos, DuelistFacing, Tuning.DuelistRange, Tuning.DuelistArc, false); SetDuelist(DuelistState.Recover); }
+                    else if (!DuelistLocked && HisMove == DuelistMove.Lunge) DuelistFacing = (PlayerPos - DuelistPos).NormalizedOr(DuelistFacing); // he does not see the post, he sees somebody hide
+                    if (DuelistElapsedMs < DuelistTelegraphMs) break;
+                    if (HisMove == DuelistMove.Lunge) { StartLunge(); break; }
+                    { DuelistStrike(); CutIce(DuelistPos, DuelistFacing, Tuning.DuelistRange, Tuning.DuelistArc, false); SetDuelist(DuelistState.Recover); }
+                    break;
+                case DuelistState.Lunge:
+                    TickLunge();
                     break;
                 case DuelistState.Recover:
+                    if (FollowsUp(sees)) break;
                     if (DuelistElapsedMs >= Tuning.DuelistRecoveryMs && !FoeHeld) SetDuelist(PlayerAlive ? DuelistState.Chase : DuelistState.Search);
                     break;
             }
@@ -615,6 +636,7 @@ namespace VanDao.Core
         void LightLamp(string who)
         {
             LampLit = true;
+            LampBlownOut = false;
             Emit(EventKind.LampLit, Tuning.Lamp, 0, who);
             if (!DuelistAlive) return;
             if (who == DuelistId) { lastKnownPlayer = PlayerPos; SetDuelist(DuelistState.Chase); return; }
@@ -700,11 +722,11 @@ namespace VanDao.Core
 
         Vec2 Resolve(Vec2 p, float radius)
         {
-            if (OnRiver) return new Vec2(Math.Max(Opening.DeckMin.X, Math.Min(Opening.DeckMax.X, p.X)), Math.Max(Opening.DeckMin.Y, Math.Min(Opening.DeckMax.Y, p.Y)));
             Vec2 floor = Floor;
             for (int pass = 0; pass < 3; pass++)
             {
-                p = new Vec2(Math.Max(radius, Math.Min(floor.X - radius, p.X)), Math.Max(radius, Math.Min(floor.Y - radius, p.Y)));
+                p = OnRiver ? new Vec2(Math.Max(Opening.DeckMin.X, Math.Min(Opening.DeckMax.X, p.X)), Math.Max(Opening.DeckMin.Y, Math.Min(Opening.DeckMax.Y, p.Y)))
+                    : new Vec2(Math.Max(radius, Math.Min(floor.X - radius, p.X)), Math.Max(radius, Math.Min(floor.Y - radius, p.Y)));
                 foreach (Column c in Columns)
                 {
                     Vec2 d = p - c.Position;

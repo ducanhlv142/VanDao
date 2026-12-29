@@ -16,6 +16,19 @@ namespace VanDao.Core
         public string Id = "shade", Move = "cut";
         public int Hp, Damage, TelegraphMs, RecoverMs;
         public float Speed, Range, Arc, Sight, Rush;
+
+        public static FoeDef Read(JsonObject f)
+        {
+            int Ticks(string key) { int ms = f.Int(key, World.TickMs, 600000); return ms % World.TickMs == 0 ? ms : throw new DataException(f.Where + "." + key + ": must be a multiple of " + World.TickMs + " ms"); }
+            var x = new FoeDef
+            {
+                Id = f.String("id"), Move = f.String("move"), Hp = f.Int("hp", 1, 100000), Damage = f.Int("damage", 0, 100000), Speed = f.Float("speed", 0.1f, 15), Range = f.Float("range", 0.1f, 20), Arc = f.Float("arcDegrees", 1, 360),
+                Sight = f.Float("sight", 0.5f, 20), Rush = f.Float("rush", 0, 20), TelegraphMs = Ticks("telegraphMs"), RecoverMs = Ticks("recoverMs")
+            };
+            if (Array.IndexOf(new[] { "cut", "charge", "burst", "slam" }, x.Move) < 0) throw new DataException(f.Where + ".move: unknown value " + x.Move);
+            if (x.Move == "charge" && x.Rush < 1) throw new DataException(f.Where + ".rush: too slow to be a charge");
+            return x;
+        }
     }
 
     public sealed class RealmDef { public int HpBonus, QiBonus, YearsGiven, PracticePercent; }
@@ -378,6 +391,7 @@ namespace VanDao.Core
         void TrialDown()
         {
             if (Sparring) { EndSpar("lost"); return; }
+            if (OnRiver) { RiverDown(); return; }
             if (Hunted) { WildDown(); return; }
             if (GuardId != null && !guardSpent)
             {
@@ -489,7 +503,7 @@ namespace VanDao.Core
             FoeDef fallen = beast;
             SetShade(ShadePhase.None);
             Emit(EventKind.ShadeGone, ShadePos, 0, fallen == null ? "" : fallen.Id);
-            if (fallen != null) { BeastDown(fallen); return; }
+            if (fallen != null) { if (OnRiver) ClimberDown(); else BeastDown(fallen); return; }
             bool his = ShadeOf == "duelist";
             if (Sparring) EndSpar("won");
             // Whoever killed the man can still learn from the way his shape stood.

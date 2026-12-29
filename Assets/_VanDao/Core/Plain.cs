@@ -372,7 +372,7 @@ namespace VanDao.Core
         public PlainMap PlainLand => MapOf(StateOf(Place.Plain));
         public PlainMap LandMap => MapOf(Land);
         /// <summary>How far the ground goes here.</summary>
-        public Vec2 Floor => InLand ? new Vec2(Land.Def.Width, Land.Def.Height) : new Vec2(Tuning.Width, Tuning.WaterEdgeY);
+        public Vec2 Floor => InLand ? new Vec2(Land.Def.Width, Land.Def.Height) : new Vec2(AtLanding && Opening != null ? Opening.Dock.Width : Tuning.Width, Tuning.WaterEdgeY);
 
         public int ExploreColumns => Land.Columns;
         public int ExploreRows => Land.Rows;
