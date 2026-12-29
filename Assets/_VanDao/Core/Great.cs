@@ -106,6 +106,9 @@ namespace VanDao.Core
         /// <summary>By den, from where people live to where it sleeps.</summary>
         public readonly List<List<Vec2>> Traces = new List<List<Vec2>>();
 
+        /// <summary>How often a whole land was walked through to draw this.</summary>
+        public int Walks { get; private set; }
+
         public static GreatMap Draw(string seed, PlainMap land, LandDef def, GreatsDef all, GreatDef g, List<Vec2> taken, List<Vec2> cartRoute, float lowWater, CombatTuning tuning)
         {
             var m = new GreatMap();
@@ -113,7 +116,7 @@ namespace VanDao.Core
             var floor = new Vec2(def.Width, def.Height);
             var r = new StableRandom(seed, def.Key, "great");
             Vec2 hub = ground.Points[def.Hub];
-            bool Walked(Vec2 at) => ground.AllReached(new List<Vec2> { at }, floor, tuning.PlayerRadius);
+            bool Walked(Vec2 at) { m.Walks++; return ground.AllReached(new List<Vec2> { at }, floor, tuning.PlayerRadius); }
             for (int k = 0; k < DenCount; k++)
                 for (int i = 0; ; i++)
                 {
