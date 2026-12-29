@@ -911,7 +911,9 @@ namespace VanDao
             Check(up != null, "it carries: " + World.WhyNotRise);
             if (up == null) { Flow.Press(GameAction.Back); yield return null; yield break; }
             up.Pick();
-            for (int i = 0; i < 20; i++) yield return null;
+            float last = Time.realtimeSinceStartup, longest = 0;
+            for (int i = 0; i < 40; i++) { yield return null; float now = Time.realtimeSinceStartup; longest = Mathf.Max(longest, now - last); last = now; }
+            report.AppendLine($"      going up, the longest frame took {longest * 1000:0} ms");
             Check(World.AtSky, "up among the islands, not " + World.Place);
             if (!World.AtSky) yield break;
             SkyDef sky = World.Sky;
@@ -944,6 +946,19 @@ namespace VanDao
             for (int i = 0; i < 10; i++) yield return null;
             if (World.Riding) yield return Tapped(Key.G);
             Check(!World.Riding, "down on the island");
+            // After a kite until it tires.
+            yield return Safe();
+            World.RehearseQi();
+            yield return Tapped(Key.G);
+            Check(World.Riding && World.Kites.Count == 3, "off after a kite: " + Flow.Message);
+            Flow.Autopilot = w => new PlayerInput { AimPoint = w.Kites[0].At, Move = (w.Kites[0].At - w.PlayerPos).NormalizedOr(new Core.Vec2(1, 0)), Press = w.SkyMarks.Exists(m => Core.Vec2.Distance(m.At, w.PlayerPos) < w.Sky.CloudReach + 1) ? Command.Dash : Command.None };
+            for (int i = 0; i < 1800 && World.AtSky && !World.HasCaught(0); i++) { World.RehearseQi(); World.RehearseHealth(); yield return null; }
+            Check(World.HasCaught(0), "the kite is caught: " + Flow.Message);
+            Flow.Autopilot = Still;
+            World.RehearseStand(World.LandMap.Ground.Points[SkyDef.Cranes]);
+            yield return Frames(10);
+            if (World.Riding) yield return Tapped(Key.G);
+            yield return Safe();
             int awake = 0;
             while (awake < World.LandMap.Lairs.Count - 1 && (World.IsLairAsleep(awake) || World.IsLairEmpty(awake))) awake++;
             World.RehearseStand(World.LandMap.Lairs[awake].at + new Core.Vec2(1.5f, 0));
@@ -960,6 +975,18 @@ namespace VanDao
             Flow.Press(GameAction.Interact);
             for (int i = 0; i < 10; i++) yield return null;
             Check(World.AtPlain, "back on the plain, not " + World.Place);
+            // And once the short way: out over nothing with no qi left.
+            yield return Safe();
+            World.RehearseRise();
+            yield return Frames(10);
+            yield return Tapped(Key.G);
+            Check(World.AtSky && World.Riding, "out over the edge: " + Flow.Message);
+            Flow.Autopilot = w => new PlayerInput { AimPoint = w.PlayerPos + new Core.Vec2(1, 0), Move = new Core.Vec2(1, 0) };
+            for (int i = 0; i < 600 && World.AtSky && World.Riding; i++) { World.RehearseHealth(); if (World.OverVoid) World.RehearseEmpty(); else World.RehearseQi(); yield return null; }
+            Flow.Autopilot = Still;
+            yield return Frames(20);
+            Check(World.AtPlain && !World.Riding && World.PlayerAlive, "dug out down there: " + World.Place + ", " + Flow.Message);
+            World.RehearseHealth();
         }
 
         IEnumerator LookAtMap()

@@ -526,6 +526,7 @@ namespace VanDao.Core
 
         /// <summary>For automatic runs and previews only.</summary>
         public void RehearseRise() { Heard.Add("told.updraft"); if (!AtPlain) ComeTo(Place.Plain); ComeTo(Place.Sky); QiMilli = MaxQi * 1000; }
+        public void RehearseEmpty() => QiMilli = 0;
         public void RehearseLetters() { for (int i = 0; i < 3; i++) Heard.Add("letter." + i); }
     }
 
