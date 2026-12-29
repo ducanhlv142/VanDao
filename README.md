@@ -6,7 +6,7 @@
 
 Bản Windows nằm ở `Build\Windows\VanDao.exe` sau khi build. Không cần mạng. Bản lưu ở `%USERPROFILE%\AppData\LocalLow\KUVKO\VanDao\slot1.json`, kèm một bản dự phòng `.bak`.
 
-WASD di chuyển, chuột ngắm, chuột trái chém, chuột phải Kiếm Hồi Phong, Space lướt, E tương tác, I tủ đồ, Tab đổi bộ đồ thử, F5 lưu, F9 nạp, Esc tạm dừng, M tắt tiếng. F2 vùng chạm, F3 số đo, F4 cảnh sạch hoặc nhiều hiệu ứng.
+WASD di chuyển, chuột ngắm, chuột trái chém, chuột phải Kiếm Hồi Phong, Space lướt, E tương tác, I tủ đồ, Tab đổi bộ đồ thử, F5 lưu, F9 nạp, Esc tạm dừng, M bản đồ, N tắt tiếng. Ngoài ba vùng rộng: V vọng khí, G đạp kiếm (từ Trúc Cơ). F2 vùng chạm, F3 số đo, F4 cảnh sạch hoặc nhiều hiệu ứng.
 
 ## Mở trong Unity
 

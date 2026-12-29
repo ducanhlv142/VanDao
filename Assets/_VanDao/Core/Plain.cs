@@ -354,7 +354,7 @@ namespace VanDao.Core
         /// <summary>The wide land the player is in, or was in last. This is what the map shows.</summary>
         public LandState Land => InLand ? StateOf(Place) : shownLand ?? StateOf(Place.Plain);
         internal LandState StateOf(Place p) => p == Place.Coast ? coastState ??= new LandState(Coast) : p == Place.Town ? townState ??= new LandState(Town) : plainState ??= new LandState(Plain);
-        LandDef LandOf(string person) => Plain == null ? null : Plain.People.Exists(v => v.Id == person) ? Plain : Coast.People.Exists(v => v.Id == person) ? Coast : Town.People.Exists(v => v.Id == person) ? (LandDef)Town : null;
+        LandDef LandOf(string person) => Plain == null ? null : Plain.People.Exists(v => v.Id == person) ? Plain : Coast.People.Exists(v => v.Id == person) ? Coast : Town.People.Exists(v => v.Id == person) ? Town : Veins.Rival(person) is RivalDef r ? StateOf(r.Land).Def : null;
 
         public PlainMap MapOf(LandState land)
         {
@@ -412,7 +412,7 @@ namespace VanDao.Core
             }
         }
 
-        Vec2 LandSpotOf(VillagerDef v) => LandMap.Ground.Points[AtPlain ? Plain.Homes.TryGetValue(v.Id, out string home) ? home : PeddlerAt : AtCoast ? CoastHomeOf(v) : Town.Homes[v.Id]] + v.Work - new Vec2(Tuning.Width / 2, Tuning.WaterEdgeY / 2);
+        Vec2 LandSpotOf(VillagerDef v) => Veins.Rival(v.Id) is RivalDef r ? VeinOf(r.Land).Eyes[SeatOf(r)] + BesideEye : LandMap.Ground.Points[AtPlain ? Plain.Homes.TryGetValue(v.Id, out string home) ? home : PeddlerAt : AtCoast ? CoastHomeOf(v) : Town.Homes[v.Id]] + v.Work - new Vec2(Tuning.Width / 2, Tuning.WaterEdgeY / 2);
         /// <summary>Goods stand next to whoever sells them.</summary>
         Vec2 WaresAt(SpotDef s) => PersonOf(s.OwnerId).Position + new Vec2(1.15f, 0.25f);
 
@@ -436,15 +436,15 @@ namespace VanDao.Core
         }
 
         /// <summary>A step on an open road is longer, as long as nothing is behind.</summary>
-        float Stride => !InLand ? 1 : (InTrial ? 1 : Chased ? Town.RunStride : Land.Def.Stride) * Wading;
+        float Stride => !InLand ? 1 : Riding ? Land.Def.Stride * Veins.RideSpeed : (InTrial ? 1 : Chased ? Town.RunStride : Land.Def.Stride) * Wading;
 
-        public bool IsLairEmpty(int i) => LairDays.TryGetValue(i, out int day) && Day - day < Land.Def.LairDays;
+        public bool IsLairEmpty(int i) => LairDays.TryGetValue(i, out int day) && Day - day < LairRest;
         /// <summary>The lair whose beast is awake or closest to waking, or -1.</summary>
         public int NearLair => lair;
 
         void TickLairs()
         {
-            if (Way == null) return;
+            if (Way == null || RivalId != null) return;
             List<(Vec2 at, string foe)> lairs = LandMap.Lairs;
             LandDef def = Land.Def;
             if (Hunted)
@@ -691,7 +691,7 @@ namespace VanDao.Core
             Board(title, text, list);
         }
 
-        string PlainTodo => CoastTodo is string sea ? sea : TownTodo is string town ? town : !World.CountOpen ? null : World.Clues3 == 0 ? T("ui.plain.todo") : World.Clues3 < 3 ? Fill(T("ui.plain.todo_clues"), World.Clues3) : T("ui.plain.todo_all");
+        string PlainTodo => CoastTodo is string sea ? sea : TownTodo is string town ? town : VeinTodo is string vein ? vein : !World.CountOpen ? null : World.Clues3 == 0 ? T("ui.plain.todo") : World.Clues3 < 3 ? Fill(T("ui.plain.todo_clues"), World.Clues3) : T("ui.plain.todo_all");
 
         string PlainLine(string id)
         {

@@ -366,13 +366,22 @@ static partial class ArtGen
         Everything();
         GameFlow flow = Loaded(seed);
         PlainDef def = flow.World.Plain; PlainMap m = PlainMap.Draw(seed, def, flow.Tuning);
-        bool all = at == "all"; int W = all ? 108 * Ppu : 800, H = all ? 62 * Ppu : 450;
-        Vec2 mid = all ? new Vec2(def.Width / 2, def.Height / 2) : m.Ground.Points[at] + new Vec2(0, 1);
+        bool all = at == "all", gaze = at.StartsWith("eye"); VeinMap vein = VeinMap.Draw(seed, m, def, flow.World.Veins, flow.Tuning); // "eye1" is an eye of the vein, seen by somebody who looks for it
+        int W = all ? 108 * Ppu : 800, H = all ? 62 * Ppu : 450;
+        Vec2 mid = all ? new Vec2(def.Width / 2, def.Height / 2) : gaze ? vein.Eyes[at[3] - '0'] + new Vec2(0, 1.6f) : m.Ground.Points[at] + new Vec2(0, 1);
         PixelCanvas s = Paper(W, H);
         int X(float x) => (int)Math.Round((x - mid.X) * 42) + W / 2; int Y(float y) => H / 2 - (int)Math.Round((y - mid.Y) * 42);
         void Put(string n, float x, float y, bool flip = false) { Art p = made[n]; Lay(s, p.C, X(x) - (int)Math.Round(flip ? p.C.W - p.X : p.X), Y(y) - (int)Math.Round(p.Y), flip); }
         foreach (PlainTile t in PlainGround.Of(m, def)) Put(t.Picture, t.At.X, t.At.Y);
+        if (gaze)
+        {
+            for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) s.Put(x, y, Ink.Mix(s.At(x, y), 0xFF22384E, 0.45f));
+            foreach (var t in vein.Threads) for (int k = 0; k + 1 < t.way.Length; k++) for (float q = 0; q < 1; q += 0.01f) { Vec2 p = t.way[k] + (t.way[k + 1] - t.way[k]) * q; for (int b = -9; b <= 9; b++) { int px = X(p.X), py = Y(p.Y) + b; if (Math.Abs(b) < 2 || (px + py & 1) == 0 && Math.Abs(b) < 7) s.Put(px, py, Ink.Mix(s.At(px, py), 0xFF7FF2D6, Math.Abs(b) < 2 ? 0.35f : 0.05f)); } }
+            foreach (Vec2 e in vein.Eyes) { Put("vein_glow", e.X, e.Y); Put("vein_ring_plain", e.X, e.Y); }
+        }
         var things = new List<(float y, Action draw)>();
+        void Stand(Look k, Vec2 p, Facing f, float up) { PixelCanvas c = Person(k, new Pose { Facing = f, Time = 2.3f, HasBlade = up == 0 && k.Weapon != null, BladeAngle = Puppet.RestAngle(f) }); Lay(s, made["shadow"].C, X(p.X) - 17, Y(p.Y) - 7); if (up > 0) Put("flying_sword", p.X, p.Y + up); Lay(s, c, X(p.X) - (int)c.OriginX, Y(p.Y + up) - (int)c.OriginY); }
+        if (gaze) { Vec2 e = mid - new Vec2(0, 1.6f); things.Add((e.Y + 0.45f, () => Stand(Wardrobe.Of("swordsman").Look, e + new Vec2(1, 0.45f), Facing.Left, 0))); things.Add((-90, () => Stand(Wardrobe.Self("sex.female", "face.gentle", "skin_tone.fair", "hair.half_up", "build.slim", "outer.wide_sleeve"), e + new Vec2(-5.6f, 0.4f), Facing.Right, 3.4f))); }
         for (int i = 0; i < m.Props.Count; i++) { int k = i; Vec2 p = m.Ground.Solid[k].Position; if (m.Props[k] == "plain_pond") Put("plain_pond", p.X, p.Y); else things.Add((p.Y, () => Put(m.Props[k], p.X, p.Y, k % 2 == 1 && PlainGround.Turns(m.Props[k])))); }
         foreach (var l in m.Lairs) things.Add((l.at.Y, () => Put("foe_" + l.foe, l.at.X, l.at.Y)));
         for (int i = 0; i < m.Ground.Nooks.Count; i++) { int k = i; things.Add((m.Ground.Nooks[k].Y, () => Put(k % 2 == 0 ? "loot_jar" : "loot_nest", m.Ground.Nooks[k].X, m.Ground.Nooks[k].Y))); }
@@ -394,7 +403,7 @@ static partial class ArtGen
 
     static void ItemSheet(string file)
     {
-        PlainItems(); CoastItems(); TownItems();
+        PlainItems(); CoastItems(); TownItems(); VeinItems();
         PixelCanvas s = Paper(8 * 156, 6 * 156, 0xFF2A2A40); int i = 0;
         foreach (var kv in made) { Lay(s, kv.Value.C, 6 + i % 8 * 156, 6 + i / 8 * 156); i++; }
         Png(file, s.Px, s.W, s.H);

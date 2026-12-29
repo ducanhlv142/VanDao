@@ -63,10 +63,12 @@ namespace VanDao
                 case EventKind.GuardStepped: Wave(at, 1.6f, JadeQi); shake = Mathf.Max(shake, 0.1f); break;
                 case EventKind.BoltStruck: Lightning(at); break;
                 case EventKind.SparkTaken: bits.Burst(Bit.Qi, 14, playerAt + Vector2.up * Body, 1.2f, 0.6f, 0.12f); Wave(playerAt, 0.7f, Violet); break;
-                case EventKind.ShadeCame: case EventKind.ShadeGone: bits.Burst(Bit.Shade, 26, at + Vector2.up * Body, 1.6f, 0.9f, 0.4f); break;
-                case EventKind.ShadeHit: bits.Burst(Bit.Shade, 10, at + Vector2.up * Body, 2, 0.45f, 0.26f); Hit(0.045f, 0.06f); break;
+                case EventKind.ShadeCame: case EventKind.ShadeGone: if (w.RivalId == null) bits.Burst(Bit.Shade, 26, at + Vector2.up * Body, 1.6f, 0.9f, 0.4f); break;
+                case EventKind.ShadeHit: bits.Burst(w.RivalId == null ? Bit.Shade : Bit.Spark, 10, at + Vector2.up * Body, 2, 0.45f, 0.26f); Hit(0.045f, 0.06f); break;
                 case EventKind.ShadeStruck: strikeAge = 0; strikeAngle = AngleOf(w.ShadeFacing); PierEvent(e, w); break;
                 case EventKind.ThreadCut: case EventKind.ChainWrapped: case EventKind.ChainBroke: case EventKind.GuideLampHit: case EventKind.SealLit: PierEvent(e, w); break;
+                case EventKind.RideBegan: Wave(at, 1.4f, JadeQi); bits.Burst(Bit.Mist, 12, at + Vector2.up * 0.15f, 1.4f, 0.5f, 0.18f); break;
+                case EventKind.EyeFound: Wave(at, 2.6f, JadeQi); bits.Burst(Bit.Qi, 30, at + Vector2.up * 0.2f, 2, 1.2f, 0.11f); break;
                 case EventKind.TrialEnded:
                     if (e.Tag == "failed" || e.Tag.StartsWith("spar_")) break;
                     Wave(at, 5, w.Realm == Realm.Core ? GoldQi : JadeQi);
@@ -106,16 +108,18 @@ namespace VanDao
             float step = Time.unscaledDeltaTime;
             storm = Mathf.MoveTowards(storm, w.Storming ? 1 : 0, dt * 1.2f);
             boltFlash = Mathf.Max(0, boltFlash - step * 5);
-            flight = Mathf.Max(0, flight - dt / 1.1f);
+            flight = Mathf.MoveTowards(flight, w.Riding ? RideHigh : 0, dt / (w.Riding ? 0.5f : 1.1f));
             Color day = Color.Lerp(BaseSky(), StormSky, storm * (Heavy ? 1 : 0.4f));
+            if (w.InLand) day = Color.Lerp(day, VeinSky, gaze * (Heavy ? 0.6f : 0.35f));
             sky.color = Color.Lerp(day, new Color(0.95f, 0.95f, 1.1f), boltFlash * (Heavy ? 0.7f : 0.25f)); // never full white, for the eyes
 
             mount.enabled = flight > 0;
             if (mount.enabled)
             {
                 mount.transform.localPosition = playerAt + new Vector2(0, Aloft - 0.02f);
-                mount.sortingOrder = OrderAt(playerAt.y) - 1;
-                bits.Spawn(Bit.Qi, playerAt + new Vector2(bits.Range(-0.5f, 0.5f), Aloft), new Vector2(bits.Range(-0.4f, 0.4f), 0.8f), 0.5f, 0.1f);
+                mount.sortingOrder = w.Riding ? OrderAt(0) : OrderAt(playerAt.y) - 1;
+                if (Mathf.Abs(w.PlayerFacing.X) > 0.1f) mount.flipX = w.PlayerFacing.X < 0;
+                if (dt > 0) bits.Spawn(Bit.Qi, playerAt + new Vector2(bits.Range(-0.5f, 0.5f), Aloft), new Vector2(bits.Range(-0.4f, 0.4f), 0.8f), 0.5f, 0.1f);
             }
 
             ShowCurrents(w, dt);
@@ -249,21 +253,22 @@ namespace VanDao
 
         void ShowShade(World w, float dt)
         {
-            bool here = w.ShadeHere && (w.Foe.Id == "shade" || w.Foe.Id == "mirror"), came = here && !shade.gameObject.activeSelf;
+            bool rival = w.RivalId != null, here = w.ShadeHere && (rival || w.Foe.Id == "shade" || w.Foe.Id == "mirror"), came = here && !shade.gameObject.activeSelf;
             if (shade.gameObject.activeSelf != here) shade.gameObject.SetActive(here);
             if (!here) return;
-            shade.Dress(w.ShadeOf == "duelist" ? Wardrobe.Duelist : w.ShadeOf == "lender" ? Wardrobe.Lender : Wardrobe.Player(flow.Catalog, flow.Session.Appearance));
+            Look wears = rival ? Wardrobe.Person(w, w.RivalId) : default;
+            shade.Dress(rival ? wears : w.ShadeOf == "duelist" ? Wardrobe.Duelist : w.ShadeOf == "lender" ? Wardrobe.Lender : Wardrobe.Player(flow.Catalog, flow.Session.Appearance));
             Vector2 at = w.ShadePos.ToUnity();
             if (came) lastShade = at;
             float gone = Vector2.Distance(at, lastShade);
             strideShade += gone * 4.2f;
             lastShade = at;
             float aim = AngleOf(w.ShadeFacing);
-            var p = new Pose { Facing = FigureRig.FacingOf(w.ShadeFacing.ToUnity()), Stride = strideShade, Moving = w.Shade == ShadePhase.Chase && gone > 1e-4f, Time = time, HasBlade = true };
+            var p = new Pose { Facing = FigureRig.FacingOf(w.ShadeFacing.ToUnity()), Stride = strideShade, Moving = w.Shade == ShadePhase.Chase && gone > 1e-4f, Time = time, HasBlade = !rival || wears.Weapon != null, Reaching = rival && w.Foe.Move != "cut" && w.Shade == ShadePhase.Telegraph };
             Swing.Pose(ref p, aim, w.Shade == ShadePhase.Telegraph ? Mathf.Min(1, w.ShadeElapsedMs / 300f) : -1, w.Shade == ShadePhase.Recover && strikeAge < 0.5f ? strikeAge / 0.14f : -1);
             shade.Show(at, OrderAt(at.y), p);
-            shade.Tint(w.Foe.Id == "mirror" ? new Color(0.72f, 0.80f, 1, 0.8f) : new Color(0.20f, 0.17f, 0.30f, 0.86f));
-            if (dt > 0) bits.Spawn(Bit.Shade, at + new Vector2(bits.Range(-0.3f, 0.3f), bits.Range(0, 1.3f)), new Vector2(0, bits.Range(0.3f, 0.8f)), 0.7f, 0.3f);
+            shade.Tint(rival ? Color.white : w.Foe.Id == "mirror" ? new Color(0.72f, 0.80f, 1, 0.8f) : new Color(0.20f, 0.17f, 0.30f, 0.86f));
+            if (dt > 0 && !rival) bits.Spawn(Bit.Shade, at + new Vector2(bits.Range(-0.3f, 0.3f), bits.Range(0, 1.3f)), new Vector2(0, bits.Range(0.3f, 0.8f)), 0.7f, 0.3f);
         }
     }
 }

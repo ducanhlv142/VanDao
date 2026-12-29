@@ -234,6 +234,7 @@ namespace VanDao
             prevSister = w.SisterBody.Position;
             Light();
             ResetQi();
+            ResetVeins(w);
             bits.Clear();
             for (int i = 0; i < MaxStains; i++) { stains[i].View.enabled = false; stains[i].Size = 0; }
             snap = true;
@@ -347,6 +348,7 @@ namespace VanDao
         {
             World w = flow.World;
             if (shownPlace != w.Place) ResetView();
+            CatchArrival(w);
             time += dt;
             float alpha = flow.TickFraction;
             playerAt = Vector2.Lerp(prevPlayer.ToUnity(), w.PlayerPos.ToUnity(), alpha);
@@ -380,6 +382,7 @@ namespace VanDao
             ShowChain(w, dt);
             ShowBlades(w, alpha, dt);
             ShowStains(dt);
+            ShowVeins(w, dt);
             ShowQi(w, dt);
             ShowArts(w, dt);
             ShowPlace(dt);
@@ -414,14 +417,15 @@ namespace VanDao
             float aim = AngleOf(w.PlayerFacing);
             var p = new Pose
             {
-                Facing = FigureRig.FacingOf(w.PlayerFacing.ToUnity()), Stride = stridePlayer, Moving = w.PlayerMoving && w.PlayerAlive, Time = time, Flash = playerFlash > 0, Wounds = w.Wounds.Count,
+                Facing = FigureRig.FacingOf(w.PlayerFacing.ToUnity()), Stride = stridePlayer, Moving = w.PlayerMoving && w.PlayerAlive && !w.Riding, Time = time, Flash = playerFlash > 0, Wounds = w.Wounds.Count,
                 Fallen = Ease(fallenPlayer), HasBlade = w.Sword == SwordLeg.None && w.PlayerAlive && w.Action != PlayerAction.TendLamp && w.Action != PlayerAction.RaiseLamp && !w.Drawing && flight <= 0, Tending = w.Drawing || w.Action == PlayerAction.TendLamp || w.Action == PlayerAction.RaiseLamp
             };
             Swing.Pose(ref p, aim, w.Action == PlayerAction.SlashWindup ? w.ActionElapsedMs / (float)w.SlashWindupMs : -1, w.Action == PlayerAction.SlashRecovery || w.Action == PlayerAction.ArtRecovery && w.Casting.Command == Command.HiddenEdge ? slashAge / 0.12f : -1);
             PoseArt(w, ref p, aim);
             if (w.Action == PlayerAction.CastWindup || w.Action == PlayerAction.CastRecovery) { p.Reaching = true; p.BladeAngle = aim; p.Twist = w.Action == PlayerAction.CastWindup ? -0.7f : 0.8f; }
             if (w.Action == PlayerAction.Dash) p.Lean = Mathf.Sign(w.PlayerPos.X - prevPlayer.X) * 10;
-            player.Show(playerAt + new Vector2(0, Aloft - SunkBy(w)), OrderAt(w.PlayerAlive ? playerAt.y : playerAt.y + 0.6f), p);
+            player.Lift = Aloft;
+            player.Show(playerAt + new Vector2(0, Aloft - SunkBy(w)), w.Riding ? OrderAt(0) + 1 : OrderAt(w.PlayerAlive ? playerAt.y : playerAt.y + 0.6f), p);
             heldLamp.enabled = heldStrip.enabled = w.Action == PlayerAction.RaiseLamp;
             if (heldLamp.enabled)
             {

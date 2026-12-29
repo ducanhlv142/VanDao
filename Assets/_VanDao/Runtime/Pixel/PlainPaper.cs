@@ -20,6 +20,9 @@ namespace VanDao
             int k = w.ExploreCount * 2 + (w.KnowsLairs ? 1 : 0);
             for (int i = 0; i < w.LandMap.Lairs.Count; i++) k = k * 3 + (w.IsLairEmpty(i) ? 1 : 0);
             foreach (LandmarkDef l in w.Land.Def.Landmarks) k = k * 3 + (w.HasSeen(l.Id) ? 2 : w.HasHeardOf(l.Id) ? 1 : 0);
+            Place at = w.Land.Def.Place;
+            for (int i = 0; w.Veins != null && i < w.Veins.Eyes; i++) k = k * 3 + (w.HasOpened(at, i) ? 2 : w.HasFound(at, i) ? 1 : 0);
+            k = k * 2 + (w.VeinPulled || w.VeinSeated ? 1 : 0);
             return (k * 2 + (w.InTown && w.KnowsRounds ? 1 : 0)) * 4 + (int)w.Land.Def.Place % 4;
         }
 
@@ -87,6 +90,13 @@ namespace VanDao
             {
                 int x = X(k.at.X), y = Y(k.at.Y);
                 for (int a = -4; a <= 4; a++) for (int b = -4; b <= 4; b++) { int d = a * a + b * b; if (d <= 18 && (k.seen || d > 5)) c.Put(x + a, y + b, d > 12 || !k.seen && d < 7 ? Inked : 0xFFF2CF7A); }
+            }
+            // An eye of the vein is a drop of green, full once somebody can come up there.
+            for (int i = 0; w.Veins != null && i < w.Veins.Eyes; i++)
+            {
+                if (!w.HasFound(land.Place, i)) continue;
+                Vec2 e = w.VeinOf(land.Place).Eyes[i]; int x = X(e.X), y = Y(e.Y); bool open = w.HasOpened(land.Place, i), nailed = i == 0 && !w.VeinPulled && !w.VeinSeated;
+                for (int a = -4; a <= 4; a++) for (int b = -4; b <= 4; b++) { int d = Math.Abs(a) + Math.Abs(b); if (d <= 4 && (open || d > 1)) c.Put(x + a, y + b, d == 4 ? Inked : nailed ? 0xFF9A8AA8 : 0xFF7FF0D0); }
             }
             return c;
         }

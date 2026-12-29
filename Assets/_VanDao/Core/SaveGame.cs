@@ -23,7 +23,7 @@ namespace VanDao.Core
 
     public static class SaveCodec
     {
-        public const int Schema = 17; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier, 14 added seclusion and the history of the world, 15 added the plain, 16 added the coast, 17 added the town
+        public const int Schema = 18; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier, 14 added seclusion and the history of the world, 15 added the plain, 16 added the coast, 17 added the town, 18 added the veins
         public const string Content = "p0";
         const long MaxTime = 1L << 50;
 
@@ -121,7 +121,7 @@ namespace VanDao.Core
             foreach (var kv in w.Slain) slain[kv.Key.ToString()] = kv.Value;
             return new Dictionary<string, object> { ["root"] = w.Root.ToString(), ["rootDay"] = w.RootDay, ["patient"] = w.Patient.ToString(), ["patientDay"] = w.PatientDay, ["slain"] = slain, ["people"] = folk,
                 ["pier"] = new Dictionary<string, object> { ["warden"] = w.Warden.ToString(), ["day"] = w.PierDay, ["lampBroken"] = w.GuideLampBroken, ["hasRing"] = w.WardenHasRing },
-                ["plain"] = PlainOf(w), ["coast"] = CoastOf(w), ["town"] = TownOf(w) };
+                ["plain"] = PlainOf(w), ["coast"] = CoastOf(w), ["town"] = TownOf(w), ["veins"] = VeinsOf(w) };
         }
 
         static Dictionary<string, object> LandOf(LandState land)
@@ -186,6 +186,25 @@ namespace VanDao.Core
             o.Done();
         }
 
+        static Dictionary<string, object> VeinsOf(World w)
+        {
+            var d = new Dictionary<string, object>();
+            foreach (var kv in w.EyeDays) d[kv.Key] = kv.Value;
+            return d;
+        }
+
+        static void ReadVeins(JsonObject o, World w)
+        {
+            foreach (string key in o.Keys)
+            {
+                bool real = false;
+                foreach (RivalDef r in w.Veins.Rivals) for (int i = 0; i < w.Veins.Eyes; i++) real |= key == World.EyeId(r.Land, i);
+                if (!real) throw new DataException(o.Where + ": no such eye " + key);
+                w.EyeDays[key] = o.Int(key, 0, w.Day);
+            }
+            o.Done();
+        }
+
         static void ReadWilds(JsonObject o, World w, HashSet<string> ids, int schema)
         {
             const int Many = 1000000000;
@@ -219,6 +238,7 @@ namespace VanDao.Core
             if (schema >= 15) ReadPlain(o.Object("plain"), w);
             if (schema >= 16) ReadCoast(o.Object("coast"), w);
             if (schema >= 17) ReadTown(o.Object("town"), w);
+            if (schema >= 18) ReadVeins(o.Object("veins"), w);
             o.Done();
         }
 

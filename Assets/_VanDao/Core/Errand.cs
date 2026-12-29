@@ -76,6 +76,7 @@ namespace VanDao.Core
             PlainOptions(id, list);
             CoastOptions(id, list);
             TownOptions(id, list);
+            VeinOptions(id, list);
             PierOptions(id, list);
             WayOptions(id, list);
             PathOptions(id, list);

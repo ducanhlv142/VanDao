@@ -26,9 +26,10 @@ Mốc hiện tại: P0 xong trên Unity 6.3 LTS (6000.3.31f1), đang ở bước
 | P2 bước đầu: Đồng Ngoài Đê, vùng rộng đi lại tự do, bản đồ, năm người mới, một chuyện dài | Đạt (159/159) | Đã build trên máy Kolf ngày 29/12/2026. Bản Windows tự đi qua mọi nơi (`-vdstart`, 162/162, có và không có card hình), log sạch. **Chưa ai xem hình trong game** | Chờ Kolf |
 | P2 vùng rộng thứ hai: Bãi Vọng Triều, thuỷ triều thật, bốn người mới, mười ba món đồ, một chuyện dài | Đạt (170/170) | Đã build trên máy Kolf ngày 29/12/2026. Bản Windows tự đi qua mọi nơi (`-vdstart`, 162/162, có và không có card hình), log sạch. **Chưa ai xem hình trong game**. Nhất là mặt nước cắt bằng SpriteMask | Chờ Kolf |
 | P2 vùng rộng thứ ba: Trấn Cầm Canh, ngày và đêm, giới nghiêm, lính tuần, năm người mới, mười lăm món đồ, một chuyện dài | Đạt (181/181) | Đã build trên máy Kolf ngày 29/12/2026. Bản Windows tự đi qua mọi nơi kể cả trấn (`-vdstart`, 190/190, có và không có card hình), log sạch. Bản lưu cũ của Kolf (schema 10) và bản mẫu schema 16 mở được, lưu lại được (`-vdload`). **Chưa ai xem hình trong game** | Chờ Kolf |
+| P2 linh mạch dưới cả ba vùng rộng: vọng khí, linh nhãn, đi theo mạch, đạp kiếm, ba tu sĩ so chiêu, sáu món đồ, một chuyện dài nối ba vùng | Đạt (191/191) | **Chưa build trong Unity.** Phần hiển thị mới chỉ kiểm kiểu trên máy cloud với thư viện Unity 2021 và vài lớp giả. Hình xem trên bảng ghép, chưa ai xem trong game | Chờ Kolf |
 | P0.4 cảnh sạch và cảnh nhiều hiệu ứng ở 900p | | Cùng nhật ký đòn, có ảnh cả hai | Chờ Kolf |
 
-- Test logic: 181/181 trên .NET 8. Chạy một nhóm: `Tools\test.ps1 only "Bến cũ"`. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi. Trên Mono của Unity cũng 181/181, và 420 bản đồ của 60 thế giới giống hệt nhau trên hai runtime (`VanDao.Tests.exe Assets\_VanDao\Data maps`, so hai bản in ra). Rút vị trí khi vẽ bản đồ thì dùng `StableRandom.Cm`: Mono tính số thực khác .NET một chút, nên so sánh khít số phải chừa sai số. Chạy: `<Unity>\Editor\Data\MonoBleedingEdge\bin\mono.exe Build\Tests\VanDao.Tests.exe Assets\_VanDao\Data`.
+- Test logic: 191/191 trên .NET 8. Chạy một nhóm: `Tools\test.ps1 only "Bến cũ"`. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi. Trên Mono của Unity cũng 181/181, và 420 bản đồ của 60 thế giới giống hệt nhau trên hai runtime (`VanDao.Tests.exe Assets\_VanDao\Data maps`, so hai bản in ra). Rút vị trí khi vẽ bản đồ thì dùng `StableRandom.Cm`: Mono tính số thực khác .NET một chút, nên so sánh khít số phải chừa sai số. Chạy: `<Unity>\Editor\Data\MonoBleedingEdge\bin\mono.exe Build\Tests\VanDao.Tests.exe Assets\_VanDao\Data`.
 - Hình nhân vật mới đã xem trên bảng ghép (`Tools\art.ps1 -Sheet`), chưa xem trong cảnh game.
 - Kolf đã chơi tay bản Unity ngày 25/12/2026 và nói "ok r". Chưa có nhận xét riêng cho tủ đồ, chân dung Lục Nghi, lưu và nạp.
 - Khung hình trên máy của Kolf, đọc từ màn F3 khi chơi thật, 1600×900, cảnh nhiều hiệu ứng: trung bình 143,9 FPS, 1% low 132,8, p95 7,0 ms, p99 7,0 ms, chậm nhất 13,9 ms trên 3600 khung. Đây là một lần chụp, **chưa đo theo cách của đặc tả** (làm nóng 30 giây, ba lượt 60 giây). Lệnh đo có sẵn: `Tools\unity.ps1 -Bench`.
@@ -156,6 +157,16 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
   - **Lệnh xẻ đê.** Đêm vỡ đê 31 năm trước đê ngoài bị xẻ để giữ trấn, hải đăng bị tắt để chuyến đò đèn đỏ không ghé vào mà thấy. Tờ lệnh giấu sau kệ sổ, dấu ngón tay có sẹo là của đội trưởng tuần. Ba kết thúc: dán cho cả trấn đọc, trả lại tay ông, hoặc để ông tự ra nói (cần có người sống trên chuyến đò). Hai kết thúc đầu và cuối bỏ giới nghiêm, và người ở bến, ở đồng có câu riêng.
   - Bản lưu schema 17, `save-v16.json` do bản d277361 ghi ra thật. Thế giới cũ giữ nguyên, chỉ thêm một lối ở mép trên đồng.
 
+- **Linh mạch** (`Core/Veins.cs`, số ở `folk.p1.json` mục `wilds.veins`, hiển thị ở `Runtime/VeinView.cs`, hình ở `Tools/ArtGen/Veins.cs`). Không thêm vùng mới mà phủ lên ba vùng rộng, để ra ngoài đó giống tu tiên hơn là đi bộ giữa đồng.
+  - Mỗi vùng ba linh nhãn, vẽ sau cùng bằng dòng ngẫu nhiên riêng nên thế giới cũ không xê dịch gì. Nhãn 0 là chỗ mọi sợi chạy qua.
+  - V vọng khí: tốn linh lực theo thời gian, thấy sợi khí, linh nhãn, và ánh vàng ở chỗ giấu đồ gần đó. Phải lại gần mới tính là tìm thấy.
+  - Mỗi vùng đóng mở linh nhãn một kiểu: ngoài đồng ổ thú gần nhất uống mất, ngoài bãi nước phủ, trên trấn chỉ mở lúc sẩm và đêm. Ngồi hai ngày, sáu ngày sau mới đầy lại. Ngồi rồi thì theo mạch đi giữa các nhãn được, tốn linh lực.
+  - G đạp kiếm từ Trúc Cơ, ở đồng và bãi, trấn cấm. Trên kiếm thì qua mọi vật, thú không với tới trừ thứ nổ, chém là xuống, trúng đòn là rơi, xuống chỗ trống gần nhất.
+  - Ba tu sĩ (`npc.ngoai_de.swordsman`, `npc.vong_trieu.talismanist`, `npc.cam_canh.tinker`) đổi chỗ ngồi vài ngày một lần. So chiêu dùng chỗ đứng của "cái bóng" (`World.RivalId`), thua không mất gì, thắng lần đầu được một món và được ngồi trọn phần khí.
+  - **Ba cây đinh.** Nhãn 0 của mỗi vùng bị đóng đinh từ 31 năm trước. Người đóng là ông thợ vá nồi, chữ và bùa của thầy ông, chủ động phủ. Thấy đủ ba thì chọn: nhổ (khí ×1,5, ổ thú đầy nhanh gấp đôi), đóng sâu (khí ×0,7, ổ thú thưa đi), hoặc ba người ngồi thay (khí ×1,25), lối cuối cần thắng cả ba và hỏi ra người đóng.
+  - Người đạp kiếm bay ngang trời thỉnh thoảng đi qua đồng và bãi, chỉ để nhìn, nhiều hay ít theo cách chuyện kết thúc.
+  - Bản lưu schema 18, `save-v17.json` do bản 1f5fea2 ghi ra thật. Thế giới cũ giữ nguyên.
+
 ### Mồi đã gieo và chỗ trả
 
 | Gieo | Trả | Còn mở |
@@ -173,7 +184,7 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 | Bia sổ đò có hai vạch và chỗ chữ "về" bị mài | Người giữ bến chờ đò cha Lục Nghi. Đeo nhẫn hai vạch thì hắn đòi nhẫn | Mấy ngọn sóng quay đầu vào bờ sau khi giết hắn: thứ gì dưới sông |
 | Nhẫn khắc hai vạch nước trong xác thuyền ở Bãi Lau, cỡ tay thiếu niên | Lục Nghi nhận ra vạch cô khắc cho em trai | Em trai là người bệnh của Diệp Tảo. Thuyền ai thì còn mở |
 | Găng tay trái trong hốc lau, thêu ba nét của một chữ chưa xong | Phu khuân vác nhận ra: gã tìm kiếm phổ chỉ đeo chiếc bên phải | Trả ở động phủ: chữ là họ của gã, thầy gã thêu |
-| Mấy tờ kiếm phổ rời ở Bãi Lau, gáy khâu hai lần chỉ, chữ bên lề của người viết tay trái | Nối với chiếc găng trái và nửa quyển kiếm phổ | Người viết tay trái là ai, vì sao xé rời |
+| Mấy tờ kiếm phổ rời ở Bãi Lau, gáy khâu hai lần chỉ, chữ bên lề của người viết tay trái | Nối với chiếc găng trái và nửa quyển kiếm phổ. Trả ở linh mạch: chủ động phủ viết, học trò làm thợ đóng đinh xé, vì thức cuối dạy kiếm biết nghe | Thức cuối ấy còn ở đâu |
 | Phiến gỗ sét vẽ, có người lấy than tô thêm nét | Tán tu và quán chủ đều nhớ đêm sấm | Người đốt than tô hồi chín tuổi, chủ động phủ cầm tay |
 | Phù kinh chép ngược, trang cuối có một dòng viết xuôi | Quán chủ nói từng muốn đọc ngược cả một đêm | Ai viết dòng ấy, quán chủ đã thử chưa |
 | Lục Nghi biết gọi nước lên ván "để vạch cũ không ai đọc được" | Hai vạch nước trên đò | Cô che vạch khỏi mắt ai |
@@ -187,7 +198,8 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 | Hai người lập Trường Minh Quán | Gặp mặt trong lúc người chơi bế quan | Chưa có cảnh nào người chơi đứng xem |
 | Nút dây thuyền trên mái nhà trôi, cùng kiểu với thuyền cha Lục Nghi (Lục Viễn) | Người thứ bốn mươi hai lên bằng con thuyền ấy, nhẫn nút dây là vật còn lại. Lục Viễn đi đâu sau đó: trả ở bậc đá Bãi Vọng Triều | |
 | Tờ sổ hải đăng bị xé, "Có thuyền đèn đỏ. Tắt." | Người giữ đèn đêm ấy nghe lệnh tắt. Lệnh từ Trấn Cầm Canh, để đò đèn đỏ không thấy người ta xẻ đê | Đò đèn đỏ đêm ấy chở ai, ai chèo |
-| Cái biển mà Lục Viễn chặn biết giả giọng người | | Thứ gì ở dưới, vì sao nó muốn lên |
+| Cái biển mà Lục Viễn chặn biết giả giọng người | Ở linh mạch: cùng một thứ gõ dưới đinh, lên theo mạch, học giọng người mất, và có vẻ chỉ muốn có ai trả lời | Nó là gì trước khi ở dưới |
+| Giọng cảm ơn sau khi nhổ đinh là giọng của chính người chơi | | Nó dùng giọng ấy để làm gì |
 | La bàn trong xác tàu chỉ xuống chứ không chỉ bắc, hải đồ có vẽ bậc thang | Chỉ đường tới bậc đá | Ai vẽ hải đồ, còn những bậc nào khác |
 | Sông đỏ và lính tuần: ai cầm đèn đỏ thì không bị hỏi | Trấn nợ chuyến đò ấy từ đêm xẻ đê | Phất Lại thắp đèn đỏ để đi đâu ban đêm |
 | Ba vở rối chạy theo ngày ở sân khấu, con rối chạy thư để lại sau vở thứ ba | | Người dựng vở thứ ba nghe chuyện ấy từ ai |
@@ -207,6 +219,7 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 
 ## Việc kế
 
+- Build linh mạch trong Unity (`Tools\unity.ps1 -Build`, tự chạy setup vì có hình mới). Nhìn trước nhất: sợi khí khi bấm V, độ cao lúc đạp kiếm, camera khi trồi lên ở vùng khác, tu sĩ lúc so chiêu.
 - Kolf nhìn trước nhất ở Trấn Cầm Canh: độ tối ban đêm, hình quạt của lính, đèn đường.
 - Xem mặt nước ở Bãi Vọng Triều lên xuống có đúng không (SpriteMask, chưa thử trong Unity).
 - Trả tiếp mồi còn mở, hoặc nối thêm vùng rộng thứ tư theo cùng cách.

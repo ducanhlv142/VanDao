@@ -191,7 +191,8 @@ namespace VanDao.Core
                 if (bundles.Count < land.Nooks) throw new DataException(open.Where + ".bundles: not enough to go round");
                 open.Done();
             }
-            foreach (string id in new[] { World.SluiceKey, World.BoatKnot, World.PaperKite, World.Compass, World.SedgeShoes, World.SeaLamp, World.NightPass, World.InkRing, World.Clapper, World.Puppet }) Once(id, "items: what is given out there"); // see Plain.cs, Coast.cs and Town.cs
+            foreach (string id in new[] { World.SluiceKey, World.BoatKnot, World.PaperKite, World.Compass, World.SedgeShoes, World.SeaLamp, World.NightPass, World.InkRing, World.Clapper, World.Puppet, World.NailRing, World.HammerBelt, World.VeinSeed }) Once(id, "items: what is given out there"); // see Plain.cs, Coast.cs, Town.cs and Veins.cs
+            foreach (RivalDef r in folk.Wilds.Veins.Rivals) Once(r.PrizeId, "folk.wilds.veins: what " + r.Person.Id + " gives away");
             Once(DisciplesRobe, "items: the robe of the house"); // handed out by the house, see World.Join
             Once(RiftCharm, "items: the gift of the rift"); // see World.TakeRiftGift
             Once(World.WardenChain, "items: what the keeper of the pier leaves"); // see World.EndHim

@@ -23,7 +23,7 @@ static partial class ArtGen
         return f.Canvas;
     }
 
-    static readonly string[] Trades = { "fisher", "herbalist", "porter", "healer", "sister", "abbot", "novice", "wanderer", "collier", "seeker", "dikekeeper", "noodle", "thatcher", "drummer", "peddler", "saltmaker", "lampman", "diver", "shrinekeeper", "innkeeper", "captain", "scribe", "lanternsmith", "fence" };
+    static readonly string[] Trades = { "fisher", "herbalist", "porter", "healer", "sister", "abbot", "novice", "wanderer", "collier", "seeker", "dikekeeper", "noodle", "thatcher", "drummer", "peddler", "saltmaker", "lampman", "diver", "shrinekeeper", "innkeeper", "captain", "scribe", "lanternsmith", "fence", "swordsman", "talismanist", "tinker" };
     static List<Look> Everyone()
     {
         var all = new List<Look> { Wardrobe.Self(false, false), Wardrobe.Self(true, true), Wardrobe.Duelist, Wardrobe.Ferryman };
@@ -50,7 +50,7 @@ static partial class ArtGen
             Stand(s, all[i], Facing.Front, x, 84); Stand(s, all[i], Facing.Right, x, 166); Stand(s, all[i], Facing.Back, x, 248);
         }
         Png(file, s.Px, s.W, s.H, 3);
-        PixelCanvas big = Paper(7 * 180, 3 * 190, 0xFF3A4660);
+        PixelCanvas big = Paper(7 * 180, (all.Count + 6) / 7 * 190, 0xFF3A4660);
         for (int i = 0; i < all.Count; i++)
         {
             var one = Paper(176, 186, 0xFF4A5876);

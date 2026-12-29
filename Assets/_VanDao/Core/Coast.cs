@@ -165,7 +165,7 @@ namespace VanDao.Core
         /// <summary>0 to 1: how close the water is to taking the player.</summary>
         public float Going => !AtCoast ? 0 : Math.Min(1, underMs / (float)Breath);
         int Breath => Coast.SweptMs + Coast.FloatMs * Math.Max(0, Fx(Effect.Afloat));
-        float Wading => !AtCoast || Depth <= 0.03f || StandsOnWater || Fx(Effect.Afloat) > 0 && Depth <= Coast.Deep ? 1 : Coast.WadeFactor;
+        float Wading => !AtCoast || Riding || Depth <= 0.03f || StandsOnWater || Fx(Effect.Afloat) > 0 && Depth <= Coast.Deep ? 1 : Coast.WadeFactor;
 
         void TickTide()
         {
@@ -174,7 +174,7 @@ namespace VanDao.Core
             TideMs = (TideMs + TickMs) % Coast.CycleMs;
             if (Tide != before) Emit(EventKind.TideTurned, PlayerPos, 0, Tide.ToString().ToLowerInvariant());
             if (!PlayerAlive) return;
-            if (Depth <= Coast.Deep) { underMs = Math.Max(0, underMs - 2 * TickMs); return; }
+            if (Riding || Depth <= Coast.Deep) { underMs = Math.Max(0, underMs - 2 * TickMs); return; }
             if (StandsOnWater) { QiMilli -= Coast.StandQi * TickMs; QiRegenFromMs = Math.Max(QiRegenFromMs, TimeMs + 1000); return; }
             if (underMs == 0) Emit(EventKind.WaterDeep, PlayerPos);
             underMs += TickMs;

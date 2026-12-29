@@ -85,6 +85,7 @@ namespace VanDao
                 t.rectTransform.anchoredPosition = new Vector2(x, y > 50 ? y - 28 : y + 28);
             }
             foreach (var m in marks) Name(m.name, m.at, m.seen ? Paper : Dull);
+            foreach (var e in flow.EyeMarks()) Name(e.name, e.at, e.nailed ? new Color(0.74f, 0.68f, 0.80f) : new Color(0.56f, 0.94f, 0.82f));
             foreach (var g in w.LandMap.Ground.Gates) Name(flow.T("ui.map.gate." + g.Key.ToString().ToLowerInvariant()), g.Value, new Color(0.62f, 0.88f, 0.84f));
             for (int i = n; i < mapNames.Count; i++) Show(mapNames[i].gameObject, false);
         }

@@ -240,7 +240,7 @@ namespace VanDao.Core
             TownMs += TickMs;
             if (TownMs >= Town.CycleMs) { if (PlayerAlive) PassDays(1); TownMs = 0; }
             if (Hour != before) Emit(EventKind.HourTurned, PlayerPos, 0, Hour.ToString().ToLowerInvariant() + (Hour == TownHour.Night && CurfewLifted ? "_free" : ""));
-            if (!CurfewOn || !PlayerAlive) { Watch.Clear(); return; }
+            if (!CurfewOn || !PlayerAlive || RivalId != null) { Watch.Clear(); return; }
             if (Watch.Count == 0) CallOutWatch();
             foreach (Watchman m in Watch) { TickWatchman(m); if (Watch.Count == 0) return; }
         }
@@ -419,7 +419,7 @@ namespace VanDao.Core
         // ---- who is where, and when ----
 
         /// <summary>Most doors are shut at night. One only opens then.</summary>
-        bool IsUp(VillagerDef v) => v.Trade == "fence" ? Hour == TownHour.Night || Heard.Contains("town_end.told") : v.Trade == "innkeeper" || v.Trade == "captain" || Hour != TownHour.Night;
+        bool IsUp(VillagerDef v) => Veins.Rival(v.Id) != null || (v.Trade == "fence" ? Hour == TownHour.Night || Heard.Contains("town_end.told") : v.Trade == "innkeeper" || v.Trade == "captain" || Hour != TownHour.Night);
 
         void DaysOfTown(int from, int to)
         {

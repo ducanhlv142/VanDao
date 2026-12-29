@@ -27,6 +27,7 @@ static partial class ArtGen
         if (args.Length > 4 && args[0] == "town") { TownScene(args[1], args[2], args[3], args[4]); return 0; } // the same, then day, dusk or night
         if (args.Length > 2 && args[0] == "map") { MapSheet(args[1], args[2], args.Length > 3 ? args[3] : null); return 0; }
         if (args.Length > 1 && args[0] == "items") { ItemSheet(args[1]); return 0; } // what lies in the wide lands
+        if (args.Length > 1 && args[0] == "veins") { VeinSheet(args[1]); return 0; }
         root = args[0];
         Directory.CreateDirectory(root);
         Everything();

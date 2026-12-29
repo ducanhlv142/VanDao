@@ -127,14 +127,22 @@ namespace VanDao.Core
 
         public bool Drawing { get; private set; }
         /// <summary>Where the ground gives more than the air does.</summary>
-        public List<Vec2> CurrentsHere => Way == null ? NoSpots : Place == Place.Cave ? Map(Place.Cave).Seats : AtPier ? Warden == WardenState.Freed ? pierSpring ??= new List<Vec2> { Pier.Stand } : NoSpots : Way.Currents.TryGetValue(Place, out List<Vec2> spots) ? spots : NoSpots;
+        public List<Vec2> CurrentsHere => Way == null ? NoSpots : Place == Place.Cave ? Map(Place.Cave).Seats : AtPier ? Warden == WardenState.Freed ? pierSpring ??= new List<Vec2> { Pier.Stand } : NoSpots : InLand ? EyesBreathing() : Way.Currents.TryGetValue(Place, out List<Vec2> spots) ? spots : NoSpots;
+        readonly List<Vec2> breathing = new List<Vec2>();
+        /// <summary>The eyes that give something now, as far as the player has seen them.</summary>
+        List<Vec2> EyesBreathing()
+        {
+            breathing.Clear();
+            if (Veins != null) for (int i = 0; i < Veins.Eyes; i++) if (HasFound(Place, i) && StateOfEye(Place, i) == EyeState.Open) breathing.Add(VeinOf(Place).Eyes[i]);
+            return breathing;
+        }
         List<Vec2> pierSpring;
         static readonly List<Vec2> NoSpots = new List<Vec2>();
         public bool InCurrent => CurrentsHere.Exists(s => Vec2.Distance(s, PlayerPos) <= Way.CurrentRadius);
 
         void TickBreath(bool wanted)
         {
-            Drawing = wanted && Way != null && Action == PlayerAction.None && (TimeMs >= HurtUntilMs || Heard.Contains(LampBreath));
+            Drawing = wanted && !Riding && Way != null && Action == PlayerAction.None && (TimeMs >= HurtUntilMs || Heard.Contains(LampBreath));
             if (Way == null) return;
             int rate = Drawing ? (InCurrent ? Way.DrawInCurrent : Way.DrawPerSecond) + Fx(Effect.DrawQi) : HasCircuit && InCurrent ? Way.FlowInCurrent : 0;
             if (Drawing && Heard.Contains(LampBreath)) rate = rate * Pier.BreathPercent / 100;
@@ -392,7 +400,8 @@ namespace VanDao.Core
         void EndTrial()
         {
             Storming = Sparring = Hunted = rifting = false;
-            beast = null;
+            beast = rivalFoe = null;
+            RivalId = null;
             Shade = ShadePhase.None;
             Bolts.Clear(); Sparks.Clear();
             BoltsLeft = 0;
@@ -441,10 +450,10 @@ namespace VanDao.Core
         public long ShadePhaseMs { get; private set; }
         public long ShadeElapsedMs => TimeMs - ShadePhaseMs;
         /// <summary>Whose shape it wears: the man the player killed, the one whose name they did not write, or their own.</summary>
-        public string ShadeOf => DuelistKilled ? "duelist" : Heard.Contains("named_self") ? "lender" : "self";
+        public string ShadeOf => RivalId != null ? "rival." + PersonOf(RivalId).Def.Trade : DuelistKilled ? "duelist" : Heard.Contains("named_self") ? "lender" : "self";
 
         /// <summary>What stands in the shade's place right now, and all its numbers.</summary>
-        public FoeDef Foe => beast ?? Way.Shade;
+        public FoeDef Foe => beast ?? rivalFoe ?? Way.Shade;
 
         internal void SetShade(ShadePhase p)
         {
@@ -490,10 +499,13 @@ namespace VanDao.Core
 
         void EndSpar(string how)
         {
+            string rival = RivalId;
+            bool first = rival != null && how == "won" && !HasWon(rival);
             EndTrial();
             PlayerHp = hpBefore;
             QiMilli = qiBefore;
-            Emit(EventKind.TrialEnded, PlayerPos, 0, "spar_" + how);
+            if (first) BoutWon(rival);
+            Emit(EventKind.TrialEnded, PlayerPos, 0, rival == null ? "spar_" + how : "spar_bout_" + how + (first ? "_first" : ""));
         }
 
         /// <summary>Where a burst will fall. It is chosen when the arm goes up and does not move any more.</summary>
@@ -510,6 +522,7 @@ namespace VanDao.Core
             switch (Shade)
             {
                 case ShadePhase.Idle:
+                    if (Riding && foe.Move != "burst") break; // what has no way up does not try
                     if (to.Length <= foe.Sight && LineClear(ShadePos, PlayerPos)) WakeBeast();
                     break;
                 case ShadePhase.Chase:
@@ -644,6 +657,7 @@ namespace VanDao.Core
         void SayFromStorm(GameEvent e)
         {
             SayFromPier(e);
+            SayFromVeins(e);
             SayFromPlain(e);
             switch (e.Kind)
             {
@@ -676,7 +690,7 @@ namespace VanDao.Core
             get
             {
                 World w = World;
-                if (!w.Storming) return w.Sparring ? T("ui.trial.spar") : w.FightsWarden && w.Hunted ? WardenHint : w.Hunted ? T("ui.foe." + w.Foe.Id + ".hint") : null;
+                if (!w.Storming) return w.RivalId != null ? T("ui.trial.bout") : w.Sparring ? T("ui.trial.spar") : w.FightsWarden && w.Hunted ? WardenHint : w.Hunted ? T("ui.foe." + w.Foe.Id + ".hint") : null;
                 if (w.InRift) return Fill(T("ui.trial.rift"), w.BoltsLeft + w.Bolts.Count);
                 return Fill(T(w.Realm == Realm.Qi ? "ui.trial.first" : "ui.trial.second"), w.BoltsLeft + w.Bolts.Count, w.SparksTaken);
             }

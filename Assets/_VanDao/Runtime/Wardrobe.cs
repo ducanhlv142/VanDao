@@ -82,6 +82,9 @@ namespace VanDao
                 case "scribe": return new Workplace { Look = new Look { Body = "scribe", Hair = "scribe", Stance = 6.5f, Broad = 0.92f, Tall = 1.02f, Habit = Habit.Folded }, Facing = Facing.Right };
                 case "lanternsmith": return new Workplace { Look = new Look { Body = "lanternsmith", Hair = "lanternsmith", Stance = 7, Broad = 0.9f, Tall = 0.95f, Habit = Habit.Plain }, Facing = Facing.Left, HandsBusy = true };
                 case "fence": return new Workplace { Look = new Look { Body = "fence", Hair = "fence", Stance = 7, Broad = 0.88f, Tall = 1.0f, Habit = Habit.Akimbo }, Facing = Facing.Front };
+                case "swordsman": return new Workplace { Look = new Look { Body = "swordsman", Hair = "swordsman", Weapon = "sword", Scabbard = true, Stance = 7.5f, Broad = 0.88f, Tall = 1.0f, Habit = Habit.Scabbard }, Facing = Facing.Left };
+                case "talismanist": return new Workplace { Look = new Look { Body = "talismanist", Hair = "talismanist", Stance = 6.5f, Broad = 0.94f, Tall = 1.06f, Habit = Habit.Folded }, Facing = Facing.Left };
+                case "tinker": return new Workplace { Look = new Look { Body = "tinker", Hair = "tinker", Stance = 8.5f, Broad = 1.08f, Tall = 0.93f, Habit = Habit.Plain }, Prop = "loot_basket", PropAt = new Vec2(0.85f, 0.1f), Facing = Facing.Left, HandsBusy = true };
                 default: throw new DataException("Nobody has drawn the trade " + trade);
             }
         }

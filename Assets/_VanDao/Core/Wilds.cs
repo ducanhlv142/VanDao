@@ -29,6 +29,7 @@ namespace VanDao.Core
         public PlainDef Plain;
         public CoastDef Coast;
         public TownDef Town;
+        public VeinsDef Veins;
         public int BeastDays, RootDaysMin, RootDaysMore, PatientDays, WakeDays, RootCoins, LabourDays, KilnCoins, SeatDensity, SeatDays, RootProgress, SubPowder, SubDays, DownDays, DownCoins, RiftPeriod, RiftOpenDays, RiftDownDays, RiftYears, RiftProgress;
 
         public FoeDef Foe(string id) => Foes.Find(f => f.Id == id);
@@ -70,12 +71,13 @@ namespace VanDao.Core
             d.People.AddRange(d.Coast.People);
             d.Town = TownDef.Parse(o.Object("town"), tuning, person);
             d.People.AddRange(d.Town.People);
+            d.Veins = VeinsDef.Parse(o.Object("veins"), person, p => { FoeDef x = ReadFoe(p); p.Done(); return x; });
+            foreach (RivalDef r in d.Veins.Rivals) d.People.Add(r.Person);
             string Who(string trade) => (d.People.Find(v => v.Trade == trade) ?? throw new DataException(o.Where + ".people: nobody is the " + trade)).Id;
             d.CollierId = Who("collier");
             d.SeekerId = Who("seeker");
-            foreach (object raw in o.List("foes"))
+            FoeDef ReadFoe(JsonObject f)
             {
-                var f = new JsonObject(raw, o.Where + ".foes[" + d.Foes.Count + "]");
                 var x = new FoeDef
                 {
                     Id = f.String("id"), Move = f.String("move"), Hp = f.Int("hp", 1, 100000), Damage = f.Int("damage", 0, 100000), Speed = f.Float("speed", 0.1f, 15), Range = f.Float("range", 0.1f, 20), Arc = f.Float("arcDegrees", 1, 360),
@@ -83,6 +85,12 @@ namespace VanDao.Core
                 };
                 if (Array.IndexOf(new[] { "cut", "charge", "burst", "slam" }, x.Move) < 0) throw new DataException(f.Where + ".move: unknown value " + x.Move);
                 if (x.Move == "charge" && x.Rush < 1) throw new DataException(f.Where + ".rush: too slow to be a charge");
+                return x;
+            }
+            foreach (object raw in o.List("foes"))
+            {
+                var f = new JsonObject(raw, o.Where + ".foes[" + d.Foes.Count + "]");
+                FoeDef x = ReadFoe(f);
                 f.Done();
                 d.Foes.Add(x);
             }
@@ -267,7 +275,7 @@ namespace VanDao.Core
             }
         }
 
-        bool IsInWilds(Villager v) => LandOf(v.Def.Id) is LandDef land ? Place == land.Place && !HasGone(v.Def.Id) && (land != Town || IsUp(v.Def)) : v.Def.Id == Wilds.CollierId ? Place == Place.Forest : !Heard.Contains("seeker_gone") && Place == (Heard.Contains("seeker_in") ? Place.Cave : Place.Slope);
+        bool IsInWilds(Villager v) => LandOf(v.Def.Id) is LandDef land ? Place == land.Place && !HasGone(v.Def.Id) && (land != Town || IsUp(v.Def)) && (Veins.Rival(v.Def.Id) is null || RivalId != v.Def.Id && SitterAt(Place, SeatOf(Veins.Rival(v.Def.Id))) != null) : v.Def.Id == Wilds.CollierId ? Place == Place.Forest : !Heard.Contains("seeker_gone") && Place == (Heard.Contains("seeker_in") ? Place.Cave : Place.Slope);
 
         void TickWildFolk()
         {
@@ -311,6 +319,7 @@ namespace VanDao.Core
             Watch.Clear();
             Place = to;
             Flew = false;
+            Gazing = Riding = false;
             Waves.Clear();
             ClearArts();
             Vec2 gate = GatesHere.TryGetValue(from, out Vec2 back) ? back : new List<Vec2>(GatesHere.Values)[0];
@@ -342,6 +351,11 @@ namespace VanDao.Core
                     foreach (var p in Map(Place).Points)
                         if (p.Key == "lair" || p.Key == "root" && Root != RootState.Growing && (Heard.Contains("root_trace") || Root != RootState.Herbalist && Root != RootState.Seeker) || p.Key == "event" && EventDone || p.Key == "heart" && Heard.Contains("rift_done") && !RiftGiftWaits) continue;
                         else Try(p.Key, p.Value);
+                if (InLand && Veins != null && !Hunted && !Chased)
+                {
+                    List<Vec2> eyes = VeinOf(Place).Eyes;
+                    for (int i = 0; i < eyes.Count; i++) if (HasFound(Place, i)) Try("eye." + i, eyes[i]);
+                }
                 return near;
             }
         }
@@ -577,6 +591,7 @@ namespace VanDao.Core
         string WildPrompt(string thing)
         {
             if (World.AtPier && !thing.StartsWith("gate.", StringComparison.Ordinal)) return PierPrompt(thing);
+            if (thing.StartsWith("eye.", StringComparison.Ordinal)) return T("ui.prompt.eye") + T(EyeKey(World.Place, thing[4] - '0'));
             if (!thing.StartsWith("gate.", StringComparison.Ordinal)) return T(thing == "event" ? "ui.prompt.wild.event_" + World.ForestEvent : thing == "root" && World.Root != RootState.Growing ? "ui.prompt.wild.root_gone" : "ui.prompt.wild." + thing);
             var to = (Place)Enum.Parse(typeof(Place), thing.Substring(5));
             string key = to == Place.Cave && !World.CaveOpen || to == Place.Rift && !World.RiftOpen ? ".shut" : World.Hunted || World.Chased ? ".flee" : "";
@@ -588,6 +603,7 @@ namespace VanDao.Core
             World w = World;
             WildsDef d = w.Wilds;
             if (w.AtPier && !thing.StartsWith("gate.", StringComparison.Ordinal)) { TouchPier(thing); return; }
+            if (thing.StartsWith("eye.", StringComparison.Ordinal)) { TouchEye(thing[4] - '0'); return; }
             if (w.AtPlain && !thing.StartsWith("gate.", StringComparison.Ordinal)) { TouchPlain(thing); return; }
             if (w.AtCoast && !thing.StartsWith("gate.", StringComparison.Ordinal)) { TouchCoast(thing); return; }
             if (w.InTown && !thing.StartsWith("gate.", StringComparison.Ordinal)) { TouchTown(thing); return; }
@@ -693,6 +709,7 @@ namespace VanDao.Core
             if (PlainLine(id) is string plain) return plain;
             if (CoastLine(id) is string sea) return sea;
             if (TownPersonLine(id) is string town) return town;
+            if (RivalLine(id) is string rival) return rival;
             if (id == w.Wilds.CollierId) return T(w.ColdCollier && !w.Heard.Contains("kiln_done") ? "talk.collier.cold" : w.Heard.Contains("kiln_done") ? "talk.collier.after" : "talk.collier.waiting");
             if (id == w.Wilds.SeekerId) return T(w.Heard.Contains("seeker_in") ? "talk.seeker.home" : w.CaveOpen ? "talk.seeker.open" : "talk.seeker.waiting");
             if (w.PersonOf(id).Def.Trade != "herbalist") return null;
@@ -721,7 +738,7 @@ namespace VanDao.Core
                 Once(w.Heard.Contains("rift_saw.2"), "told_child", "talk.ask.child", "talk.luc_nghi.child");
                 return;
             }
-            if (id == Him || id == Her || d.Plain.People.Exists(v => v.Id == id) || d.Coast.People.Exists(v => v.Id == id) || d.Town.People.Exists(v => v.Id == id)) return;
+            if (id == Him || id == Her || d.Plain.People.Exists(v => v.Id == id) || d.Coast.People.Exists(v => v.Id == id) || d.Town.People.Exists(v => v.Id == id) || d.Veins.Rival(id) != null) return;
             string trade = w.PersonOf(id).Def.Trade;
             if (w.IsHeir(id))
             {

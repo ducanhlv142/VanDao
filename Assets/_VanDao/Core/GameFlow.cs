@@ -7,7 +7,7 @@ namespace VanDao.Core
     public enum GameScreen { Help, Play, Pause, Wardrobe, Talk, Naming, Skills, Maker, Bag, Map }
 
     /// <summary>Things a player can ask for, whatever key they are bound to.</summary>
-    public enum GameAction { SlotLeft, SlotRight, SlotSwift, Interact, Inventory, SwapOutfit, Retry, Save, Load, Help, Back, Quit, Choice1, Choice2, Choice3, Choice4, Choice5, Choice6, Choice7, Choice8, Choice9, Choice10, Circuit, Core, Skills, Up, Down, Prev, Next, Map }
+    public enum GameAction { SlotLeft, SlotRight, SlotSwift, Interact, Inventory, SwapOutfit, Retry, Save, Load, Help, Back, Quit, Choice1, Choice2, Choice3, Choice4, Choice5, Choice6, Choice7, Choice8, Choice9, Choice10, Circuit, Core, Skills, Up, Down, Prev, Next, Map, Gaze, Ride }
 
     /// <summary>Text of the data files, however the host loads them.</summary>
     public sealed class GameData
@@ -188,7 +188,8 @@ namespace VanDao.Core
                         case GameAction.Circuit: press = Command.Circuit; break;
                         case GameAction.Core: press = Command.Core; break;
                         case GameAction.Interact:
-                            if (World.ThingInReach != RiverThing.None && !NearerToHer) TouchRiver();
+                            if (World.Riding) PressRide();
+                            else if (World.ThingInReach != RiverThing.None && !NearerToHer) TouchRiver();
                             else if (World.CanTendLamp || World.LampInNeed >= 0) press = Command.Tend;
                             else if (SpotBefore is SpotState near) OpenSpot(near);
                             else if (World.TalkPartner is string who) TalkTo(who);
@@ -201,6 +202,7 @@ namespace VanDao.Core
                             else if (World.CanRaiseLamp) press = Command.Tend;
                             break;
                         case GameAction.Inventory:
+                            if (World.Riding) PressRide();
                             OpenBag();
                             break;
                         case GameAction.SwapOutfit:
@@ -209,6 +211,8 @@ namespace VanDao.Core
                             break;
                         case GameAction.Retry: if (FightEnded && !Settled) Restart(); break;
                         case GameAction.Skills: if (World.PlayerAlive) OpenSkills(); break;
+                        case GameAction.Gaze: PressGaze(); break;
+                        case GameAction.Ride: PressRide(); break;
                         case GameAction.Map: Open(GameScreen.Map); break;
                         case GameAction.Back: Open(GameScreen.Pause); break;
                         case GameAction.Help: Open(GameScreen.Help); break;
@@ -363,6 +367,7 @@ namespace VanDao.Core
         /// <summary>The prompt for the interact key, or null.</summary>
         public string InteractPrompt =>
             Screen != GameScreen.Play ? null
+            : World.Riding ? T("ui.prompt.alight")
             : World.ThingInReach != RiverThing.None && !NearerToHer ? RiverPrompt
             : World.CanTendLamp && World.Action == PlayerAction.None ? T("ui.prompt.lamp")
             : World.LampInNeed is int lamp && lamp >= 0 ? World.Action != PlayerAction.None ? null : T(World.TempleLamps[lamp].Lit ? "ui.prompt.steady" : "ui.prompt.relight")

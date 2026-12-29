@@ -28,7 +28,8 @@ namespace VanDao.Core
         WardenSpoke, ThreadCut, ChainWrapped, ChainBroke, GuideLampHit, SealLit,
         PlaceFound, ShadeLost,
         TideTurned, WaterDeep, SweptAway,
-        HourTurned, WatchHears, WatchSees, WatchLost, WatchGreets, WatchCaught
+        HourTurned, WatchHears, WatchSees, WatchLost, WatchGreets, WatchCaught,
+        VeinFelt, EyeFound, GazeEnded, RideBegan, RideEnded
     }
 
     public readonly struct GameEvent
@@ -158,7 +159,7 @@ namespace VanDao.Core
         public bool PlayerInvulnerable => Action == PlayerAction.Dash && ActionElapsedMs >= Tuning.DashSafeFromMs && ActionElapsedMs < Tuning.DashSafeUntilMs;
 
         /// <summary>No fight and no unfinished action, so a save holds everything that matters.</summary>
-        public bool IsSafePoint => !Watching && !InTrial && !Chased && Action == PlayerAction.None && Sword == SwordLeg.None && (!DuelistAlive || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
+        public bool IsSafePoint => !Watching && !InTrial && !Chased && !Riding && Action == PlayerAction.None && Sword == SwordLeg.None && (!DuelistAlive || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
 
         public bool CanTendLamp => AtLanding && PlayerAlive && !LampLit && Vec2.Distance(PlayerPos, Tuning.Lamp) <= Tuning.LampReach;
 
@@ -220,6 +221,7 @@ namespace VanDao.Core
             TickTide();
             TickTown();
             TickLand();
+            TickVeins();
             TickWatch();
             TickRiver();
             TickTrial();
@@ -231,6 +233,7 @@ namespace VanDao.Core
         {
             if (input.Press != Command.None) { buffered = input.Press; bufferedAtMs = TimeMs; }
             else if (buffered != Command.None && TimeMs - bufferedAtMs > Tuning.InputBufferMs) buffered = Command.None;
+            if (Riding && buffered != Command.None && buffered != Command.Circuit) Alight(); // whoever strikes, strikes from the ground
 
             // Finish the running action first so a buffered command can start on this same tick.
             switch (Action)
@@ -313,7 +316,8 @@ namespace VanDao.Core
                 if (Drawing && Action == PlayerAction.None) factor = 0;
                 if (Shelled) factor *= Way.ShellSpeed;
                 PlayerMoving = move.LengthSq > 0.01f && factor > 0;
-                PlayerPos = Resolve(PlayerPos + move * (Tuning.PlayerSpeed * factor * Stride * Dt), Tuning.PlayerRadius);
+                Vec2 next = PlayerPos + move * (Tuning.PlayerSpeed * factor * Stride * Dt);
+                PlayerPos = Riding ? Above(next) : Resolve(next, Tuning.PlayerRadius);
             }
 
             if (TimeMs >= QiRegenFromMs) QiMilli = Math.Min(MaxQi * 1000, QiMilli + Tuning.QiPerSecond * TickMs);
@@ -408,6 +412,7 @@ namespace VanDao.Core
             if (InTrial) TrialHits++; // a storm leaves no cuts to show
             else Wounds.Add(new Wound { Id = "wound." + (Wounds.Count + 1), Cause = cause, TimeMs = TimeMs, Damage = amount });
             HurtUntilMs = TimeMs + Tuning.HurtMs;
+            if (Riding) { Alight(); Emit(EventKind.RideEnded, PlayerPos, 0, "hit"); }
             Emit(EventKind.PlayerHit, PlayerPos, amount, cause);
             bool steady = (braced || Fx(Effect.Poise) > 0) && PlayerHp > 0;
             if (Action == PlayerAction.CastWindup && !steady) Emit(EventKind.CastInterrupted, PlayerPos);

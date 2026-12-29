@@ -234,7 +234,7 @@ namespace VanDao
                     case EventKind.WardenSpoke: Play("alert"); break;
                     case EventKind.ShadeHit: Play("cut"); break;
                     case EventKind.ShadeGone: Play("out"); break;
-                    case EventKind.TrialEnded: Play(e.Tag == "failed" || e.Tag == "spar_lost" || e.Tag.StartsWith("wild_") ? "lost" : e.Tag == "spar_won" ? "won" : "ascend"); break;
+                    case EventKind.TrialEnded: Play(e.Tag == "failed" || e.Tag.StartsWith("spar_") && e.Tag.EndsWith("lost") || e.Tag.StartsWith("wild_") ? "lost" : e.Tag.StartsWith("spar_") ? "won" : "ascend"); break;
                     case EventKind.ArtStarted: Play(e.Tag == ArtCatalog.Ids[0] ? "catch" : e.Tag.StartsWith("body") ? "refuse" : "cast"); break;
                     case EventKind.ArtReleased: Play(SoundOf(flow.World.Arts.Find(e.Tag).Command)); break;
                     case EventKind.ArtLearned: Play("ascend"); break;
@@ -244,6 +244,11 @@ namespace VanDao
                     case EventKind.IceBroken: Play("block"); Play("spark"); break;
                     case EventKind.BraceHeld: Play("block"); break;
                     case EventKind.PlaceFound: Play("spark"); break;
+                    case EventKind.VeinFelt: Play("catch"); break;
+                    case EventKind.EyeFound: Play("spark"); break;
+                    case EventKind.GazeEnded: Play("out"); break;
+                    case EventKind.RideBegan: Play("throw"); break;
+                    case EventKind.RideEnded: Play("catch"); break;
                     case EventKind.TideTurned: if (e.Tag == "rising") Play("wave"); break;
                     case EventKind.HourTurned: Play(e.Tag == "day" ? "peace" : e.Tag == "night" ? "burst" : "block"); break;
                     case EventKind.WatchHears: Play("locked"); break;

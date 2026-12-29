@@ -240,6 +240,21 @@
         "bedCoins": 3, "badBedCoins": 6, "sweepCoins": 5, "fineCoins": 4, "fineMost": 3, "roundsCoins": 6, "cuffYears": 1, "stockDays": 3
       }
     },
+    "veins": {
+      "eyes": {"count": 3, "clear": 2.6, "apart": 17, "findAt": 6, "wetFrom": 0.34, "wetTo": 0.7},
+      "people": [
+        {"land": "Plain", "prizeId": "feet.field", "person": {"id": "npc.ngoai_de.swordsman", "trade": "swordsman", "regionId": "region.van_tan", "gender": "f", "work": {"x": 9, "y": 4}, "shelter": {"x": 9, "y": 4}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []},
+         "foe": {"id": "rival.swordsman", "move": "cut", "hp": 150, "damage": 22, "speed": 3.1, "range": 2.1, "arcDegrees": 110, "sight": 8, "rush": 0, "telegraphMs": 480, "recoverMs": 700}},
+        {"land": "Coast", "prizeId": "hands.cinnabar", "person": {"id": "npc.vong_trieu.talismanist", "trade": "talismanist", "regionId": "region.cuu_do", "gender": "m", "work": {"x": 9, "y": 4}, "shelter": {"x": 9, "y": 4}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []},
+         "foe": {"id": "rival.talismanist", "move": "burst", "hp": 115, "damage": 24, "speed": 2.2, "range": 1.7, "arcDegrees": 360, "sight": 8, "rush": 0, "telegraphMs": 800, "recoverMs": 750}},
+        {"land": "Town", "prizeId": "weapon.ladle", "person": {"id": "npc.cam_canh.tinker", "trade": "tinker", "regionId": "region.ben_tro", "gender": "m", "work": {"x": 9, "y": 4}, "shelter": {"x": 9, "y": 4}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []},
+         "foe": {"id": "rival.tinker", "move": "slam", "hp": 190, "damage": 30, "speed": 2.5, "range": 2.4, "arcDegrees": 360, "sight": 8, "rush": 0, "telegraphMs": 820, "recoverMs": 1250}}
+      ],
+      "numbers": {
+        "gazeQi": 2, "glow": 11, "rideQi": 5, "rideLeast": 10, "rideSpeed": 2.1, "travelQi": 20,
+        "density": 9, "sitDays": 2, "restDays": 6, "moveDays": 5, "sharePercent": 50, "freePercent": 150, "keptPercent": 70, "seatPercent": 125, "realmHpPercent": 45
+      }
+    },
     "storm": {"bolts": 8, "firstGapMs": 2300, "lastGapMs": 1400, "damage": 24},
     "numbers": {
       "beastDays": 15, "rootDaysMin": 8, "rootDaysMore": 6, "patientDays": 18, "wakeDays": 4, "rootCoins": 14, "labourDays": 4, "kilnCoins": 4,
@@ -275,7 +290,10 @@
       {"id": "npc.cam_canh.captain", "regionId": "region.cuu_do", "gender": "m", "least": 12, "most": 24, "heirs": true},
       {"id": "npc.cam_canh.scribe", "regionId": "region.cuu_do", "gender": "m", "least": 22, "most": 44, "heirs": true},
       {"id": "npc.cam_canh.lanternsmith", "regionId": "region.ben_tro", "gender": "f", "least": 16, "most": 34, "heirs": true},
-      {"id": "npc.cam_canh.fence", "regionId": "region.van_tan", "gender": "f", "least": 14, "most": 32, "heirs": true}
+      {"id": "npc.cam_canh.fence", "regionId": "region.van_tan", "gender": "f", "least": 14, "most": 32, "heirs": true},
+      {"id": "npc.ngoai_de.swordsman", "regionId": "region.van_tan", "gender": "f", "least": 40, "most": 80, "heirs": true},
+      {"id": "npc.vong_trieu.talismanist", "regionId": "region.cuu_do", "gender": "m", "least": 30, "most": 60, "heirs": true},
+      {"id": "npc.cam_canh.tinker", "regionId": "region.ben_tro", "gender": "m", "least": 8, "most": 18, "heirs": true}
     ]
   }
 }

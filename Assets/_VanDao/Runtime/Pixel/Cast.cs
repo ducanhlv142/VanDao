@@ -86,6 +86,9 @@ namespace VanDao
             ["scribe"] = new Garb { Coat = R(0xC8CCC0), Trim = R(0x3E4468), Under = R(0x6A7488), Sash = R(0x3E4468), Cord = R(0x8A5A3E), Pants = R(0x5E6472), Boots = Black, Wrap = R(0x2E3050), Over = R(0x4A5478), Skin = Pale, Sleeve = Sleeve.Wide, Hem = 47, Worn = Worn.Panel | Worn.Soot, Face = new Visage { Eyes = 0x5A6A94, Tilt = 0.1f, Smile = 0.1f } },
             ["lanternsmith"] = new Garb { Coat = R(0xD88A4A), Trim = R(0x7A3A44), Under = R(0xF0E0C0), Sash = R(0x3E7A78), Cord = Red, Pants = R(0x5A4A5E), Boots = Leather, Wrap = R(0x9A6A4A), Over = R(0xB8584A), Woman = true, Sleeve = Sleeve.Rolled, Hem = 33, Worn = Worn.Apron | Worn.Glove | Worn.Tassel, Face = new Visage { Eyes = 0x7A4A34, Tilt = 0.5f, Smile = 0.7f, Lashes = true } },
             ["fence"] = new Garb { Coat = R(0x4A3E62), Trim = R(0xA8783E), Under = R(0x7E4A5A), Sash = R(0x2E2A44), Cord = Gold, Pants = R(0x34304A), Boots = Black, Wrap = R(0x5A4A5E), Over = R(0x2E3450), Skin = Umber, Woman = true, Hem = 40, Worn = Worn.Cape | Worn.Coins | Worn.Vials, Face = new Visage { Eyes = 0xB08A3E, Tilt = 0.9f, Smile = 0.9f, Lashes = true } },
+            ["swordsman"] = new Garb { Coat = R(0xEAE6F2), Trim = R(0xC04A5A), Under = R(0x3A4470), Sash = R(0xC04A5A), Cord = Gold, Pants = R(0x4A5482), Boots = Black, Wrap = R(0x3E4668), Over = R(0x8FB4DC), Woman = true, Hem = 40, Worn = Worn.Tassel | Worn.Panel | Worn.Token, Face = new Visage { Eyes = 0xB04A5A, Tilt = 0.8f, Brow = 1.2f, Smile = 0.8f, Lashes = true } },
+            ["talismanist"] = new Garb { Coat = R(0x5E5A86), Trim = R(0xE4D28A), Under = R(0xE8E0CC), Sash = R(0x3A3458), Cord = Red, Pants = R(0x3E3A58), Boots = Black, Wrap = R(0x4A4468), Over = R(0x46426E), Skin = Pale, Sleeve = Sleeve.Wide, Hem = 48, Worn = Worn.Mantle | Worn.Strap | Worn.Vials, Face = new Visage { Eyes = 0x7A6AA8, Tilt = -0.1f, Brow = 0.8f, Frown = 0.6f, Smile = 0 } },
+            ["tinker"] = new Garb { Coat = R(0x7E6A52), Trim = R(0x4E5E6A), Under = R(0xB8A488), Sash = R(0x8A4434), Cord = Bone, Pants = R(0x54505A), Boots = Leather, Wrap = R(0x6A5040), Over = R(0x5A4A40), Skin = Tan, Sleeve = Sleeve.Rolled, Hem = 30, Worn = Worn.Apron | Worn.Patches | Worn.Soot, Face = new Visage { Eyes = 0x5A6A7A, Brow = 1.6f, Smile = 0.5f, Old = true, Stubble = true, Brows = 0xFFB4AEB4 } },
             ["watchman"] = new Garb { Coat = R(0x3A4E72), Trim = R(0xC8A04A), Under = R(0x8A3A36), Sash = R(0x7A3038), Cord = Bone, Pants = R(0x343A50), Boots = Black, Wrap = R(0x55505E), Over = R(0x8A3A36), Skin = Tan, Hem = 34, Worn = Worn.Panel | Worn.Token, Face = new Visage { Eyes = 0x4A4A5A, Brow = 1.2f, Frown = 0.2f, Smile = 0 } }
         };
 
@@ -126,6 +129,9 @@ namespace VanDao
             ["scribe"] = new HairLook { Color = Raven, Band = R(0x3E4468), Bangs = Bangs.Parted, Top = Top.PinnedBun, Pin = 0x8A5A3E, Locks = 15, Loose = true },
             ["lanternsmith"] = new HairLook { Color = R(0x6A3A34), Band = R(0x3E7A78), Bangs = Bangs.Jagged, Headscarf = true, Top = Top.NapeBun, Locks = 9 },
             ["fence"] = new HairLook { Color = Raven, Band = Gold, Bangs = Bangs.Side, Long = true, Tail = true, Streak = true, Locks = 16 },
+            ["swordsman"] = new HairLook { Color = R(0x3A2438), Band = R(0xD85A68), Bangs = Bangs.Side, Tail = true, Banded = true, Top = Top.Tuft, Locks = 17 },
+            ["talismanist"] = new HairLook { Color = Ash, Band = R(0xE4D28A), Bangs = Bangs.Parted, Long = true, Top = Top.PinnedBun, Pin = 0xC04438, Streak = true, Locks = 20 },
+            ["tinker"] = new HairLook { Color = Silver, Band = R(0x8A4434), Bangs = Bangs.Jagged, Banded = true, Top = Top.Bun, Locks = 5, Loose = true },
             ["watchman"] = new HairLook { Color = Raven, Band = R(0x8A3A36), Bangs = Bangs.Blunt, Top = Top.Bun, Locks = 6 }
         };
 
