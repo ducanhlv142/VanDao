@@ -1,11 +1,11 @@
-# Runs the built game by itself, without a window: every area with and without the graphics card, and copies of old saves. Two to four minutes.
-# Usage: Tools\try-build.ps1 [-Aside]   -Aside takes Build\Next instead of Build\Windows. The player's own save is only ever copied.
-param([switch]$Aside)
+# Runs the built game by itself, without a window: every area with and without the graphics card, three new lives through their own story, and copies of old saves. Two to four minutes.
+# Usage: Tools\try-build.ps1 [-Aside]   -Only Story runs that one. -Aside takes Build\Next instead of Build\Windows. The player's own save is only ever copied.
+param([switch]$Aside, [string]$Only)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $game = Join-Path $root ("Build\{0}\VanDao.exe" -f $(if ($Aside) { 'Next' } else { 'Windows' }))
 $logs = Join-Path $root 'Build\Logs'
-$runs = @(@{ Name = 'Start'; Mode = 'start'; Gpu = $false }, @{ Name = 'StartGpu'; Mode = 'start'; Gpu = $true })
+$runs = @(@{ Name = 'Start'; Mode = 'start'; Gpu = $false }, @{ Name = 'StartGpu'; Mode = 'start'; Gpu = $true }, @{ Name = 'Story'; Mode = 'story'; Gpu = $false })
 $saves = @(@(Get-ChildItem (Join-Path $root 'Tests\Fixtures\save-v*.json') | Sort-Object { [int]($_.BaseName -replace '\D') } | Select-Object -Last 1).FullName)
 $own = Join-Path $env:USERPROFILE 'AppData\LocalLow\KUVKO\VanDao\slot1.json'
 if (Test-Path $own) { $saves += $own }
@@ -15,6 +15,7 @@ foreach ($save in $saves) {
     Copy-Item $save (Join-Path $root "Build\$name\check-save\slot1.json") -Force
     $runs += @{ Name = $name; Mode = 'load'; Gpu = $false }
 }
+if ($Only) { $runs = @($runs | Where-Object { $_.Name -eq $Only }) }
 foreach ($r in $runs) {
     $folder = Join-Path $root "Build\$($r.Name)"
     New-Item -ItemType Directory -Force $folder | Out-Null

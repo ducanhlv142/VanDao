@@ -106,6 +106,21 @@ namespace VanDao.Core
             Emit(EventKind.RiverSaved, at, 0, LenderGone ? "small" : "lender");
             return true;
         }
+
+#if VANDAO_DEV
+        /// <summary>For the automatic run only: to one of the three places, at a time when it has something to say.</summary>
+        public void RehearsePast(string clue)
+        {
+            if (clue == "past.sea") while (SpringIn > 0) PassDays(1);
+            if (clue == "past.book" && Hour != TownHour.Day) PassDays(1);
+            for (int k = 0; k < LandMap.Lairs.Count; k++) LairDays[k] = Day;
+            if (InTown) Watch.Clear();
+            if (clue == "past.knock") { RehearseEye(0); return; }
+            if (AtCoast) WaitTide(TidePhase.Low);
+            TickWildFolk();
+            RehearseStand(LandMap.Ground.Points[AtCoast ? CoastDef.Steps : TownDef.Archive]);
+        }
+#endif
     }
 
     /// <summary>The same in words. Every line has to hold for all three origins, and for lives that began before there was a boat.</summary>

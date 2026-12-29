@@ -19,6 +19,7 @@ namespace VanDao
     /// -vdresume DIR  a second process that loads what -vdcheck saved
     /// -vdload DIR    opens a copy of any save at DIR/check-save/slot1.json, looks round, then saves and opens it again. Also without a picture.
     /// -vdstart DIR   opens every place and screen without taking a picture, so it also runs with -batchmode -nographics
+    /// -vdstory DIR   three new lives, one for each origin, each through its own story to a different end. Also without a picture.
     /// -vdbench DIR   warm-up, then timed laps of the clean and the heavy scene. -vdtime warm,lap,laps and -vdvsync 0|1 change it.
     /// </summary>
     public sealed class DevRun : MonoBehaviour
@@ -26,7 +27,7 @@ namespace VanDao
         public GameRoot root;
         public static float FixedStep { get; private set; }
 
-        static readonly string Mode = Array.Find(new[] { "-vdcheck", "-vdresume", "-vdbench", "-vdstart", "-vdload" }, m => Arg(m) != null), Folder = Mode == null ? null : Path.GetFullPath(Arg(Mode));
+        static readonly string Mode = Array.Find(new[] { "-vdcheck", "-vdresume", "-vdbench", "-vdstart", "-vdstory", "-vdload" }, m => Arg(m) != null), Folder = Mode == null ? null : Path.GetFullPath(Arg(Mode));
         public static bool Wanted => Mode != null;
         public static string SavePath => Mode == null ? null : Path.Combine(Folder, "check-save", "slot1.json");
 
@@ -49,17 +50,187 @@ namespace VanDao
             Directory.CreateDirectory(Folder);
             Application.runInBackground = true;
             Application.logMessageReceived += (message, trace, type) => { if (type != LogType.Log && type != LogType.Warning) Check(false, "Unity: " + message); };
-            IEnumerator run = Mode == "-vdcheck" ? CheckRun() : Mode == "-vdresume" ? ResumeRun() : Mode == "-vdstart" ? StartRun() : Mode == "-vdload" ? LoadRun() : BenchRun();
-            while (true)
+            IEnumerator run = Mode == "-vdcheck" ? CheckRun() : Mode == "-vdresume" ? ResumeRun() : Mode == "-vdstart" ? StartRun() : Mode == "-vdstory" ? StoryRun() : Mode == "-vdload" ? LoadRun() : BenchRun();
+            // Steps inside steps are run from here too: Unity would swallow an error in one and wait for ever.
+            var steps = new System.Collections.Generic.Stack<IEnumerator>();
+            steps.Push(run);
+            while (steps.Count > 0)
             {
                 object step;
-                try { if (!run.MoveNext()) break; step = run.Current; }
+                try { if (!steps.Peek().MoveNext()) { steps.Pop(); continue; } step = steps.Peek().Current; }
                 catch (Exception e) { Check(false, e.ToString()); break; }
+                if (step is IEnumerator inner && !(step is CustomYieldInstruction)) { steps.Push(inner); continue; }
                 yield return step;
             }
             report.AppendLine(failed == 0 ? "\nTất cả đạt" : "\nKhông đạt: " + failed);
             File.WriteAllText(Path.Combine(Folder, Mode.Substring(3) + ".txt"), report.ToString(), new UTF8Encoding(false));
             Application.Quit(failed == 0 ? 0 : 1);
+        }
+
+        /// <summary>From the first moment on the boat until he puts his sabre down. Null: the first answer she offers.</summary>
+        IEnumerator ComeAshore(string origin)
+        {
+            Flow.Autopilot = Crossing;
+            for (int i = 0; i < 200 && Flow.Screen != GameScreen.Talk; i++) yield return null;
+            Check(Flow.Screen == GameScreen.Talk && Flow.TalkOptions.Count > 1, "somebody asks on the boat");
+            if (origin == null) Flow.Press(GameAction.Choice1); else Pick("talk.ask.origin." + origin);
+            yield return null;
+            Flow.Press(GameAction.Interact);
+            for (int i = 0; i < 3000 && World.ThingInReach != RiverThing.Shore; i++) yield return null;
+            Flow.Press(GameAction.Interact);
+            yield return null;
+            Check(World.AtLanding && World.Origin != null && (origin == null || World.Origin.Id == origin) && Flow.Screen == GameScreen.Talk && Flow.TalkingTo == null, "ashore as " + World.Origin?.Id);
+            Flow.Press(GameAction.Interact);
+            Flow.Autopilot = Truce;
+            for (int i = 0; i < 3000 && World.Duelist != DuelistState.Peace; i++) yield return null;
+            Check(World.Duelist == DuelistState.Peace, "the landing");
+        }
+
+        bool Offers(string key) { foreach (TalkOption o in Flow.TalkOptions) if (o.Text.StartsWith(Flow.T(key).Split('{')[0])) return true; return false; }
+        void Pick(string key)
+        {
+            foreach (TalkOption o in Flow.TalkOptions) if (o.Text.StartsWith(Flow.T(key).Split('{')[0])) { o.Pick(); return; }
+            var had = new StringBuilder();
+            foreach (TalkOption o in Flow.TalkOptions) had.Append(" | ").Append(o.Text);
+            Check(false, "an answer: " + key + " among" + had + ", " + Flow.Screen);
+        }
+        IEnumerator CloseBoards() { for (int i = 0; i < 6 && Flow.Screen == GameScreen.Talk; i++) { Flow.Press(GameAction.Back); yield return null; } Check(Flow.Screen == GameScreen.Play, "back from the board, now " + Flow.Screen); }
+        IEnumerator Safe() { for (int i = 0; i < 600 && !World.IsSafePoint; i++) yield return null; }
+        IEnumerator Ask(string who, params string[] keys)
+        {
+            yield return Safe();
+            World.RehearseStand(World.WhereIs(who) + (who == Core.World.FerrymanId ? new Core.Vec2(0, -0.9f) : new Core.Vec2(-0.5f, -0.6f)));
+            yield return Frames(3);
+            yield return Tapped(Key.E);
+            Check(Flow.TalkingTo == who, "talking to " + who + ", not " + Flow.TalkingTo);
+            foreach (string key in keys) { Pick(key); yield return Frames(3); }
+            Check(Flow.Screen == GameScreen.Talk, "an answer from " + who);
+            yield return CloseBoards();
+        }
+        IEnumerator ToGrave()
+        {
+            yield return Safe();
+            World.RehearseStand(World.Opening.Dock.Grave + new Core.Vec2(-0.3f, 0.5f));
+            yield return Frames(3);
+            Check(World.AtGrave, "beside it");
+        }
+        IEnumerator Walk(params Place[] way)
+        {
+            foreach (Place to in way)
+            {
+                yield return Safe();
+                World.RehearseGate(to);
+                yield return Frames(2);
+                yield return Tapped(Key.E);
+                yield return Frames(10);
+                Check(World.Place == to, "on foot to " + to + ", now " + World.Place + ", " + Flow.Screen);
+            }
+        }
+
+        IEnumerator StoryRun()
+        {
+            FixedStep = 0.05f;
+            if (Keyboard.current == null) InputSystem.AddDevice<Keyboard>("story keyboard");
+            string[] ends = { Core.World.PastAnswered, Core.World.PastKept, Core.World.PastGiven };
+            for (int life = 0; life < 3; life++)
+            {
+                if (life == 0) Flow.NewLife();
+                Flow.Press(GameAction.Back);
+                if (life > 0) { yield return null; Flow.Press(GameAction.Retry); } // from the pause page, as a player does it
+                yield return null;
+                Check(Flow.Screen == GameScreen.Maker, "asked who it is, on " + Flow.Screen);
+                string end = ends[life], name = "Nguyễn Vạn " + new[] { "Một", "Hai", "Ba" }[life], origin = World.Opening.Origins[life].Id;
+                Flow.Type(new string('\b', 30) + name);
+                Flow.Press(GameAction.Interact);
+                yield return null;
+                Check(Flow.Screen == GameScreen.Play && World.OnRiver && Flow.PlayerName == name, "life " + (life + 1) + ", " + origin + ", to the end " + end);
+                yield return ComeAshore(origin);
+                if (!World.AtLanding) yield break;
+                Flow.Autopilot = Still;
+                yield return Frames(60);
+
+                yield return ToGrave();
+                yield return Tapped(Key.E);
+                Check(World.Heard.Contains("saw_grave") && Flow.Screen == GameScreen.Talk, "looked at once");
+                yield return CloseBoards();
+                yield return Ask(World.Opening.Dock.BookId, "talk.ask.grave");
+                yield return ToGrave();
+                yield return Tapped(Key.E);
+                Pick(life == 1 ? "ui.grave.do_leave" : "ui.grave.do_take");
+                yield return Frames(3);
+                Check(World.Heard.Contains(life == 1 ? "grave_left" : "grave_took"), "settled there");
+                yield return CloseBoards();
+                World.LearnOfTemple();
+
+                // The three places, in another order and at another eye each time.
+                Place knock = new[] { Place.Plain, Place.Coast, Place.Town }[life];
+                yield return Walk(Place.Plain);
+                foreach (Place land in life == 1 ? new[] { Place.Town, Place.Plain, Place.Coast, Place.Plain } : new[] { Place.Plain, Place.Coast, Place.Plain, Place.Town, Place.Plain })
+                {
+                    if (land != World.Place) yield return Walk(land);
+                    foreach (string clue in new[] { "past.knock", land == Place.Coast ? "past.sea" : land == Place.Town ? "past.book" : null })
+                    {
+                        if (clue == null || World.Heard.Contains(clue) || clue == "past.knock" && land != knock) continue;
+                        yield return Safe();
+                        World.RehearsePast(clue);
+                        yield return Frames(3);
+                        yield return Tapped(Key.E);
+                        Pick(clue == "past.knock" ? "ui.past.do_knock" : clue == "past.sea" ? "ui.past.do_sea" : "ui.past.do_book");
+                        yield return Frames(3);
+                        Check(World.Heard.Contains(clue) && Flow.Screen == GameScreen.Talk, clue + " in " + land + ", " + World.PastCluesFound + " of 3");
+                        yield return CloseBoards();
+                        Check(Flow.ErrandLine != null, "a next step after " + clue);
+                    }
+                }
+                yield return Walk(Place.Landing);
+
+                Check(World.PastWaits, "it waits");
+                yield return ToGrave();
+                yield return Frames(40);
+                for (int i = 0; i < Core.World.KnocksNeeded; i++) { Check(World.Knocks == i && Flow.Screen == GameScreen.Play, "knock " + (i + 1)); yield return Tapped(Key.E); }
+                Check(Flow.Screen == GameScreen.Talk && World.SitsByGrave, "an answer");
+                yield return Frames(40);
+                foreach (string ask in new[] { "who", "me", "why" }) { Pick("ui.past.ask_" + ask); yield return Frames(3); }
+                foreach (string how in ends) Check(Offers("ui.past.do_" + how), "a way out: " + how);
+                Pick("ui.past.do_" + end);
+                yield return Frames(3);
+                Check(World.PastHow == end && Flow.Screen == GameScreen.Talk, "ended as " + World.PastHow);
+                if (end == Core.World.PastGiven)
+                {
+                    Pick("ui.past.do_name");
+                    yield return Frames(3);
+                    Check(Flow.Screen == GameScreen.Naming && Flow.Suggestions.Count == 3, "a board to write on");
+                    name = "Trần Lại Gần";
+                    Flow.Type(new string('\b', 30) + name);
+                    yield return Frames(2);
+                    Flow.Press(GameAction.Interact);
+                    yield return Frames(3);
+                    Check(Flow.HasOwnName && Flow.PlayerName == name, "written: " + Flow.PlayerName + ", " + Flow.NamingProblem);
+                }
+                yield return CloseBoards();
+                yield return Frames(40);
+                yield return ToGrave();
+                yield return Tapped(Key.E);
+                Check(Flow.Screen == GameScreen.Talk, "afterwards");
+                yield return CloseBoards();
+                yield return Ask(Core.World.FerrymanId, "talk.ask.past_her");
+                yield return Ask(World.Opening.Dock.BookId, "talk.ask.past_fisher");
+                World.TravelTo(Place.Temple);
+                yield return Frames(20);
+                yield return Ask(World.Paths.AbbotId, "talk.ask.matters", "talk.ask.past_abbot");
+                World.TravelTo(Place.Landing);
+                yield return Frames(20);
+
+                World before = World;
+                Flow.Press(GameAction.Save);
+                yield return Frames(5);
+                Flow.Press(GameAction.Load);
+                yield return Frames(20);
+                Check(World != before && World.PastHow == end && World.Origin?.Id == origin && Flow.PlayerName == name, "saved and opened again: " + World.PastHow + ", " + World.Origin?.Id + ", " + Flow.PlayerName + ", " + Flow.Message);
+                yield return Frames(20);
+            }
+            // They stand 24 above the edge and must stay under the middle, where the player is.
+            Check(root.hud.LowestTalk > 70 && root.hud.TallestTalk + 24 < 450, $"talk boxes from {root.hud.LowestTalk:0} to {root.hud.TallestTalk:0} high out of 900");
         }
 
         /// <summary>Only asks whether everything opens without an error. Nobody looks at the picture.</summary>
@@ -84,20 +255,7 @@ namespace VanDao
             Flow.Press(GameAction.Interact);
             yield return null;
             Check(Flow.Screen == GameScreen.Play && World.OnRiver && Flow.PlayerName == "Nguyễn Vạn Đạo", "a new life");
-            Flow.Autopilot = Crossing;
-            for (int i = 0; i < 200 && Flow.Screen != GameScreen.Talk; i++) yield return null;
-            Check(Flow.Screen == GameScreen.Talk && Flow.TalkOptions.Count > 1, "somebody asks on the boat");
-            Flow.Press(GameAction.Choice1);
-            yield return null;
-            Flow.Press(GameAction.Interact);
-            for (int i = 0; i < 3000 && World.ThingInReach != RiverThing.Shore; i++) yield return null;
-            Flow.Press(GameAction.Interact);
-            yield return null;
-            Check(World.AtLanding && World.Origin != null && Flow.Screen == GameScreen.Talk && Flow.TalkingTo == null, "ashore");
-            Flow.Press(GameAction.Interact);
-            Flow.Autopilot = Truce;
-            for (int i = 0; i < 3000 && World.Duelist != DuelistState.Peace; i++) yield return null;
-            Check(World.Duelist == DuelistState.Peace, "the landing");
+            yield return ComeAshore(null);
             Flow.Autopilot = Still;
             for (int i = 0; i < 60; i++) yield return null;
             // One chest opened by hand, then the bag with one of everything in it.
