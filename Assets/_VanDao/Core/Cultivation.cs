@@ -525,7 +525,7 @@ namespace VanDao.Core
                         break;
                     }
                     Vec2 facing = ShadeFacing;
-                    Vec2 goal = foe.Move == "burst" && to.Length < 3 ? ShadePos - to : PlayerPos; // it would rather not be touched
+                    Vec2 goal = foe.Move == "burst" && to.Length < 3 && LineClear(ShadePos, PlayerPos) ? ShadePos - to : PlayerPos; // it would rather not be touched, but behind a tree it has to come out
                     ShadePos = FoeStep(ShadePos, goal, foe.Speed * Dt, Tuning.DuelistRadius, ref facing);
                     ShadeFacing = facing;
                     break;

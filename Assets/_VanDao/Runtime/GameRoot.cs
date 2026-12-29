@@ -209,6 +209,8 @@ namespace VanDao
                 }
                 if (Flow.Screen == GameScreen.Bag || Flow.Screen == GameScreen.Wardrobe)
                 {
+                    float turned = m.scroll.ReadValue().y;
+                    if (Flow.Screen == GameScreen.Bag && turned != 0) hud.ScrollBag(turned > 0 ? -1 : 1);
                     Item under = hud.HitBag(out bool otherPage);
                     if (under != null && (m.delta.ReadValue() != Vector2.zero || m.leftButton.wasPressedThisFrame || m.rightButton.wasPressedThisFrame)) Flow.PointAt(under); // a mouse left lying does not fight the arrow keys
                     if (!m.leftButton.wasPressedThisFrame && !m.rightButton.wasPressedThisFrame) return;

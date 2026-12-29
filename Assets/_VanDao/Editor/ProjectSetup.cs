@@ -26,7 +26,20 @@ namespace VanDao.EditorTools
         [Serializable] class Entry { public string name = null, kind = null; public float pivotX = 0, pivotY = 0, ppu = 0; }
 
         /// <summary>First run on a fresh checkout.</summary>
-        public static void All() { Project(); Sprites(); Rebuild(); }
+        public static void All()
+        {
+            Project();
+            Sprites();
+            try { Rebuild(); }
+            catch // new pictures without the new scene: Stale has to say so next time
+            {
+                var half = AssetDatabase.LoadAssetAtPath<SpriteBank>(BankPath);
+                half.crisp = null;
+                EditorUtility.SetDirty(half);
+                AssetDatabase.SaveAssets();
+                throw;
+            }
+        }
 
         [MenuItem("Van Dao/Rebuild settings")]
         public static void Project()

@@ -79,7 +79,7 @@ namespace VanDao
         public void Release()
         {
             if (picture == null) return;
-            view.targetTexture = null;
+            if (view != null) view.targetTexture = null; // when the game closes the camera may be gone first
             picture.Release();
             Object.Destroy(picture);
             picture = null;

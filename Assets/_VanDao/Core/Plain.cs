@@ -48,6 +48,9 @@ namespace VanDao.Core
 
         protected static Vec2 At(JsonObject p, float w, float h) { var v = new Vec2(p.Float("x", 0.3f, w - 0.3f), p.Float("y", 0.3f, h - 0.3f)); p.Done(); return v; }
 
+        /// <summary>Unity's runtime sums with more digits than the tests do, so a distance that fits exactly needs a hair of room.</summary>
+        const float Hair = 0.001f;
+
         /// <summary>What every wide land has, whatever else is true of it.</summary>
         protected void ReadLand(JsonObject o, CombatTuning tuning, Func<JsonObject, VillagerDef> person, string[] places, string[] trades)
         {
@@ -66,7 +69,7 @@ namespace VanDao.Core
                 {
                     var q = new JsonObject(b, p.Where + ".bodies[" + l.Bodies.Count + "]");
                     var body = new PlainBody { Offset = new Vec2(q.Float("x", -10, 10), q.Float("y", -10, 10)), Radius = q.Float("radius", 0.2f, 4), Prop = q.String("prop") };
-                    if (body.Offset.Length < body.Radius + tuning.PlayerRadius + 0.2f || body.Offset.Length > l.Clear) throw new DataException(q.Where + ": nobody could stand where the place is");
+                    if (body.Offset.Length < body.Radius + tuning.PlayerRadius + 0.2f - Hair || body.Offset.Length > l.Clear + Hair) throw new DataException(q.Where + ": nobody could stand where the place is");
                     q.Done();
                     l.Bodies.Add(body);
                 }

@@ -20,6 +20,8 @@ namespace VanDao
         RawImage figure;
         Text gearTab, looksTab, bodyText, bagKeys, bagEmpty, looksText, detailName, detailText;
         readonly Dictionary<GearSlot, ItemCell> wornCells = new Dictionary<GearSlot, ItemCell>();
+        int bagRow; // the first row in sight, when there are more than fit
+        Item bagFollowed;
         readonly ItemCell[] bagCells = new ItemCell[BagRows * GameFlow.BagColumns];
 
         ItemCell MakeCell(Transform parent, Vector2 at, string empty, float size = Cell)
@@ -105,14 +107,23 @@ namespace VanDao
             Put(bodyText, flow.BodyLine);
             foreach (KeyValuePair<GearSlot, ItemCell> kv in wornCells) Fill(kv.Value, flow.World.Worn(kv.Key), 1);
             List<Item> carried = flow.Unworn;
-            int rowsUsed = Mathf.Clamp((carried.Count + GameFlow.BagColumns - 1) / GameFlow.BagColumns, 2, BagRows);
+            int rows = (carried.Count + GameFlow.BagColumns - 1) / GameFlow.BagColumns, rowsUsed = Mathf.Clamp(rows, 2, BagRows);
+            if (bagFollowed != flow.PickedItem)
+            {
+                bagFollowed = flow.PickedItem;
+                int row = carried.IndexOf(bagFollowed) / GameFlow.BagColumns;
+                if (carried.Contains(bagFollowed)) bagRow = Mathf.Clamp(bagRow, row - BagRows + 1, row);
+            }
+            bagRow = Mathf.Clamp(bagRow, 0, Mathf.Max(0, rows - BagRows));
+            int first = bagRow * GameFlow.BagColumns;
             for (int i = 0; i < bagCells.Length; i++)
             {
                 bool there = i < rowsUsed * GameFlow.BagColumns;
                 Show(bagCells[i].Box.gameObject, there);
-                if (there) Fill(bagCells[i], i < carried.Count ? carried[i] : null, i < carried.Count ? flow.CountOf(carried[i]) : 0);
+                if (there) Fill(bagCells[i], first + i < carried.Count ? carried[first + i] : null, first + i < carried.Count ? flow.CountOf(carried[first + i]) : 0);
             }
-            Show(bagEmpty.gameObject, carried.Count == 0);
+            Show(bagEmpty.gameObject, carried.Count == 0 || rows > BagRows);
+            Put(bagEmpty, carried.Count == 0 ? flow.T("ui.bag.empty") : flow.T("ui.bag.more") + (bagRow + 1) + "–" + (bagRow + BagRows) + " / " + rows);
             Put(bagKeys, flow.T("ui.bag.keys"));
             bagPanel.sizeDelta = new Vector2(BagWidth, BagTop + rowsUsed * CellStep + 8 + bagKeys.preferredHeight + 14);
 
@@ -125,6 +136,9 @@ namespace VanDao
             detailText.rectTransform.anchoredPosition = new Vector2(16, -14 - name);
             detail.sizeDelta = new Vector2(316, 14 + name + detailText.preferredHeight + 16);
         }
+
+        /// <summary>By whole rows; down is positive.</summary>
+        public void ScrollBag(int rows) => bagRow += rows; // kept within the bag when it is drawn
 
         /// <summary>The thing under the mouse, or null; and whether the mouse is on the name of the other page.</summary>
         public Item HitBag(out bool otherPage)
@@ -144,7 +158,7 @@ namespace VanDao
             if (flow.Screen != GameScreen.Bag) return null;
             if (BagLow + detail.sizeDelta.y > 890) return "the words about " + flow.PickedItem.Def.Id + " are " + detail.sizeDelta.y + " tall";
             if (18 + BagWidth + 8 + 316 > 1190) return "too wide for the window";
-            if (flow.Unworn.Count > bagCells.Length) return "more things than places";
+            if (flow.Unworn.Contains(flow.PickedItem) && !System.Array.Exists(bagCells, c => c.Box.gameObject.activeSelf && c.Shown == flow.PickedItem)) return flow.PickedItem.Def.Id + " is out of sight";
             return bodyText.preferredHeight > BagTop - WornTop ? "the numbers are " + bodyText.preferredHeight + " tall" : null;
         }
     }
