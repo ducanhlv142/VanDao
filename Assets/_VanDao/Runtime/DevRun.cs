@@ -126,6 +126,20 @@ namespace VanDao
                 yield return null;
                 if (root.hud.BagProblem() is string wrong) Check(false, "the bag: " + wrong);
                 if (it.Def.Slot != null && !World.IsWorn(it)) { Flow.UsePicked(); yield return null; Check(World.IsWorn(it), "put on " + it.Def.Id); }
+                if (it.Def.Slot != GearSlot.Robe && it.Def.Slot != GearSlot.Head || !World.HasOwnLook(it.Def.Slot.Value)) continue;
+                // The page of clothes names it, covers it and shows it again.
+                Flow.Press(GameAction.SwapOutfit);
+                foreach (bool shown in new[] { true, false, true })
+                {
+                    yield return null;
+                    Check(World.ShowsGear(it.Def.Slot.Value, Flow.Session.Appearance) == shown && root.hud.BagProblem() == null, it.Def.Id + (shown ? " shows" : " is covered") + ", the page is " + root.hud.BagHeight + " tall " + root.hud.BagProblem());
+                    if (shown != (Flow.Screen == GameScreen.Wardrobe && World.ShowsGear(it.Def.Slot.Value, Flow.Session.Appearance))) break;
+                    Flow.Press(it.Def.Slot == GearSlot.Robe ? GameAction.Choice4 : GameAction.Choice5);
+                }
+                yield return null;
+                Flow.Press(it.Def.Slot == GearSlot.Robe ? GameAction.Choice4 : GameAction.Choice5); // three presses covered it, the fourth shows it
+                Flow.Press(GameAction.SwapOutfit);
+                yield return null;
             }
             Flow.Press(GameAction.SwapOutfit);
             for (int i = 0; i < 140; i++) yield return null; // once round
@@ -404,6 +418,7 @@ namespace VanDao
                 Check(!World.Riding, "G again comes down");
             }
 
+            if (land == Place.Plain) yield return EveryBlade();
             for (int eye = 0; eye < World.Veins.Eyes; eye++)
             {
                 World.RehearseEye(eye);
@@ -457,6 +472,40 @@ namespace VanDao
                 for (int i = 0; i < 60; i++) yield return null;
             }
             yield return Close();
+        }
+
+        /// <summary>Every weapon thrown once and ridden once, so that every picture of a blade out of the hand is painted.</summary>
+        IEnumerator EveryBlade()
+        {
+            World.RehearseBag(true);
+            foreach (Item it in World.Bag.FindAll(i => i.Def.Slot == GearSlot.Weapon))
+            {
+                Flow.Autopilot = Still;
+                for (int i = 0; i < 600 && !World.IsSafePoint; i++) yield return null;
+                if (!World.IsWorn(it))
+                {
+                    Flow.Press(GameAction.Inventory);
+                    Flow.PointAt(it);
+                    Flow.UsePicked();
+                    yield return null;
+                    Flow.Press(GameAction.Inventory);
+                }
+                World.RehearseQi();
+                bool thrown = false;
+                Flow.Autopilot = w => new PlayerInput { AimPoint = w.PlayerPos + new Core.Vec2(3, 0), Press = thrown ? Command.None : Command.Skill };
+                for (int i = 0; i < 400 && !(thrown && World.Sword == SwordLeg.None); i++) { thrown |= World.Sword != SwordLeg.None; yield return null; }
+                Flow.Autopilot = Still;
+                for (int i = 0; i < 600 && !World.IsSafePoint; i++) yield return null;
+                World.RehearseQi();
+                Flow.Press(GameAction.Ride);
+                for (int i = 0; i < 5; i++) yield return null;
+                bool rode = World.Riding;
+                Flow.Press(GameAction.Ride);
+                yield return null;
+                Check(World.IsWorn(it) && thrown && rode, it.Def.Id + (World.IsWorn(it) ? " in hand" : " NOT in hand") + (thrown ? ", thrown" : ", NOT thrown") + (rode ? ", ridden" : ", NOT ridden: " + Flow.Message));
+            }
+            World.RehearseBag(false);
+            yield return null;
         }
 
         IEnumerator LookAtMap()

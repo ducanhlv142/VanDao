@@ -152,6 +152,8 @@ namespace VanDao
             return null;
         }
 
+        public float BagHeight => bagPanel.sizeDelta.y;
+
         /// <summary>For the automatic run: null when both boxes stay on the narrowest window and no word leaves its place.</summary>
         public string BagProblem()
         {
