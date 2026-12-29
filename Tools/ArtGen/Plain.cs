@@ -388,6 +388,7 @@ static partial class ArtGen
         foreach (Vec2 g in m.Ground.Gates.Values) things.Add((g.Y, () => Put("wild_post", g.X, g.Y)));
         foreach (VillagerDef v in def.People)
         {
+            if (v.Trade == "carter") continue; // he is wherever his cart is
             string home = def.Homes.TryGetValue(v.Id, out string h) ? h : "well"; Vec2 p = m.Ground.Points[home] + v.Work - new Vec2(9, 4.3f); Workplace w = Wardrobe.Of(v.Trade);
             things.Add((p.Y, () => { PixelCanvas c = Person(w.Look, new Pose { Facing = w.Facing, Time = 2.3f }); Lay(s, made["shadow"].C, X(p.X) - 17, Y(p.Y) - 7); Lay(s, c, X(p.X) - (int)c.OriginX, Y(p.Y) - (int)c.OriginY); }));
             if (w.Prop != null) things.Add((p.Y + w.PropAt.Y, () => Put(w.Prop, p.X + w.PropAt.X, p.Y + w.PropAt.Y)));

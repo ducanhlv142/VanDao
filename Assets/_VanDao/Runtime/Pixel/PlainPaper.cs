@@ -23,6 +23,7 @@ namespace VanDao
             Place at = w.Land.Def.Place;
             for (int i = 0; w.Veins != null && i < w.Veins.Eyes; i++) k = k * 3 + (w.HasOpened(at, i) ? 2 : w.HasFound(at, i) ? 1 : 0);
             if (w.Alchemy != null) { k = k * 2 + (w.HasFoundFurnace(at) ? 1 : 0); for (int i = 0; i < w.HerbsOf(at).Beds.Count; i++) k = k * 2 + (w.KnowsBed(at, i) ? 1 : 0); }
+            if (w.AtPlain && w.Carting != null) k = k * 4096 + (w.CartHere && w.Heard.Contains("haul_seen") ? 1 + (int)(w.CartAlong / 1.5f) * 4 : 0) + (w.CampFound ? 2 : w.Heard.Contains("camp_trail") ? 1 : 0) * 1024;
             k = k * 2 + (w.VeinPulled || w.VeinSeated ? 1 : 0);
             return (k * 2 + (w.InTown && w.KnowsRounds ? 1 : 0)) * 4 + (int)w.Land.Def.Place % 4;
         }
@@ -98,6 +99,22 @@ namespace VanDao
                 if (!w.HasFound(land.Place, i)) continue;
                 Vec2 e = w.VeinOf(land.Place).Eyes[i]; int x = X(e.X), y = Y(e.Y); bool open = w.HasOpened(land.Place, i), nailed = i == 0 && !w.VeinPulled && !w.VeinSeated;
                 for (int a = -4; a <= 4; a++) for (int b = -4; b <= 4; b++) { int d = Math.Abs(a) + Math.Abs(b); if (d <= 4 && (open || d > 1)) c.Put(x + a, y + b, d == 4 ? Inked : nailed ? 0xFF9A8AA8 : 0xFF7FF0D0); }
+            }
+            // Two wheels under a box where the cart is now, a thread of smoke where somebody cooks.
+            if (w.AtPlain && w.Carting != null)
+            {
+                if (w.CartHere && w.Heard.Contains("haul_seen"))
+                {
+                    int x = X(w.CartPos.X), y = Y(w.CartPos.Y);
+                    for (int a = -5; a <= 5; a++) for (int b = -4; b <= 1; b++) c.Put(x + a, y + b, a == -5 || a == 5 || b == -4 || b == 1 ? Inked : 0xFFE0B070);
+                    foreach (int wheel in new[] { -3, 3 }) for (int a = -1; a <= 1; a++) for (int b = 1; b <= 3; b++) c.Put(x + wheel + a, y + b, a == 0 && b == 2 ? 0xFFE0B070 : Inked);
+                }
+                if (w.CampFound || w.Heard.Contains("camp_trail"))
+                {
+                    int x = X(w.CampAt.X), y = Y(w.CampAt.Y);
+                    if (w.CampFound) for (int b = -5; b <= 2; b++) for (int a = -(b + 6) / 2 - 1; a <= (b + 6) / 2 + 1; a++) c.Put(x + a, y + b, Math.Abs(a) > (b + 6) / 2 || b == 2 ? Inked : 0xFFD8C8A0);
+                    else for (int b = -8; b <= 2; b++) { int sway = (b + 8) / 2 % 4 < 2 ? 0 : 1; c.Put(x + sway, y + b, 0xFFF4F0F4); c.Put(x + sway + 1, y + b, 0xFF8A8088); }
+                }
             }
             if (w.Alchemy == null) return c;
             // A leaf where something was picked before, a little fire where the furnace stands.

@@ -194,6 +194,7 @@ namespace VanDao.Core
                             else if (World.AtGrave) TouchGrave();
                             else if (World.CanTendLamp || World.LampInNeed >= 0) press = Command.Tend;
                             else if (SpotBefore is SpotState near) OpenSpot(near);
+                            else if (CrateBefore) TouchHaul(World.WildThing);
                             else if (World.TalkPartner is string who) TalkTo(who);
                             else if (World.CanTakeStrip) TakeStrip();
                             else if (World.SpotInReach is SpotState spot) OpenSpot(spot);
@@ -394,6 +395,7 @@ namespace VanDao.Core
             : World.CanTendLamp && World.Action == PlayerAction.None ? T("ui.prompt.lamp")
             : World.LampInNeed is int lamp && lamp >= 0 ? World.Action != PlayerAction.None ? null : T(World.TempleLamps[lamp].Lit ? "ui.prompt.steady" : "ui.prompt.relight")
             : SpotBefore is SpotState near ? SpotPrompt(near)
+            : CrateBefore ? HaulPrompt(World.WildThing)
             : World.TalkPartner is string who ? T("ui.prompt.talk") + LabelOf(who)
             : World.CanTakeStrip ? T("ui.prompt.strip") : World.SpotInReach is SpotState spot ? SpotPrompt(spot) : World.WildThing is string thing ? WildPrompt(thing) : VeinHasChoices ? T("ui.prompt.vein_board") : World.CanSitAtVein ? T("ui.prompt.vein") : World.CanFly ? T("ui.prompt.fly") : World.CanRaiseLamp ? T("ui.prompt.raise") : null;
 

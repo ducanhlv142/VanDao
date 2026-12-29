@@ -31,7 +31,8 @@ namespace VanDao.Core
         HourTurned, WatchHears, WatchSees, WatchLost, WatchGreets, WatchCaught,
         VeinFelt, EyeFound, GazeEnded, RideBegan, RideEnded,
         FurnaceFound, BrewBegan, GustRose, PillTurned, BrewEnded, PillTaken, PillFaded,
-        FerrymanAsks, FerrymanSpoke, BoatSeized, RiverSaved, Murmured, DuelistCalled, LampGutters, DuelistLunged
+        FerrymanAsks, FerrymanSpoke, BoatSeized, RiverSaved, Murmured, DuelistCalled, LampGutters, DuelistLunged,
+        CartMet, CartLeft, CartArrived, CartRobbed, RaidBegan, CrateTaken, CrateFell, CrateLost, RaidEnded, CampFound
     }
 
     public readonly struct GameEvent
@@ -161,7 +162,7 @@ namespace VanDao.Core
         public bool PlayerInvulnerable => Action == PlayerAction.Dash && ActionElapsedMs >= Tuning.DashSafeFromMs && ActionElapsedMs < Tuning.DashSafeUntilMs;
 
         /// <summary>No fight and no unfinished action, so a save holds everything that matters.</summary>
-        public bool IsSafePoint => !Watching && !InTrial && !Chased && !Riding && Batch == null && Action == PlayerAction.None && Sword == SwordLeg.None && (!DuelistAlive || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
+        public bool IsSafePoint => !Watching && !InTrial && !Chased && !Riding && !RaidOn && Batch == null && Action == PlayerAction.None && Sword == SwordLeg.None && (!DuelistAlive || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
 
         public bool CanTendLamp => AtLanding && PlayerAlive && !LampLit && Vec2.Distance(PlayerPos, Tuning.Lamp) <= Tuning.LampReach;
 
@@ -228,6 +229,7 @@ namespace VanDao.Core
             TickLand();
             TickVeins();
             TickAlchemy();
+            TickHaul();
             TickWatch();
             TickRiver();
             TickTrial();
@@ -381,6 +383,7 @@ namespace VanDao.Core
         bool SweepBlade(float range, float arc, int more, string cause)
         {
             CutGuideLamp(range, arc);
+            StrikeRunners(at => Geometry.InArc(PlayerPos, PlayerFacing, range, arc, at) && LineClear(PlayerPos, at));
             bool shade = ShadeHere && Geometry.InArc(PlayerPos, PlayerFacing, range, arc, ShadePos) && LineClear(PlayerPos, ShadePos);
             if (shade) { int cut = CutPower() + more; CutLanded(); DamageShade(cut); }
             bool lamp = AtLanding && LampLit && Geometry.InArc(PlayerPos, PlayerFacing, range, arc, Tuning.Lamp);
@@ -480,6 +483,7 @@ namespace VanDao.Core
         void HitWithSword()
         {
             TouchGuideLamp(SwordPos, Skill.Radius);
+            StrikeRunners(at => Vec2.Distance(SwordPos, at) <= Skill.Radius + Tuning.DuelistRadius);
             if (ShadeHere && !swordHitThisLeg && Vec2.Distance(SwordPos, ShadePos) <= Skill.Radius + Tuning.DuelistRadius) { swordHitThisLeg = true; DamageShade(Sword == SwordLeg.Out ? Skill.DamagePerLeg : SkillBackDamage); }
             if (swordCaughtByHim || !AtLanding) return;
             bool lamp = LampLit && Vec2.Distance(SwordPos, Tuning.Lamp) <= Skill.Radius + Tuning.LampHitRadius;

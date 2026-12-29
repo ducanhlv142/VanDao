@@ -219,7 +219,7 @@ static partial class CoreTests
     static void TownPeople()
     {
         GameFlow f = Streets(); World w = f.World; TownDef d = w.Town; w.Coins = 200;
-        foreach (VillagerDef v in d.People) { At(f, v.Trade == "fence" ? TownHour.Night : TownHour.Day); AskEverything(f, v.Id); Whole(f.LabelOf(v.Id)); }
+        foreach (VillagerDef v in d.People) { w.Bag.RemoveAll(i => i.Def.Cargo); At(f, v.Trade == "fence" ? TownHour.Night : TownHour.Day); AskEverything(f, v.Id); Whole(f.LabelOf(v.Id)); }
         Check(w.KnowsRounds, "she kept the rounds to herself");
         f = Streets(); w = f.World; w.Coins = 60; string smith = Citizen(w, "lanternsmith"), inn = Citizen(w, "innkeeper"), fence = Citizen(w, "fence"); int day = w.Day;
         Knock(f, "watch", "ui.town.watch.sweep"); Check(w.Coins == 60 + d.SweepCoins && w.Day == day + 1, "a day's work"); Whole(f.Message);

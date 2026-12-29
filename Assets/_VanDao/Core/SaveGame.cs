@@ -23,7 +23,7 @@ namespace VanDao.Core
 
     public static class SaveCodec
     {
-        public const int Schema = 20; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier, 14 added seclusion and the history of the world, 15 added the plain, 16 added the coast, 17 added the town, 18 added the veins, 19 added which gear is hidden
+        public const int Schema = 21; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier, 14 added seclusion and the history of the world, 15 added the plain, 16 added the coast, 17 added the town, 18 added the veins, 19 added which gear is hidden, 20 added alchemy, 21 added the cart
         public const string Content = "p0";
         const long MaxTime = 1L << 50;
 
@@ -122,7 +122,7 @@ namespace VanDao.Core
             foreach (var kv in w.Slain) slain[kv.Key.ToString()] = kv.Value;
             return new Dictionary<string, object> { ["root"] = w.Root.ToString(), ["rootDay"] = w.RootDay, ["patient"] = w.Patient.ToString(), ["patientDay"] = w.PatientDay, ["slain"] = slain, ["people"] = folk,
                 ["pier"] = new Dictionary<string, object> { ["warden"] = w.Warden.ToString(), ["day"] = w.PierDay, ["lampBroken"] = w.GuideLampBroken, ["hasRing"] = w.WardenHasRing },
-                ["plain"] = PlainOf(w), ["coast"] = CoastOf(w), ["town"] = TownOf(w), ["veins"] = VeinsOf(w), ["alchemy"] = AlchemyOf(w) };
+                ["plain"] = PlainOf(w), ["coast"] = CoastOf(w), ["town"] = TownOf(w), ["veins"] = VeinsOf(w), ["alchemy"] = AlchemyOf(w), ["haul"] = HaulOf(w) };
         }
 
         static Dictionary<string, object> LandOf(LandState land)
@@ -242,6 +242,43 @@ namespace VanDao.Core
             o.Done();
         }
 
+        static Dictionary<string, object> HaulOf(World w)
+        {
+            if (w.Carting == null) return null;
+            var stock = new Dictionary<string, object>();
+            foreach (var kv in w.Stock) stock[kv.Key] = kv.Value;
+            var loose = new List<object>();
+            foreach (Vec2 v in w.Loose) loose.Add(Point(v));
+            return new Dictionary<string, object> { ["stock"] = stock, ["run"] = w.HaulRun, ["cart"] = w.Cart.ToString(), ["aboard"] = w.Aboard, ["along"] = w.CartAlong, ["ms"] = w.HaulMs, ["ambushPast"] = w.AmbushPast, ["escorting"] = w.Escorting, ["loose"] = loose, ["campCrates"] = w.CampCrates };
+        }
+
+        static void ReadHaul(JsonObject o, World w)
+        {
+            if (w.Carting == null) throw new DataException(o.Where + ": there is no cart here");
+            JsonObject stock = o.Object("stock");
+            foreach (string key in stock.Keys) w.Stock[w.Carting.Good(key) != null ? key : throw new DataException(stock.Where + ": nobody carries " + key)] = stock.Int(key, 0, w.Carting.StockMost);
+            stock.Done();
+            w.HaulRun = o.Int("run", -1, w.Day / w.Carting.EveryDays);
+            w.Cart = Word<CartPhase>(o, "cart");
+            if (w.Cart == CartPhase.Raided || w.HaulRun < 0 && w.Cart != CartPhase.Done) throw new DataException(o.Where + ".cart: cannot be " + w.Cart + " here");
+            w.Aboard = o.Int("aboard", 0, w.Carting.Crates);
+            w.CartAlong = o.Float("along", 0, 1000);
+            w.HaulMs = o.Int("ms", 0, 600000);
+            if (w.HaulMs % World.TickMs != 0) throw new DataException(o.Where + ".ms: must be a multiple of " + World.TickMs + " ms");
+            w.AmbushPast = o.Bool("ambushPast");
+            w.Escorting = o.Bool("escorting");
+            int n = 0;
+            foreach (object raw in o.List("loose"))
+            {
+                var p = new JsonObject(raw, o.Where + ".loose[" + n++ + "]");
+                w.Loose.Add(new Vec2(p.Float("x", 0, w.Plain.Width), p.Float("y", 0, w.Plain.Height)));
+                p.Done();
+            }
+            if (w.Aboard + n > w.Carting.Crates) throw new DataException(o.Where + ".loose: more crates than were loaded");
+            w.CampCrates = o.Int("campCrates", 0, 1000000000);
+            o.Done();
+        }
+
         static void ReadWilds(JsonObject o, World w, HashSet<string> ids, int schema)
         {
             const int Many = 1000000000;
@@ -277,6 +314,7 @@ namespace VanDao.Core
             if (schema >= 17) ReadTown(o.Object("town"), w);
             if (schema >= 18) ReadVeins(o.Object("veins"), w);
             if (schema >= 20) { if (o.IsNull("alchemy")) o.Ignore("alchemy"); else ReadAlchemy(o.Object("alchemy"), w); }
+            if (schema >= 21) { if (o.IsNull("haul")) o.Ignore("haul"); else ReadHaul(o.Object("haul"), w); }
             o.Done();
         }
 
@@ -697,7 +735,7 @@ namespace VanDao.Core
                 w.LastFight = new FightResult { Outcome = o.String("outcome"), TimeMs = o.Long("timeMs", 0, w.TimeMs), HitsTaken = o.Int("hitsTaken", 0, int.MaxValue) };
                 o.Done();
             }
-            w.MeetBeast(); // what lives here is where it always is
+            w.MeetBeast(true); // what lives here is where it always is
             JsonObject a = root.Object("appearance");
             var look = new AppearanceRecipe { OuterId = a.String("outerId"), HairId = a.String("hairId"), ReturningWindSkinId = a.String("returningWindSkinId") };
             if (schema >= 9) { look.SexId = a.String("sexId"); look.FaceId = a.String("faceId"); look.SkinId = a.String("skinId"); look.BuildId = a.String("buildId"); } // an older save keeps the one body there was

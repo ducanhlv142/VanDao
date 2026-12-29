@@ -13,7 +13,8 @@ namespace VanDao.Core
         SkillQi, SkillRangeCm, SkillBackDamage, SkillBlood,
         MaxHp, MaxQi, DrawQi, WaterQi, QiGuard, Poise, LastStand, SlowHeal,
         Unseen, SoftStep, BoltWard, TendPercent, Afloat,
-        ToxinRoom, PillTime, BrewCalm
+        ToxinRoom, PillTime, BrewCalm,
+        LoadEase
     }
 
     /// <summary>A real thing with an owner and a past. The rules know nothing of its look: Gear in the runtime draws it by its id, and AppearanceRecipe says what is hidden.</summary>
@@ -29,6 +30,8 @@ namespace VanDao.Core
         public bool Herb;
         /// <summary>Comes out of a furnace. See AlchemyDef for the rest of it.</summary>
         public bool Pill;
+        /// <summary>A crate. It is worth something to one person and weighs on whoever carries it.</summary>
+        public bool Cargo;
         public readonly int[] Effects = new int[World.EffectCount];
         /// <summary>Trades of the people who know this thing when they see it worn.</summary>
         public readonly List<string> KnownBy = new List<string>();
@@ -89,8 +92,8 @@ namespace VanDao.Core
                 else if (o.Has("kind"))
                 {
                     string kind = o.String("kind");
-                    d.Herb = kind == "herb"; d.Pill = kind == "pill";
-                    if (!d.Herb && !d.Pill) throw new DataException(o.Where + ".kind: no kind " + kind);
+                    d.Herb = kind == "herb"; d.Pill = kind == "pill"; d.Cargo = kind == "cargo";
+                    if (!d.Herb && !d.Pill && !d.Cargo) throw new DataException(o.Where + ".kind: no kind " + kind);
                     if (d.Pill) d.Heal = o.Int("heal", 0, 100000);
                 }
                 else d.Heal = o.Int("heal", 1, 100000);
@@ -203,11 +206,18 @@ namespace VanDao.Core
                 if (bundles.Count < land.Nooks) throw new DataException(open.Where + ".bundles: not enough to go round");
                 open.Done();
             }
-            foreach (string id in new[] { World.SluiceKey, World.BoatKnot, World.PaperKite, World.Compass, World.SedgeShoes, World.SeaLamp, World.NightPass, World.InkRing, World.Clapper, World.Puppet, World.NailRing, World.HammerBelt, World.VeinSeed, World.MedicineBelt, World.CauldronCharm, World.SpoonRing }) Once(id, "items: what is given out there"); // see Plain.cs, Coast.cs, Town.cs, Veins.cs and Alchemy.cs
+            foreach (string id in new[] { World.SluiceKey, World.BoatKnot, World.PaperKite, World.Compass, World.SedgeShoes, World.SeaLamp, World.NightPass, World.InkRing, World.Clapper, World.Puppet, World.NailRing, World.HammerBelt, World.VeinSeed, World.MedicineBelt, World.CauldronCharm, World.SpoonRing, World.ChalkCharm, World.CarryStrap }) Once(id, "items: what is given out there"); // see Plain.cs, Coast.cs, Town.cs, Veins.cs and Alchemy.cs
             AlchemyDef brew = folk.Wilds.Alchemy;
             foreach (HerbDef h in brew.Herbs) if (cat.Find(h.Id)?.Herb != true) throw new DataException("folk.wilds.alchemy.herbs: no such herb among the items: " + h.Id);
             foreach (PillDef p in brew.Pills) if (cat.Find(p.Id)?.Pill != true) throw new DataException("folk.wilds.alchemy.pills: no such pill among the items: " + p.Id);
             foreach (ItemDef d in cat.Items) if (d.Herb && brew.Herb(d.Id) == null || d.Pill && brew.Pill(d.Id) == null) throw new DataException("items: " + d.Id + " grows nowhere and is made by nobody");
+            HaulDef haul = folk.Wilds.Haul;
+            foreach (GoodDef g in haul.Goods)
+            {
+                if (cat.Find(g.Id)?.Cargo != true || cat.Find(g.Id).Price == 0) throw new DataException("folk.wilds.haul.goods: no such crate among the items, or it has no price: " + g.Id);
+                foreach (string m in g.Moves) Known(m, "folk.wilds.haul.goods: " + g.Id);
+            }
+            foreach (ItemDef d in cat.Items) if (d.Cargo && haul.Good(d.Id) == null) throw new DataException("items: nobody carries " + d.Id);
             foreach (RivalDef r in folk.Wilds.Veins.Rivals) Once(r.PrizeId, "folk.wilds.veins: what " + r.Person.Id + " gives away");
             Once(DisciplesRobe, "items: the robe of the house"); // handed out by the house, see World.Join
             Once(RiftCharm, "items: the gift of the rift"); // see World.TakeRiftGift
@@ -602,7 +612,8 @@ namespace VanDao.Core
             foreach (Item i in Bag.FindAll(x => x.How == "stolen" && x.FromId == owner))
             {
                 Lose(i);
-                SpotOf(owner).Items.Add(i.Def.Id);
+                if (SpotOf(owner) is SpotState shelf) shelf.Items.Add(i.Def.Id);
+                else if (CartHere && i.Def.Cargo && i.Def.Id == Cargo.Id) Aboard = Math.Min(Carting.Crates, Aboard + 1);
                 Owed[owner] -= Math.Max(1, i.Def.Price);
             }
             if (OwedTo(owner) > 0) return false;
@@ -648,8 +659,9 @@ namespace VanDao.Core
 
         public bool Buy(string from, ItemDef d)
         {
-            if (!Free || Coins < d.Price || !WaresOf(from).Contains(d)) return false;
-            Coins -= d.Price;
+            int price = PriceOf(from, d);
+            if (!Free || Coins < price || !WaresOf(from).Contains(d)) return false;
+            Coins -= price;
             SpotOf(from).Items.Remove(d.Id);
             Gain(d.Id, "bought", from);
             return true;

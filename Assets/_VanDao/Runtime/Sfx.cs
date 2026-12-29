@@ -254,6 +254,16 @@ namespace VanDao
                     case EventKind.BrewEnded: Play(e.Amount > 0 ? "catch" : e.Tag == "burst" ? "burst" : "out"); break;
                     case EventKind.PillTaken: Play("spark"); break;
                     case EventKind.PillFaded: Play("out"); break;
+                    case EventKind.CartMet: Play("block"); break;
+                    case EventKind.CartLeft: Play("turn"); break;
+                    case EventKind.CartArrived: if (e.Tag == "paid" || e.Tag == "seen") Play(e.Tag == "paid" ? "catch" : "block"); break;
+                    case EventKind.CartRobbed: if (e.Tag == "quiet") Play("evade"); break;
+                    case EventKind.RaidBegan: Play("danger"); break;
+                    case EventKind.CrateTaken: Play("throw"); break;
+                    case EventKind.CrateFell: Play("block"); break;
+                    case EventKind.CrateLost: Play("out"); break;
+                    case EventKind.RaidEnded: Play(e.Tag == "whole" ? "won" : "peace"); break;
+                    case EventKind.CampFound: Play("spark"); break;
                     case EventKind.RideBegan: Play("throw"); break;
                     case EventKind.RideEnded: Play("catch"); break;
                     case EventKind.TideTurned: if (e.Tag == "rising") Play("wave"); break;
