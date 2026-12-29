@@ -6,9 +6,9 @@ static partial class ArtGen
 {
     static readonly Ramp Wood = Ramp.Of(0x9A6E48), OldWood = Ramp.Of(0x75584A), Rock = Ramp.Of(0x8E90A0), Straw = Ramp.Of(0xD6B26A), Rope = Ramp.Of(0xCBB07A), Brass = Ramp.Of(0xD9A648), Iron = Ramp.Of(0x7C86A0), Cloth = Ramp.Of(0xE0D6C0), Scarlet = Ramp.Of(0xB93A3E), Leaf = Ramp.Of(0x5E9A50), Glass = Ramp.Of(0xAEBCF6);
 
-    static void Prop(string name, float left, float top, float right, float bottom, Action<PixelCanvas> draw, float shadow = 0, string kind = "lit", bool outline = true, Action<PixelCanvas> glow = null)
+    static void Prop(string name, float left, float top, float right, float bottom, Action<PixelCanvas> draw, float shadow = 0, string kind = "lit", bool outline = true, Action<PixelCanvas> glow = null, float size = 1)
     {
-        const float S = 0.5f;
+        float S = 0.5f * size;
         int l = (int)Math.Ceiling(-left * S) + 2, t = (int)Math.Ceiling(-top * S) + 2, w = l + (int)Math.Ceiling(right * S) + 2, h = t + (int)Math.Ceiling(bottom * S) + 2;
         var c = new PixelCanvas(w, h, S, l, t);
         draw(c);

@@ -37,6 +37,7 @@ Mốc hiện tại: P0 xong trên Unity 6.3 LTS (6000.3.31f1), đang ở bước
 | P2 hai phái tranh linh mạch ở ba vùng rộng: trận cờ ngũ hành quanh linh nhãn, phá trận, giữ trận, theo phái hoặc tự cắm cờ, ba người mới, bốn món đồ, một chuyện dài | Đạt (257/257 trên cả .NET và Mono) | Đã build trên máy Kolf sáng 30/12/2026. Bản Windows tự nói chuyện ở trại, phá một trận của mỗi phái và giữ một trận (`-vdstart`, 532/532, có và không có card hình), log sạch. Bản sao bản lưu của Kolf (schema 10) và bản mẫu schema 23 mở được, lưu lại được. **Chưa ai xem hình trong game** | Chờ Kolf |
 | P2 cảnh giới thứ tư Nguyên Anh: lôi kiếp thứ ba, xuất hồn bằng phím H, chín người lạc ở ba vùng rộng, xác bỏ trống có kẻ dòm, một chuyện dài, bốn món đồ | Đạt (267/267 trên cả .NET và Mono) | Đã build trên máy Kolf sáng 30/12/2026. Bản Windows tự xuất hồn ở cả ba vùng rộng (`-vdstart`, 554/554, có và không có card hình), log sạch. Lôi kiếp thứ ba chỉ có test logic, bản Windows chưa tự chạy qua. Bản sao bản lưu của Kolf (schema 10) và bản mẫu schema 24 mở được, lưu lại được. **Chưa ai xem hình trong game** | Chờ Kolf |
 | P2 pháp thuật ngũ hành: mười pháp học bằng cách ngồi ngộ ở mười nơi trong ba vùng rộng, tương sinh tương khắc, pháp thuần thì mọc hai lối, hai người mới, ba món đồ, một chuyện dài | Đạt (278/278 trên cả .NET và Mono) | Đã build trên máy Kolf sáng 30/12/2026. Bản Windows tự dùng đủ mười pháp, mở trang pháp thuật và ngồi ngộ ở ba vùng rộng (`-vdstart`, 604/604, có và không có card hình), log sạch. Bản sao bản lưu của Kolf (schema 10) và bản mẫu schema 25 mở được, lưu lại được. **Chưa ai xem hình trong game** | Chờ Kolf |
+| P2 linh thú đồng hành: ba con thú nhỏ ở ba vùng rộng, mỗi con làm quen một kiểu, cho ăn thì lớn qua ba tuổi, đi cùng và nghe sai, một người mới, ba món đồ, một chuyện dài | Đạt (287/287 trên .NET, chưa chạy Mono) | **Chưa build**, mới kiểm kiểu với thư viện Unity 2021 và phần thay thế cho UI, phím, đèn. Hình chỉ xem trên bảng ghép (`Tools\art.ps1 -Beasts`) | Chờ Kolf |
 | P0.4 cảnh sạch và cảnh nhiều hiệu ứng ở 900p | | Cùng nhật ký đòn, có ảnh cả hai | Chờ Kolf |
 
 - Test logic: 278/278 trên cả .NET và Mono của Unity (`Tools\test-both.ps1`, sau khi build pháp thuật ngũ hành), 480 bản đồ vẽ ra giống nhau. Test "Yêu thú lớn: 60 thế giới" giờ đếm số lần dò đường (nhiều nhất 12, mức chặn 40) thay cho đo mili giây, vì đo giờ thì trượt mỗi khi máy bận. Bản trước đó 235/235 trên cả .NET 8 và Mono của Unity. Chạy một nhóm: `Tools\test.ps1 only "Bến cũ"`. Chia phần để chạy song song: thêm `part 1 3`, `part 2 3`, `part 3 3`. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi. 420 bản đồ của 60 thế giới giống hệt nhau trên hai runtime. `Tools\test-both.ps1` chạy cả hai bên rồi so bản đồ. Mono tính số thực khác .NET một chút: so sánh khít số phải chừa sai số, rút vị trí khi vẽ bản đồ thì dùng `StableRandom.Cm` và ép `(float)` ở mỗi bước tính khoảng rút. `Tools\try-build.ps1` cho bản build tự đi qua mọi nơi và mở bản sao của bản lưu cũ, khoảng một phút, không mở cửa sổ.
@@ -239,6 +240,14 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
   - Chuyện dài của phần này không tóm tắt ở đây để khỏi lộ.
   - Bản lưu schema 25, `save-v24.json` do bản trước ghi ra thật.
 
+- **Linh thú đồng hành** (`Core/Companion.cs`, `Core/CompanionTalk.cs`, số ở `folk.p1.json` mục `wilds.beasts`, hiển thị ở `Runtime/BeastView.cs`, hình ở `Tools/ArtGen/Beasts.cs`).
+  - Không bắt, không thuần bằng đánh. Chồn cỏ (Đồng Ngoài Đê): nó cắm cúi thì bước, nó ngẩng lên thì đứng im. Rái cá (Bãi Vọng Triều): đón sỏi nó tung. Mèo đèn (Trấn Cầm Canh, chỉ ban đêm): đi theo, không gần quá mà không để lạc. Làm nó sợ thì mai quay lại.
+  - Phím B mở bảng: xem, cho ăn, vuốt ve, đặt tên, gọi hoặc cho về. Mỗi lúc một con đi cùng. Món nó thích thì lớn nhanh gấp đôi lương khô, mỗi ngày một bữa.
+  - Một chiêu mới trên thanh, "Sai Linh Thú": mỗi con đánh một kiểu. Không có địch thì nó đi tìm chỗ giấu đồ chưa mở; mèo thì dụ lính tuần đêm đi chỗ khác.
+  - Tay giả làm quen: chậm 0,25 giây được 6/6 ở cả ba con (5, 9 và 17 giây), chậm 0,42 giây vẫn 6/6, cứ xông tới thì 0/6. Có thể hơi dễ với người thật.
+  - Chỗ ở rút bằng dòng số riêng nên thế giới cũ không dời vật gì.
+  - Chuyện dài của phần này không tóm tắt ở đây để khỏi lộ.
+  - Bản lưu schema 27, `save-v26.json` do bản trước ghi ra thật.
 - **Pháp thuật ngũ hành và ngộ đạo** (`Core/Spells.cs`, `Core/Insight.cs`, số ở `abilities.p0.json` mục `arts` và `elements`, nơi chốn ở `folk.p1.json` mục `wilds.insight`, hiển thị ở `Runtime/SpellView.cs`, hình ở `Tools/ArtGen/Spells.cs`).
   - Làm vì Kolf từng thấy game giống kiếm hiệp hơn tu tiên. Mỗi hành hai pháp, pháp nào cũng để lại một thứ sống riêng trên đất: mọc, cháy, đứng, ngân, chảy. Các thứ ấy gặp nhau thì có chuyện: nước dập lửa ra hơi, lửa đốt dây leo, nước tưới cây.
   - Tương sinh: pháp kế trong vòng Mộc Hỏa Thổ Kim Thủy tung trong 6 giây thì nửa giá và mạnh gấp rưỡi. Đủ năm hành nối nhau thì mọi pháp sẵn sàng ngay và được nuôi trong 6 giây. Ô chiêu được nuôi sáng lên theo màu hành, năm hạt quanh chân cho biết vòng đi tới đâu.
@@ -307,6 +316,7 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 
 ## Lỗi đã sửa
 
+- Hang và dấu chân của yêu thú lớn ở Đồng Ngoài Đê có thể dời chỗ khi nạp lại bản lưu vào chuyến xe bò khác, vì bản đồ hang né đúng con đường của chuyến đang chạy. Giờ né đường của mọi chuyến. Test: "Yêu thú lớn: hang không dời theo chuyến xe bò". Bản lưu cũ có thể thấy hang ở chỗ khác một lần.
 - Biển "Bến đã thông" kẹt lại khi trận đánh mở lại sau hòa ước, và biển thắng thật có thể không hiện. Kolf báo ngày 25/12/2026. Có test giữ.
 
 - Bản 4cb422c thiếu hình `ground_plain` nên game sẽ dừng ngay lúc mở cảnh: `WildView` đòi một tấm nền cho mỗi nơi trong `Wilds.Places`, mà đồng không có tấm nền riêng. Nay vùng rộng không nằm trong danh sách ấy, có test giữ. Tìm ra khi đọc code, chưa ai gặp trong game.
@@ -326,7 +336,9 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 - Kolf nhìn trước nhất ở linh mạch: sợi khí khi bấm V, độ cao lúc đạp kiếm, camera khi trồi lên ở vùng khác, tu sĩ lúc so chiêu.
 - Kolf nhìn trước nhất ở Trấn Cầm Canh: độ tối ban đêm, hình quạt của lính, đèn đường.
 - Xem mặt nước ở Bãi Vọng Triều lên xuống có đúng không (SpriteMask, chưa thử trong Unity).
-- Lần đầu vào Đồng Ngoài Đê game khựng chừng 0,6 giây (đo trên bản Windows, máy Kolf). Khoảng 0,37 giây là tìm đường cho xe bò (`CartRoute` trong `Core/Haul.cs`), các nơi ngộ đạo chỉ 0,03 giây. Bãi Vọng Triều chừng 0,3 giây, Trấn Cầm Canh 0,1 giây.
+- Build bản có linh thú (hình mới, `-Build` tự gọi `-Setup`, nhớ commit `.png.meta`), chạy test trên Mono và `-vdstart`.
+- Kolf nhìn trước nhất ở linh thú: có nhận ra lúc nào con chồn ngẩng lên không, bóng sỏi có dễ thấy không, đi theo mèo có biết mình gần quá hay xa quá không, con thú đi cùng có vướng mắt lúc đánh không, có biết bấm B không.
+- Lần đầu vào Đồng Ngoài Đê từng khựng chừng 0,6 giây trên máy Kolf, trong đó 0,37 giây là tìm đường cho xe bò. Đã sửa `WayFinder`: đo trên .NET ở máy ảo thì phần ấy còn khoảng một phần mười, đường đi giống hệt cũ. **Chưa đo lại trong bản Windows.** Bãi Vọng Triều chừng 0,3 giây, Trấn Cầm Canh 0,1 giây.
 - Trả tiếp mồi còn mở.
 
 0. Kolf thử bế quan, độ khó của boss và bốn kiểu địch.

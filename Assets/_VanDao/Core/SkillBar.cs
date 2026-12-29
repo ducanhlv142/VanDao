@@ -20,7 +20,7 @@ namespace VanDao.Core
     /// <summary>Every skill the player can put on the bar. A new one only has to be added here, with its icon and words.</summary>
     public static class SkillBook
     {
-        public const string Slash = "sword.slash", ReturningWind = "sword.returning_wind", Dash = "body.dash", Draw = "qi.draw", Circuit = "qi.circuit", Core = "qi.core";
+        public const string Slash = "sword.slash", ReturningWind = "sword.returning_wind", Dash = "body.dash", Draw = "qi.draw", Circuit = "qi.circuit", Core = "qi.core", Beast = "beast.order";
 
         public static readonly BarSkill[] All = Everything();
 
@@ -33,7 +33,8 @@ namespace VanDao.Core
                 new BarSkill { Id = Dash, NameKey = "ui.dash", Icon = "icon_dash", Command = Command.Dash, Home = SkillBar.Swift },
                 new BarSkill { Id = Draw, NameKey = "ui.draw", Icon = "icon_draw", Held = true, Letter = "F" },
                 new BarSkill { Id = Circuit, NameKey = "ui.circuit.name", Icon = "icon_circuit", Command = Command.Circuit, Letter = "X", Known = w => w.HasCircuit },
-                new BarSkill { Id = Core, NameKey = "ui.core", Icon = "icon_core", Command = Command.Core, Letter = "C", Known = w => w.HasCore }
+                new BarSkill { Id = Core, NameKey = "ui.core", Icon = "icon_core", Command = Command.Core, Letter = "C", Known = w => w.HasCore },
+                new BarSkill { Id = Beast, NameKey = "ui.beast.order", Icon = "icon_beast", Command = Command.Beast, Known = w => w.Companions.Count > 0 }
             };
             for (int i = 0; i < ArtCatalog.Ids.Length; i++)
             {
@@ -158,6 +159,7 @@ namespace VanDao.Core
                 case SkillBook.Draw: return way == null ? note : Fill(note, way.DrawPerSecond + World.Fx(Effect.DrawQi), way.DrawInCurrent + World.Fx(Effect.DrawQi));
                 case SkillBook.Circuit: return Fill(note, way.WaveQi);
                 case SkillBook.Core: return Fill(note, way.MaxCharge);
+                case SkillBook.Beast: return BeastNote(note);
                 default: return World.Arts?.Find(s.Id) is ArtDef a ? Fill(note, a.Damage, a.Command == Command.HiddenEdge ? a.Damage + a.Gain : a.Gain, a.Qi, Seconds(a.CooldownMs), Seconds(a.LastMs)) : note;
             }
         }
@@ -185,6 +187,7 @@ namespace VanDao.Core
                 case SkillBook.Dash: Cool(w.DashReadyMs, w.DashCooldownMs); f.Ready = f.LeftMs == 0; break;
                 case SkillBook.Draw: f.Active = w.Drawing; break;
                 case SkillBook.Core: f.Charges = w.Charge; f.MaxCharges = w.Way.MaxCharge; f.Ready = w.Charge > 0; break;
+                case SkillBook.Beast: if (w.Walking == null) { f.Ready = false; break; } Cool(w.AllyReadyMs, w.Walking.Def.CooldownMs); f.Ready = f.LeftMs == 0 && w.AllyHere; f.Active = w.AllyHere && w.Ally > AllyAct.Follow; break;
                 default: if (w.Arts?.Find(s.Id) is ArtDef a) FaceOfArt(a, ref f); break;
             }
             return f;

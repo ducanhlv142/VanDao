@@ -355,6 +355,7 @@ static partial class CoreTests
         f.Press(GameAction.Back); f.Press(GameAction.Back);
         foreach (string id in ArtCatalog.Ids) w.LearnArt(SkillBook.Find(id).Command);
         w.Realm = Realm.Core;
+        w.RehearseCompanion(CompanionsDef.Weasel, 0); // an order is a skill, too
         Frames(f, 2);
         Check(Enumerable.Range(0, SkillBar.Count).All(i => f.Bar[i] != null) && f.Bar.Met.Count == SkillBook.All.Length, "the bar is not full");
         foreach (BarSkill s in SkillBook.All) { Whole(f.NoteOf(s)); f.FaceOf(s); }
@@ -411,7 +412,7 @@ static partial class CoreTests
                 w.Tick(new PlayerInput { AimPoint = aim, Move = r.Next(3) == 0 ? Vec2.Zero : move, Press = i % 12 == 0 ? (Command)r.Next((int)Command.MendBlood + 1) : Command.None });
                 log.AddRange(w.Events);
                 Check(w.QiMilli >= 0 && w.QiMilli <= w.MaxQi * 1000 && w.PlayerHp >= 0 && w.PlayerHp <= w.MaxHp && w.Force >= 0 && w.Force <= World.MaxForce, "numbers out of range, seed " + seed);
-                Check(w.PlayerPos.IsFinite && w.DuelistPos.IsFinite && w.ShadePos.IsFinite && w.PlayerPos.X >= 0.29f && w.PlayerPos.X <= 17.71f && w.PlayerPos.Y >= 0.29f && w.PlayerPos.Y <= tuning.WaterEdgeY, "out of the field, seed " + seed + " " + w.PlayerPos);
+                Check(w.PlayerPos.IsFinite && w.DuelistPos.IsFinite && w.ShadePos.IsFinite && w.PlayerPos.X >= 0.29f && w.PlayerPos.X <= w.Floor.X - 0.29f && w.PlayerPos.Y >= 0.29f && w.PlayerPos.Y <= tuning.WaterEdgeY, "out of the field, seed " + seed + " " + w.PlayerPos);
                 Check(w.Stars.Count <= 3 && w.Strips.Count <= World.MaxStrips && w.StarsClosed == (w.StarsClosed && w.Stars.Count == 3), "too much on the ground");
             }
             if (spar && !w.Sparring) Check(w.PlayerHp == w.MaxHp, "a sparring left a mark");

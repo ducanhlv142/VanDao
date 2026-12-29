@@ -91,6 +91,7 @@ namespace VanDao.Core
             GreatOptions(id, list);
             SoulOptions(id, list);
             TeaOptions(id, list);
+            BeastOptions(id, list);
             FeudOptions(id, list);
             if (!World.IsHeir(id)) SeclusionOptions(id, list);
             return list;

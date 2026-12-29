@@ -286,6 +286,14 @@ namespace VanDao
                     case EventKind.ElementMet: Play(e.Amount > 0 ? "block" : "refuse"); break;
                     case EventKind.SpellRipe: case EventKind.InsightFound: Play("lit"); break;
                     case EventKind.SnareSprung: Play("rustle"); break;
+                    case EventKind.BeastFound: case EventKind.BeastJoined: Play("lit"); break;
+                    case EventKind.BeastPerks: case EventKind.BeastStartled: case EventKind.BeastFled: Play("rustle"); break;
+                    case EventKind.PebbleThrown: Play("throw"); break;
+                    case EventKind.PebbleCaught: Play("catch"); break;
+                    case EventKind.PebbleMissed: Play("refuse"); break;
+                    case EventKind.BeastSmells: case EventKind.BeastPoints: Play("rustle"); break;
+                    case EventKind.BeastOrdered: Play(e.Tag == CompanionsDef.Dog ? "growl" : e.Tag == CompanionsDef.Cat ? "crane" : "rustle"); break;
+                    case EventKind.BeastStruck: Play(e.Tag == CompanionsDef.Otter ? "splash" : e.Tag == CompanionsDef.Weasel ? "burst" : "cut"); break;
                     case EventKind.SnareBurned: Play("burst"); break;
                     case EventKind.LotusQuenched: Play("splash"); Play("burst"); break;
                     case EventKind.SaplingBreathed: if (e.Amount > 0) Play("catch"); break;

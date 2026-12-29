@@ -41,7 +41,7 @@ static partial class CoreTests
                 foreach (Vec2 v in m.Gates.Values) Add(v);
                 foreach (Vec2 v in m.Points.Values) Add(v);
                 foreach (Vec2 v in m.Nooks) Add(v);
-                if (p >= Place.Plain && p < Place.Sky) { foreach (Vec2 v in w.VeinOf(p).Eyes) Add(v); foreach (InsightPlace at in w.Insight.Places) if (at.Land == p) Add(w.SpotOf(at)); }
+                if (p >= Place.Plain && p < Place.Sky) { foreach (Vec2 v in w.VeinOf(p).Eyes) Add(v); foreach (InsightPlace at in w.Insight.Places) if (at.Land == p) Add(w.SpotOf(at)); foreach (string at in p == Place.Plain ? new[] { "hut", "weasel", "bowl" } : p == Place.Coast ? new[] { "otter", "leash" } : new[] { "lampcat" }) Add(w.BeastSpot(p, at)); }
                 if (p == Place.Sky) { Add(w.UpdraftAt); foreach (Isle isle in w.MapOf(w.StateOf(p)).Sky.Isles) Add(isle.At + new Vec2(isle.Radius, isle.Reach(new Vec2(1, 2)))); }
                 uint hash = 2166136261;
                 foreach (char c in said.ToString()) hash = (hash ^ c) * 16777619;
@@ -333,6 +333,15 @@ static partial class CoreTests
             ("Ngộ đạo: quán trà, đi hết mọi nhánh", TeaStory),
             ("Pháp thuật: mọi câu có chữ, mọi hình đã vẽ, dữ liệu sai bị báo", SpellWords),
             ("Pháp thuật: lưu và nạp, bản lưu thật của phiên bản trước vẫn mở", SpellSaved),
+            ("Linh thú: chỗ ở trong 30 thế giới, không đụng thế giới cũ", BeastSpots),
+            ("Linh thú: làm quen bằng tay khéo, tay chậm, tay ẩu", BeastBonds),
+            ("Linh thú: sai đánh, mỗi con một ngón, theo kịp chân người", BeastOrders),
+            ("Linh thú: đánh hơi chỗ giấu đồ, dụ lính tuần", BeastNose),
+            ("Linh thú: cho ăn, lớn, đặt tên, gọi và cho về", BeastCare),
+            ("Linh thú: khoảnh sân trên đồng, đi hết mọi nhánh", BeastStory),
+            ("Linh thú: mọi câu có chữ, mọi hình đã vẽ, dữ liệu sai bị báo", BeastWords),
+            ("Linh thú: lưu và nạp, bản lưu thật của phiên bản trước vẫn mở", BeastSaved),
+            ("Yêu thú lớn: hang không dời theo chuyến xe bò", DensStayPut),
             ("Thanh chiêu: lưu và nạp, bản lưu cũ vẫn mở, tên nút nhớ riêng", BarSaved),
             ("Tên thế lực: 10 seed, mỗi seed 30 nhà, không trùng, không lặp chữ", FactionNames),
             ("Tên: cùng seed cùng tên, đổi thứ tự tạo không đổi tên", NamesStable),

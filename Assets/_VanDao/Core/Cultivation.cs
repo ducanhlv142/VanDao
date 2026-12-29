@@ -695,6 +695,7 @@ namespace VanDao.Core
             SayFromFeud(e);
             SayFromSoul(e);
             SayFromInsight(e);
+            SayFromBeasts(e);
             SayFromPlain(e);
             switch (e.Kind)
             {
@@ -730,6 +731,7 @@ namespace VanDao.Core
                 World w = World;
                 if (SoulHint is string soul) return soul;
                 if (TranceHint is string sit) return sit;
+                if (BeastHint is string pet) return pet;
                 if (w.ArrayOn) return FeudHint;
                 if (!w.Storming) return w.RivalId != null ? T("ui.trial.bout") : w.Sparring ? T("ui.trial.spar") : w.FightsWarden && w.Hunted ? WardenHint : w.FightsGreat && w.Hunted ? GreatHint : w.Hunted ? T("ui.foe." + w.Foe.Id + ".hint") : null;
                 if (w.InRift) return Fill(T("ui.trial.rift"), w.BoltsLeft + w.Bolts.Count);

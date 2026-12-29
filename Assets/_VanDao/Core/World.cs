@@ -6,7 +6,7 @@ namespace VanDao.Core
     public enum PlayerAction { None, SlashWindup, SlashRecovery, Dash, CastWindup, CastRecovery, TendLamp, Dead, RaiseLamp, ArtWindup, ArtRecovery, Sheathed, Braced }
     public enum DuelistState { Idle, Chase, Search, Telegraph, Recover, Lunge, ToLamp, TendLamp, Peace, Dead, /* of age, long after the peace */ Gone }
     public enum SwordLeg { None, Out, Back }
-    public enum Command { None, Slash, Dash, Skill, Tend, Circuit, Core,
+    public enum Command { None, Slash, Dash, Skill, Tend, Circuit, Core, /* sends whoever walks along */ Beast,
         // the arts, in the order of ArtCatalog.Ids
         HiddenEdge, ShadowSwap, ThreeStars, Water, Lightning, IceMirror, Reverse, SinkMountain, BreakGate, QuakeStep, MendBlood,
         // the spells, two for each element, see World.ElementOf
@@ -42,7 +42,8 @@ namespace VanDao.Core
         LostMet, LostFollows, LostPecked, LostFled, LostHome, CrowCame, CrowAims, CrowDives, CrowCut, EchoHeard, EchoLost, ChildFled, MindHeard,
         BorrowerStands, BorrowerTurns, BorrowerWinds, BorrowerStrikes, SeamsOpen, ThreadSevered, ThreadHeld, BorrowerKneels,
         SpellFed, WheelTurned, ElementMet, SpellRipe, SnareSprung, SnareBurned, SaplingBreathed, LotusQuenched, BirdFlew, BirdStruck, PillarRose, PillarFell, BellRang, MoonBroke,
-        InsightFound, TranceBegan, TranceLost, InsightWon
+        InsightFound, TranceBegan, TranceLost, InsightWon,
+        BeastFound, BeastPerks, BeastStartled, BeastPlays, PebbleThrown, PebbleCaught, PebbleMissed, BeastFled, BeastJoined, BeastSmells, BeastShadow, BeastOrdered, BeastStruck, BeastPoints
     }
 
     public readonly struct GameEvent
@@ -245,6 +246,7 @@ namespace VanDao.Core
             TickHaul();
             TickFeud();
             TickInsight();
+            TickCompanions();
             TickWatch();
             TickRiver();
             TickTrial();
@@ -312,6 +314,7 @@ namespace VanDao.Core
             else if (free && buffered == Command.Skill) TrySkill(aim);
             else if (free && buffered == Command.Circuit) TurnCircuit();
             else if (free && buffered == Command.Core) ReleaseCore();
+            else if (free && buffered == Command.Beast) OrderAlly();
             else if (free && buffered >= ArtCatalog.First) TryArt(aim);
             else if (free && buffered == Command.Tend)
             {

@@ -66,7 +66,14 @@ namespace VanDao.Core
             for (int i = 0; i < open.Length; i++)
             {
                 Vec2 p = At(i);
-                open[i] = p.X >= radius && p.X <= floor.X - radius && p.Y >= radius && p.Y <= floor.Y - radius && !ground.Solid.Exists(c => Vec2.Distance(c.Position, p) < c.Radius + radius + 0.02f);
+                open[i] = p.X >= radius && p.X <= floor.X - radius && p.Y >= radius && p.Y <= floor.Y - radius;
+            }
+            // Every solid thing shuts the cells round itself. Asking every cell about every thing takes a hundred times as long.
+            foreach (Column c in ground.Solid)
+            {
+                float reach = c.Radius + radius + 0.02f;
+                int x0 = Math.Max(0, (int)((c.Position.X - reach) / Cell) - 1), x1 = Math.Min(w - 1, (int)((c.Position.X + reach) / Cell) + 1), y0 = Math.Max(0, (int)((c.Position.Y - reach) / Cell) - 1), y1 = Math.Min(h - 1, (int)((c.Position.Y + reach) / Cell) + 1);
+                for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) if (Vec2.Distance(c.Position, At(y * w + x)) < reach) open[y * w + x] = false;
             }
         }
 
@@ -75,7 +82,14 @@ namespace VanDao.Core
         /// <summary>Whether somebody of this size walks straight from a to b.</summary>
         public bool Clear(Vec2 a, Vec2 b)
         {
-            foreach (Column c in ground.Solid) if (Geometry.DistancePointSegment(c.Position, a, b) < c.Radius + radius) return false;
+            float left = Math.Min(a.X, b.X), right = Math.Max(a.X, b.X), low = Math.Min(a.Y, b.Y), high = Math.Max(a.Y, b.Y);
+            foreach (Column c in ground.Solid)
+            {
+                float reach = c.Radius + radius;
+                Vec2 p = c.Position;
+                if (p.X < left - reach - 0.01f || p.X > right + reach + 0.01f || p.Y < low - reach - 0.01f || p.Y > high + reach + 0.01f) continue;
+                if (Geometry.DistancePointSegment(p, a, b) < reach) return false;
+            }
             return true;
         }
 
@@ -256,7 +270,7 @@ namespace VanDao.Core
         }
 
         /// <summary>How far his lantern reaches the player.</summary>
-        public float SightOf(Watchman m) => m.State == WatchState.Chase ? Town.See * 1.3f : Town.See * Hidden(Effect.Unseen) * (IsFriendOf(Place.Town) ? Greats.SeenPercent / 100f : 1);
+        public float SightOf(Watchman m) => m.State == WatchState.Chase ? Town.See * 1.3f : Town.See * Hidden(Effect.Unseen) * (IsFriendOf(Place.Town) ? Greats.SeenPercent / 100f : 1) * (Beside(CompanionsDef.Cat) ? Beasts.SeenPercent / 100f : 1);
 
         bool Hears(Watchman m)
         {

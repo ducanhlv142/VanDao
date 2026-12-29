@@ -7,7 +7,7 @@ namespace VanDao.Core
     public enum GameScreen { Help, Play, Pause, Wardrobe, Talk, Naming, Skills, Maker, Bag, Map }
 
     /// <summary>Things a player can ask for, whatever key they are bound to.</summary>
-    public enum GameAction { SlotLeft, SlotRight, SlotSwift, Interact, Inventory, SwapOutfit, Retry, Save, Load, Help, Back, Quit, Choice1, Choice2, Choice3, Choice4, Choice5, Choice6, Choice7, Choice8, Choice9, Choice10, Circuit, Core, Skills, Up, Down, Prev, Next, Map, Gaze, Ride, Soul }
+    public enum GameAction { SlotLeft, SlotRight, SlotSwift, Interact, Inventory, SwapOutfit, Retry, Save, Load, Help, Back, Quit, Choice1, Choice2, Choice3, Choice4, Choice5, Choice6, Choice7, Choice8, Choice9, Choice10, Circuit, Core, Skills, Up, Down, Prev, Next, Map, Gaze, Ride, Soul, Beast }
 
     /// <summary>Text of the data files, however the host loads them.</summary>
     public sealed class GameData
@@ -219,6 +219,7 @@ namespace VanDao.Core
                         case GameAction.Gaze: if (World.Batch == null) PressGaze(); break;
                         case GameAction.Ride: PressRide(); break;
                         case GameAction.Soul: PressSoulKey(); break;
+                        case GameAction.Beast: PressBeast(); break;
                         case GameAction.Map: Open(GameScreen.Map); break;
                         case GameAction.Back: Open(GameScreen.Pause); break;
                         case GameAction.Help: Open(GameScreen.Help); break;
@@ -356,7 +357,7 @@ namespace VanDao.Core
         string Speak(string line, string id)
         {
             // The player learns exactly the names that were said, and from whom.
-            foreach (var (mark, who) in new[] { ("{self}", World.HolderOf(id)), ("{duelist}", VanDao.Core.World.DuelistId), ("{sibling}", VanDao.Core.World.DuelistId + ".sibling"), ("{student}", World.HolderOf(World.StudentId)), ("{lender}", World.Origin?.LenderId), ("{borrower}", World.Souls?.Borrower.Id), ("{swordelder}", World.Feud?.Who("swordelder")), ("{pillelder}", World.Feud?.Who("pillelder")), ("{flagmaker}", World.Feud?.Who("flagmaker")), ("{teaseller}", World.Insight?.TeaSeller.Id), ("{sitter}", World.Insight?.Sitter.Id) })
+            foreach (var (mark, who) in new[] { ("{self}", World.HolderOf(id)), ("{duelist}", VanDao.Core.World.DuelistId), ("{sibling}", VanDao.Core.World.DuelistId + ".sibling"), ("{student}", World.HolderOf(World.StudentId)), ("{lender}", World.Origin?.LenderId), ("{borrower}", World.Souls?.Borrower.Id), ("{swordelder}", World.Feud?.Who("swordelder")), ("{pillelder}", World.Feud?.Who("pillelder")), ("{flagmaker}", World.Feud?.Who("flagmaker")), ("{teaseller}", World.Insight?.TeaSeller.Id), ("{sitter}", World.Insight?.Sitter.Id), ("{beastkeeper}", World.Beasts?.Keeper.Id) })
             {
                 if (who == null || !line.Contains(mark)) continue;
                 string name = Session.Names.Of(who).BirthName;

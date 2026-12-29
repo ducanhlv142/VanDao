@@ -430,6 +430,16 @@
       ],
       "numbers": {"warmMs": 1000, "graspMs": 8000, "ripeGraspMs": 7000, "limitMs": 26000, "slipPercent": 40, "ripeSpeedPercent": 120, "reach": 0.6, "days": 1, "teaCoins": 2, "printsFrom": 3, "findAt": 4}
     },
+    "beasts": {
+      "keeper": {"id": "npc.ngu_thu.keeper", "trade": "beastkeeper", "regionId": "region.ben_tro", "gender": "m", "work": {"x": 9, "y": 4}, "shelter": {"x": 9, "y": 4}, "sightRange": 8, "hearingRange": 20, "speed": 3, "keepsNameAfter": []},
+      "kinds": [
+        {"id": "weasel", "land": "Plain", "bond": "Creep", "food": "herb.dike", "qi": 10, "cooldownMs": 9000, "damage": 10, "holdMs": 1100},
+        {"id": "otter", "land": "Coast", "bond": "Catch", "food": "herb.brine", "qi": 10, "cooldownMs": 9000, "damage": 8, "holdMs": 700},
+        {"id": "lampcat", "land": "Town", "bond": "Trail", "food": "herb.lantern", "qi": 14, "cooldownMs": 14000, "damage": 12, "holdMs": 2600},
+        {"id": "dog", "land": "Plain", "bond": "Story", "food": "heal.meat", "qi": 8, "cooldownMs": 8000, "damage": 6, "holdMs": 1000}
+      ],
+      "numbers": {"grow1": 4, "grow2": 10, "stage1Percent": 100, "stage2Percent": 130, "stage3Percent": 160, "findAt": 9, "touchAt": 1.1, "waryAt": 8.5, "hopFar": 5, "playAt": 3, "catchReach": 0.75, "trailSpeed": 2.5, "trailNear": 1.6, "trailFar": 6.5, "orderReach": 9, "sniffReach": 11, "followSpeed": 4.6, "digMinMs": 400, "digMoreMs": 400, "perkMs": 450, "watchMs": 1100, "graceMs": 150, "scares": 3, "flightMs": 1250, "flightLessMs": 100, "catches": 5, "misses": 4, "trailMs": 16000, "walkMs": 2400, "haltMs": 900, "patienceMs": 3500, "pointMs": 7000, "feedDays": 3, "seenPercent": 80}
+    },
     "soul": {
       "borrower": {"id": "npc.linh_hon.borrower", "trade": "borrower", "regionId": "region.ben_tro", "gender": "f", "work": {"x": 9, "y": 4}, "shelter": {"x": 9, "y": 4}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []},
       "lost": [

@@ -143,43 +143,41 @@ namespace VanDao.Core
 
         // ---- the road ----
 
-        List<Vec2> route;
-        float routeLong;
-        int routeOf = -1;
+        readonly Dictionary<int, (List<Vec2> way, float far)> routes = new Dictionary<int, (List<Vec2>, float)>();
         PlainMap routeOn;
         /// <summary>From one gate to the other along the roads, and round whatever stands too close to them. The same for every run with the same goods.</summary>
-        public List<Vec2> CartRoute
+        public List<Vec2> CartRoute => RouteOf(Math.Max(0, HaulRun) % Carting.Goods.Count).way;
+        public float RouteLength => RouteOf(Math.Max(0, HaulRun) % Carting.Goods.Count).far;
+        /// <summary>Every way an ox will ever take here, whatever is on the cart now.</summary>
+        IEnumerable<List<Vec2>> CartRoutes { get { for (int i = 0; i < Carting.Goods.Count; i++) yield return RouteOf(i).way; } }
+
+        (List<Vec2> way, float far) RouteOf(int good)
         {
-            get
+            if (!ReferenceEquals(routeOn, PlainLand)) { routes.Clear(); routeOn = PlainLand; }
+            if (routes.TryGetValue(good, out var known)) return known;
+            WildMap g = PlainLand.Ground;
+            var floor = new Vec2(Plain.Width, Plain.Height);
+            List<Vec2> road = PlainLand.ByRoad(g.Gates[Carting.Goods[good].From], g.Gates[Carting.Goods[good].To], floor);
+            List<Vec2> way = null;
+            foreach (float radius in new[] { 0.6f, 0.45f, Tuning.PlayerRadius })
             {
-                int good = Math.Max(0, HaulRun) % Carting.Goods.Count;
-                if (route != null && routeOf == good && ReferenceEquals(routeOn, PlainLand)) return route;
-                WildMap g = PlainLand.Ground;
-                var floor = new Vec2(Plain.Width, Plain.Height);
-                List<Vec2> road = PlainLand.ByRoad(g.Gates[Carting.Goods[good].From], g.Gates[Carting.Goods[good].To], floor);
-                foreach (float radius in new[] { 0.6f, 0.45f, Tuning.PlayerRadius })
+                WayFinder ways = PlainLand.Ways(radius, floor);
+                way = new List<Vec2> { road[0] };
+                bool whole = true;
+                for (int i = 1; i < road.Count; i++)
                 {
-                    var ways = new WayFinder(g, floor, radius);
-                    route = new List<Vec2> { road[0] };
-                    bool whole = true;
-                    for (int i = 1; i < road.Count; i++)
-                    {
-                        Vec2 to = road[i];
-                        if (i < road.Count - 1 && g.Solid.Exists(c => Vec2.Distance(c.Position, to) < c.Radius + radius + 0.1f)) continue; // the next bend will do
-                        List<Vec2> part = ways.Find(route[route.Count - 1], to);
-                        whole &= part.Count > 0;
-                        route.AddRange(part);
-                    }
-                    if (whole) break;
+                    Vec2 to = road[i];
+                    if (i < road.Count - 1 && g.Solid.Exists(c => Vec2.Distance(c.Position, to) < c.Radius + radius + 0.1f)) continue; // the next bend will do
+                    List<Vec2> part = ways.Find(way[way.Count - 1], to);
+                    whole &= part.Count > 0;
+                    way.AddRange(part);
                 }
-                routeLong = 0;
-                for (int i = 1; i < route.Count; i++) routeLong += Vec2.Distance(route[i - 1], route[i]);
-                routeOf = good;
-                routeOn = PlainLand;
-                return route;
+                if (whole) break;
             }
+            float far = 0;
+            for (int i = 1; i < way.Count; i++) far += Vec2.Distance(way[i - 1], way[i]);
+            return routes[good] = (way, far);
         }
-        public float RouteLength { get { List<Vec2> _ = CartRoute; return routeLong; } }
 
         Vec2 OnRoute(float far, out Vec2 heading)
         {

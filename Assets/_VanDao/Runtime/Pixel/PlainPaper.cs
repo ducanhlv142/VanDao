@@ -29,6 +29,7 @@ namespace VanDao
             if (under && w.FeudBegun) { k = k * 3 + 1; for (int i = 1; i < w.Veins.Eyes; i++) k = k * 4 + (w.HasFound(at, i) ? (int)w.FlagsAt(at, i) : 0); }
             if (w.GreatIn(at) != null) k = k * 32 + (w.GreatIn(at).Phase == GreatPhase.Down ? 31 : w.TracesRead(at) + 1);
             if (w.Insight != null) foreach (InsightPlace p in w.Insight.Places) if (p.Land == at) k = k * 5 + (w.HasFound(p) ? !w.KnowsArt(p.Command) ? 2 : w.IsRipe(p.Command) && w.BranchOf(p.Command) == 0 ? 3 : 4 : w.HasHeardOf(p) ? 1 : 0);
+            if (w.Beasts != null) foreach (CompanionDef b in w.Beasts.Kinds) if (b.Land == at) k = k * 4 + (w.CompanionOf(b.Id) != null ? 3 : w.HasMet(b.Id) ? 2 : w.HasHeardOfBeast(b.Id) ? 1 : 0);
             k = k * 2 + (w.VeinPulled || w.VeinSeated ? 1 : 0);
             return (k * 2 + (w.InTown && w.KnowsRounds ? 1 : 0)) * 8 + (int)w.Land.Def.Place % 8;
         }

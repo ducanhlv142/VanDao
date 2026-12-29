@@ -284,7 +284,7 @@ namespace VanDao.Core
         public bool Incensed => TimeMs < incenseUntilMs;
         public int IncenseLeftMs => (int)Math.Max(0, incenseUntilMs - TimeMs);
         /// <summary>Somebody living is close by, or somebody who is not has promised to look after it.</summary>
-        public bool BodyGuarded => BorrowEnd == "lent" || BorrowEnd == "called" || IsQuiet(Place) || WildFolk.Exists(v => IsHere(v) && Vec2.Distance(v.Position, PlayerPos) <= Souls.GuardReach);
+        public bool BodyGuarded => BorrowEnd == "lent" || BorrowEnd == "called" || Beside(CompanionsDef.Dog) || IsQuiet(Place) || WildFolk.Exists(v => IsHere(v) && Vec2.Distance(v.Position, PlayerPos) <= Souls.GuardReach);
         /// <summary>0 to 1: how far the nearest of them has got into it.</summary>
         public float Taking { get { int most = 0; foreach (Wraith g in Wraiths) most = Math.Max(most, g.EnterMs); return Souls == null ? 0 : most / (float)Souls.WraithEnterMs; } }
 

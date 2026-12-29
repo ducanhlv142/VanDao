@@ -89,6 +89,7 @@ namespace VanDao
             foreach (var h in flow.HerbMarks()) if (h.furnace) Name(h.name, h.at, new Color(1, 0.74f, 0.46f)); // herbs are only a leaf on the paper
             if (w.AtPlain) foreach (var h in flow.HaulMarks()) Name(h.name, h.at, new Color(0.93f, 0.82f, 0.60f));
             foreach (var f in flow.FeudMarks()) Name(f.name, f.at, f.side == Side.Blade ? new Color(0.74f, 0.79f, 1) : f.side == Side.Cup ? new Color(1, 0.88f, 0.62f) : new Color(0.94f, 0.80f, 0.72f));
+            foreach (var p in flow.BeastMarks()) Name(p.name, p.at, p.found ? new Color(0.94f, 0.78f, 0.56f) : new Color(0.70f, 0.60f, 0.48f));
             foreach (var p in flow.InsightMarks()) Name(p.name, p.at, p.found ? new Color(0.98f, 0.90f, 0.56f) : new Color(0.72f, 0.67f, 0.50f));
             foreach (var s in flow.SoulMarks()) Name(s.name, s.at, new Color(0.72f, 0.94f, 1));
             if (w.Greats != null) foreach (var g in flow.GreatMarks()) Name(g.name, g.at, g.den ? new Color(1, 0.56f, 0.42f) : new Color(1, 0.78f, 0.52f));

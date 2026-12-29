@@ -410,7 +410,7 @@ namespace VanDao.Core
 
         SpellWork Moon => Works.Count == 0 ? null : Works.Find(s => s.Kind == Command.Moon && s.GoneMs > TimeMs);
         /// <summary>What a common foe goes for: the reflection, while it can see it, else the player.</summary>
-        Vec2 Lure(Vec2 eye) => Moon is SpellWork s && LineClear(eye, s.Position) ? s.Position : PlayerPos;
+        Vec2 Lure(Vec2 eye) => Taunting ? AllyPos : Moon is SpellWork s && LineClear(eye, s.Position) ? s.Position : PlayerPos;
 
         void StrikeMoon(Func<Vec2, bool> reaches)
         {

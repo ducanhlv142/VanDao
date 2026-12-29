@@ -186,6 +186,7 @@ namespace VanDao.Core
         {
             if (!World.CanFound) return;
             namingSelf = false;
+            namingBeast = null;
             round = 0;
             TypedName = "";
             NamingProblem = null;
@@ -195,6 +196,7 @@ namespace VanDao.Core
 
         void Suggest()
         {
+            if (namingBeast != null) { Suggestions = BeastNames(); return; }
             if (namingSelf) { Suggestions = OwnNames(); return; }
             var list = new List<FactionName>();
             var taken = new List<string>(TakenNames);
@@ -221,7 +223,7 @@ namespace VanDao.Core
                 else if (char.IsLetter(c) || c == ' ' || mark && typedRaw.Length > 0 && typedRaw[typedRaw.Length - 1] != ' ')
                 {
                     string next = typedRaw + c;
-                    if (next.Normalize(System.Text.NormalizationForm.FormC).Length <= (Screen == GameScreen.Maker || namingSelf ? MaxNameLetters : FactionCatalog.MaxLetters)) typedRaw = next;
+                    if (next.Normalize(System.Text.NormalizationForm.FormC).Length <= (Screen == GameScreen.Maker || namingSelf || namingBeast != null ? MaxNameLetters : FactionCatalog.MaxLetters)) typedRaw = next;
                 }
                 NamingProblem = null;
             }
@@ -241,8 +243,9 @@ namespace VanDao.Core
             }
             else if (a == GameAction.Interact)
             {
-                NamingProblem = FactionCatalog.Problem(TypedName, namingSelf ? new string[0] : TakenNames);
+                NamingProblem = FactionCatalog.Problem(TypedName, namingSelf || namingBeast != null ? new string[0] : TakenNames);
                 if (NamingProblem != null) return;
+                if (namingBeast != null) { TakeBeastName(); return; }
                 if (namingSelf) { TakeOwnName(); return; }
                 string name = NameText.Clean(TypedName);
                 FactionName chosen = null;

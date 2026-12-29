@@ -23,7 +23,7 @@ namespace VanDao.Core
 
     public static class SaveCodec
     {
-        public const int Schema = 26; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier, 14 added seclusion and the history of the world, 15 added the plain, 16 added the coast, 17 added the town, 18 added the veins, 19 added which gear is hidden, 20 added alchemy, 21 added the cart, 22 added the three great beasts, 23 added the islands, 24 added the two houses at the eyes, 25 added the soul, 26 added how far each spell has come
+        public const int Schema = 27; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier, 14 added seclusion and the history of the world, 15 added the plain, 16 added the coast, 17 added the town, 18 added the veins, 19 added which gear is hidden, 20 added alchemy, 21 added the cart, 22 added the three great beasts, 23 added the islands, 24 added the two houses at the eyes, 25 added the soul, 26 added how far each spell has come, 27 added companions
         public const string Content = "p0";
         const long MaxTime = 1L << 50;
 
@@ -122,7 +122,7 @@ namespace VanDao.Core
             foreach (var kv in w.Slain) slain[kv.Key.ToString()] = kv.Value;
             return new Dictionary<string, object> { ["root"] = w.Root.ToString(), ["rootDay"] = w.RootDay, ["patient"] = w.Patient.ToString(), ["patientDay"] = w.PatientDay, ["slain"] = slain, ["people"] = folk,
                 ["pier"] = new Dictionary<string, object> { ["warden"] = w.Warden.ToString(), ["day"] = w.PierDay, ["lampBroken"] = w.GuideLampBroken, ["hasRing"] = w.WardenHasRing },
-                ["plain"] = PlainOf(w), ["coast"] = CoastOf(w), ["town"] = TownOf(w), ["veins"] = VeinsOf(w), ["alchemy"] = AlchemyOf(w), ["haul"] = HaulOf(w), ["greats"] = GreatsOf(w), ["sky"] = SkyOf(w), ["feud"] = FeudOf(w), ["soul"] = new Dictionary<string, object> { ["milli"] = w.SoulMilli, ["incense"] = w.Incense, ["castDay"] = w.CastDay }, ["spells"] = SpellsOf(w) };
+                ["plain"] = PlainOf(w), ["coast"] = CoastOf(w), ["town"] = TownOf(w), ["veins"] = VeinsOf(w), ["alchemy"] = AlchemyOf(w), ["haul"] = HaulOf(w), ["greats"] = GreatsOf(w), ["sky"] = SkyOf(w), ["feud"] = FeudOf(w), ["soul"] = new Dictionary<string, object> { ["milli"] = w.SoulMilli, ["incense"] = w.Incense, ["castDay"] = w.CastDay }, ["spells"] = SpellsOf(w), ["beasts"] = BeastsOf(w) };
         }
 
         static Dictionary<string, object> LandOf(LandState land)
@@ -366,6 +366,38 @@ namespace VanDao.Core
                 s.Done();
             }
             if (schema >= 26) ReadSpells(o.Object("spells"), w);
+            if (schema >= 27) ReadBeasts(o.Object("beasts"), w);
+            o.Done();
+        }
+
+        static Dictionary<string, object> BeastsOf(World w)
+        {
+            var all = new List<object>();
+            foreach (Companion c in w.Companions) all.Add(new Dictionary<string, object> { ["id"] = c.Def.Id, ["name"] = c.Name, ["growth"] = c.Growth, ["fedDay"] = c.FedDay });
+            var shy = new Dictionary<string, object>();
+            foreach (var kv in w.ShyDays) shy[kv.Key] = kv.Value;
+            return new Dictionary<string, object> { ["walking"] = w.Walking?.Def.Id, ["feedDay"] = w.FeedDay, ["shy"] = shy, ["companions"] = all };
+        }
+
+        static void ReadBeasts(JsonObject o, World w)
+        {
+            CompanionsDef d = w.Beasts;
+            foreach (object raw in o.List("companions"))
+            {
+                var p = new JsonObject(raw, o.Where + ".companions[" + w.Companions.Count + "]");
+                var c = new Companion { Def = d.Of(p.String("id")), Name = p.StringOrNull("name"), Growth = p.Int("growth", 0, d.Grow[1]), FedDay = p.Int("fedDay", -1, w.Day) };
+                if (c.Def == null || w.CompanionOf(c.Def.Id) != null) throw new DataException(p.Where + ".id: unknown or twice");
+                if (c.Def.Bond == BondKind.Story != (c.Def.Id == CompanionsDef.Dog && w.KeeperEnd == "come")) throw new DataException(p.Where + ".id: it never came along");
+                if (c.Name != null && FactionCatalog.Problem(c.Name, new string[0]) != null) throw new DataException(p.Where + ".name: not a name");
+                p.Done();
+                w.Companions.Add(c);
+            }
+            string walking = o.StringOrNull("walking");
+            if (walking != null) w.Walking = w.CompanionOf(walking) ?? throw new DataException(o.Where + ".walking: nobody of that kind is here");
+            w.FeedDay = o.Int("feedDay", -1000, w.Day);
+            JsonObject shy = o.Object("shy");
+            foreach (string id in shy.Keys) w.ShyDays[d.Of(id) != null ? id : throw new DataException(shy.Where + ": no such beast " + id)] = shy.Int(id, 0, w.Day);
+            shy.Done();
             o.Done();
         }
 

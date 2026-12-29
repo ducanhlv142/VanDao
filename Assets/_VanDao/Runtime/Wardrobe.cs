@@ -113,6 +113,7 @@ namespace VanDao
                 case "pillelder": return new Workplace { Look = new Look { Body = "pillelder", Hair = "pillelder", Stance = 9, Broad = 1.16f, Tall = 0.95f, Habit = Habit.Folded }, Facing = Facing.Front };
                 case "flagmaker": return new Workplace { Look = new Look { Body = "flagmaker", Hair = "flagmaker", Stance = 7, Broad = 0.9f, Tall = 0.95f, Habit = Habit.Plain }, Facing = Facing.Front, HandsBusy = true };
                 case "teaseller": return new Workplace { Look = new Look { Body = "teaseller", Hair = "teaseller", Stance = 6.5f, Broad = 0.95f, Tall = 0.92f, Habit = Habit.Plain }, Facing = Facing.Front, HandsBusy = true };
+                case "beastkeeper": return new Workplace { Look = new Look { Body = "beastkeeper", Hair = "beastkeeper", Stance = 7, Broad = 1.02f, Tall = 0.95f, Habit = Habit.Plain }, Facing = Facing.Front, HandsBusy = false };
                 case "sitter": return new Workplace { Look = new Look { Body = "sitter", Hair = "sitter", Stance = 7, Broad = 0.98f, Tall = 0.96f, Habit = Habit.Plain }, Facing = Facing.Back, HandsBusy = true };
                 case "borrower": return new Workplace { Look = new Look { Body = "borrower", Hair = "borrower", Stance = 6.5f, Broad = 0.87f, Tall = 0.97f, Habit = Habit.Plain }, Facing = Facing.Front, HandsBusy = true };
                 case "anchorer": return new Workplace { Look = new Look { Body = "anchorer", Hair = "anchorer", Stance = 9, Broad = 1.12f, Tall = 0.96f, Habit = Habit.Akimbo }, Facing = Facing.Front };

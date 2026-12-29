@@ -109,7 +109,7 @@ namespace VanDao.Core
         /// <summary>How often a whole land was walked through to draw this.</summary>
         public int Walks { get; private set; }
 
-        public static GreatMap Draw(string seed, PlainMap land, LandDef def, GreatsDef all, GreatDef g, List<Vec2> taken, List<Vec2> cartRoute, float lowWater, CombatTuning tuning)
+        public static GreatMap Draw(string seed, PlainMap land, LandDef def, GreatsDef all, GreatDef g, List<Vec2> taken, List<List<Vec2>> cartRoutes, float lowWater, CombatTuning tuning)
         {
             var m = new GreatMap();
             WildMap ground = land.Ground;
@@ -133,7 +133,7 @@ namespace VanDao.Core
                     foreach (LandmarkDef l in def.Landmarks) free &= Vec2.Distance(ground.Points[l.Id], at) >= Math.Max(2.6f, l.Clear + 3 * slack);
                     foreach (Vec2 p in ground.Gates.Values) free &= Vec2.Distance(p, at) >= Math.Max(2.6f, 9 * slack);
                     // Neither would do the other any good: an ox on its way, and something with an appetite.
-                    for (int p = 1; p < cartRoute.Count; p++) free &= Geometry.DistancePointSegment(at, cartRoute[p - 1], cartRoute[p]) >= 9 * slack;
+                    foreach (List<Vec2> cart in cartRoutes) for (int p = 1; free && p < cart.Count; p++) free &= Geometry.DistancePointSegment(at, cart[p - 1], cart[p]) >= 9 * slack;
                     if (!free || land.Lairs.Exists(l => Vec2.Distance(l.at, at) < Math.Max(5.2f, 10 * slack)) || taken.Exists(p => Vec2.Distance(p, at) < Math.Max(2.6f, 4 * slack))) continue;
                     if (ground.Solid.Exists(c => Vec2.Distance(c.Position, at) < c.Radius + 0.6f + 1.4f * slack) || !Walked(at)) continue;
                     m.Dens.Add(at);
@@ -212,9 +212,9 @@ namespace VanDao.Core
             HerbMap herbs = HerbsOf(land);
             foreach (var b in herbs.Beds) taken.Add(b.at);
             taken.Add(herbs.Furnace);
-            var road = new List<Vec2>();
-            if (land == Place.Plain && Carting != null) { taken.Add(CampAt); road = CartRoute; }
-            GreatMap m = GreatMap.Draw(Seed, ground, StateOf(land).Def, Greats, Greats.Of(land), taken, road, Coast.LowWater, Tuning);
+            var roads = new List<List<Vec2>>(); // all of them: which goods are on the cart today must not move a den
+            if (land == Place.Plain && Carting != null) { taken.Add(CampAt); roads.AddRange(CartRoutes); }
+            GreatMap m = GreatMap.Draw(Seed, ground, StateOf(land).Def, Greats, Greats.Of(land), taken, roads, Coast.LowWater, Tuning);
             greatMaps[land] = (ground, m, -1, 0);
             return m;
         }

@@ -255,7 +255,7 @@ namespace VanDao.Core
 
         bool namingSelf;
         /// <summary>What the naming board is for.</summary>
-        public string NamingTitle => T(namingSelf ? "ui.naming.self" : "ui.naming");
+        public string NamingTitle => namingBeast != null ? Fill(T("ui.naming.beast"), KindName(namingBeast)) : T(namingSelf ? "ui.naming.self" : "ui.naming");
         public bool HasOwnName => OwnName != null;
         /// <summary>The name somebody chose for themselves after giving the first one back, or null.</summary>
         string OwnName => Session.Names != null && Session.Names.Has(VanDao.Core.World.PlayerId) ? Session.Names.Of(VanDao.Core.World.PlayerId).On(NameKind.Alias, World.Day)?.Text : null;
@@ -264,6 +264,7 @@ namespace VanDao.Core
         void BeginSelfNaming()
         {
             namingSelf = true;
+            namingBeast = null;
             round = 0;
             TypedName = "";
             NamingProblem = null;

@@ -489,6 +489,7 @@ namespace VanDao
                     yield return AtTheFurnace();
                     yield return HuntTheGreat(false);
                     yield return WhereSomebodySat();
+                    yield return WithTheYoung();
                     yield return LookAtMap();
                     continue;
                 }
@@ -513,6 +514,7 @@ namespace VanDao
                 if (to == Place.Plain) yield return AmongTheIslands();
                 yield return OutOfTheBody();
                 yield return WhereSomebodySat();
+                yield return WithTheYoung();
                 yield return LookAtMap();
             }
             foreach (string thing in new[] { "stele", "seal_2" })
@@ -836,6 +838,64 @@ namespace VanDao
             Part("great beast", () => World.GreatMapOf(land));
             if (World.Insight != null) Part("insight", () => World.InsightSpot(land, World.Insight.Places.Find(p => p.Land == land).Id));
             report.AppendLine($"      drawing {land} took {clock.ElapsedMilliseconds} ms" + said);
+        }
+
+        /// <summary>The young beast of this land is won over by hands that see it as the player does. Then it eats, goes where it is sent, and on the plain the yard gets a visit.</summary>
+        IEnumerator WithTheYoung()
+        {
+            if (World.Beasts == null || !World.InLand || World.AtSky) yield break;
+            CompanionDef kind = World.Beasts.Kinds.Find(k => k.Bond != BondKind.Story && k.Land == World.Place);
+            if (World.CompanionOf(kind.Id) == null)
+            {
+                if (World.InTown) World.WaitHour(TownHour.Night);
+                for (int go = 0; go < 3 && World.CompanionOf(kind.Id) == null; go++)
+                {
+                    yield return Safe();
+                    World.RehearseHealth();
+                    World.RehearseNoShy();
+                    World.RehearseStand(World.BeastSpot(World.Place, kind.Id) + new Core.Vec2(-4, 0));
+                    yield return Frames(6);
+                    if (World.Wild == null) { Debug.Log("[RUN] nothing small about in " + World.Place); break; }
+                    var crumbs = new System.Collections.Generic.Queue<Core.Vec2>();
+                    Flow.Autopilot = w =>
+                    {
+                        Wildling b = w.Wild;
+                        if (b == null) return Still(w);
+                        Core.Vec2 to = Core.Vec2.Zero;
+                        if (b.Def.Bond == BondKind.Creep) to = b.Mood == WildMood.Calm ? b.Position - w.PlayerPos : Core.Vec2.Zero;
+                        else if (!b.Engaged) to = b.Position - w.PlayerPos;
+                        else if (b.Def.Bond == BondKind.Catch) to = b.Thrown ? b.Mark - w.PlayerPos : Core.Vec2.Zero;
+                        else
+                        {
+                            crumbs.Enqueue(b.Position);
+                            while (crumbs.Count > 1 && Core.Vec2.Distance(crumbs.Peek(), w.PlayerPos) < 0.3f) crumbs.Dequeue();
+                            if (Core.Vec2.Distance(b.Position, w.PlayerPos) > 3.2f) to = crumbs.Peek() - w.PlayerPos;
+                        }
+                        return new PlayerInput { AimPoint = b.Position, Move = to.Length < 0.15f ? Core.Vec2.Zero : to.NormalizedOr(Core.Vec2.Zero) };
+                    };
+                    for (int i = 0; i < 6000 && World.CompanionOf(kind.Id) == null && !World.IsShy(kind.Id); i++) yield return null;
+                    Flow.Autopilot = Still;
+                    yield return Frames(2);
+                    if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
+                }
+                if (World.CompanionOf(kind.Id) == null) Debug.Log("[RUN] it would not come along: " + kind.Id);
+            }
+            // Every age and every pose of it once, whether or not it came by itself.
+            foreach (int growth in new[] { 0, World.Beasts.Grow[0], World.Beasts.Grow[1] })
+            {
+                World.RehearseCompanion(kind.Id, growth);
+                foreach (AllyAct act in new[] { AllyAct.Point, AllyAct.Dive, AllyAct.Splash, AllyAct.Taunt, AllyAct.Bark }) { World.RehearseAlly(act); yield return Frames(3); }
+                Check(World.AllyHere, "it walks along: " + kind.Id);
+            }
+            World.RehearseAlly(AllyAct.Follow);
+            yield return Safe();
+            Flow.Press(GameAction.Beast);
+            yield return null;
+            if (World.CanTendBeasts) Check(Flow.Screen == GameScreen.Talk, "the board of " + kind.Id);
+            yield return CloseBoards();
+            if (!World.AtPlain) yield break;
+            World.RehearseStand(World.BeastSpot(Place.Plain, CompanionsDef.Hut) + new Core.Vec2(0, -1.5f));
+            yield return Frames(10);
         }
 
         /// <summary>Every place of this land where a spell can be understood: its board opens, and where the hour is right somebody sits down and follows the light. On the plain, the stall.</summary>
