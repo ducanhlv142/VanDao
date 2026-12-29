@@ -189,7 +189,7 @@ namespace VanDao.Core
             underMs = 0;
             Dictionary<string, Vec2> points = LandMap.Ground.Points;
             string to = CoastDef.Saltworks;
-            bool carried = Heard.Contains("calf_saved");
+            bool carried = Heard.Contains("calf_saved") || SeaKnowsMe;
             if (carried) { foreach (string p in new[] { "beacon", "shrine" }) if (Vec2.Distance(points[p], PlayerPos) < Vec2.Distance(points[to], PlayerPos)) to = p; }
             else
             {
@@ -198,7 +198,7 @@ namespace VanDao.Core
                 PlayerHp = Math.Max(1, PlayerHp / 2);
             }
             PlayerPos = Resolve(points[to], Tuning.PlayerRadius);
-            Emit(EventKind.SweptAway, PlayerPos, 0, carried ? "carried" : "washed");
+            Emit(EventKind.SweptAway, PlayerPos, 0, SeaKnowsMe ? "known" : carried ? "carried" : "washed");
         }
 
         /// <summary>Sits until the water stands as asked. Costs no day.</summary>
@@ -216,6 +216,7 @@ namespace VanDao.Core
         {
             if (!AtCoast) return false;
             var l = LandMap.Lairs[i];
+            if (SeaKnowsMe && Coast.Wet.Contains(l.foe)) return true;
             return Coast.Wet.Contains(l.foe) ? DepthAt(l.at) <= 0 : IsSunk(l.at);
         }
 
@@ -375,6 +376,7 @@ namespace VanDao.Core
                     }
                     break;
                 case CoastDef.Steps:
+                    if (w.CanHearSea) Do(T("ui.past.do_sea"), () => { w.LearnPast("past.sea"); Narrate(title, w.SeaSettled ? "ui.past.sea_after" : "ui.past.sea"); });
                     if (w.SeaSettled) { text = T(body + ".after"); break; }
                     w.Hear("met_below");
                     if (w.Heard.Contains("told_wait")) text = T(body + ".again");

@@ -358,7 +358,7 @@ namespace VanDao.Core
                 if (who == null || !line.Contains(mark)) continue;
                 string name = Session.Names.Of(who).BirthName;
                 line = line.Replace(mark, name);
-                Session.Names.Learn(VanDao.Core.World.PlayerId, who, NameKind.Birth, name, id, 0);
+                Session.Names.Learn(VanDao.Core.World.PlayerId, who, NameKind.Birth, name, id ?? "read", 0); // a save needs to know from where
             }
             if (PlayerName != null) line = line.Replace("{me}", PlayerName);
             if (World.Sect != null) line = line.Replace("{sect}", World.Sect.Name);
@@ -391,7 +391,7 @@ namespace VanDao.Core
             : World.Batch != null ? World.Batch.Turns > 0 ? T("ui.prompt.lid") : null
             : World.Riding ? T("ui.prompt.alight")
             : World.ThingInReach != RiverThing.None && !NearerToHer ? RiverPrompt
-            : World.AtGrave ? T("ui.prompt.grave")
+            : World.AtGrave ? GravePrompt
             : World.CanTendLamp && World.Action == PlayerAction.None ? T("ui.prompt.lamp")
             : World.LampInNeed is int lamp && lamp >= 0 ? World.Action != PlayerAction.None ? null : T(World.TempleLamps[lamp].Lit ? "ui.prompt.steady" : "ui.prompt.relight")
             : SpotBefore is SpotState near ? SpotPrompt(near)

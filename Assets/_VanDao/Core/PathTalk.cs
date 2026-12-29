@@ -140,7 +140,7 @@ namespace VanDao.Core
                     Do(Fill(T("talk.ask.copy_page"), p.PageMerit), () => { if (w.PageIsKeptBack) return Fill(T("talk.abbot.kept_back"), p.InnerWatches - w.Watches); w.CopyPage(); w.Hear("crossed_line"); return T("talk.abbot.copied"); });
                 if (w.CanRedeemLamp) Do(Fill(T(w.Disciple ? "talk.ask.lamp_merit" : "talk.ask.lamp_coins"), w.Disciple ? p.LampMerit : p.LampCoins), () => { w.RedeemLamp(); w.Hear("first_redeemer"); return T("talk.abbot.lamp"); });
                 if (!w.Disciple && w.CanSellYear) Turn("talk.ask.years", "years", "talk.abbot.years");
-                if (w.Disciple || Pending("line_writer", "told_abbot") || Pending("nameless_lamp", "lamp_paid") || Pending("shard_writer", "shard_abbot") || w.CanNameLamp || w.LessonsFrom(id).Count > 0) Turn("talk.ask.matters", "talk", "talk.abbot.matters");
+                if (w.Disciple || Pending("line_writer", "told_abbot") || Pending("nameless_lamp", "lamp_paid") || Pending("shard_writer", "shard_abbot") || w.CanNameLamp || PastWithAbbot || w.LessonsFrom(id).Count > 0) Turn("talk.ask.matters", "talk", "talk.abbot.matters");
                 if (w.Disciple) Turn("talk.ask.leave", "leave", "talk.abbot.leaving");
             }
 
@@ -184,6 +184,7 @@ namespace VanDao.Core
         void BeginNaming()
         {
             if (!World.CanFound) return;
+            namingSelf = false;
             round = 0;
             TypedName = "";
             NamingProblem = null;
@@ -193,6 +194,7 @@ namespace VanDao.Core
 
         void Suggest()
         {
+            if (namingSelf) { Suggestions = OwnNames(); return; }
             var list = new List<FactionName>();
             var taken = new List<string>(TakenNames);
             NameRegion here = words.Region("region.ben_tro");
@@ -218,7 +220,7 @@ namespace VanDao.Core
                 else if (char.IsLetter(c) || c == ' ' || mark && typedRaw.Length > 0 && typedRaw[typedRaw.Length - 1] != ' ')
                 {
                     string next = typedRaw + c;
-                    if (next.Normalize(System.Text.NormalizationForm.FormC).Length <= (Screen == GameScreen.Maker ? MaxNameLetters : FactionCatalog.MaxLetters)) typedRaw = next;
+                    if (next.Normalize(System.Text.NormalizationForm.FormC).Length <= (Screen == GameScreen.Maker || namingSelf ? MaxNameLetters : FactionCatalog.MaxLetters)) typedRaw = next;
                 }
                 NamingProblem = null;
             }
@@ -238,8 +240,9 @@ namespace VanDao.Core
             }
             else if (a == GameAction.Interact)
             {
-                NamingProblem = FactionCatalog.Problem(TypedName, TakenNames);
+                NamingProblem = FactionCatalog.Problem(TypedName, namingSelf ? new string[0] : TakenNames);
                 if (NamingProblem != null) return;
+                if (namingSelf) { TakeOwnName(); return; }
                 string name = NameText.Clean(TypedName);
                 FactionName chosen = null;
                 foreach (FactionName f in Suggestions) if (f.Name == name) chosen = f;

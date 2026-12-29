@@ -326,15 +326,76 @@ static partial class ArtGen
             p.Stroke(10, 8, -30, -196, 88, -240).Shade(OldWood, 0.2f, true); p.Stroke(5, 5, 3, -150, 46, -222).Shade(OldWood, 0.1f, true); Binding(p, -11, 11, -206, 3);
             p.Stroke(2, 2, 82, -236, 82, -150).Fill(Rope.Base); p.Stroke(5, 4, 82, -152, 90, -142, 84, -130, 76, -136).Shade(Ramp.Of(0x5A6078), 0.4f, true); Mossy(p, 0, -6, 30, 18, 8);
         }, 40);
-        foreach (bool tied in new[] { true, false }) Prop(tied ? "dock_grave" : "dock_grave_bare", -40, -62, 44, 16, p =>
+        // As it was found, as it was left, and the three ways it can look later.
+        foreach (string state in new[] { "", "_bare", "_answered", "_kept", "_given" }) Prop("dock_grave" + state, -40, -62, 44, 16, p =>
         {
+            bool tied = state == "" || state == "_kept";
+            if (state == "_answered") { p.Oval(0, 4, 39, 11).Fill(0x3E6A86); p.Oval(-6, 3, 26, 7).Within().Fill(0x5E93AC); }
             Ramp soil = Ramp.Of(0x6E5E50);
             p.Blob(-34, 8, -26, -8, -4, -15, 18, -12, 34, 6, 0, 14).Shade(soil, 0.6f, true); Mossy(p, -8, -4, 20, 9, 22);
             p.Poly(-14, -8, -16, -46, -8, -54, 6, -56, 13, -48, 12, -7).Shade(Ramp.Of(0x9A7A5C), 0.2f, true); Grain(p, OldWood, 5, -10, 9, -46, -16, 7);
             foreach (int y in new[] { -40, -32, -24 }) p.Stroke(2, 2, -7, y, 5, y + 1).Fill(0x3A2A30);
             if (tied) { p.Stroke(3, 3, -16, -48, 13, -46).Shade(Scarlet, 0.2f); p.Stroke(2, 2, 10, -46, 17, -34, 14, -26).Fill(0xC2464A); p.Stroke(2, 2, 10, -46, 22, -38).Fill(0xE07A6A); } // two strands, twisted into one
             Flower(p, 24, 0, 0xFFF0E8D0);
+            if (state == "_answered") foreach (var (x, y) in new[] { (-28, 6), (6, 11), (32, 4) }) p.Stroke(2, 1, x - 5, y, x + 5, y).Fill(0xA8D8EC);
+            if (state == "_kept")
+            {
+                p.Blob(18, 9, 20, 1, 30, 1, 33, 9, 26, 12).Shade(Ramp.Of(0x9A6248), 0.4f, true); p.Oval(26, -4, 5, 8).Fill(0xFFB04A); p.Oval(26, -2, 2, 5).Fill(0xFFF3C0); // a small lamp of its own
+                foreach (var (x, y) in new[] { (-30, 8), (-24, 11), (-17, 12), (-10, 11), (-22, 5) }) p.Oval(x, y, 3, 2).Shade(Rock, 0.5f); // pebbles laid out like a boat
+            }
+            if (state == "_given")
+            {
+                foreach (var (x0, y0, x1, y1) in new[] { (-7, -44, 6, -45), (0, -48, -1, -36), (-6, -36, 6, -36), (-6, -30, -1, -18), (5, -30, 0, -24), (-7, -22, 7, -21) }) p.Stroke(2, 2, x0, y0, x1, y1).Within().Fill(0xF4E2B8); // fresh cuts, still pale
+                Mossy(p, 0, 8, 30, 6, 30); Flower(p, -26, 4, 0xFFF0E8D0); Flower(p, -14, 9, 0xFFE8C46A); Flower(p, 12, 10, 0xFFF0E8D0);
+            }
         }, 34);
+        Sitters();
+    }
+
+    /// <summary>Who may be found sitting there: mostly rain, with somebody's shape in it. One for each way a life can begin.</summary>
+    static void Sitters()
+    {
+        Ramp pale = Ramp.Of(0xA9BCCB), hair = Ramp.Of(0x4C5C78), white = Ramp.Of(0xC9D6DE);
+        void Sit(string name, Ramp robe, Action<PixelCanvas> behind, Action<PixelCanvas> before) => Prop(name, -52, -128, 52, 16, p =>
+        {
+            behind(p);
+            p.Blob(-42, 8, -40, -10, -22, -22, 0, -24, 22, -22, 40, -10, 42, 8, 18, 14, -18, 14).Shade(robe, 0.35f, true); // knees out to both sides
+            p.Poly(-19, -72, 19, -72, 25, -16, -25, -16).Shade(robe, 0.25f, true); p.Stroke(3, 3, -11, -72, 2, -50, 3, -22).Within().Fill(robe.Dark); p.Stroke(3, 3, 11, -72, 1, -52).Within().Fill(robe.Lite);
+            p.Stroke(11, 9, -19, -66, -29, -40, -11, -22).Shade(robe, 0.2f, true); p.Stroke(11, 9, 19, -66, 29, -40, 11, -22).Shade(robe, 0.2f, true);
+            p.Oval(-8, -20, 6, 4).Shade(pale, 0.4f); p.Oval(8, -20, 6, 4).Shade(pale, 0.4f);
+            p.Box(-5, -80, 10, 10).Shade(pale, 0); p.Oval(0, -91, 13, 15).Shade(pale, 0.5f, true);
+            foreach (int x in new[] { -5, 5 }) p.Stroke(2, 2, x - 2, -90, x + 2, -90).Fill(0x33405C); p.Stroke(2, 1, -3, -82, 3, -82).Fill(0x7C8CA2); // eyes lowered
+            before(p);
+        }, 0, "lit", false);
+        Sit("past_father", Ramp.Of(0x6B7F8C), p => { }, p =>
+        {
+            for (int i = 0; i < 9; i++) p.Stroke(3, 2, -20 + i * 5, -70, -30 + i * 7.5f, -34 - i % 2 * 5).Fill(i % 2 == 0 ? 0x8E9A8E : 0x74827E); // a rain cape of leaves
+            p.Oval(0, -101, 14, 8).Shade(hair, 0.3f, true); p.Poly(-30, -98, 0, -122, 30, -98, 0, -103).Shade(Ramp.Of(0xA3A48E), 0.4f, true);
+        });
+        Sit("past_master", Ramp.Of(0x8797A8), p => { }, p =>
+        {
+            p.Oval(0, -103, 14, 8).Shade(white, 0.4f, true); p.Oval(0, -114, 6, 6).Shade(white, 0.4f, true); p.Stroke(2, 2, -9, -113, 9, -115).Fill(0x5A6A84);
+            p.Blob(-8, -83, 8, -83, 6, -66, 0, -54, -6, -66).Shade(white, 0.4f, true);
+            p.Stroke(5, 5, -40, -14, 42, -17).Shade(Ramp.Of(0x55647E), 0.3f, true); p.Stroke(3, 3, 20, -21, 22, -11).Fill(0xC4B07E); // a sword over the knees
+        });
+        Sit("past_mother", Ramp.Of(0x5F8A96), p =>
+        {
+            p.Oval(0, 8, 48, 8).Fill(0x3E6A86); p.Blob(-15, -100, 15, -100, 22, -60, 17, -30, 6, -40, -8, -58, -15, -72).Shade(hair, 0.3f, true); // cut short on one side
+        }, p =>
+        {
+            p.Oval(0, -102, 15, 9).Shade(hair, 0.4f, true); p.Stroke(6, 4, -12, -100, -15, -84).Shade(hair, 0.2f); p.Stroke(6, 4, 12, -100, 17, -76, 20, -56).Shade(hair, 0.2f);
+            foreach (var (x, y) in new[] { (-14, -24), (-18, -28), (14, -24), (18, -28), (-22, -33), (22, -33) }) p.Oval(x, y, 2.4f, 2).Fill(0xC6F0E8); // scales at the wrists
+            foreach (int x in new[] { -34, 4, 30 }) p.Stroke(2, 1, x - 6, 10, x + 6, 10).Fill(0xA8D8EC);
+        });
+    }
+
+    /// <summary>Every way the mound can look, large, for people to judge.</summary>
+    static void GraveSheet(string file)
+    {
+        Everything();
+        PixelCanvas s = Paper(8 * 60, 76, 0xFF7C7466); int n = 0;
+        foreach (string name in new[] { "dock_grave", "dock_grave_bare", "dock_grave_answered", "dock_grave_kept", "dock_grave_given", "past_father", "past_master", "past_mother" }) { Art a = made[name]; Lay(s, a.C, 30 + n++ * 60 - (int)Math.Round(a.X), 64 - (int)Math.Round(a.Y)); }
+        Png(file, s.Px, s.W, s.H, 3);
     }
 
     static void OpeningArt() { RiverWater(); FarBank(); NearReeds(); Ferry(); Climber(); Dock(); }

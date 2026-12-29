@@ -25,6 +25,7 @@ namespace VanDao.Core
         public float Reach;
         public int AskAfterMs, GripAfterMs, EchoAfterMs, ClimbAfterMs, CalmMinMs, CalmMs, RedPassMs, LandAfterMs, SavedHp, HiddenCoins, LampYears;
         public DockDef Dock;
+        public PastDef Past;
 
         public OriginDef Origin(string id) => Origins.Find(o => o.Id == id);
 
@@ -62,6 +63,7 @@ namespace VanDao.Core
             d.AskAfterMs = Ticks("askAfterMs"); d.GripAfterMs = Ticks("gripAfterMs"); d.EchoAfterMs = Ticks("echoAfterMs"); d.ClimbAfterMs = Ticks("climbAfterMs"); d.CalmMinMs = Ticks("calmMinMs"); d.CalmMs = Ticks("calmMs"); d.RedPassMs = Ticks("redPassMs"); d.LandAfterMs = Ticks("landAfterMs");
             d.SavedHp = o.Int("savedHp", 1, tuning.PlayerMaxHp);
             d.Dock = DockDef.Parse(o.Object("dock"), tuning, Solid, livesHere);
+            d.Past = PastDef.Parse(o.Object("past"));
             d.HiddenCoins = o.Int("hiddenCoins", 0, 1000); d.LampYears = o.Int("lampYears", 0, 1000);
             int n = 0;
             foreach (object raw in o.List("origins"))
@@ -299,7 +301,7 @@ namespace VanDao.Core
         public bool CanNameLamp => Free && Origin != null && Heard.Contains("lamp_paid") && !Heard.Contains("lamp_named");
         public bool CanNameLender => CanNameLamp && Heard.Contains("lender");
         /// <summary>Somebody keeps watch while the player sits, so the qi does not turn.</summary>
-        public bool Watched => Heard.Contains("named_lender");
+        public bool Watched => (Heard.Contains("named_lender") || PastEnd(PastAnswered) || PastEnd(PastKept)) && !PastEnd(PastGiven);
 
         /// <summary>The lender's name keeps them near. The player's own takes back what is left in the lamp.</summary>
         public void NameLamp(bool lender)
@@ -381,7 +383,7 @@ namespace VanDao.Core
             {
                 case EventKind.FerrymanAsks: if (Screen == GameScreen.Play && World.Origin == null) TalkTo(VanDao.Core.World.FerrymanId); break;
                 case EventKind.BoatSeized: Say("ui.river.seized", 4); break;
-                case EventKind.RiverSaved: Say("ui.river.saved", 8); break;
+                case EventKind.RiverSaved: Say(e.Tag == "" ? "ui.river.saved" : "ui.past.stood." + e.Tag, 8); break;
                 case EventKind.RedBoatCame: Say("ui.river.red_came", 6); break;
                 case EventKind.RedBoatGone: Say("ui.river." + e.Tag, 7); break;
                 case EventKind.LampGutters: Say("ui.dock.gutters", 3); break;
@@ -398,10 +400,13 @@ namespace VanDao.Core
                 if (w.OnRiver) return T(w.Origin == null ? "ui.story.tell" : w.RedInSight ? "ui.story.red" : w.CanLand ? "ui.story.land" : w.BoatHeld ? "ui.story.held" : "ui.story.wait");
                 if (!w.PlayerAlive) return null;
                 if (DockLine is string dock) return dock;
-                if (w.Origin == null) return WildTodo;
+                if (w.Origin == null) return WildTodo ?? (w.Opening != null && w.KnowsPlain ? T("ui.story.recall") : null);
                 string outside = w.KnowsPlain || w.Plain == null ? null : T("ui.story.outside");
                 if (w.KinPending) return T("ui.story.kin." + w.Origin.Id) + (outside == null ? "" : "\n" + outside);
-                return w.CanNameLamp ? T(w.Heard.Contains("lender") || w.IsHeir(w.Origin.KinId) ? "ui.story.lamp" : "ui.story.lender") : WildTodo ?? GraveLine ?? outside;
+                if (w.CanNameLamp) return T(w.Heard.Contains("lender") || w.IsHeir(w.Origin.KinId) ? "ui.story.lamp" : "ui.story.lender");
+                // Their own story stays in sight while other people's go on.
+                string mine = GraveLine ?? PastLine, others = WildTodo ?? outside;
+                return mine == null || others == null ? mine ?? others : mine + "\n" + others;
             }
         }
 
@@ -436,7 +441,7 @@ namespace VanDao.Core
                 TellName();
                 if (w.Origin == null) Do("talk.ask.recall", () => T("talk.luc_nghi.recall"), "recall");
                 if (w.Heard.Contains("red_saw") && !w.KnowsTemple) Do("talk.ask.red_paper", () => { w.LearnOfTemple(); return T("talk.luc_nghi.red_paper"); });
-                if (w.Heard.Contains("lamp_named") && !w.Heard.Contains("boat_now"))
+                if (w.Heard.Contains("lamp_named") && !w.PastEnded && !w.Heard.Contains("boat_now"))
                     Do("talk.ask.boat_now", () => { w.Hear("boat_now"); return T(w.Watched ? "talk.luc_nghi.boat_two." + w.Origin.Id : "talk.luc_nghi.boat_one"); });
                 return;
             }
@@ -453,7 +458,6 @@ namespace VanDao.Core
                 if (w.KinPending) Do(key + ".open", () => T(key + ".ask"), "kin");
                 if (w.CanHearOfLender) Do("talk.ask.lender." + w.Origin.Id, () => { w.Hear("lender"); return T(key + ".lender"); });
             }
-            if (id == w.Opening.Dock.BookId && w.CanAskOfGrave) Do("talk.ask.grave", () => { w.Hear("grave_told"); return T("talk.fisher.grave." + w.Origin.Id) + " " + T("talk.fisher.grave"); });
             if (id == w.Paths.NoviceId && w.Heard.Contains("red_hid") && !w.Heard.Contains("red_talk")) Do("talk.ask.red_boat", () => { w.Hear("red_talk"); return T("talk.novice.red_boat"); });
             if (id == w.Paths.AbbotId)
             {

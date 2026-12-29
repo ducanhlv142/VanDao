@@ -393,7 +393,7 @@ namespace VanDao.Core
         {
             if (Sparring) { EndSpar("lost"); return; }
             if (OnRiver) { RiverDown(); return; }
-            if (Hunted) { WildDown(); return; }
+            if (Hunted) { if (!StoodUpFor()) WildDown(); return; }
             if (GuardId != null && !guardSpent)
             {
                 guardSpent = true;

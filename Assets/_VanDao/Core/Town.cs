@@ -555,6 +555,7 @@ namespace VanDao.Core
                     if (w.CanReadRoster) Do(T("ui.town.watch.roster"), () => { w.ReadRoster(); Narrate(title, "ui.town.watch.rounds"); });
                     break;
                 case TownDef.Archive:
+                    if (w.CanFindEntry) Do(T("ui.past.do_book"), () => { w.LearnPast("past.book"); Narrate(title, "ui.past.book"); });
                     if (w.TownSettled) { text = T(body + ".after"); break; }
                     if (w.Heard.Contains("has_order")) { text = T(body + ".empty"); break; }
                     if (!night) Do(T("ui.town.archive.ask"), () => { w.Hear("book_away"); Narrate(title, "ui.town.archive.away"); });

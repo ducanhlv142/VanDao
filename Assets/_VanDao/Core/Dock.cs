@@ -108,6 +108,7 @@ namespace VanDao.Core
         void TickDock()
         {
             if (!Storied) return;
+            TickPast();
             if (gustAtMs >= 0 && TimeMs >= gustAtMs)
             {
                 gustAtMs = -1;
@@ -125,8 +126,8 @@ namespace VanDao.Core
 
         public bool AtGrave => AtLanding && Storied && PlayerAlive && IsSafePoint && Vec2.Distance(PlayerPos, Opening.Dock.Grave) <= Opening.Reach;
         /// <summary>The player has read the marker and nobody has said yet whose it is.</summary>
-        public bool CanAskOfGrave => Storied && Heard.Contains("saw_grave") && !Heard.Contains("grave_told") && !IsHeir(Opening.Dock.BookId);
-        public bool GraveWaits => Storied && Heard.Contains("grave_told") && !Heard.Contains("grave_took") && !Heard.Contains("grave_left");
+        public bool CanAskOfGrave => Storied && Heard.Contains("saw_grave") && !Heard.Contains("mound_told");
+        public bool GraveWaits => Storied && Heard.Contains("mound_told") && !Heard.Contains("grave_took") && !Heard.Contains("grave_left");
         internal void SettleGrave(bool takes) { if (GraveWaits && AtGrave) Heard.Add(takes ? "grave_took" : "grave_left"); }
 
         // ---- how he fights ----
@@ -251,6 +252,7 @@ namespace VanDao.Core
 
         void TouchGrave()
         {
+            if (TouchPast()) return;
             World w = World;
             if (!w.GraveWaits)
             {
@@ -268,7 +270,7 @@ namespace VanDao.Core
             get
             {
                 World w = World;
-                if (!w.Storied || w.IsHeir(w.Opening.Dock.BookId)) return null;
+                if (!w.Storied) return null;
                 return !w.Heard.Contains("saw_grave") ? T("ui.story.grave") : w.CanAskOfGrave ? T("ui.story.grave_ask") : w.GraveWaits ? T("ui.story.grave_back") : null;
             }
         }

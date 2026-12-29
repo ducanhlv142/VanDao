@@ -170,6 +170,7 @@ namespace VanDao.Core
         {
             Years = Math.Max(1, Years - ((Day + days) / 360 - Day / 360));
             Day += days;
+            if (days > 0) Heard.Remove("guard_spent");
             DaysOfGoods(Day - days, Day);
             DaysOfWilds();
             DaysOfPier();
@@ -186,6 +187,7 @@ namespace VanDao.Core
         int Practise(int density, int days, int percent = 100)
         {
             int before = Progress;
+            percent = percent * LearnPercent / 100;
             if (Way != null) percent = percent * Way.Realms[(int)Realm].PracticePercent / 100;
             Progress = (int)Math.Min(FullProgress, Progress + (long)density * 1000 * days * (1 + Pages) / (1 + FullPages) * percent / 100);
             return Progress - before;

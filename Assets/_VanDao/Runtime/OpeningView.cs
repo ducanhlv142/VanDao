@@ -15,10 +15,10 @@ namespace VanDao
 
         Transform river, redBoat, pier, dockBoat;
         readonly Transform[] stream = new Transform[3], farBank = new Transform[2], nearBank = new Transform[2];
-        SpriteRenderer deckLamp, redLamp, line, grave;
+        SpriteRenderer deckLamp, redLamp, line, grave, sitter;
         Light2D deckLight, redLight;
         FigureRig stranger;
-        float gone, drift = 1, foam, strangerFor, gutters, lungeDust;
+        float gone, drift = 1, foam, sits, strangerFor, gutters, lungeDust;
         Vector2 strangerAt, spokenAt;
         bool hisWords;
 
@@ -51,7 +51,7 @@ namespace VanDao
             redLamp = Lamp(redBoat, new Vector2(0.1f, -0.1f), GroundOrder + 13);
             redLamp.color = new Color(1, 0.36f, 0.30f);
             redLight = Glow(redBoat, new Vector2(0.4f, 0.7f), 4.6f, new Color(1, 0.22f, 0.16f));
-            stranger = FigureRig.Create(bank, "Nobody", river);
+            stranger = FigureRig.Create(bank, "Nobody", transform);
             stranger.Dress(Wardrobe.Self("sex.male", "face.gentle", "skin_tone.fair", "hair.half_up", "build.even", "outer.wide_sleeve"));
             stranger.gameObject.SetActive(false);
         }
@@ -85,6 +85,8 @@ namespace VanDao
             bank.Make("dock_store", landing, OrderAt(StoreAt.y)).transform.localPosition = StoreAt;
             grave = bank.Make("dock_grave", landing, OrderAt(d.Grave.Y));
             grave.transform.localPosition = d.Grave.ToUnity();
+            sitter = bank.Make("past_father", landing, OrderAt(d.Grave.Y + 0.1f));
+            sitter.transform.localPosition = d.Grave.ToUnity() + new Vector2(1.15f, 0.1f);
             dockBoat = bank.Make("boat", landing, OrderAt(SecondBoat.y)).transform;
             Vector2 post = new Vector2(21.7f, 8.2f);
             Lamp(landing, post, OrderAt(post.y));
@@ -93,7 +95,7 @@ namespace VanDao
 
         void ResetOpening(World w)
         {
-            strangerFor = gutters = 0;
+            strangerFor = gutters = sits = 0;
             stranger.gameObject.SetActive(false);
             drift = w.BoatHeld ? 0 : 1;
             pier.localPosition = NoWhere;
@@ -108,7 +110,7 @@ namespace VanDao
                 case EventKind.ShadeCame when w.OnRiver: for (int i = 0; i < 12; i++) Spray(at + new Vector2(bits.Range(-0.5f, 0.5f), 0), 2); shake = Mathf.Max(shake, 0.08f); break;
                 case EventKind.RiverSaved:
                     strangerAt = Vector2.Lerp(w.PlayerPos.ToUnity(), at, 0.4f);
-                    strangerFor = 1.5f;
+                    strangerFor = e.Tag == "small" ? 0 : 1.5f; // too small to be seen over the water it throws up
                     Hit(0.16f, 0.2f);
                     for (int i = 0; i < 16; i++) Spray(at + new Vector2(bits.Range(-0.7f, 0.7f), 0), 2);
                     break;
@@ -145,7 +147,11 @@ namespace VanDao
             redBoat.gameObject.SetActive(w.RedInSight);
             if (w.RedInSight) redBoat.localPosition = new Vector3(Mathf.Lerp(tuning.Width + MarginX + 2, -MarginX - 2, w.RedBoat), RedY + Mathf.Sin(time * 1.1f) * 0.05f, 0);
             redLight.intensity = 1.5f;
+        }
 
+        /// <summary>Whoever stood up, on the river or anywhere else.</summary>
+        void ShowStranger(World w, float dt)
+        {
             strangerFor -= dt;
             stranger.gameObject.SetActive(strangerFor > 0);
             if (strangerFor <= 0) return;
@@ -153,13 +159,21 @@ namespace VanDao
             stranger.Show(strangerAt, OrderAt(strangerAt.y), new Pose { Facing = FigureRig.FacingOf(w.ShadePos.ToUnity() - strangerAt), Time = 1 });
         }
 
-        void ShowDock(World w)
+        void ShowDock(World w, float dt)
         {
             if (!w.AtLanding) return;
             line.enabled = w.Storied;
             line.color = new Color(1, 1, 1, w.HoldsDock ? 1 : 0.45f);
             grave.enabled = w.Storied;
-            grave.sprite = bank.Get(w.Heard.Contains("grave_took") ? "dock_grave_bare" : "dock_grave");
+            grave.sprite = bank.Get(w.PastHow != null ? "dock_grave_" + w.PastHow : w.Heard.Contains("grave_took") ? "dock_grave_bare" : "dock_grave");
+            // Whoever sits beside it comes and goes slowly, and is never quite there.
+            sits = Mathf.MoveTowards(sits, w.SitsByGrave ? 1 : 0, dt * 0.7f);
+            sitter.enabled = sits > 0 && w.Origin != null;
+            if (sitter.enabled)
+            {
+                sitter.sprite = bank.Get(w.Origin.Id switch { "boat_child" => "past_father", "fallen_disciple" => "past_master", _ => "past_mother" });
+                sitter.color = new Color(1, 1, 1, sits * (0.62f + 0.08f * Mathf.Sin(time * 1.7f)));
+            }
             dockBoat.localPosition = SecondBoat + Vector2.up * (Mathf.Sin(time * 1.1f + 2) * 0.045f);
         }
 

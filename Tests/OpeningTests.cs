@@ -185,7 +185,7 @@ static partial class CoreTests
                 Pick(f, World.FerrymanId, "talk.ask.landing");
                 Choose(f, World.FerrymanId, "talk.ask.boat_now");
                 Grave(f, yes);
-                Equal(f.T("ui.story.outside"), f.ErrandLine, "still something to do");
+                Equal(f.T("ui.past.todo_book") + "\n" + f.T("ui.story.outside"), f.ErrandLine, "still something to do");
             }
     }
 

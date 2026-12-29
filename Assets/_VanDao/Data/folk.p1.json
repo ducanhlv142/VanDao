@@ -67,6 +67,7 @@
     "start": {"x": 8.0, "y": 5.6}, "ferryman": {"x": 14.6, "y": 4.7}, "bundle": {"x": 7.0, "y": 5.9}, "mark": {"x": 9.8, "y": 3.0}, "seat": {"x": 4.3, "y": 4.9},
     "lantern": {"x": 11.0, "y": 5.9}, "bow": {"x": 2.8, "y": 4.2},
     "reach": 1.0, "askAfterMs": 1600, "gripAfterMs": 2200, "echoAfterMs": 1300, "climbAfterMs": 3200, "calmMinMs": 1500, "calmMs": 14000, "redPassMs": 11000, "landAfterMs": 2600, "savedHp": 45, "hiddenCoins": 2, "lampYears": 12,
+    "past": {"keepYears": 5, "freePercent": 125, "knockMs": 480, "knockEveryMs": 4800},
     "dock": {
       "width": 28, "lineX": 16.2, "callAt": 9, "talkAcross": 4.6,
       "lungeFrom": 2.9, "lungeRange": 6.4, "lungeSpeed": 12, "lungeMs": 720, "lungeDamage": 20, "lungeEveryMs": 4500, "stunMs": 1500,

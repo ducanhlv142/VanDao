@@ -68,6 +68,7 @@ namespace VanDao.Core
             if (InBrewTopic) { AlchemyOptions(id, list); return list; }
             if (InItemTopic) { ItemOptions(id, list); return list; }
             if (!World.IsHeir(id)) StoryOptions(id, list);
+            PastOptions(id, list);
             if (InStoryTopic) return list;
             ItemOptions(id, list);
             if (!World.Shuns(id)) CrateOptions(id, list);

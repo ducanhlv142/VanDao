@@ -23,7 +23,7 @@ namespace VanDao
         Text wounds, note, end, bark, statsText, talkText, talkName, foeName;
         RawImage portrait;
         RectTransform talkBoard, pauseBoard;
-        Text errand, pauseText, helpText, talkEnd, talkOptions, typed, offers, problem;
+        Text errand, pauseText, helpText, talkEnd, talkOptions, typed, offers, problem, namingTitle;
         Image cover, dimmer;
         Place placeShown;
         float covered;
@@ -179,7 +179,7 @@ namespace VanDao
             talkEnd = Write(flow.T("ui.talk.end"), talkBoard, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-18, -12), new Vector2(200, 26), 16, Bronze, TextAnchor.UpperRight);
 
             naming = Screen("Naming");
-            Write(flow.T("ui.naming"), naming.transform, Centre, Centre, new Vector2(0, 300), new Vector2(900, 64), 44, Paper, TextAnchor.MiddleCenter, title);
+            namingTitle = Write("", naming.transform, Centre, Centre, new Vector2(0, 300), new Vector2(900, 64), 44, Paper, TextAnchor.MiddleCenter, title);
             board = Panel("Name", naming.transform, Centre, Centre, new Vector2(0, 215), new Vector2(760, 76));
             typed = Write("", board, Centre, Centre, Vector2.zero, new Vector2(720, 60), 36, new Color(0.96f, 0.86f, 0.66f), TextAnchor.MiddleCenter, title);
             problem = Write("", naming.transform, Centre, Centre, new Vector2(0, 155), new Vector2(900, 30), 19, new Color(0.95f, 0.55f, 0.50f), TextAnchor.MiddleCenter);
@@ -321,6 +321,7 @@ namespace VanDao
             {
                 string shown = flow.TypedName + Composing + (time % 1 < 0.5f ? "|" : " ");
                 if (typed.text != shown) typed.text = shown;
+                if (namingTitle.text != flow.NamingTitle) namingTitle.text = flow.NamingTitle;
                 string wrong = flow.NamingProblem == null ? "" : flow.T("ui.naming." + flow.NamingProblem), list = "";
                 if (problem.text != wrong) problem.text = wrong;
                 for (int i = 0; i < flow.Suggestions.Count; i++) list += (i > 0 ? "\n" : "") + (i + 1) + "   " + flow.Suggestions[i].Name + "\n      " + flow.Suggestions[i].Reason;

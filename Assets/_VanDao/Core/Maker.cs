@@ -21,7 +21,7 @@ namespace VanDao.Core
         public bool MakesNewLife => makerFrom != GameScreen.Wardrobe;
 
         /// <summary>Null for a session that never asked.</summary>
-        public string PlayerName => Session.Names != null && Session.Names.Has(VanDao.Core.World.PlayerId) ? Session.Names.Of(VanDao.Core.World.PlayerId).BirthName : null;
+        public string PlayerName => Session.Names != null && Session.Names.Has(VanDao.Core.World.PlayerId) ? OwnName ?? Session.Names.Of(VanDao.Core.World.PlayerId).BirthName : null;
 
         /// <summary>The way a player starts: the first key asks who they are, and only then the boat leaves.</summary>
         public void NewLife()

@@ -186,7 +186,7 @@ namespace VanDao.Core
         {
             if (Gazing) { Gazing = false; return null; }
             if (!InLand || !PlayerAlive) return "gaze_here";
-            if (QiMilli < Veins.GazeQi * 1000) return "no_qi";
+            if (QiMilli < Veins.GazeQi * 1000 && !GazesFreely) return "no_qi";
             Gazing = true;
             return null;
         }
@@ -200,9 +200,8 @@ namespace VanDao.Core
             if (Heard.Add("vein_felt")) Emit(EventKind.VeinFelt, PlayerPos);
             if (Gazing)
             {
-                QiMilli -= Veins.GazeQi * TickMs;
-                QiRegenFromMs = Math.Max(QiRegenFromMs, TimeMs + 500);
-                if (QiMilli <= 0) { QiMilli = 0; Gazing = false; Emit(EventKind.GazeEnded, PlayerPos); }
+                if (!GazesFreely) { QiMilli -= Veins.GazeQi * TickMs; QiRegenFromMs = Math.Max(QiRegenFromMs, TimeMs + 500); }
+                if (QiMilli <= 0 && !GazesFreely) { QiMilli = 0; Gazing = false; Emit(EventKind.GazeEnded, PlayerPos); }
                 List<Vec2> eyes = VeinOf(Place).Eyes;
                 for (int i = 0; i < eyes.Count; i++)
                     if (Vec2.Distance(eyes[i], PlayerPos) <= Veins.FindAt && Heard.Add("eye." + EyeId(Place, i))) Emit(EventKind.EyeFound, eyes[i], i, i == 0 && !VeinSettled ? "nailed" : Place.ToString().ToLowerInvariant());
@@ -391,6 +390,7 @@ namespace VanDao.Core
                 string text = T("ui.nail." + w.Place.ToString().ToLowerInvariant()) + "\n\n" + (w.AllNailsSeen ? T("ui.nail.all") : Fill(T("ui.nail.some"), w.NailsSeen, d.Rivals.Count));
                 foreach (string how in new[] { "pulled", "kept", "seated" })
                     if (w.CanSettleVein(how)) Do(T("ui.nail.do_" + how), () => { w.SettleVein(how); Narrate(title, "ui.nail.end_" + how); });
+                if (w.CanKnock) Do(T("ui.past.do_knock"), KnockAtNail);
                 Leave();
                 Board(title, text, list);
                 return;
@@ -398,6 +398,7 @@ namespace VanDao.Core
             EyeState state = w.StateOfEye(w.Place, i);
             string body = T(title + ".text") + "\n\n" + T("ui.eye.state." + state.ToString().ToLowerInvariant());
             if (w.CanSitAtEye(i, false)) Do(Fill(T("ui.eye.sit"), d.SitDays), () => SatAtEye(i, false));
+            if (w.CanKnock) Do(T("ui.past.do_knock"), KnockAtNail);
             GoAlongOption(list);
             Leave();
             Board(title, body, list);

@@ -31,9 +31,10 @@ Mốc hiện tại: P0 xong trên Unity 6.3 LTS (6000.3.31f1), đang ở bước
 | P2 nghề luyện đan: năm loại cây thuốc, ba lò, giữ lửa theo thời gian thực, bảy loại đan, bốn người mua, ba món đồ, một chuyện dài nối ba vùng | Đạt (205/205) | Đã build trên máy Kolf đêm 29/12/2026. Bản Windows tự hái từng luống thuốc ở ba vùng, nấu đủ bảy loại đan ở ba lò bằng phím F và E thật, nuốt từng viên (`-vdstart`, 412/412, có và không có card hình), log sạch. Hai viên hỗ trợ tu vi được nuốt sau khi kịch bản tạm hạ cảnh giới. Bản lưu cũ của Kolf (schema 10) và bản mẫu schema 19 mở được, lưu lại được. Bán đan và các ngả kết của chuyện mới có test logic. **Chưa ai xem hình trong game** | Chờ Kolf |
 | P2 chuyến hàng giữa ba vùng: xe bò đi thật trên đường, hộ tống, chặn cướp hay lấy trộm, vác thùng đi bán, giá chợ theo hàng, một chuyện dài ba ngả | Đạt (214/214) | Đã build trên máy Kolf rạng sáng 30/12/2026. Bản Windows tự đi trọn một chuyến từ cổng này tới cổng kia: nhận hộ tống bằng lời, bị chặn xe, nhặt thùng xếp lại, được trả công (`-vdstart`, 423/423, có và không có card hình), log sạch. Mua bán thùng và ba ngả kết mới có test logic. Bản lưu cũ của Kolf (schema 10) và bản mẫu schema 20 mở được, lưu lại được. **Chưa ai xem hình trong game** | Chờ Kolf |
 | Làm lại đoạn mở đầu: đò đêm trôi thật có đánh nhau, bến dài 28 ô, vạch chặn bến nói chuyện được, trận đầu có đòn lao và gió tắt đèn, nấm mộ sau kho | Đạt (217/217) | Đã build trên máy Kolf rạng sáng 30/12/2026. Bản Windows tự qua đò, lên bến và xong trận đầu (`-vdstart`, 423/423, có và không có card hình), log sạch. Bản lưu cũ của Kolf (schema 10) và bản mẫu schema 20 mở được, lưu lại được. **Chưa ai xem hình trong game** | Kolf chê bản cũ tù và không hấp dẫn. Bản mới chờ Kolf |
+| P2 quá khứ của nhân vật chính: ba nơi ở ba vùng rộng, một đoạn kết ở nấm mộ sau kho, ba ngả, hệ quả giữ lại | Đạt (225/225, .NET 8) | **Chưa build trong Unity.** Phần hiển thị mới chỉ dò kiểu với mô-đun Unity 2021 và lớp thế tạm. Hình mới chỉ xem trên bảng ghép | Chờ Kolf |
 | P0.4 cảnh sạch và cảnh nhiều hiệu ứng ở 900p | | Cùng nhật ký đòn, có ảnh cả hai | Chờ Kolf |
 
-- Test logic: 217/217 trên .NET 8 và trên Mono của Unity. Chạy một nhóm: `Tools\test.ps1 only "Bến cũ"`. Chia phần để chạy song song: thêm `part 1 3`, `part 2 3`, `part 3 3`. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi. 420 bản đồ của 60 thế giới giống hệt nhau trên hai runtime. `Tools\test-both.ps1` chạy cả hai bên rồi so bản đồ. Mono tính số thực khác .NET một chút: so sánh khít số phải chừa sai số, rút vị trí khi vẽ bản đồ thì dùng `StableRandom.Cm` và ép `(float)` ở mỗi bước tính khoảng rút. `Tools\try-build.ps1` cho bản build tự đi qua mọi nơi và mở bản sao của bản lưu cũ, khoảng một phút, không mở cửa sổ.
+- Test logic: 225/225 trên .NET 8. Trên Mono của Unity lần cuối chạy là 217/217, trước mảng quá khứ. Chạy một nhóm: `Tools\test.ps1 only "Bến cũ"`. Chia phần để chạy song song: thêm `part 1 3`, `part 2 3`, `part 3 3`. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi. 420 bản đồ của 60 thế giới giống hệt nhau trên hai runtime. `Tools\test-both.ps1` chạy cả hai bên rồi so bản đồ. Mono tính số thực khác .NET một chút: so sánh khít số phải chừa sai số, rút vị trí khi vẽ bản đồ thì dùng `StableRandom.Cm` và ép `(float)` ở mỗi bước tính khoảng rút. `Tools\try-build.ps1` cho bản build tự đi qua mọi nơi và mở bản sao của bản lưu cũ, khoảng một phút, không mở cửa sổ.
 - Hình nhân vật mới đã xem trên bảng ghép (`Tools\art.ps1 -Sheet`), chưa xem trong cảnh game.
 - Kolf đã chơi tay bản Unity ngày 25/12/2026 và nói "ok r". Chưa có nhận xét riêng cho tủ đồ, chân dung Lục Nghi, lưu và nạp.
 - Khung hình trên máy của Kolf, đọc từ màn F3 khi chơi thật, 1600×900, cảnh nhiều hiệu ứng: trung bình 143,9 FPS, 1% low 132,8, p95 7,0 ms, p99 7,0 ms, chậm nhất 13,9 ms trên 3600 khung. Đây là một lần chụp, **chưa đo theo cách của đặc tả** (làm nóng 30 giây, ba lượt 60 giây). Lệnh đo có sẵn: `Tools\unity.ps1 -Bench`.
@@ -191,6 +192,12 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
   - Lưu ở vùng rộng từng có thể báo "Lưu thất bại": lúc nạp, bản đồ được khám phá lại từ đúng chỗ đứng nên khác bản vừa ghi. Đã sửa, có test giữ.
   - Bản lưu schema 21, `save-v20.json` do bản f0be5bd ghi ra thật.
 
+- **Quá khứ của nhân vật chính** (`Core/Past.cs`, số ở `folk.p1.json` mục `opening.past`, hiển thị ở `Runtime/OpeningView.cs`, hình ở `Tools/ArtGen/Opening.cs`). **Không ghi lời giải ở đây**, xem ghi nhớ dự án (`past-of-the-player.md`), và không kể cho Kolf.
+  - Mở sau khi đã xem nấm mộ sau kho. Ba nơi, thứ tự nào cũng được: Nhà Lưu Thư ban ngày, một mắt linh mạch, Bậc Đá lúc triều kiệt nhất. Rồi về nấm mộ. Dòng việc ở góc màn hình chỉ bước kế.
+  - Mọi thứ nằm trong `Heard` (`past.*`, `past_end.*`), nên bản lưu vẫn là schema 21. Bản lưu đã qua đoạn mở đầu ghé nấm mộ là vào được. Bản lưu không có thân phận thì không có mạch này, và người kể lại nhắc điều ấy.
+  - Cờ của gò mộ đổi tên thành `mound_told`, vì `grave_told` đã thuộc về chuyện người đốt than.
+  - Bảng đặt tên nay dùng cho cả tên người (`NamingTitle`). Xem hình riêng: `ArtGen.exe graves <file.png>`.
+
 ### Mồi đã gieo và chỗ trả
 
 | Gieo | Trả | Còn mở |
@@ -199,8 +206,8 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 | "Ngươi là người thứ hai đến chuộc cho người khác" | Người đầu là Lục Nghi, chuộc cho em trai, mới trả nửa, thuyền đang bị cầm | Tìm người em, trả nốt nửa kia |
 | Đèn không thẻ tên tự cháy đúng đêm người chơi tới bến | Người gửi đèn theo từng thân phận, sợi chỉ là bấc, điền tên thì có hậu quả. Người thứ hai trên đò chính là người gửi | Bí cảnh kiểu gương: có người ngồi sau kệ rót dầu mỗi đêm. Là ai thì còn mở |
 | Hai vạch nước, khoảng ván khô, Lục Nghi lỡ miệng trên đò | Lục Nghi kể lại, thuyền nặng hay nhẹ sau khi điền tên | |
-| Nấm mộ nhỏ sau kho, sợi chỉ trên bia, hai lần lên bến trong sổ. Tháo chỉ hay để yên (`grave_took`, `grave_left`) | Người vá lưới đọc sổ cho nghe | Mồi của cú lật lớn về quá khứ nhân vật chính. Lời giải không ghi ở đây, xem ghi nhớ dự án (`past-of-the-player.md`) |
-| Thứ dưới sông nói bằng giọng người chơi, có người đứng dậy khi người chơi ngã trên đò (`river_saved`), kẻ chặn bến cũng nghe giọng ngoài sông | | Cùng một lời giải với dòng trên |
+| Nấm mộ nhỏ sau kho, sợi chỉ trên bia, hai lần lên bến trong sổ. Tháo chỉ hay để yên (`grave_took`, `grave_left`) | Trả ở mạch quá khứ nhân vật chính. Lời giải không ghi ở đây, xem ghi nhớ dự án (`past-of-the-player.md`) | Hai ngọn đèn không tên khác, và cái thùng ở xóm |
+| Thứ dưới sông nói bằng giọng người chơi, có người đứng dậy khi người chơi ngã trên đò (`river_saved`), kẻ chặn bến cũng nghe giọng ngoài sông | Trả cùng chỗ với dòng trên | |
 | Che đèn hay để sáng khi thuyền đỏ qua | Che: người giữ bấc kể người chèo thấy ai đó đứng che. Để sáng: có giấy mời, quán chủ pha sẵn hai chén | |
 | Gã đeo găng tìm nửa quyển kiếm phổ, phu khuân vác có chỉ mặt hay không | | Gã đã có mặt ở sườn núi. Chưa đọc cờ `kin_yes`, `kin_no` |
 | Thuốc giữ hình người, có hoặc không có thang mới | Trả ở luyện đan: hết thuốc thì về lại thứ mình vốn là. Thầy Diệp Tảo đã về lại thành lò | Người chơi mang dòng máu sông mà hết thuốc thì ra sao, chưa có cảnh |
@@ -253,7 +260,8 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 
 ## Việc kế
 
-- **Mảng kế tiếp: quá khứ của nhân vật chính** qua ba vùng rộng, rồi cú lật đầy đủ. Kế hoạch ở ghi nhớ dự án.
+- Build mảng quá khứ trong Unity, chạy `-vdstart`, commit các file `.meta` mới. Kịch bản tự chạy chưa đi qua mạch này.
+- Kolf nhìn trước nhất ở mạch quá khứ: dòng việc có đủ để biết đi đâu không, lời ở nấm mộ có dài quá không, hình cạnh nấm mộ có hiện êm không.
 - Kolf nhìn trước nhất ở mở đầu: hai bờ và nước trôi có mượt không, hình lan can có che người không, lần đầu bị trèo lên thuyền có hiểu phải làm gì không, đọc kịp lời giữa lúc đánh không, vệt báo đòn lao có rõ không.
 - Kolf nhìn trước nhất ở chuyến hàng: xe và bò lúc rẽ, thùng xếp trên xe, người ôm thùng, lối mòn mới ra cổng bãi và cổng trấn.
 - Kolf nhìn trước nhất ở luyện đan: thanh lửa có dễ đọc không, tay có theo kịp không, cây thuốc có lẫn vào cỏ không, lò đứng trước hay sau người.

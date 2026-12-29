@@ -409,7 +409,8 @@ namespace VanDao
             ShowLocals(w);
             ShowNameLamps(w);
             ShowRiver(w, dt);
-            ShowDock(w);
+            ShowStranger(w, dt);
+            ShowDock(w, dt);
             banner.enabled = w.AtLanding && w.Sect != null;
             if (w.InWilds) { ferryman.gameObject.SetActive(false); return; }
             if (!w.AtLanding) { ferryman.Show(w.FerrymanAt.ToUnity(), OrderAt(w.FerrymanAt.Y), new Pose { Facing = w.OnRiver ? Facing.Left : Facing.Front, Time = time + 0.6f }); return; }
