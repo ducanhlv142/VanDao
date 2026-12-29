@@ -382,6 +382,7 @@ namespace VanDao
             Flow.Press(GameAction.Load);
             for (int i = 0; i < 20; i++) yield return null;
             Check(World.Place == Place.Temple && World.Day == day + 1 && World.Realm == Realm.Core, "saved and loaded there");
+            World.RehearsePeace(); // what came out of the save knows nothing of it
             // Up the mountain: every place is laid out, every board opens, and what lives there is met once.
             World.TravelTo(Place.Landing);
             for (int i = 0; i < 5; i++) yield return null;

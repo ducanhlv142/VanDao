@@ -144,7 +144,7 @@ namespace VanDao.Core
         {
             if (Feud == null || FeudOver) return;
             Summon(from);
-            if (FeudDay < 0) return;
+            if (FeudDay < 0 || truce) return;
             for (int day = Math.Max(from + 1, FeudDay); day <= to && !FeudOver; day++)
             {
                 if (!FeudBegun) FlagsArrive();
@@ -152,7 +152,7 @@ namespace VanDao.Core
                 if (turn > FeudTurn && (day - FeudDay) % Feud.TurnDays == 0) TakeTurn(turn);
             }
         }
-        void Summon(int day) { if (FeudDay < 0) foreach (string s in Heard) if (s.StartsWith("open.", StringComparison.Ordinal)) { FeudDay = day + Feud.WaitDays; return; } }
+        void Summon(int day) { if (FeudDay < 0 && !truce) foreach (string s in Heard) if (s.StartsWith("open.", StringComparison.Ordinal)) { FeudDay = day + Feud.WaitDays; return; } }
 
         /// <summary>Two eyes each, and in the fields one of either.</summary>
         void FlagsArrive()
@@ -647,8 +647,9 @@ namespace VanDao.Core
         // ---- for the automatic run only ----
 
         /// <summary>Nobody comes for anything for as long as this run lasts.</summary>
-        public void RehearsePeace() { QuietArray(); EyeFlags.Clear(); FeudDay = 1000000000; }
-        public void RehearseFeud() { if (Feud == null) return; FeudDay = Day; if (!FeudBegun && !FeudOver) FlagsArrive(); }
+        public void RehearsePeace() { QuietArray(); EyeFlags.Clear(); truce = true; } // no day is changed, for the run also saves
+        bool truce;
+        public void RehearseFeud() { if (Feud == null) return; truce = false; FeudDay = Day; if (!FeudBegun && !FeudOver) FlagsArrive(); }
         /// <summary>One's own flags round the first eye here, with somebody on the way to pull them up.</summary>
         public void RehearseHold()
         {
