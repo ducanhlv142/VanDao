@@ -427,7 +427,7 @@ namespace VanDao.Core
         /// <summary>The wide land the player is in, or was in last. This is what the map shows.</summary>
         public LandState Land => InLand ? StateOf(Place) : shownLand ?? StateOf(Place.Plain);
         internal LandState StateOf(Place p) => p == Place.Coast ? coastState ??= new LandState(Coast) : p == Place.Town ? townState ??= new LandState(Town) : p == Place.Sky ? skyState ??= new LandState(Sky) : plainState ??= new LandState(Plain);
-        LandDef LandOf(string person) => Plain == null ? null : Plain.People.Exists(v => v.Id == person) || IsFeudFolk(person) || IsBorrower(person) ? Plain : Coast.People.Exists(v => v.Id == person) ? Coast : Town.People.Exists(v => v.Id == person) ? Town : Sky.People.Exists(v => v.Id == person) ? Sky : Veins.Rival(person) is RivalDef r ? StateOf(r.Land).Def : null;
+        LandDef LandOf(string person) => Plain == null ? null : Plain.People.Exists(v => v.Id == person) || IsFeudFolk(person) || IsBorrower(person) || IsTeaFolk(person) ? Plain : Coast.People.Exists(v => v.Id == person) ? Coast : Town.People.Exists(v => v.Id == person) ? Town : Sky.People.Exists(v => v.Id == person) ? Sky : Veins.Rival(person) is RivalDef r ? StateOf(r.Land).Def : null;
 
         public PlainMap MapOf(LandState land)
         {
@@ -485,7 +485,7 @@ namespace VanDao.Core
             }
         }
 
-        Vec2 LandSpotOf(VillagerDef v) => IsCarter(v.Id) ? CarterAt : IsFeudFolk(v.Id) ? FeudCamp(v.Trade) + CampSpot : IsBorrower(v.Id) ? CampAt + new Vec2(0.55f, -0.45f) : Veins.Rival(v.Id) is RivalDef r ? VeinOf(r.Land).Eyes[SeatOf(r)] + BesideEye : LandMap.Ground.Points[AtPlain ? Plain.Homes.TryGetValue(v.Id, out string home) ? home : PeddlerAt : AtCoast ? CoastHomeOf(v) : AtSky ? SkyHeld && v.Trade == "sweeper" ? SkyDef.Root : Sky.Homes[v.Id] : Town.Homes[v.Id]] + v.Work - new Vec2(Tuning.Width / 2, Tuning.WaterEdgeY / 2);
+        Vec2 LandSpotOf(VillagerDef v) => IsCarter(v.Id) ? CarterAt : IsFeudFolk(v.Id) ? FeudCamp(v.Trade) + CampSpot : IsTeaFolk(v.Id) ? TeaSpotOf(v.Id) : IsBorrower(v.Id) ? CampAt + new Vec2(0.55f, -0.45f) : Veins.Rival(v.Id) is RivalDef r ? VeinOf(r.Land).Eyes[SeatOf(r)] + BesideEye : LandMap.Ground.Points[AtPlain ? Plain.Homes.TryGetValue(v.Id, out string home) ? home : PeddlerAt : AtCoast ? CoastHomeOf(v) : AtSky ? SkyHeld && v.Trade == "sweeper" ? SkyDef.Root : Sky.Homes[v.Id] : Town.Homes[v.Id]] + v.Work - new Vec2(Tuning.Width / 2, Tuning.WaterEdgeY / 2);
         /// <summary>Goods stand next to whoever sells them.</summary>
         Vec2 WaresAt(SpotDef s) => PersonOf(s.OwnerId).Position + new Vec2(1.15f, 0.25f);
 
@@ -768,7 +768,7 @@ namespace VanDao.Core
             Board(title, text, list);
         }
 
-        string PlainTodo => HaulTodo is string haul ? haul : GreatTodo is string hunt ? hunt : CoastTodo is string sea ? sea : TownTodo is string town ? town : SkyTodo is string air ? air : FeudTodo is string feud ? feud : SoulTodo is string soul ? soul : VeinTodo is string vein ? vein : AlchemyTodo is string brew ? brew : !World.CountOpen ? HaulStoryTodo : World.Clues3 == 0 ? T("ui.plain.todo") : World.Clues3 < 3 ? Fill(T("ui.plain.todo_clues"), World.Clues3) : T("ui.plain.todo_all");
+        string PlainTodo => HaulTodo is string haul ? haul : GreatTodo is string hunt ? hunt : CoastTodo is string sea ? sea : TownTodo is string town ? town : SkyTodo is string air ? air : FeudTodo is string feud ? feud : SoulTodo is string soul ? soul : InsightTodo is string sit ? sit : VeinTodo is string vein ? vein : AlchemyTodo is string brew ? brew : !World.CountOpen ? HaulStoryTodo : World.Clues3 == 0 ? T("ui.plain.todo") : World.Clues3 < 3 ? Fill(T("ui.plain.todo_clues"), World.Clues3) : T("ui.plain.todo_all");
 
         string PlainLine(string id)
         {

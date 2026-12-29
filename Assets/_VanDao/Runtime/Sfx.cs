@@ -195,6 +195,12 @@ namespace VanDao
                 case Command.IceMirror: return "spark";
                 case Command.BreakGate: case Command.QuakeStep: return "burst";
                 case Command.MendBlood: return "lit";
+                case Command.Snare: case Command.Sapling: return "rustle";
+                case Command.Lotus: case Command.Crows: return "out";
+                case Command.Pillar: case Command.Weight: return "burst";
+                case Command.Needles: return "throw";
+                case Command.Bell: return "guard";
+                case Command.Tide: case Command.Moon: return "splash";
                 default: return "wave";
             }
         }
@@ -275,6 +281,22 @@ namespace VanDao
                     case EventKind.ArtReleased: Play(SoundOf(flow.World.Arts.Find(e.Tag).Command)); break;
                     case EventKind.ArtLearned: Play("ascend"); break;
                     case EventKind.StarsClosed: Play("guard"); break;
+                    case EventKind.SpellFed: Play("spark"); break;
+                    case EventKind.WheelTurned: Play("ascend"); break;
+                    case EventKind.ElementMet: Play(e.Amount > 0 ? "block" : "refuse"); break;
+                    case EventKind.SpellRipe: case EventKind.InsightFound: Play("lit"); break;
+                    case EventKind.SnareSprung: Play("rustle"); break;
+                    case EventKind.SnareBurned: Play("burst"); break;
+                    case EventKind.LotusQuenched: Play("splash"); Play("burst"); break;
+                    case EventKind.SaplingBreathed: if (e.Amount > 0) Play("catch"); break;
+                    case EventKind.BirdFlew: Play("crane"); break;
+                    case EventKind.BirdStruck: Play("cut"); break;
+                    case EventKind.PillarFell: Play("burst"); Play("block"); break;
+                    case EventKind.BellRang: Play("lit"); Play("guard"); break;
+                    case EventKind.MoonBroke: Play("splash"); break;
+                    case EventKind.TranceBegan: Play("guard"); break;
+                    case EventKind.TranceLost: Play("out"); break;
+                    case EventKind.InsightWon: Play("ascend"); break;
                     case EventKind.StarBroken: Play("turn"); break;
                     case EventKind.LightningFell: Play("thunder"); break;
                     case EventKind.IceBroken: Play("block"); Play("spark"); break;

@@ -5,7 +5,7 @@ using VanDao.Core;
 
 static partial class ArtGen
 {
-    static void Everything() { Grounds(); Props(); PlainArt(); CoastArt(); TownArt(); VeinArt(); AlchemyArt(); OpeningArt(); HaulArt(); GreatArt(); SkyArt(); FeudArt(); SoulArt(); Icons(); }
+    static void Everything() { Grounds(); Props(); PlainArt(); CoastArt(); TownArt(); VeinArt(); AlchemyArt(); OpeningArt(); HaulArt(); GreatArt(); SkyArt(); FeudArt(); SoulArt(); SpellArt(); Icons(); SpellIcons(); }
 
     /// <summary>A place put together roughly as the game shows it, without light or weather.</summary>
     static void SceneSheet(string place, string file)

@@ -336,7 +336,8 @@ namespace VanDao
             var used = new System.Collections.Generic.HashSet<string>();
             void Note() { foreach (GameEvent e in World.Events) if (e.Kind == EventKind.ArtReleased || e.Kind == EventKind.BraceHeld || e.Kind == EventKind.ArtStarted && e.Tag == "body.sink_mountain") used.Add(e.Kind == EventKind.BraceHeld ? "braced" : e.Tag); }
             Flow.AfterTick += Note;
-            var order = new[] { Command.HiddenEdge, Command.HiddenEdge, Command.ShadowSwap, Command.ShadowSwap, Command.ThreeStars, Command.ThreeStars, Command.ThreeStars, Command.Water, Command.Reverse, Command.IceMirror, Command.Water, Command.Lightning, Command.SinkMountain, Command.BreakGate, Command.QuakeStep, Command.MendBlood };
+            var order = new[] { Command.HiddenEdge, Command.HiddenEdge, Command.ShadowSwap, Command.ShadowSwap, Command.ThreeStars, Command.ThreeStars, Command.ThreeStars, Command.Water, Command.Reverse, Command.IceMirror, Command.Water, Command.Lightning, Command.SinkMountain, Command.BreakGate, Command.QuakeStep, Command.MendBlood,
+                Command.Snare, Command.Lotus, Command.Sapling, Command.Tide, Command.Crows, Command.Slash, Command.Slash, Command.Pillar, Command.Pillar, Command.Weight, Command.Needles, Command.Bell, Command.Moon };
             int turn = 0;
             Flow.Autopilot = w =>
             {
@@ -374,6 +375,11 @@ namespace VanDao
             yield return null;
             Check(Flow.Bar[8] == SkillBook.Slash, "the board of skills");
             Check(root.hud.SkillsProblem() == null, "the board fits: " + root.hud.SkillsProblem());
+            Flow.Press(GameAction.Next);
+            yield return null;
+            Check(Flow.SpellPage && root.hud.SkillsProblem() == null, "the page of spells fits: " + root.hud.SkillsProblem());
+            Flow.Press(GameAction.Prev);
+            yield return null;
             Check(root.hud.LowestTalk > 70 && root.hud.LowestTalk < 160 && root.hud.TallestTalk < 420, $"talk boxes from {root.hud.LowestTalk:0} to {root.hud.TallestTalk:0} high out of 900");
             Check(root.hud.BarProblem() == null, "the bar fits: " + root.hud.BarProblem());
             Flow.Press(GameAction.Skills);
@@ -478,6 +484,7 @@ namespace VanDao
                     yield return AlongTheVein();
                     yield return AtTheFurnace();
                     yield return HuntTheGreat(false);
+                    yield return WhereSomebodySat();
                     yield return LookAtMap();
                     continue;
                 }
@@ -501,6 +508,7 @@ namespace VanDao
                 yield return HuntTheGreat(to == Place.Plain);
                 if (to == Place.Plain) yield return AmongTheIslands();
                 yield return OutOfTheBody();
+                yield return WhereSomebodySat();
                 yield return LookAtMap();
             }
             foreach (string thing in new[] { "stele", "seal_2" })
@@ -808,6 +816,44 @@ namespace VanDao
             }
             Check(World.BorrowEnd != null && !World.SoulOut, "the coat is back: " + World.BorrowEnd);
             World.RehearseHealth();
+        }
+
+        /// <summary>Every place of this land where a spell can be understood: its board opens, and where the hour is right somebody sits down and follows the light. On the plain, the stall.</summary>
+        IEnumerator WhereSomebodySat()
+        {
+            if (World.Insight == null || !World.InLand || World.AtSky) yield break;
+            foreach (InsightPlace p in World.Insight.Places)
+            {
+                if (p.Land != World.Place) continue;
+                yield return Safe();
+                World.RehearseHealth();
+                Core.Vec2 at = World.SpotOf(p);
+                if (World.IsSunk(at)) { Debug.Log("[RUN] under water now: " + p.Id); continue; }
+                World.RehearseStand(at);
+                yield return Frames(6);
+                Check(World.HasFound(p) && World.WildThing == "insight." + p.Id, "a place found: " + p.Id);
+                Flow.Press(GameAction.Interact);
+                yield return null;
+                Check(Flow.Screen == GameScreen.Talk, "the board of " + p.Id);
+                yield return CloseBoards();
+                World.RehearseSpell(p.Command, 0); // known since the sparring, so this is the second sitting
+                if (World.WhyNotSit(p, 1) != null) continue;
+                Flow.Autopilot = w => new PlayerInput { AimPoint = w.Trance == null ? w.PlayerPos + w.PlayerFacing : w.Trance.Spark };
+                World.SitDown(p, 1);
+                for (int i = 0; i < 6000 && World.Trance != null; i++) yield return null;
+                Flow.Autopilot = Still;
+                if (World.InTown && World.BranchOf(p.Command) != 1) Debug.Log("[RUN] disturbed at " + p.Id); // the watch goes where it likes
+                else Check(World.BranchOf(p.Command) == 1, "grown its own way: " + p.ArtId);
+                yield return Frames(2);
+                if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
+            }
+            if (!World.AtPlain) yield break;
+            yield return Safe();
+            foreach (string spot in new[] { InsightDef.Stall, InsightDef.Seat })
+            {
+                World.RehearseStand(World.InsightSpot(Place.Plain, spot) + new Core.Vec2(0, -0.9f));
+                yield return Frames(10);
+            }
         }
 
         static PlayerInput ForTheLost(World w, LostDef l)

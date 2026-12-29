@@ -77,6 +77,8 @@ namespace VanDao
                 case EventKind.SoulLeft: case EventKind.SoulCameHome: case EventKind.SoulDashed: case EventKind.SoulStruck: case EventKind.SoulHurt: case EventKind.SoulCast: case EventKind.ShardTaken: case EventKind.WraithCame: case EventKind.WraithCut: case EventKind.WraithEnters:
                 case EventKind.LostPecked: case EventKind.LostFled: case EventKind.LostHome: case EventKind.CrowCut: case EventKind.EchoHeard: case EventKind.ChildFled: case EventKind.MindHeard:
                 case EventKind.BorrowerStands: case EventKind.BorrowerStrikes: case EventKind.ThreadSevered: case EventKind.BorrowerKneels: SoulEvent(e, w); break;
+                case EventKind.SpellFed: case EventKind.WheelTurned: case EventKind.ElementMet: case EventKind.SpellRipe: case EventKind.SnareSprung: case EventKind.SnareBurned: case EventKind.SaplingBreathed: case EventKind.LotusQuenched: case EventKind.BirdStruck:
+                case EventKind.PillarRose: case EventKind.PillarFell: case EventKind.BellRang: case EventKind.MoonBroke: case EventKind.InsightFound: case EventKind.InsightWon: case EventKind.TranceLost: SpellEvent(e, w); break;
                 case EventKind.TrialEnded:
                     if (e.Tag == "failed" || e.Tag == "great_down" || e.Tag.StartsWith("spar_")) break;
                     Wave(at, 5, w.Realm == Realm.Soul ? SoulQi : w.Realm == Realm.Core ? GoldQi : JadeQi);

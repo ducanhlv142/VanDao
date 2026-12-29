@@ -138,7 +138,10 @@
     {"id": "charm.doublethread", "slot": "Charm", "price": 0, "effects": {"LastStand": 1, "MaxHp": 15, "MaxQi": 10}, "knownBy": []},
     {"id": "ring.calledname", "slot": "Ring", "price": 0, "effects": {"QiGuard": 5, "SlowHeal": 40}, "knownBy": []},
     {"id": "weapon.soulneedle", "slot": "Weapon", "price": 0, "effects": {"SlashWindupMs": -40, "SlashRecoveryMs": -40, "SlashArc": -40, "SlashRangeCm": 25, "SkillBackDamage": 6}, "knownBy": []},
-    {"id": "head.ninesouls", "slot": "Head", "price": 0, "effects": {"MaxQi": 25, "EvadeQi": 5, "Unseen": 15}, "knownBy": []}
+    {"id": "head.ninesouls", "slot": "Head", "price": 0, "effects": {"MaxQi": 25, "EvadeQi": 5, "Unseen": 15}, "knownBy": []},
+    {"id": "charm.teacup", "slot": "Charm", "price": 0, "effects": {"MaxQi": 20, "DrawQi": 4}, "knownBy": []},
+    {"id": "ring.sittinggrass", "slot": "Ring", "price": 0, "effects": {"QiGuard": 4, "Poise": 1, "MaxQi": 10}, "knownBy": []},
+    {"id": "belt.teacloth", "slot": "Belt", "price": 0, "effects": {"MaxHp": 15, "EvadeQi": 6, "BrewCalm": 15}, "knownBy": []}
   ],
   "start": ["weapon.plain", "robe.road", "feet.straw"],
   "spots": [

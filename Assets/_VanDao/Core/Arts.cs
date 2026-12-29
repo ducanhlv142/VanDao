@@ -26,12 +26,14 @@ namespace VanDao.Core
         {
             "sword.hidden_edge", "sword.shadow_swap", "sword.three_stars",
             "talisman.water", "talisman.lightning", "talisman.ice_mirror", "talisman.reverse",
-            "body.sink_mountain", "body.break_gate", "body.quake_step", "body.mend_blood"
+            "body.sink_mountain", "body.break_gate", "body.quake_step", "body.mend_blood",
+            "wood.snare", "wood.sapling", "fire.lotus", "fire.crows", "earth.pillar", "earth.weight", "metal.needles", "metal.bell", "water.tide", "water.moon"
         };
         public const Command First = Command.HiddenEdge;
 
         public readonly ArtDef[] Arts = new ArtDef[Ids.Length];
         public readonly List<LessonDef> Lessons = new List<LessonDef>();
+        public ElementRules Elements;
 
         public ArtDef this[Command c] => c >= First && (int)(c - First) < Arts.Length ? Arts[c - First] : null;
         public ArtDef Find(string id) => Array.Find(Arts, a => a.Id == id);
@@ -72,10 +74,11 @@ namespace VanDao.Core
                 o.Done();
                 cat.Lessons.Add(l);
             }
+            cat.Elements = ElementRules.Parse(root.Object("elements"), folk);
             root.Done();
             if (folk.Goods != null) foreach (ItemDef d in folk.Goods.Items) if (d.Teaches != null) Known(d.Teaches, "items." + d.Id + ".teaches");
             foreach (ArtDef a in cat.Arts)
-                if (!cat.Lessons.Exists(l => l.Art == a) && (folk.Goods == null || !folk.Goods.Items.Exists(d => d.Teaches == a.Id))) throw new DataException("abilities: " + a.Id + " cannot be learned anywhere");
+                if (!cat.Lessons.Exists(l => l.Art == a) && (folk.Goods == null || !folk.Goods.Items.Exists(d => d.Teaches == a.Id)) && folk.Wilds?.Insight.Of(a.Id) == null) throw new DataException("abilities: " + a.Id + " cannot be learned anywhere");
             return cat;
         }
     }
@@ -183,8 +186,8 @@ namespace VanDao.Core
         {
             ArtDef a = Arts?[buffered];
             if (a == null || !KnowsArt(a.Command) || OnRiver) { buffered = Command.None; return; }
-            if (TimeMs < ArtReadyAt(a.Command)) { Refuse("cooldown"); return; }
-            if (QiMilli < a.Qi * 1000) { Refuse("no_qi"); return; }
+            if (Rests(a)) { Refuse("cooldown"); return; }
+            if (QiMilli < QiCost(a)) { Refuse("no_qi"); return; }
             if (a.Command == Command.HiddenEdge && Sword != SwordLeg.None) { Refuse("sword_away"); return; }
             if ((a.Command == Command.BreakGate || a.Command == Command.MendBlood) && Force == 0) { Refuse("no_force"); return; }
             if (a.Command == Command.MendBlood && PlayerHp >= MaxHp) { Refuse("unhurt"); return; }
@@ -203,7 +206,7 @@ namespace VanDao.Core
         void Pay(ArtDef a)
         {
             if (a.Qi == 0) return;
-            QiMilli -= a.Qi * 1000;
+            QiMilli -= QiCost(a);
             QiRegenFromMs = TimeMs + Tuning.QiRegenDelayMs;
         }
 
@@ -215,7 +218,7 @@ namespace VanDao.Core
             switch (Action)
             {
                 case PlayerAction.ArtWindup when ActionElapsedMs >= Casting.WindupMs:
-                    if (QiMilli < Casting.Qi * 1000) { LoseArt(); break; } // the shell drank it meanwhile
+                    if (QiMilli < QiCost(Casting)) { LoseArt(); break; } // the shell drank it meanwhile
                     Rest(ReleaseArt(Casting));
                     break;
                 case PlayerAction.ArtRecovery when ActionElapsedMs >= artRestMs:
@@ -240,6 +243,7 @@ namespace VanDao.Core
         int ReleaseArt(ArtDef a)
         {
             int rest = a.RecoveryMs;
+            if (IsSpell(a.Command)) { Emit(EventKind.ArtReleased, CastSpell(a), 0, a.Id); return rest; }
             Vec2 at = PlayerPos;
             switch (a.Command)
             {
@@ -351,6 +355,7 @@ namespace VanDao.Core
             if (Arts == null || !ShadeHere && Duelist == DuelistState.Peace) return StepTowards(from, goal, step, radius, ref facing);
             if (FoeRooted) { facing = (goal - from).NormalizedOr(facing); return from; }
             if (Strips.Exists(s => !s.Frozen && InStrip(s, from))) step *= WaterDrag;
+            if (Pull(from) != null) step *= WeighedFoe;
             Vec2 next = StepTowards(from, goal, step, radius, ref facing);
             if (StarsClosed)
                 for (int i = 0; i < 3; i++)
@@ -469,7 +474,7 @@ namespace VanDao.Core
             if (FoeAt(out Vec2 foe))
             {
                 float far = Vec2.Distance(foe, b.Position);
-                bool wet = FoeWet;
+                bool wet = FoeWet || FoeNeedled;
                 if (far <= a.Radius + (wet ? WetJump : 0) || live.Exists(s => InStrip(s, foe)))
                     if (StrikeFoe(a.Damage + (wet ? a.Gain : 0), "art.lightning") && wet) HoldFoe(a.HoldMs);
             }
@@ -512,8 +517,15 @@ namespace VanDao.Core
 
         List<Column> WithIce(List<Column> solid)
         {
-            if (Ice == null) return solid;
-            if (columnsUnderIce != solid) { columnsWithIce = new List<Column>(solid); columnsWithIce.AddRange(Ice.Blocks); columnsUnderIce = solid; }
+            SpellWork pillar = Works.Count == 0 ? null : Standing;
+            if (Ice == null && pillar == null) return solid;
+            if (columnsUnderIce != solid)
+            {
+                columnsWithIce = new List<Column>(solid);
+                if (Ice != null) columnsWithIce.AddRange(Ice.Blocks);
+                if (pillar != null) columnsWithIce.Add(new Column { Position = pillar.Position, Radius = PillarRadius });
+                columnsUnderIce = solid;
+            }
             return columnsWithIce;
         }
 
@@ -590,7 +602,7 @@ namespace VanDao.Core
         /// <summary>True when the blow meets the stance from the front. Nothing braces against the sky or against water.</summary>
         bool BracedAgainst(string cause)
         {
-            if (Action != PlayerAction.Braced || cause == "storm" || cause == "art.lightning" || cause == "warden.flood") return false;
+            if (Action != PlayerAction.Braced || cause == "storm" || cause == "art.lightning" || cause == "art.lotus" || cause == "warden.flood") return false;
             Vec2 from = cause == "shade" || cause.StartsWith("warden", StringComparison.Ordinal) || cause.StartsWith("great.", StringComparison.Ordinal) ? ShadePos : cause == "art.ice" ? iceFrom : DuelistPos;
             return Geometry.InArc(PlayerPos, PlayerFacing, 100, Casting.Arc, from);
         }
@@ -647,6 +659,7 @@ namespace VanDao.Core
                 Calls.RemoveAt(i);
                 Fall(b);
             }
+            if (Works.Count > 0) TickSpells();
         }
 
         /// <summary>Nothing drawn on the ground follows to another place or outlives a trial.</summary>
@@ -658,6 +671,7 @@ namespace VanDao.Core
             Strips.Clear();
             Calls.Clear();
             DropIce();
+            ClearSpells();
             Force = foePushMs = 0;
             foeHeldUntilMs = foeRootedUntilMs = foeWetUntilMs = 0;
         }
@@ -669,9 +683,9 @@ namespace VanDao.Core
         void FaceOfArt(ArtDef a, ref SkillFace f)
         {
             World w = World;
-            f.LeftMs = w.KnowsArt(a.Command) ? Math.Max(0, w.ArtReadyAt(a.Command) - w.TimeMs) : 0;
+            f.LeftMs = w.KnowsArt(a.Command) ? w.LeftOf(a) : 0;
             f.Cooling = a.CooldownMs > 0 ? Math.Min(1, f.LeftMs / (float)a.CooldownMs) : 0;
-            f.NoQi = w.QiMilli < a.Qi * 1000;
+            f.NoQi = w.LacksQi(a);
             f.Active = w.Casting == a && (w.Action == PlayerAction.ArtWindup || w.Action == PlayerAction.Sheathed || w.Action == PlayerAction.Braced);
             f.Ready = f.LeftMs == 0 && !f.NoQi;
             switch (a.Command)

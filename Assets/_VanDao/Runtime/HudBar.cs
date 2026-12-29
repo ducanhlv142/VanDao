@@ -78,8 +78,8 @@ namespace VanDao
 
             skills = Screen("Skills");
             skillBoard = Panel("Board", skills.transform, BottomMid, BottomMid, new Vector2(0, 196), new Vector2(880, 400));
-            Write(flow.T("ui.skills"), skillBoard, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -10), new Vector2(700, 40), 30, Paper, TextAnchor.MiddleCenter, title);
-            Write(flow.T("ui.skills.keys"), skillBoard, BottomMid, BottomMid, new Vector2(0, 12), new Vector2(840, 48), 16, Bronze, TextAnchor.LowerCenter);
+            skillTitle = Write(flow.T("ui.skills"), skillBoard, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -10), new Vector2(700, 40), 30, Paper, TextAnchor.MiddleCenter, title);
+            skillKeys = Write(flow.T("ui.skills.keys"), skillBoard, BottomMid, BottomMid, new Vector2(0, 12), new Vector2(840, 48), 16, Bronze, TextAnchor.LowerCenter);
             rows = new Row[SkillBook.All.Length];
             for (int i = 0; i < rows.Length; i++)
             {
@@ -176,7 +176,9 @@ namespace VanDao
             if (v.Tenths != tenths) { v.Tenths = tenths; v.Time.text = tenths == 0 ? "" : tenths / 10 + "," + tenths % 10; }
             if (v.Charges != f.Charges) { v.Charges = f.Charges; v.Count.text = f.Charges < 0 ? "" : f.Charges + "/" + f.MaxCharges; }
             Show(v.Glow.gameObject, picked || f.Active || f.Charges > 0);
-            v.Glow.color = picked || f.Charges > 0 ? Bright : new Color(0.45f, 0.92f, 0.84f, 0.65f + 0.3f * Mathf.Sin(time * 6));
+            bool fed = !picked && f.Charges <= 0 && flow.World.IsFed(s.Command); // the last spell feeds this one
+            if (fed) Show(v.Glow.gameObject, true);
+            v.Glow.color = fed ? Color.Lerp(StageView.ElementInk[(int)World.ElementOf(s.Command)], Color.white, 0.25f + 0.25f * Mathf.Sin(time * 8)) : picked || f.Charges > 0 ? Bright : new Color(0.45f, 0.92f, 0.84f, 0.65f + 0.3f * Mathf.Sin(time * 6));
         }
 
         void RenderSkills()
@@ -184,17 +186,20 @@ namespace VanDao
             int n = 0;
             foreach (BarSkill s in SkillBook.All)
             {
-                if (!s.Known(flow.World)) continue;
+                if (!s.Known(flow.World) || !flow.OnPage(s)) continue;
                 Row r = rows[n++];
                 r.Edge.color = s == flow.Picked ? new Color(Bronze.r, Bronze.g, Bronze.b, 0.34f) : Inside(r.Box) ? new Color(1, 1, 1, 0.12f) : new Color(1, 1, 1, 0.05f);
-                if (r.Skill == s && r.Name.text == flow.NameOf(s) && r.Note.text == flow.NoteOf(s)) continue; // gear changes the numbers
+                if (r.Skill == s && r.Name.text == flow.NameOf(s) && r.Note.text == Noted(s)) continue; // gear changes the numbers
                 r.Skill = s;
                 r.Icon.sprite = stage.bank.Get(flow.IconOf(s));
                 r.Name.text = flow.NameOf(s);
-                r.Note.text = flow.NoteOf(s);
+                r.Note.text = Noted(s);
             }
             for (int i = 0; i < rows.Length; i++) { Show(rows[i].Box.gameObject, i < n); if (i >= n) rows[i].Skill = null; }
-            if (rowsLaid != n) LayRows(n);
+            float tall = flow.SpellPage ? 108 : RowHeight;
+            if (rowsLaid != n || rowTall != tall) { rowTall = tall; LayRows(n); }
+            Put(skillKeys, flow.T(flow.HasPages ? "ui.skills.keys.pages" : "ui.skills.keys"));
+            Put(skillTitle, flow.T(flow.SpellPage ? "ui.skills.spells" : "ui.skills"));
 
             Show(dragged.gameObject, flow.Dragged != null);
             if (flow.Dragged == null) return;
@@ -205,6 +210,10 @@ namespace VanDao
 
         const float RowHeight = 90;
         int rowsLaid = -1;
+        float rowTall = RowHeight;
+        Text skillTitle, skillKeys;
+        /// <summary>A spell also says how far it has ripened.</summary>
+        string Noted(BarSkill s) => (flow.RipeLine(s) is string ripe ? ripe + "\n" : "") + flow.NoteOf(s);
 
         /// <summary>Two columns while they are enough, three for somebody who has learned a lot.</summary>
         void LayRows(int n)
@@ -215,20 +224,20 @@ namespace VanDao
             for (int i = 0; i < n; i++)
             {
                 Row r = rows[i];
-                r.Box.anchoredPosition = new Vector2(16 + i % columns * (wide + 6), -58 - i / columns * RowHeight);
-                r.Box.sizeDelta = new Vector2(wide, RowHeight - 6);
+                r.Box.anchoredPosition = new Vector2(16 + i % columns * (wide + 6), -58 - i / columns * rowTall);
+                r.Box.sizeDelta = new Vector2(wide, rowTall - 6);
                 r.Icon.rectTransform.anchoredPosition = new Vector2(39 - wide / 2, 0);
                 r.Name.rectTransform.sizeDelta = new Vector2(wide - 88, 24);
-                r.Note.rectTransform.sizeDelta = new Vector2(wide - 88, 54);
+                r.Note.rectTransform.sizeDelta = new Vector2(wide - 88, rowTall - 36);
             }
-            skillBoard.sizeDelta = new Vector2(board, 58 + (n + columns - 1) / columns * RowHeight + 66);
+            skillBoard.sizeDelta = new Vector2(board, 58 + (n + columns - 1) / columns * rowTall + 66);
         }
 
         /// <summary>For the automatic run: null when the open board stays on the screen and every note fits its row.</summary>
         public string SkillsProblem()
         {
             if (skillBoard.sizeDelta.x > 1200 || skillBoard.sizeDelta.y + 196 > 900) return "the board is " + skillBoard.sizeDelta;
-            foreach (Row r in rows) if (r.Skill != null && r.Note.preferredHeight > 54) return r.Skill.Id + " needs " + r.Note.preferredHeight + " for its note";
+            foreach (Row r in rows) if (r.Skill != null && r.Note.preferredHeight > rowTall - 36) return r.Skill.Id + " needs " + r.Note.preferredHeight + " for its note";
             return null;
         }
 

@@ -36,6 +36,7 @@ Mốc hiện tại: P0 xong trên Unity 6.3 LTS (6000.3.31f1), đang ở bước
 | P2 vùng rộng thứ tư: Biển Mây, hai mươi đảo nổi đi lại bằng đạp kiếm, đua với hạc, đuổi diều, mây dông, bốn người mới | 245/246 khi chạy cả bộ trên máy Kolf, xem dòng Test logic | Đã build trên máy Kolf rạng sáng 30/12/2026. Bản Windows tự lên bằng cột gió, đua hạc, bắt diều, đánh thú, xuống bằng cổng và rơi một lần (`-vdstart`, 513/513, có và không có card hình), log sạch. Khung hình lâu nhất lúc lên lần đầu 162 đến 168 ms. Bản lưu cũ của Kolf (schema 10) và bản mẫu schema 22 mở được, lưu lại được. **Chưa ai xem hình trong game** | Chờ Kolf |
 | P2 hai phái tranh linh mạch ở ba vùng rộng: trận cờ ngũ hành quanh linh nhãn, phá trận, giữ trận, theo phái hoặc tự cắm cờ, ba người mới, bốn món đồ, một chuyện dài | Đạt (257/257 trên cả .NET và Mono) | Đã build trên máy Kolf sáng 30/12/2026. Bản Windows tự nói chuyện ở trại, phá một trận của mỗi phái và giữ một trận (`-vdstart`, 532/532, có và không có card hình), log sạch. Bản sao bản lưu của Kolf (schema 10) và bản mẫu schema 23 mở được, lưu lại được. **Chưa ai xem hình trong game** | Chờ Kolf |
 | P2 cảnh giới thứ tư Nguyên Anh: lôi kiếp thứ ba, xuất hồn bằng phím H, chín người lạc ở ba vùng rộng, xác bỏ trống có kẻ dòm, một chuyện dài, bốn món đồ | Đạt (267/267 trên cả .NET và Mono) | Đã build trên máy Kolf sáng 30/12/2026. Bản Windows tự xuất hồn ở cả ba vùng rộng (`-vdstart`, 554/554, có và không có card hình), log sạch. Lôi kiếp thứ ba chỉ có test logic, bản Windows chưa tự chạy qua. Bản sao bản lưu của Kolf (schema 10) và bản mẫu schema 24 mở được, lưu lại được. **Chưa ai xem hình trong game** | Chờ Kolf |
+| P2 pháp thuật ngũ hành: mười pháp học bằng cách ngồi ngộ ở mười nơi trong ba vùng rộng, tương sinh tương khắc, pháp thuần thì mọc hai lối, hai người mới, ba món đồ, một chuyện dài | Đạt (278/278 trên .NET, chưa chạy Mono) | **Chưa build**, mới kiểm kiểu với thư viện Unity 2021 và phần thay thế cho UI. Hình chỉ xem trên bảng ghép (`Tools\art.ps1 -Spells`) | Chờ Kolf |
 | P0.4 cảnh sạch và cảnh nhiều hiệu ứng ở 900p | | Cùng nhật ký đòn, có ảnh cả hai | Chờ Kolf |
 
 - Test logic: 267/267 trên cả .NET và Mono của Unity (`Tools\test-both.ps1`, sau khi build Nguyên Anh), 480 bản đồ vẽ ra giống nhau. Test "Yêu thú lớn: 60 thế giới" giờ đếm số lần dò đường (nhiều nhất 12, mức chặn 40) thay cho đo mili giây, vì đo giờ thì trượt mỗi khi máy bận. Bản trước đó 235/235 trên cả .NET 8 và Mono của Unity. Chạy một nhóm: `Tools\test.ps1 only "Bến cũ"`. Chia phần để chạy song song: thêm `part 1 3`, `part 2 3`, `part 3 3`. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi. 420 bản đồ của 60 thế giới giống hệt nhau trên hai runtime. `Tools\test-both.ps1` chạy cả hai bên rồi so bản đồ. Mono tính số thực khác .NET một chút: so sánh khít số phải chừa sai số, rút vị trí khi vẽ bản đồ thì dùng `StableRandom.Cm` và ép `(float)` ở mỗi bước tính khoảng rút. `Tools\try-build.ps1` cho bản build tự đi qua mọi nơi và mở bản sao của bản lưu cũ, khoảng một phút, không mở cửa sổ.
@@ -238,6 +239,18 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
   - Chuyện dài của phần này không tóm tắt ở đây để khỏi lộ.
   - Bản lưu schema 25, `save-v24.json` do bản trước ghi ra thật.
 
+- **Pháp thuật ngũ hành và ngộ đạo** (`Core/Spells.cs`, `Core/Insight.cs`, số ở `abilities.p0.json` mục `arts` và `elements`, nơi chốn ở `folk.p1.json` mục `wilds.insight`, hiển thị ở `Runtime/SpellView.cs`, hình ở `Tools/ArtGen/Spells.cs`).
+  - Làm vì Kolf từng thấy game giống kiếm hiệp hơn tu tiên. Mỗi hành hai pháp, pháp nào cũng để lại một thứ sống riêng trên đất: mọc, cháy, đứng, ngân, chảy. Các thứ ấy gặp nhau thì có chuyện: nước dập lửa ra hơi, lửa đốt dây leo, nước tưới cây.
+  - Tương sinh: pháp kế trong vòng Mộc Hỏa Thổ Kim Thủy tung trong 6 giây thì nửa giá và mạnh gấp rưỡi. Đủ năm hành nối nhau thì mọi pháp sẵn sàng ngay và được nuôi trong 6 giây. Ô chiêu được nuôi sáng lên theo màu hành, năm hạt quanh chân cho biết vòng đi tới đâu.
+  - Tương khắc: mỗi loại thú có một hành, ghi sau tên khi đã biết ít nhất một pháp. Khắc đúng thì đau gấp rưỡi, nuôi nhầm thì còn bảy phần. Người thì đủ năm hành nên không khắc.
+  - Không ai dạy pháp. Tìm ra chỗ, ngồi xuống đúng lúc, rồi chỉ dùng mắt theo một đốm sáng, mỗi hành chạy một kiểu. Sai thì ngồi lại, không mất gì.
+  - Dùng pháp thật 12 trận thì thuần. Về chỗ cũ ngồi lại để chọn một trong hai lối, đổi lại lúc nào cũng được.
+  - Tay giả: mắt chậm 0,16 giây học được cả mười, 9 tới 13 giây mỗi chỗ; mắt chậm 0,3 giây và tay run thì được 6 trên 10 ở lần ngồi đầu. Có pháp thì heo rừng 4 còn 3 giây, bóng gương 4 còn 2 giây, còn ma trơi và đá sống lâu hơn (5 lên 8 giây) vì tay giả mải tung pháp.
+  - Chưa tung pháp nào thì trận đánh cũ giữ nguyên từng nhịp. Nơi ngộ rút bằng dòng số riêng nên thế giới cũ không dời vật gì.
+  - Bảng chiêu có trang riêng cho pháp, phím trái phải để lật.
+  - Chuyện dài của phần này không tóm tắt ở đây để khỏi lộ.
+  - Bản lưu schema 26, `save-v25.json` do bản trước ghi ra thật.
+
 ### Mồi đã gieo và chỗ trả
 
 | Gieo | Trả | Còn mở |
@@ -300,6 +313,8 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 
 ## Việc kế
 
+- Build bản có pháp thuật ngũ hành (44 hình mới, `-Build` tự gọi `-Setup`, nhớ commit `.png.meta`), chạy test trên Mono và `-vdstart`.
+- Kolf nhìn trước nhất ở pháp thuật: đốm sáng lúc ngồi ngộ có theo kịp không, có thấy chỗ ngồi khi đi ngang không, nhiều pháp cùng lúc có rối mắt không, có nhận ra ô nào đang được nuôi không, xô trụ có đổ đúng chỗ ngắm không, sen lửa có dễ tự đốt mình quá không.
 - Kolf nhìn trước nhất ở xuất hồn: camera theo hồn có mượt không, xác ngồi lại có dễ thấy không, có biết đi hướng nào để tìm người lạc không, vạch báo quạ bổ có kịp chém không, lúc đứa trẻ mở mắt có nhận ra không, lôi kiếp thứ ba có rối không.
 - Kolf nhìn trước nhất ở trận cờ: có kịp né không, có nhận ra lá nào đang rũ để chém không, trận có dài hay khó quá không, đòn của năm lá có phân biệt được không, trại và cờ có chắn lối không.
 - Kolf nhìn trước nhất ở Biển Mây: mép đảo có rõ chỗ nào đứng được không, bay có sướng không, luồng gió có đọc được hướng không, vòng báo sét có kịp né không, vòng đua kế tiếp có dễ thấy không, lần đầu lên có khựng hình không (game vẽ hai mươi đảo lúc vào).

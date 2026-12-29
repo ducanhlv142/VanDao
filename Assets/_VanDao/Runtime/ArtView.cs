@@ -53,7 +53,14 @@ namespace VanDao
 
         void ShowRelease(World w, GameEvent e, Vector2 at)
         {
-            switch (w.Arts.Find(e.Tag).Command)
+            Command cast = w.Arts.Find(e.Tag).Command;
+            if (World.IsSpell(cast))
+            {
+                if (cast == Command.Needles) ThrowNeedles(w);
+                bits.Burst(Bit.Qi, 8, playerAt + Vector2.up * Body, 1.6f, 0.35f, 0.1f);
+                return;
+            }
+            switch (cast)
             {
                 case Command.HiddenEdge:
                     ArtDef a = w.Arts[Command.HiddenEdge];
@@ -195,7 +202,7 @@ namespace VanDao
             else if (w.Action == PlayerAction.ArtWindup)
             {
                 float r = 0.66f - 0.32f * w.ActionElapsedMs / Mathf.Max(1, w.Casting.WindupMs);
-                Lines.Ellipse(stance, playerAt, r, r * 0.42f, 0.04f, w.Casting.Id.StartsWith("body") ? ForceRed : w.Casting.Id.StartsWith("sword") ? JadeQi : Violet);
+                Lines.Ellipse(stance, playerAt, r, r * 0.42f, 0.04f, World.IsSpell(w.Casting.Command) ? ElementInk[(int)World.ElementOf(w.Casting.Command)] : w.Casting.Id.StartsWith("body") ? ForceRed : w.Casting.Id.StartsWith("sword") ? JadeQi : Violet);
             }
             else if (w.Action == PlayerAction.Braced)
             {

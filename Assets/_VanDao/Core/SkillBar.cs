@@ -234,7 +234,13 @@ namespace VanDao.Core
                 do i = (i + 1) % SkillBook.All.Length; while (!SkillBook.All[i].Known(World));
                 Picked = SkillBook.All[i];
             }
+            else if ((a == GameAction.Prev || a == GameAction.Next) && HasPages) Picked = Array.Find(SkillBook.All, s => s.Known(World) && VanDao.Core.World.IsSpell(s.Command) != SpellPage);
         }
+
+        /// <summary>The spells have a page of their own: whichever skill is chosen says which page is open.</summary>
+        public bool SpellPage => Picked != null && VanDao.Core.World.IsSpell(Picked.Command);
+        public bool HasPages => Array.Exists(SkillBook.All, s => VanDao.Core.World.IsSpell(s.Command) && s.Known(World));
+        public bool OnPage(BarSkill s) => VanDao.Core.World.IsSpell(s.Command) == SpellPage;
 
         /// <summary>Mouse down on the board: on a skill in the list, on a slot (-1 for none), or on neither.</summary>
         public void Grab(BarSkill listed, int slot)

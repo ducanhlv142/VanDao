@@ -23,8 +23,22 @@
     {"id": "body.sink_mountain", "cooldownMs": 1500, "damage": 70, "gain": 2, "arcDegrees": 120, "lastMs": 900},
     {"id": "body.break_gate", "windupMs": 260, "recoveryMs": 700, "cooldownMs": 1000, "damage": 10, "gain": 9, "range": 1.5, "arcDegrees": 70, "holdMs": 1200},
     {"id": "body.quake_step", "qi": 10, "windupMs": 200, "recoveryMs": 300, "cooldownMs": 5000, "damage": 8, "radius": 1.7, "holdMs": 900},
-    {"id": "body.mend_blood", "windupMs": 500, "recoveryMs": 200, "cooldownMs": 1000, "gain": 7, "moveFactor": 0}
+    {"id": "body.mend_blood", "windupMs": 500, "recoveryMs": 200, "cooldownMs": 1000, "gain": 7, "moveFactor": 0},
+    {"id": "wood.snare", "qi": 10, "windupMs": 260, "recoveryMs": 200, "cooldownMs": 6000, "damage": 6, "gain": 24, "range": 5.5, "radius": 1.1, "lastMs": 9000, "holdMs": 1400},
+    {"id": "wood.sapling", "qi": 16, "windupMs": 400, "recoveryMs": 200, "cooldownMs": 16000, "gain": 4, "range": 3, "radius": 2.2, "lastMs": 8000},
+    {"id": "fire.lotus", "qi": 14, "windupMs": 280, "recoveryMs": 220, "cooldownMs": 7000, "damage": 5, "gain": 18, "range": 5.5, "radius": 1.2, "lastMs": 4500, "holdMs": 700},
+    {"id": "fire.crows", "qi": 12, "windupMs": 240, "recoveryMs": 160, "cooldownMs": 8000, "damage": 9, "gain": 3, "range": 8, "lastMs": 10000},
+    {"id": "earth.pillar", "qi": 12, "windupMs": 300, "recoveryMs": 240, "cooldownMs": 8000, "damage": 12, "gain": 30, "range": 5, "radius": 0.5, "lastMs": 8000, "holdMs": 500},
+    {"id": "earth.weight", "qi": 12, "windupMs": 260, "recoveryMs": 200, "cooldownMs": 9000, "gain": 25, "range": 6, "radius": 1.9, "lastMs": 5000},
+    {"id": "metal.needles", "qi": 12, "windupMs": 220, "recoveryMs": 260, "cooldownMs": 4500, "damage": 5, "gain": 7, "range": 4.2, "arcDegrees": 44, "holdMs": 4000},
+    {"id": "metal.bell", "qi": 14, "windupMs": 160, "recoveryMs": 140, "cooldownMs": 11000, "gain": 16, "radius": 2.4, "lastMs": 3000, "holdMs": 800},
+    {"id": "water.tide", "qi": 12, "windupMs": 260, "recoveryMs": 240, "cooldownMs": 7000, "damage": 10, "range": 6, "radius": 1.1},
+    {"id": "water.moon", "qi": 14, "windupMs": 200, "recoveryMs": 160, "cooldownMs": 12000, "gain": 14, "range": 4, "lastMs": 3500, "holdMs": 900}
   ],
+  "elements": {
+    "feedMs": 6000, "fedCostPercent": 50, "fedPowerPercent": 150, "wheelMs": 6000, "overcomePercent": 150, "feedsPercent": 70, "ripe": 12,
+    "natures": {"boar": "Earth", "wisp": "Fire", "stone": "Earth", "mirror": "Water", "buffalo": "Earth", "scarecrow": "Wood", "crab": "Metal", "drowned": "Water", "windling": "Wood", "husk": "Fire", "tiger": "Metal", "serpent": "Water", "fox": "Fire"}
+  },
   "lessons": [
     {"artId": "sword.hidden_edge", "fromId": "npc.ben_tro.duelist", "need": null, "coins": 0, "merit": 0, "days": 1},
     {"artId": "sword.three_stars", "fromId": "npc.tho_dang.wanderer", "need": null, "coins": 8, "merit": 0, "days": 3},

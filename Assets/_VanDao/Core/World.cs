@@ -8,7 +8,9 @@ namespace VanDao.Core
     public enum SwordLeg { None, Out, Back }
     public enum Command { None, Slash, Dash, Skill, Tend, Circuit, Core,
         // the arts, in the order of ArtCatalog.Ids
-        HiddenEdge, ShadowSwap, ThreeStars, Water, Lightning, IceMirror, Reverse, SinkMountain, BreakGate, QuakeStep, MendBlood
+        HiddenEdge, ShadowSwap, ThreeStars, Water, Lightning, IceMirror, Reverse, SinkMountain, BreakGate, QuakeStep, MendBlood,
+        // the spells, two for each element, see World.ElementOf
+        Snare, Sapling, Lotus, Crows, Pillar, Weight, Needles, Bell, Tide, Moon
     }
 
     public enum EventKind
@@ -38,7 +40,9 @@ namespace VanDao.Core
         FeudBegan, ArrayWakes, ArrayEnded, FlagLit, FlagStruck, FlagCut, FlagRaised, FlagRebound, HandsCame, HandStruck,
         SoulLeft, SoulCameHome, SoulDashed, SoulStruck, SoulHurt, SoulCast, ShardTaken, WraithCame, WraithCut, WraithEnters, BodyTaken,
         LostMet, LostFollows, LostPecked, LostFled, LostHome, CrowCame, CrowAims, CrowDives, CrowCut, EchoHeard, EchoLost, ChildFled, MindHeard,
-        BorrowerStands, BorrowerTurns, BorrowerWinds, BorrowerStrikes, SeamsOpen, ThreadSevered, ThreadHeld, BorrowerKneels
+        BorrowerStands, BorrowerTurns, BorrowerWinds, BorrowerStrikes, SeamsOpen, ThreadSevered, ThreadHeld, BorrowerKneels,
+        SpellFed, WheelTurned, ElementMet, SpellRipe, SnareSprung, SnareBurned, SaplingBreathed, LotusQuenched, BirdFlew, BirdStruck, PillarRose, PillarFell, BellRang, MoonBroke,
+        InsightFound, TranceBegan, TranceLost, InsightWon
     }
 
     public readonly struct GameEvent
@@ -168,7 +172,7 @@ namespace VanDao.Core
         public bool PlayerInvulnerable => Action == PlayerAction.Dash && ActionElapsedMs >= Tuning.DashSafeFromMs && ActionElapsedMs < Tuning.DashSafeUntilMs;
 
         /// <summary>No fight and no unfinished action, so a save holds everything that matters.</summary>
-        public bool IsSafePoint => !SoulOut && !Watching && !InTrial && !Chased && !Riding && !RaidOn && Batch == null && Action == PlayerAction.None && Sword == SwordLeg.None && (!DuelistAlive || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
+        public bool IsSafePoint => !SoulOut && Trance == null && !Watching && !InTrial && !Chased && !Riding && !RaidOn && Batch == null && Action == PlayerAction.None && Sword == SwordLeg.None && (!DuelistAlive || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
 
         public bool CanTendLamp => AtLanding && PlayerAlive && !LampLit && Vec2.Distance(PlayerPos, Tuning.Lamp) <= Tuning.LampReach;
 
@@ -214,6 +218,7 @@ namespace VanDao.Core
             if (!input.AimPoint.IsFinite) input.AimPoint = PlayerPos + PlayerFacing;
 
             TickSoul(ref input);
+            TickTrance(ref input);
             TickBreath(PlayerAlive && input.Draw);
             TickGear();
             if (Batch != null) { TickBrew(input); input = new PlayerInput { AimPoint = InLand ? HerbsOf(Place).Furnace : PlayerPos + PlayerFacing }; } // both hands are busy
@@ -239,6 +244,7 @@ namespace VanDao.Core
             TickAlchemy();
             TickHaul();
             TickFeud();
+            TickInsight();
             TickWatch();
             TickRiver();
             TickTrial();
@@ -333,6 +339,7 @@ namespace VanDao.Core
                 if (TimeMs < HurtUntilMs) factor = Math.Min(factor, Tuning.HurtMoveFactor);
                 if (Drawing && Action == PlayerAction.None) factor = 0;
                 if (Shelled) factor *= Way.ShellSpeed;
+                factor *= SpellStride;
                 PlayerMoving = move.LengthSq > 0.01f && factor > 0;
                 Vec2 next = PlayerPos + move * (Tuning.PlayerSpeed * factor * Stride * Dt);
                 PlayerPos = Riding ? Above(next) : Resolve(next, Tuning.PlayerRadius);
@@ -380,6 +387,7 @@ namespace VanDao.Core
             Emit(EventKind.SlashReleased, PlayerPos);
             ThrowWave();
             Cut(SlashRange, SlashArc, 0, "slash");
+            if (Works.Count > 0) LooseBirds();
         }
 
         /// <summary>One sweep of the blade, whatever it was drawn from. True when it reached somebody.</summary>
@@ -425,6 +433,7 @@ namespace VanDao.Core
         internal void DamagePlayer(int amount, string cause)
         {
             if (Soul == SoulPhase.Cast || Borrower != BorrowerState.None) return; // nobody is in there to be hurt
+            if (BellTakes(cause)) return;
             bool braced = BracedAgainst(cause);
             amount = braced ? Braced(amount) : Softened(amount);
             if (amount < 0) return;
@@ -545,6 +554,7 @@ namespace VanDao.Core
 
         void DamageDuelist(int amount, string cause)
         {
+            amount = Burdened(amount, DuelistPos);
             DuelistHp = Math.Max(KeepsStanding ? 1 : 0, DuelistHp - amount);
             Emit(EventKind.DuelistHit, DuelistPos, amount, cause);
             if (cause != "core") GainCharge(1);

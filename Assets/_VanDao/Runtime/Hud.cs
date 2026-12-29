@@ -268,7 +268,7 @@ namespace VanDao
             bool fighting = w.DuelistAlive && w.Duelist != DuelistState.Idle && w.Duelist != DuelistState.Peace;
             bool shade = w.ShadeHere && w.InTrial; // something asleep in a wood is not announced
             Show(foePanel, fighting || shade);
-            if (shade) { Set(foe, w.ShadeHp / (float)w.Foe.Hp); Put(foeName, flow.T(w.Foe.Id == "shade" ? "ui.shade.name" : "ui.foe." + w.Foe.Id)); }
+            if (shade) { Set(foe, w.ShadeHp / (float)w.Foe.Hp); Put(foeName, flow.T(w.Foe.Id == "shade" ? "ui.shade.name" : "ui.foe." + w.Foe.Id) + flow.NatureMark); }
             else if (fighting)
             {
                 Set(foe, w.DuelistHp / (float)t.DuelistMaxHp);

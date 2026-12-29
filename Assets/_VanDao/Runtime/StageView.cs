@@ -344,6 +344,7 @@ namespace VanDao
             ShowHaul(w, dt);
             ShowGreats(w, dt);
             ShowFeud(w);
+            ShowSpells(w, dt);
             ShowSky(w, dt);
             ShowQi(w, dt);
             ShowArts(w, dt);
@@ -388,6 +389,7 @@ namespace VanDao
             PoseArt(w, ref p, aim);
             if (w.Action == PlayerAction.CastWindup || w.Action == PlayerAction.CastRecovery) { p.Reaching = true; p.BladeAngle = aim; p.Twist = w.Action == PlayerAction.CastWindup ? -0.7f : 0.8f; }
             if (w.Action == PlayerAction.Dash) p.Lean = Mathf.Sign(w.PlayerPos.X - prevPlayer.X) * 10;
+            if (w.Trance != null) { p.HasBlade = false; p.Tending = true; p.Moving = false; }
             PoseBody(w, ref p);
             player.Lift = Aloft;
             player.OverNothing = w.OverVoid;
@@ -476,10 +478,11 @@ namespace VanDao
                 Vector2 at = Vector2.Lerp(one.Before.ToUnity(), v.Position.ToUnity(), flow.TickFraction);
                 one.Stride += snap ? 0 : Vector2.Distance(at, one.Last) * 4.2f;
                 one.Last = at;
-                bool working = v.AtWork && v.Def.Id != w.StudentId && Core.Vec2.Distance(v.Position, w.PlayerPos) > tuning.TalkRange;
+                bool turnedAway = w.Insight != null && v.Def.Id == w.Insight.Sitter.Id && !w.IsHeir(v.Def.Id), looksUp = turnedAway && w.TeaEnd == "turned"; // he does not look round for anybody
+                bool working = turnedAway && !v.Moving || v.AtWork && v.Def.Id != w.StudentId && Core.Vec2.Distance(v.Position, w.PlayerPos) > tuning.TalkRange;
                 one.Rig.Show(at, OrderAt(at.y), new Pose
                 {
-                    Facing = working ? one.Work.Facing : FigureRig.FacingOf(v.Facing.ToUnity()), Moving = v.Moving, Stride = one.Stride, Time = time + 0.9f * (i + 1), Tending = working && one.Work.HandsBusy
+                    Facing = looksUp && !v.Moving ? Facing.Front : working ? one.Work.Facing : FigureRig.FacingOf(v.Facing.ToUnity()), Moving = v.Moving, Stride = one.Stride, Time = time + 0.9f * (i + 1), Tending = working && one.Work.HandsBusy
                 });
             }
         }

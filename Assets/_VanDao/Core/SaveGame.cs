@@ -23,7 +23,7 @@ namespace VanDao.Core
 
     public static class SaveCodec
     {
-        public const int Schema = 25; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier, 14 added seclusion and the history of the world, 15 added the plain, 16 added the coast, 17 added the town, 18 added the veins, 19 added which gear is hidden, 20 added alchemy, 21 added the cart, 22 added the three great beasts, 23 added the islands, 24 added the two houses at the eyes, 25 added the soul
+        public const int Schema = 26; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier, 14 added seclusion and the history of the world, 15 added the plain, 16 added the coast, 17 added the town, 18 added the veins, 19 added which gear is hidden, 20 added alchemy, 21 added the cart, 22 added the three great beasts, 23 added the islands, 24 added the two houses at the eyes, 25 added the soul, 26 added how far each spell has come
         public const string Content = "p0";
         const long MaxTime = 1L << 50;
 
@@ -122,7 +122,7 @@ namespace VanDao.Core
             foreach (var kv in w.Slain) slain[kv.Key.ToString()] = kv.Value;
             return new Dictionary<string, object> { ["root"] = w.Root.ToString(), ["rootDay"] = w.RootDay, ["patient"] = w.Patient.ToString(), ["patientDay"] = w.PatientDay, ["slain"] = slain, ["people"] = folk,
                 ["pier"] = new Dictionary<string, object> { ["warden"] = w.Warden.ToString(), ["day"] = w.PierDay, ["lampBroken"] = w.GuideLampBroken, ["hasRing"] = w.WardenHasRing },
-                ["plain"] = PlainOf(w), ["coast"] = CoastOf(w), ["town"] = TownOf(w), ["veins"] = VeinsOf(w), ["alchemy"] = AlchemyOf(w), ["haul"] = HaulOf(w), ["greats"] = GreatsOf(w), ["sky"] = SkyOf(w), ["feud"] = FeudOf(w), ["soul"] = new Dictionary<string, object> { ["milli"] = w.SoulMilli, ["incense"] = w.Incense, ["castDay"] = w.CastDay } };
+                ["plain"] = PlainOf(w), ["coast"] = CoastOf(w), ["town"] = TownOf(w), ["veins"] = VeinsOf(w), ["alchemy"] = AlchemyOf(w), ["haul"] = HaulOf(w), ["greats"] = GreatsOf(w), ["sky"] = SkyOf(w), ["feud"] = FeudOf(w), ["soul"] = new Dictionary<string, object> { ["milli"] = w.SoulMilli, ["incense"] = w.Incense, ["castDay"] = w.CastDay }, ["spells"] = SpellsOf(w) };
         }
 
         static Dictionary<string, object> LandOf(LandState land)
@@ -363,6 +363,30 @@ namespace VanDao.Core
             {
                 JsonObject s = o.Object("soul");
                 w.SoulMilli = s.Int("milli", 0, w.HasSoulArt ? w.SoulMost * 1000 : 0); w.Incense = s.Int("incense", 0, w.Souls.IncenseMost); w.CastDay = s.Int("castDay", -1, w.Day);
+                s.Done();
+            }
+            if (schema >= 26) ReadSpells(o.Object("spells"), w);
+            o.Done();
+        }
+
+        static Dictionary<string, object> SpellsOf(World w)
+        {
+            var all = new Dictionary<string, object>();
+            if (w.Arts != null) foreach (ArtDef a in w.Arts.Arts) if (World.IsSpell(a.Command) && w.KnowsArt(a.Command)) all[a.Id] = new Dictionary<string, object> { ["practice"] = w.PracticeOf(a.Command), ["branch"] = w.BranchOf(a.Command) };
+            return all;
+        }
+
+        /// <summary>After the arts: only a spell that is known can have come anywhere.</summary>
+        static void ReadSpells(JsonObject o, World w)
+        {
+            foreach (string id in o.Keys)
+            {
+                ArtDef a = w.Arts?.Find(id);
+                if (a == null || !World.IsSpell(a.Command) || !w.KnowsArt(a.Command)) throw new DataException(o.Where + ": no such spell is known: " + id);
+                JsonObject s = o.Object(id);
+                int n = s.Int("practice", 0, w.Elements.Ripe), way = s.Int("branch", 0, 2);
+                if (way > 0 && n < w.Elements.Ripe) throw new DataException(s.Where + ".branch: it is not ripe");
+                w.RestoreSpell(a.Command, n, way);
                 s.Done();
             }
             o.Done();

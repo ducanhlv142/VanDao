@@ -180,6 +180,7 @@ namespace VanDao.Core
                     break;
                 case GameScreen.Play:
                     if (World.SoulOut) { PressAsSoul(a); break; }
+                    if (World.Trance != null) { if (a == GameAction.Interact) World.RiseUp(); else if (a == GameAction.Back) Open(GameScreen.Pause); else if (a == GameAction.SlotSwift) press = Command.Dash; break; }
                     if (a >= GameAction.Choice1 && a <= GameAction.Choice10) { UseSlot(a - GameAction.Choice1); break; }
                     switch (a)
                     {
@@ -355,7 +356,7 @@ namespace VanDao.Core
         string Speak(string line, string id)
         {
             // The player learns exactly the names that were said, and from whom.
-            foreach (var (mark, who) in new[] { ("{self}", World.HolderOf(id)), ("{duelist}", VanDao.Core.World.DuelistId), ("{sibling}", VanDao.Core.World.DuelistId + ".sibling"), ("{student}", World.HolderOf(World.StudentId)), ("{lender}", World.Origin?.LenderId), ("{borrower}", World.Souls?.Borrower.Id), ("{swordelder}", World.Feud?.Who("swordelder")), ("{pillelder}", World.Feud?.Who("pillelder")), ("{flagmaker}", World.Feud?.Who("flagmaker")) })
+            foreach (var (mark, who) in new[] { ("{self}", World.HolderOf(id)), ("{duelist}", VanDao.Core.World.DuelistId), ("{sibling}", VanDao.Core.World.DuelistId + ".sibling"), ("{student}", World.HolderOf(World.StudentId)), ("{lender}", World.Origin?.LenderId), ("{borrower}", World.Souls?.Borrower.Id), ("{swordelder}", World.Feud?.Who("swordelder")), ("{pillelder}", World.Feud?.Who("pillelder")), ("{flagmaker}", World.Feud?.Who("flagmaker")), ("{teaseller}", World.Insight?.TeaSeller.Id), ("{sitter}", World.Insight?.Sitter.Id) })
             {
                 if (who == null || !line.Contains(mark)) continue;
                 string name = Session.Names.Of(who).BirthName;
@@ -393,6 +394,7 @@ namespace VanDao.Core
         public string InteractPrompt =>
             Screen != GameScreen.Play ? null
             : World.SoulOut ? World.Borrower == BorrowerState.Kneeling ? T("ui.soul.prompt") : null
+            : World.Trance != null ? T("ui.insight.rise")
             : World.Batch != null ? World.Batch.Turns > 0 ? T("ui.prompt.lid") : null
             : World.Riding ? T("ui.prompt.alight")
             : World.ThingInReach != RiverThing.None && !NearerToHer ? RiverPrompt

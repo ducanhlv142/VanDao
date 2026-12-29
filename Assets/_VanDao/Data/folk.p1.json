@@ -413,6 +413,23 @@
         "plantCoins": 8, "holdCoins": 12, "ownPercent": 15, "joinedPercent": 20, "leaveTurns": 4, "cornerPercent": 35
       }
     },
+    "insight": {
+      "teaSeller": {"id": "npc.ngo_dao.teaseller", "trade": "teaseller", "regionId": "region.ben_tro", "gender": "f", "work": {"x": 9, "y": 4}, "shelter": {"x": 9, "y": 4}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []},
+      "sitter": {"id": "npc.ngo_dao.sitter", "trade": "sitter", "regionId": "region.ben_tro", "gender": "m", "work": {"x": 9, "y": 4}, "shelter": {"x": 9, "y": 4}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []},
+      "places": [
+        {"id": "stump", "land": "Plain", "when": "Any", "artId": "wood.snare"},
+        {"id": "boulder", "land": "Plain", "when": "Any", "artId": "earth.pillar"},
+        {"id": "stubble", "land": "Plain", "when": "Any", "artId": "fire.lotus"},
+        {"id": "seedling", "land": "Plain", "when": "ThirdDay", "artId": "wood.sapling"},
+        {"id": "surf", "land": "Coast", "when": "HighTide", "artId": "water.tide"},
+        {"id": "pool", "land": "Coast", "when": "LowTide", "artId": "water.moon"},
+        {"id": "cliff", "land": "Coast", "when": "Any", "artId": "earth.weight"},
+        {"id": "bell", "land": "Town", "when": "Night", "artId": "metal.bell"},
+        {"id": "rooftops", "land": "Town", "when": "Dusk", "artId": "fire.crows"},
+        {"id": "forge", "land": "Town", "when": "Day", "artId": "metal.needles"}
+      ],
+      "numbers": {"warmMs": 1000, "graspMs": 8000, "ripeGraspMs": 7000, "limitMs": 26000, "slipPercent": 40, "ripeSpeedPercent": 120, "reach": 0.6, "days": 1, "teaCoins": 2, "printsFrom": 3, "findAt": 4}
+    },
     "soul": {
       "borrower": {"id": "npc.linh_hon.borrower", "trade": "borrower", "regionId": "region.ben_tro", "gender": "f", "work": {"x": 9, "y": 4}, "shelter": {"x": 9, "y": 4}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []},
       "lost": [

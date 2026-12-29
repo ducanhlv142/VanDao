@@ -499,6 +499,7 @@ namespace VanDao.Core
             if (warden) amount = WardenFeels(amount);
             bool great = FightsGreat, asleep = great && Shade == ShadePhase.Idle;
             if (great && (amount = GreatFeels(amount)) == 0) return;
+            amount = Burdened(amount, ShadePos);
             ShadeHp = Math.Max(0, ShadeHp - amount);
             Emit(EventKind.ShadeHit, ShadePos, amount);
             if (charges) GainCharge(1);
@@ -543,7 +544,7 @@ namespace VanDao.Core
             FoeDef foe = Foe;
             if (FightsWarden) { TickWarden(); return; }
             if (FightsGreat) { TickGreat(); return; }
-            Vec2 to = PlayerPos - ShadePos;
+            Vec2 prey = Shade == ShadePhase.Idle ? PlayerPos : Lure(ShadePos), to = prey - ShadePos;
             switch (Shade)
             {
                 case ShadePhase.Idle:
@@ -555,16 +556,16 @@ namespace VanDao.Core
                     bool ready = foe.Move == "charge" ? to.Length <= foe.Range * 0.85f && ShadeElapsedMs >= 400
                         : foe.Move == "burst" ? to.Length <= 6 && (to.Length >= 3 || ShadeElapsedMs >= 1200)
                         : to.Length <= foe.Range * 0.8f;
-                    if (ready && LineClear(ShadePos, PlayerPos))
+                    if (ready && LineClear(ShadePos, prey))
                     {
                         ShadeFacing = to.NormalizedOr(ShadeFacing);
-                        ShadeAim = PlayerPos;
+                        ShadeAim = prey;
                         SetShade(ShadePhase.Telegraph);
                         Emit(EventKind.ShadeRaised, ShadePos);
                         break;
                     }
                     Vec2 facing = ShadeFacing;
-                    Vec2 goal = foe.Move == "burst" && to.Length < 3 && LineClear(ShadePos, PlayerPos) ? ShadePos - to : PlayerPos; // it would rather not be touched, but behind a tree it has to come out
+                    Vec2 goal = foe.Move == "burst" && to.Length < 3 && LineClear(ShadePos, prey) ? ShadePos - to : prey; // it would rather not be touched, but behind a tree it has to come out
                     ShadePos = FoeStep(ShadePos, goal, foe.Speed * Dt, Tuning.DuelistRadius, ref facing);
                     ShadeFacing = facing;
                     break;
@@ -574,15 +575,19 @@ namespace VanDao.Core
                     bool burst = foe.Move == "burst";
                     Emit(EventKind.ShadeStruck, burst ? ShadeAim : ShadePos);
                     SetShade(ShadePhase.Recover);
+                    StrikeMoon(p => burst ? Vec2.Distance(ShadeAim, p) <= foe.Range : Geometry.InArc(ShadePos, ShadeFacing, foe.Range, foe.Arc, p));
+                    if (Shade == ShadePhase.None) break; // what it broke broke it
                     if (burst ? Vec2.Distance(ShadeAim, PlayerPos) <= foe.Range : Geometry.InArc(ShadePos, ShadeFacing, foe.Range, foe.Arc, PlayerPos) && LineClear(ShadePos, PlayerPos)) ShadeHits(foe);
                     if (!burst) CutIce(ShadePos, ShadeFacing, foe.Range, foe.Arc, false);
                     break;
                 case ShadePhase.Rush:
                     float step = foe.Rush * Dt;
                     Vec2 next = Resolve(ShadePos + ShadeFacing * step, Tuning.DuelistRadius);
-                    bool crashed = Vec2.Distance(next, ShadePos) < step * 0.5f;
+                    bool crashed = Vec2.Distance(next, ShadePos) < step * 0.5f || Pull(next) != null;
                     ShadePos = next;
                     rushed += step;
+                    StrikeMoon(p => Vec2.Distance(ShadePos, p) <= RushReach);
+                    if (Shade != ShadePhase.Rush) break;
                     if (!rushHit && Vec2.Distance(ShadePos, PlayerPos) <= RushReach) { rushHit = true; ShadeHits(foe); if (Shade != ShadePhase.Rush) break; }
                     if (crashed) { SetShade(ShadePhase.Recover); foeHeldUntilMs = TimeMs + foe.RecoverMs * 2; Emit(EventKind.FoeHeld, ShadePos, foe.RecoverMs * 2, "crash"); }
                     else if (rushed >= foe.Range) SetShade(ShadePhase.Recover);
@@ -689,6 +694,7 @@ namespace VanDao.Core
             SayFromGreat(e);
             SayFromFeud(e);
             SayFromSoul(e);
+            SayFromInsight(e);
             SayFromPlain(e);
             switch (e.Kind)
             {
@@ -723,6 +729,7 @@ namespace VanDao.Core
             {
                 World w = World;
                 if (SoulHint is string soul) return soul;
+                if (TranceHint is string sit) return sit;
                 if (w.ArrayOn) return FeudHint;
                 if (!w.Storming) return w.RivalId != null ? T("ui.trial.bout") : w.Sparring ? T("ui.trial.spar") : w.FightsWarden && w.Hunted ? WardenHint : w.FightsGreat && w.Hunted ? GreatHint : w.Hunted ? T("ui.foe." + w.Foe.Id + ".hint") : null;
                 if (w.InRift) return Fill(T("ui.trial.rift"), w.BoltsLeft + w.Bolts.Count);
