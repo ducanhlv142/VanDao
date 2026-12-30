@@ -502,6 +502,7 @@ namespace VanDao
                 if (to == Place.Town)
                 {
                     // No beasts there. One look at the night with the watch out, from under the eaves where nobody asks.
+                    yield return WhereTheGroundListens();
                     World.RehearseStand(World.LandMap.Ground.Points[TownDef.Inn]);
                     World.WaitHour(TownHour.Night);
                     for (int i = 0; i < 60; i++) yield return null;
@@ -1400,6 +1401,7 @@ namespace VanDao
                 Check(World.Lesson == null && good >= 2, "out of the way of " + good + " thrusts from " + p.Def.Key);
             }
             yield return KinHere();
+            yield return WhereTheGroundListens();
             for (int i = 0; i < World.StoneSpots; i++) World.RehearseStone(i, i < 3 ? WardStone.None : (WardStone)(i - 2));
             World.RehearseNightDue();
             yield return Safe();
@@ -1552,8 +1554,8 @@ namespace VanDao
                 yield return null;
                 Check(World.TalkPartner == World.Terrain.Teacher.Id && Flow.Screen == GameScreen.Talk, "the woman with the soil: " + World.TalkPartner + ", " + Flow.Screen);
                 if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
-                World.RehearseBorrowing();
             }
+            World.RehearseBorrowing(); // the other lands may come before hers
             var held = new List<Place>(World.LandsHeld);
             World.LandsHeld.Clear();
             World.LandsOwed.Remove(land);
@@ -1716,6 +1718,8 @@ namespace VanDao
             World.RehearseWarmth();
             yield return FaunaHere();
             World.RehearseWarmth();
+            yield return WhereTheGroundListens();
+            World.RehearseWarmth();
             World.CoverLamp();
             yield return Frames(30);
             Check(World.LampCovered, "a sleeve over the lamp");
@@ -1806,6 +1810,7 @@ namespace VanDao
             Flow.Autopilot = Still;
             for (int i = 0; i < 600 && !World.IsSafePoint; i++) yield return null;
             yield return KinHere();
+            yield return WhereTheGroundListens();
             yield return LookAtMap();
             World.RehearseGate(Place.Plain);
             yield return null;
