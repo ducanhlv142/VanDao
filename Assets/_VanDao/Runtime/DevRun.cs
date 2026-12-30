@@ -890,6 +890,12 @@ namespace VanDao
             }
             World.RehearseAlly(AllyAct.Follow);
             yield return Safe();
+            // The order to it has a row of its own on the board of skills only now.
+            Flow.Press(GameAction.Skills);
+            yield return Frames(2);
+            Check(World.Companions.Count > 0 && root.hud.SkillsProblem() == null, "the board fits with the order to a beast: " + root.hud.SkillsProblem());
+            Flow.Press(GameAction.Skills);
+            yield return null;
             Flow.Press(GameAction.Beast);
             yield return null;
             if (World.CanTendBeasts) Check(Flow.Screen == GameScreen.Talk, "the board of " + kind.Id);
