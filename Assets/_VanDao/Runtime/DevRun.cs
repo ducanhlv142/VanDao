@@ -319,6 +319,13 @@ namespace VanDao
                 Flow.Press(GameAction.Interact);
                 Check(Flow.Screen == GameScreen.Talk, "the board at the vein");
                 Flow.Press(GameAction.Choice1);
+                for (int i = 0; i < 20 && Flow.Screen == GameScreen.Talk; i++)
+                {
+                    // A question has three answers, what comes after it two.
+                    bool asked = Flow.TalkOptions.Count == 3 && World.HeartAsk != null;
+                    Flow.Press(asked && !World.RehearseTruth(World.HeartAsk) ? GameAction.Choice2 : GameAction.Choice1);
+                    yield return null;
+                }
                 Check(World.Storming, "a storm");
                 Flow.Autopilot = Dodge;
                 for (int i = 0; i < 6000 && World.InTrial; i++) yield return null;
@@ -1800,8 +1807,17 @@ namespace VanDao
             float gap = Core.Vec2.Distance(w.ShadePos, w.PlayerPos);
             if (near != null)
             {
-                Core.Vec2 middle = new Core.Vec2(10, 3) - near.Position;
-                input.Move = (middle.Length > 1.6f ? middle : w.PlayerPos - near.Position).NormalizedOr(new Core.Vec2(1, 0));
+                // The side with the most room, away from every mark: from some bolt on they come in twos.
+                float best = float.MinValue;
+                for (int i = 0; i < 16; i++)
+                {
+                    var way = new Core.Vec2(Mathf.Cos(i * Mathf.PI / 8), Mathf.Sin(i * Mathf.PI / 8));
+                    Core.Vec2 to = w.PlayerPos + way * 1.5f;
+                    float room = 3;
+                    foreach (Bolt b in w.Bolts) if (b.Locked) room = Mathf.Min(room, Core.Vec2.Distance(b.Position, to));
+                    room = room * 4 - Core.Vec2.Distance(new Core.Vec2(10, 3), to) * 0.3f;
+                    if (room > best) { best = room; input.Move = way; }
+                }
             }
             else if (w.Shade == ShadePhase.Telegraph && gap < w.Foe.Range + 0.3f)
             {

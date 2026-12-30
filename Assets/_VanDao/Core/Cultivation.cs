@@ -675,6 +675,7 @@ namespace VanDao.Core
 
 #if VANDAO_DEV
         /// <summary>For the start-up check only: on the vein, ready, with a pill and somebody to stand guard. Not in the released game.</summary>
+        public bool RehearseTruth(string ask) => IsTrueOfPlayer(ask);
         public void Rehearse(bool atEdge)
         {
             Disciple = HasPill = !atEdge;
