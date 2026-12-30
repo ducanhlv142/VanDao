@@ -486,7 +486,7 @@ namespace VanDao
                 if (changed) one.Rig.gameObject.SetActive(here);
                 if (one.Prop != null) one.Prop.enabled = i < w.Villagers.Count ? w.AtLanding : i < w.Villagers.Count + w.TempleFolk.Count ? w.Place == Place.Temple : w.IsHere(v);
                 if (!here) continue;
-                if (one.Prop != null && w.InLand && (snap || changed)) { Vector2 beside = v.Position.ToUnity() + one.Work.PropAt.ToUnity(); one.Prop.transform.localPosition = beside; one.Prop.sortingOrder = OrderAt(beside.y); }
+                if (one.Prop != null && w.InLand) { Vector2 beside = v.Position.ToUnity() + one.Work.PropAt.ToUnity(); one.Prop.transform.localPosition = beside; one.Prop.sortingOrder = OrderAt(beside.y); }
                 if (changed) { one.Before = v.Position; one.Last = v.Position.ToUnity(); }
                 Vector2 at = Vector2.Lerp(one.Before.ToUnity(), v.Position.ToUnity(), flow.TickFraction);
                 one.Stride += snap ? 0 : Vector2.Distance(at, one.Last) * 4.2f;

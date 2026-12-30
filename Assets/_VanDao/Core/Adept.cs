@@ -104,6 +104,7 @@ namespace VanDao.Core
         {
             AdeptDef a = AdeptOf(id);
             if (a == null) return -1;
+            if (IsFellow(id)) return FellowOf(id) is Fellow f ? FellowStage(f, Day) : a.Stage;
             // Whoever sits there now has only begun.
             return IsHeir(id) ? Math.Min(a.Stage, 40) : Math.Min(a.Top, a.Stage + a.Pace * Day / 100);
         }
@@ -166,7 +167,8 @@ namespace VanDao.Core
         }
 
         /// <summary>For tests and the start-up check: a bout with a kind of person, wherever the player stands.</summary>
-        internal void RehearseBout(string who, Realm realm)
+        public void RehearseBoutEnd() { if (Sparring) EndSpar("won"); }
+        public void RehearseBout(string who, Realm realm)
         {
             RivalDef r = Veins.Rivals.Find(x => x.Person.Trade == who) ?? Veins.Rivals[0];
             StartTrial();

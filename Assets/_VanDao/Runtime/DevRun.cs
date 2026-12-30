@@ -525,6 +525,7 @@ namespace VanDao
                 if (to == Place.Plain) yield return OnTheFarBank();
                 if (to == Place.Plain) yield return OnThePillows();
                 if (to == Place.Plain) yield return MetOnTheRoad();
+                if (to == Place.Plain) yield return OthersOnTheWay();
                 yield return WhereTheGroundListens();
                 yield return OutOfTheBody();
                 yield return WhereSomebodySat();
@@ -1469,6 +1470,57 @@ namespace VanDao
             Flow.RoadsAlive = false;
             World.RehearseStand(field);
             for (int i = 0; i < 1200 && World.Road != null; i++) yield return null;
+            yield return Safe();
+        }
+
+        /// <summary>Everybody else who is on the way up sits here once. One is talked to and fought, and one of each element shows what a high realm can do.</summary>
+        IEnumerator OthersOnTheWay()
+        {
+            if (World.FellowBook == null || !World.AtPlain) yield break;
+            void Answer(string key) { foreach (TalkOption o in Flow.TalkOptions) if (o.Text == Flow.T(key)) { o.Pick(); return; } Check(false, "an answer: " + key); }
+            yield return Safe();
+            Flow.Autopilot = Still;
+            foreach (FellowDef d in World.FellowBook.All)
+            {
+                World.RehearseHealth();
+                World.RehearseFellow(d.Person.Trade);
+                World.RehearseStand(World.PersonOf(d.Person.Id).Position + new Core.Vec2(0.5f, -0.8f));
+                yield return Frames(8);
+                Flow.Press(GameAction.Interact);
+                yield return Frames(2);
+                Check(Flow.TalkingTo == d.Person.Id, "sits by the road: " + d.Person.Trade);
+                if (Flow.Screen != GameScreen.Talk) continue;
+                if (d == World.FellowBook.All[0])
+                {
+                    Answer("talk.ask.debate");
+                    yield return Frames(2);
+                    Check(Flow.TalkOptions.Count >= 3, "a question with three answers");
+                    Flow.TalkOptions[0].Pick();
+                    yield return Frames(2);
+                    Answer("talk.ask.bout");
+                    yield return Frames(2);
+                    Check(World.RivalId == d.Person.Id && World.InTrial, "a bout with somebody on the road");
+                    Flow.Autopilot = Dodge;
+                    for (int i = 0; i < 300 && World.InTrial; i++) { World.RehearseHealth(); yield return null; }
+                    World.RehearseBoutEnd();
+                    Flow.Autopilot = Still;
+                    yield return Frames(30);
+                }
+                if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
+            }
+            World.RehearseFellow(null);
+            foreach (string who in new[] { "wanderer", "pillelder", "tinker", "swordelder", "cranekeeper" }) // one for each element
+            {
+                yield return Safe();
+                World.RehearseHealth();
+                World.RehearseBout(who, Realm.Soul);
+                Flow.Autopilot = Dodge;
+                for (int i = 0; i < 500 && World.InTrial; i++) { World.RehearseHealth(); yield return null; }
+                World.RehearseBoutEnd();
+                Flow.Autopilot = Still;
+                yield return Frames(20);
+                Check(!World.InTrial && World.FoeShots.Count == 0 && World.FoeMarks.Count == 0, "nothing is left flying after " + who);
+            }
             yield return Safe();
         }
 

@@ -180,27 +180,8 @@ namespace VanDao.Core
             LandDef def = StateOf(land).Def;
             var floor = new Vec2(def.Width, def.Height);
             var r = new StableRandom(Seed, "terrain", def.Key);
-            var busy = new List<(Vec2 at, float far)>();
-            foreach (Vec2 p in g.Gates.Values) busy.Add((p, 5));
-            foreach (Vec2 p in g.Nooks) busy.Add((p, 3.5f));
-            foreach (var l in m.Lairs) busy.Add((l.at, 9));
-            foreach (LandmarkDef l in def.Landmarks) busy.Add((g.Points[l.Id], l.Clear + 2.5f));
-            if (land < Place.Sky)
-            {
-                foreach (Vec2 p in VeinOf(land).Eyes) busy.Add((p, 5));
-                foreach (InsightPlace p in Insight.Places) if (p.Land == land) busy.Add((SpotOf(p), 5));
-                HerbMap herbs = HerbsOf(land);
-                busy.Add((herbs.Furnace, 5));
-                foreach (var b in herbs.Beds) busy.Add((b.at, 3.5f));
-                foreach (string old in OldBeastSpots(land)) busy.Add((BeastSpot(land, old), 7));
-            }
-            if (land == Place.Plain)
-            {
-                foreach (Vec2 p in new[] { UpdraftAt, StairAt, FordAt, CampAt, PillowsAt, InsightSpot(Place.Plain, InsightDef.Stall), InsightSpot(Place.Plain, InsightDef.Seat) }) busy.Add((p, 5));
-                foreach (string t in FeudDef.Trades) busy.Add((FeudCamp(t), 5));
-            }
-            if (land == Place.Mount) foreach (Vec2 p in StoneAt) busy.Add((p, 4));
-            var carts = land == Place.Plain && Carting != null ? new List<List<Vec2>>(CartRoutes) : new List<List<Vec2>>(); // whoever stands where a cart goes by gets in the way of its driver
+            List<(Vec2 at, float far)> busy = TakenGround(land);
+            List<List<Vec2>> carts = CartsIn(land);
             var spots = new Dictionary<string, Vec2>();
             foreach (string id2 in LieNames(land))
             {
@@ -226,6 +207,37 @@ namespace VanDao.Core
             lieSpots[land] = (m, spots);
             return spots[id];
         }
+
+        /// <summary>Everything in a land that has a place of its own, and how much room it wants.</summary>
+        List<(Vec2 at, float far)> TakenGround(Place land)
+        {
+            PlainMap m = MapOf(StateOf(land));
+            WildMap g = m.Ground;
+            LandDef def = StateOf(land).Def;
+            var busy = new List<(Vec2 at, float far)>();
+            foreach (Vec2 p in g.Gates.Values) busy.Add((p, 5));
+            foreach (Vec2 p in g.Nooks) busy.Add((p, 3.5f));
+            foreach (var l in m.Lairs) busy.Add((l.at, 9));
+            foreach (LandmarkDef l in def.Landmarks) busy.Add((g.Points[l.Id], l.Clear + 2.5f));
+            if (land < Place.Sky)
+            {
+                foreach (Vec2 p in VeinOf(land).Eyes) busy.Add((p, 5));
+                foreach (InsightPlace p in Insight.Places) if (p.Land == land) busy.Add((SpotOf(p), 5));
+                HerbMap herbs = HerbsOf(land);
+                busy.Add((herbs.Furnace, 5));
+                foreach (var b in herbs.Beds) busy.Add((b.at, 3.5f));
+                foreach (string old in OldBeastSpots(land)) busy.Add((BeastSpot(land, old), 7));
+            }
+            if (land == Place.Plain)
+            {
+                foreach (Vec2 p in new[] { UpdraftAt, StairAt, FordAt, CampAt, PillowsAt, InsightSpot(Place.Plain, InsightDef.Stall), InsightSpot(Place.Plain, InsightDef.Seat) }) busy.Add((p, 5));
+                foreach (string t in FeudDef.Trades) busy.Add((FeudCamp(t), 5));
+            }
+            if (land == Place.Mount) foreach (Vec2 p in StoneAt) busy.Add((p, 4));
+            return busy;
+        }
+        /// <summary>Whoever stands where a cart goes by gets in the way of its driver.</summary>
+        List<List<Vec2>> CartsIn(Place land) => land == Place.Plain && Carting != null ? new List<List<Vec2>>(CartRoutes) : new List<List<Vec2>>();
 
         static bool IsRoomAt(PlainMap m, Vec2 floor, Vec2 p, float room) => p.X > room && p.Y > room && p.X < floor.X - room && p.Y < floor.Y - room && !m.Ground.Solid.Exists(c => Vec2.Distance(c.Position, p) < c.Radius + room) && (m.Sky == null || m.Sky.Edge(p) <= -room);
 

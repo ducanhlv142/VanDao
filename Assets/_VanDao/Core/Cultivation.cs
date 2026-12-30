@@ -289,7 +289,7 @@ namespace VanDao.Core
 
         TrialDef Trial => rifting ? Wilds.Storm : Way.Trials[(int)Realm];
         /// <summary>Who stands guard: a student first, then the house one belongs to, then a friend who owes somebody a night's watch.</summary>
-        public string GuardId => Paths == null ? null : StudentId ?? (Disciple ? Paths.NoviceId : Heard.Contains("shard_writer") && !IsHeir(Paths.WandererId) ? Paths.WandererId : Heard.Contains("seeker_in") ? Wilds.SeekerId : null);
+        public string GuardId => Paths == null ? null : StudentId ?? (Disciple ? Paths.NoviceId : Heard.Contains("shard_writer") && !IsHeir(Paths.WandererId) ? Paths.WandererId : Heard.Contains("seeker_in") ? Wilds.SeekerId : null) ?? FellowGuard;
 
         public bool QuietAtVeinNow => QuietAtVein;
         bool QuietAtVein => AtVein && Free && Way != null && Sister != SisterState.Fleeing && Sister != SisterState.Coming && Sister != SisterState.Following;
@@ -756,6 +756,7 @@ namespace VanDao.Core
         {
             SayFromPier(e);
             SayFromVeins(e);
+            SayFromFellows(e);
             SayFromAlchemy(e);
             SayFromHaul(e);
             SayFromGreat(e);

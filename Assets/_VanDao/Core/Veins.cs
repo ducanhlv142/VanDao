@@ -346,19 +346,27 @@ namespace VanDao.Core
         {
             if (!CanChallenge(id)) return;
             FoeDef f = Veins.Rival(id).Foe;
-            Vec2 from = PersonOf(id).Position;
+            BeginBout(id, f);
+            FightAs(PersonOf(id).Def.Trade, 0); // they hold back for whoever has just begun
+            CallBout(id);
+        }
+        void BeginBout(string id, FoeDef f)
+        {
             LeaveLair();
             StartTrial();
             hpBefore = PlayerHp;
             qiBefore = QiMilli;
             PlayerHp = MaxHp;
-            // They hold back for whoever has just begun.
             rivalFoe = GrownFoe(f);
+            boutFrom = PersonOf(id).Position;
             RivalId = id;
             Sparring = true;
-            FightAs(PersonOf(id).Def.Trade, 0);
+        }
+        Vec2 boutFrom;
+        void CallBout(string id)
+        {
             CallShade();
-            ShadePos = Resolve(from, Tuning.DuelistRadius);
+            ShadePos = Resolve(boutFrom, Tuning.DuelistRadius);
         }
 
         FoeDef GrownFoe(FoeDef f) => new FoeDef { Id = f.Id, Move = f.Move, Hp = f.Hp * (100 + Veins.RealmHpPercent * (int)Realm) / 100, Damage = f.Damage, TelegraphMs = f.TelegraphMs, RecoverMs = f.RecoverMs, Speed = f.Speed, Range = f.Range, Arc = f.Arc, Sight = f.Sight, Rush = f.Rush };
@@ -367,7 +375,8 @@ namespace VanDao.Core
         void BoutWon(string id)
         {
             RivalDef r = Veins.Rival(id);
-            if (!Heard.Add("bout." + r.Person.Trade) || Goods == null) return;
+            if (!Heard.Add("bout." + PersonOf(id).Def.Trade) || Goods == null) return;
+            if (r == null) { FellowOf(id).Trust++; return; }
             Gain(r.PrizeId, "given", id);
         }
 

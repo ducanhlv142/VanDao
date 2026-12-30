@@ -33,14 +33,45 @@ static partial class ArtGen
                 c.Stroke(2, 2, -5, -14 - up, -2, -14 - up).Fill(0x4A88A8); c.Stroke(2, 2, 2, -14 - up, 5, -14 - up).Fill(0x4A88A8); c.Oval(0, 4, 6, 3).Fill(0xFFFFFF);
             }, 0, "unlit", false, c => Halo(c, 0, -8, 23, 0x8AE0FF));
         }
+        // Stones somebody piled up where it did not go well, on a ring of burnt ground, with paper under the topmost.
+        Prop("fellow_cairn", -40, -46, 40, 18, c => { c.Oval(0, 6, 36, 10).Fill(0x4A4248); c.Oval(0, 6, 28, 7).Fill(0x5E5458); foreach (var (x, y, rx, ry) in new[] { (-14f, 2f, 14f, 9f), (13f, 3f, 13f, 8f), (0f, -9f, 13f, 8f), (1f, -21f, 9f, 6f), (0f, -31f, 6f, 4f) }) c.Oval(x, y, rx, ry).Shade(Stone, 0.8f, true); c.Poly(5, -27, 17, -24, 16, -18, 5, -21).Shade(Ramp.Of(0xF0E4C4), 0.4f); }, 14);
+
+        // What each of them puts down when they stay somewhere for a few days.
+        Ramp Paper1 = Ramp.Of(0xE8DCC0), Blue = Ramp.Of(0x7AA0C4), Clay = Ramp.Of(0x9A5A44), Brown = Ramp.Of(0xC08A44), Pale = Ramp.Of(0xE4E8E8);
+        Prop("fellow_umbrella", -34, -44, 34, 12, c => { c.Stroke(3, 3, 2, -8, 16, 6).Shade(Bark, 0.4f); c.Blob(-30, -4, -24, -26, -2, -38, 20, -28, 28, -6, 14, -10, 0, -3, -14, -8).Shade(Blue, 0.7f); foreach (float x in new[] { -16f, 0f, 14f }) c.Stroke(1.6f, 1.6f, -2, -37, x, -8).Within().Fill(Blue.Dark); c.Oval(-10, -24, 4, 3).Within().Fill(0xF4F4F0); c.Oval(12, -20, 3, 2.5f).Within().Fill(0xF4F4F0); }, 13);
+        Prop("fellow_gourd", -16, -36, 16, 10, c => { c.Oval(0, -4, 11, 10).Shade(Brown, 0.8f); c.Oval(0, -20, 7, 7).Shade(Brown, 0.8f); c.Stroke(4, 4, 0, -27, 1, -32).Shade(Bark, 0.4f); c.Stroke(3, 3, -7, -13, 7, -13).Within().Fill(0xB93A3E); }, 8);
+        Prop("fellow_stove", -26, -46, 26, 12, c => { c.Stroke(5, 5, -12, 0, -16, 8).Shade(Clay, 0.4f); c.Stroke(5, 5, 12, 0, 16, 8).Shade(Clay, 0.4f); c.Blob(-19, -4, -17, -22, 0, -27, 17, -22, 19, -4, 0, 5).Shade(Clay, 0.8f); c.Oval(0, -27, 14, 5).Shade(Stone, 0.6f); c.Oval(0, -33, 4, 3).Shade(Stone, 0.5f); c.Oval(0, -8, 8, 6).Within().Fill(0x3A2028); c.Blob(-5, -4, -3, -11, 0, -8, 3, -13, 5, -4).Within().Fill(0xFFA040); }, 14, "lit", true, c => Halo(c, 0, -8, 20, 0xFF8A3A));
+        Prop("fellow_board", -26, -18, 26, 12, c => { c.Poly(-22, -8, 20, -8, 24, 6, -24, 6).Shade(Brown, 0.4f, true); foreach (float y in new[] { -4f, 1f }) c.Stroke(1.4f, 1.4f, -20, y, 20, y).Within().Fill(Brown.Dark); foreach (float x in new[] { -12f, 0f, 12f }) c.Stroke(1.4f, 1.4f, x, -8, x * 1.1f, 6).Within().Fill(Brown.Dark); foreach (var (x, y) in new[] { (-12f, -4f), (0f, 1f), (6f, -5f) }) c.Oval(x, y, 3, 2.2f).Fill(0x2A2834); foreach (var (x, y) in new[] { (-5f, -5f), (13f, 1f) }) c.Oval(x, y, 3, 2.2f).Fill(0xF4F4F0); }, 13);
+        Prop("fellow_salt", -24, -30, 24, 12, c => { c.Blob(-14, -8, -6, -20, 0, -25, 7, -19, 14, -8).Shade(Pale, 0.8f); c.Blob(-18, -9, 18, -9, 14, 6, 0, 9, -14, 6).Shade(Brown, 0.7f); foreach (float y in new[] { -4f, 2f }) c.Stroke(1.6f, 1.6f, -17, y, 17, y).Within().Fill(Brown.Dark); }, 12);
+        Prop("fellow_map", -30, -16, 30, 12, c => { c.Poly(-24, -9, 22, -11, 25, 6, -22, 8).Shade(Paper1, 0.4f); c.Stroke(2, 2, -16, 2, -6, -4, 4, 0, 16, -6).Within().Fill(0xA0524A); foreach (var (x, y) in new[] { (-12f, -5f), (2f, 4f), (12f, 1f) }) c.Oval(x, y, 3, 2).Within().Fill(0x5A7A5A); c.Oval(-23, 0, 3, 8).Shade(Paper1, 0.6f); c.Oval(24, -2, 3, 8).Shade(Paper1, 0.6f); }, 12);
+        Prop("fellow_chart", -24, -52, 24, 12, c => { c.Stroke(3, 3, 0, -20, -14, 8).Shade(Bark, 0.4f); c.Stroke(3, 3, 0, -20, 14, 8).Shade(Bark, 0.4f); c.Stroke(3, 3, 0, -20, 0, 6).Shade(Bark, 0.4f); c.Oval(0, -30, 18, 18).Shade(Ramp.Of(0xD8B060), 0.6f); c.Oval(0, -30, 13, 13).Within().Fill(0x2A2E62); foreach (var (x, y) in new[] { (-6f, -35f), (4f, -38f), (6f, -28f), (-3f, -25f), (0f, -31f) }) c.Dot(x, y, 0xFFFFF0B0); c.Stroke(1.6f, 1.6f, -13, -22, 13, -38).Within().Fill(0xF0D070); }, 12);
     }
 
     /// <summary>All of it at once, to be looked at by whoever draws it.</summary>
     static void AdeptSheet(string file)
     {
         AdeptArt();
-        PixelCanvas s = Paper(6 * 70, 3 * 80, 0xFF6A7A5A); int i = 0;
+        PixelCanvas s = Paper(6 * 70, 4 * 80, 0xFF6A7A5A); int i = 0;
         foreach (var kv in made) { Lay(s, kv.Value.C, 6 + i % 6 * 70, 6 + i / 6 * 80); i++; }
         Png(file, s.Px, s.W, s.H, 3);
+    }
+
+    /// <summary>The others on the way, front and side, with the signs of their realm, over what they throw.</summary>
+    static void FellowSheet(string file)
+    {
+        Everything();
+        string[] all = { "youngsword", "umbrellagirl", "mapseller", "bellgirl", "stovebearer", "gourdmonk", "fluteplayer", "saltwalker", "chessold", "blindsword", "starcounter", "cloudwalker" };
+        int[] realm = { 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 3 }, element = { 3, 4, 2, 1, 1, 2, 0, 4, 0, 3, 1, 4 };
+        const int wide = 100, high = 128; PixelCanvas p = Paper(6 * wide, 2 * high + 90, 0xFF6E8A62);
+        void Put(string n, int x, int y) { Art a = made[n]; Lay(p, a.C, (int)(x - a.X), (int)(y - a.Y)); }
+        for (int i = 0; i < all.Length; i++)
+        {
+            Look l = Wardrobe.Of(all[i]).Look; int x = i % 6 * wide, y = i / 6 * high;
+            for (int k = 0; k < 2; k++) { PixelCanvas b = Person(l, new Pose { Facing = k == 0 ? Facing.Front : Facing.Right, Time = 2.3f, HasBlade = l.Weapon != null, BladeAngle = Puppet.RestAngle(k == 0 ? Facing.Front : Facing.Right) }); Lay(p, b, x + 26 + k * 46 - (int)b.OriginX, y + high - 14 - (int)b.OriginY); }
+            if (realm[i] >= 2) Put("adept_bead", x + 46, y + 74);
+            if (realm[i] >= 3) Put("adept_child", x + 26, y + 26);
+        }
+        for (int i = 0; i < 5; i++) { Put("adept_shot_" + ElementNames[i], 40 + i * 62, 2 * high + 50); Put("adept_fall_" + ElementNames[i], 350 + i * 52, 2 * high + 78); }
+        Png(file, p.Px, p.W, p.H, 2);
     }
 }
