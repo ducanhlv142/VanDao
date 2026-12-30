@@ -121,7 +121,7 @@ namespace VanDao.Core
         public int LandsOpened { get { int n = 0; if (Veins != null) foreach (Place land in new[] { Place.Plain, Place.Coast, Place.Town }) for (int i = 0; i < Veins.Eyes; i++) if (HasOpened(land, i)) { n++; break; } return n; } }
         /// <summary>A soul that has never listened to the ground of other places does not know its way out.</summary>
         /// <summary>From the fourth realm to the fifth. Nothing opens it yet.</summary>
-        public bool KnowsWayUp => false;
+        public bool KnowsWayUp => Terrain != null && Heard.Contains("ground_breathed") && TrustingLands >= Terrain.TrustedLands && LandsOwed.Count == 0;
         public bool KnowsWayOut => Realm == Realm.Soul ? KnowsWayUp : Realm != Realm.Core || Souls == null || LandsOpened >= Souls.Lands;
 
         // ---- leaving and coming back ----

@@ -61,7 +61,7 @@ namespace VanDao
                 case EventKind.CoreGuarded: Wave(at, 1.1f, GoldQi); bits.Burst(Bit.Gold, 12, at + Vector2.up * Body, 2, 0.4f, 0.1f); break;
                 case EventKind.LenderShielded: Wave(at, 1.6f, Color.white); break;
                 case EventKind.GuardStepped: Wave(at, 1.6f, JadeQi); shake = Mathf.Max(shake, 0.1f); break;
-                case EventKind.BoltStruck: Lightning(at); break;
+                case EventKind.BoltStruck: Lightning(at); if (e.Amount > 0) { Wave(at, e.Amount == 2 ? 8 : 3, Violet); bits.Burst(Bit.Spark, e.Amount == 2 ? 50 : 24, at + Vector2.up * 0.1f, 5, 0.6f, 0.16f); shake = Mathf.Max(shake, e.Amount == 2 ? 0.3f : 0.18f); } break;
                 case EventKind.SparkTaken: bits.Burst(Bit.Qi, 14, SelfAt(w) + Vector2.up * Body, 1.2f, 0.6f, 0.12f); Wave(SelfAt(w), 0.7f, Violet); break;
                 case EventKind.ShadeCame: case EventKind.ShadeGone: if (w.RivalId == null && !w.RaidOn && !w.RoadDuelling) bits.Burst(Bit.Shade, 26, at + Vector2.up * Body, 1.6f, 0.9f, 0.4f); break;
                 case EventKind.ShadeHit: bits.Burst(w.RivalId == null && !w.RaidOn && !w.RoadDuelling ? Bit.Shade : Bit.Spark, 10, at + Vector2.up * Body, 2, 0.45f, 0.26f); Hit(0.045f, 0.06f); break;
@@ -92,6 +92,8 @@ namespace VanDao
                 case EventKind.DreamGift: case EventKind.DreamRoomCleared: case EventKind.DreamRoomLost: case EventKind.DreamWoke: case EventKind.ShapeRose: case EventKind.ShapeStrikes: case EventKind.ShapeHit: case EventKind.ShapeFell: case EventKind.OrbCut: case EventKind.StarFell:
                 case EventKind.ShardCaught: case EventKind.ShardFaded: case EventKind.LampHurt: case EventKind.DoubleCut: case EventKind.RingCut: case EventKind.CrescentCut: case EventKind.EchoStruck: case EventKind.KnotTied: case EventKind.KnotLoosed: DreamEvent(e); break;
                 case EventKind.RoadStumbled: case EventKind.RoadCut: case EventKind.MoteCame: case EventKind.MoteCut: case EventKind.MoteStruck: case EventKind.BowlLifted: case EventKind.ThreadTied: case EventKind.ThreadLoosed: case EventKind.GraceShielded: RoadEvent(e, w); break;
+                case EventKind.LieFound: case EventKind.TreadBegan: case EventKind.TreadStep: case EventKind.TreadFault: case EventKind.TreadBroken: case EventKind.TreadRockFell: case EventKind.LandLent: case EventKind.LandRepaid: case EventKind.LandLoosed: case EventKind.LandStruck:
+                case EventKind.LandsMixed: case EventKind.LandCaught: case EventKind.GroundStirs: case EventKind.GroundBreathed: case EventKind.CreditorSettled: LandEvent(e, w); break;
                 case EventKind.TrialEnded:
                     if (e.Tag == "failed" || e.Tag == "great_down" || e.Tag.StartsWith("spar_")) break;
                     Wave(at, 5, w.Realm >= Realm.Soul ? SoulQi : w.Realm == Realm.Core ? GoldQi : JadeQi);
@@ -241,7 +243,15 @@ namespace VanDao
                 boltEdge[i].enabled = boltDone[i].enabled = on;
                 if (!on) continue;
                 Bolt b = w.Bolts[i];
-                float r = w.Way.BoltRadius, left = Mathf.Clamp01((b.StrikeMs - w.TimeMs) / (float)w.Way.MarkMs);
+                float r = w.Way.BoltRadius, left = Mathf.Clamp01((b.StrikeMs - w.TimeMs) / (float)(w.Way.MarkMs + (b.Size == BoltSize.Plain ? 0 : w.Terrain.GreatWarnMs)));
+                if (b.Size == BoltSize.Great) r = w.RadiusOf(b);
+                if (b.Size == BoltSize.Last) // nowhere to go from this one: the whole sky closes in on whoever stands there
+                {
+                    Lines.Ellipse(boltEdge[i], playerAt, 0.7f + 6.5f * left, 0.7f + 6.5f * left, 0.16f, b.Locked ? new Color(1, 0.97f, 0.88f) : Violet);
+                    Lines.Ellipse(boltDone[i], playerAt, 0.7f + 4 * left, 0.7f + 4 * left, 0.08f, new Color(Violet.r, Violet.g, Violet.b, 0.8f));
+                    if (dt > 0 && bits.Range(0, 1) < 0.5f) { float a = bits.Range(0, Mathf.PI * 2); bits.Spawn(Bit.Spark, playerAt + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (0.7f + 6.5f * left), new Vector2(-Mathf.Cos(a), -Mathf.Sin(a)) * 2, 0.5f, 0.14f); }
+                    continue;
+                }
                 // Same promise as every other blow: orange still moves, white is where it falls.
                 Lines.Ellipse(boltEdge[i], b.Position.ToUnity(), r, r, b.Locked ? 0.075f : 0.045f, b.Locked ? new Color(1, 0.97f, 0.88f) : new Color(1, 0.70f, 0.30f));
                 Lines.Ellipse(boltDone[i], b.Position.ToUnity(), r * (1 - left) + 0.02f, r * (1 - left) + 0.02f, 0.05f, new Color(1, 0.56f, 0.22f, 0.8f));

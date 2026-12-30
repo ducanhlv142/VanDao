@@ -46,7 +46,7 @@
       {"bolts": 9, "firstGapMs": 2600, "lastGapMs": 1600, "damage": 24, "shadeAtBolt": 0, "perfectHits": 1, "perfectSparks": 5, "soundSparks": 2, "soulAtBolt": 0},
       {"bolts": 14, "firstGapMs": 2600, "lastGapMs": 1500, "damage": 32, "shadeAtBolt": 4, "perfectHits": 2, "perfectSparks": 3, "soundSparks": 0, "soulAtBolt": 0},
       {"bolts": 16, "firstGapMs": 2400, "lastGapMs": 1100, "damage": 38, "shadeAtBolt": 0, "perfectHits": 2, "perfectSparks": 8, "soundSparks": 4, "soulAtBolt": 5},
-      {"bolts": 20, "firstGapMs": 2300, "lastGapMs": 1100, "damage": 44, "shadeAtBolt": 0, "perfectHits": 2, "perfectSparks": 10, "soundSparks": 5, "soulAtBolt": 0}
+      {"bolts": 24, "firstGapMs": 2200, "lastGapMs": 950, "damage": 44, "shadeAtBolt": 0, "perfectHits": 2, "perfectSparks": 10, "soundSparks": 5, "soulAtBolt": 0}
     ],
     "currents": {
       "landing": [{"x": 5.6, "y": 1.6}, {"x": 15.2, "y": 2.2}],
@@ -775,6 +775,22 @@
           ]}
         ]}
       ]
+    },
+    "terrain": {
+      "person": {"id": "npc.ganh.soil", "trade": "soilbearer", "regionId": "region.ben_tro", "gender": "f", "work": {"x": 9, "y": 4}, "shelter": {"x": 9, "y": 4}, "sightRange": 8, "hearingRange": 8, "speed": 2, "keepsNameAfter": []},
+      "forces": [
+        {"land": "Plain", "damage": 42, "holdMs": 500, "radius": 9, "creditor": {"id": "land.plain", "move": "slam", "hp": 120, "damage": 20, "speed": 2.1, "range": 2.4, "arcDegrees": 360, "sight": 9, "rush": 0, "telegraphMs": 900, "recoverMs": 1300}},
+        {"land": "Coast", "damage": 50, "holdMs": 800, "radius": 4.2, "creditor": {"id": "land.coast", "move": "charge", "hp": 105, "damage": 20, "speed": 2.4, "range": 6.5, "arcDegrees": 26, "sight": 9, "rush": 10.5, "telegraphMs": 720, "recoverMs": 1200}},
+        {"land": "Town", "damage": 60, "holdMs": 350, "radius": 4.4, "creditor": {"id": "land.town", "move": "cut", "hp": 110, "damage": 18, "speed": 2.9, "range": 2.3, "arcDegrees": 110, "sight": 9, "rush": 0, "telegraphMs": 540, "recoverMs": 760}},
+        {"land": "Mount", "damage": 95, "holdMs": 1400, "radius": 2.5, "creditor": {"id": "land.mount", "move": "slam", "hp": 160, "damage": 26, "speed": 1.9, "range": 2.6, "arcDegrees": 360, "sight": 9, "rush": 0, "telegraphMs": 1000, "recoverMs": 1500}},
+        {"land": "Sky", "damage": 72, "holdMs": 900, "radius": 2.2, "creditor": {"id": "land.sky", "move": "charge", "hp": 90, "damage": 18, "speed": 3.1, "range": 7, "arcDegrees": 22, "sight": 9, "rush": 12.5, "telegraphMs": 600, "recoverMs": 1000}},
+        {"land": "Nether", "damage": 18, "holdMs": 1300, "radius": 5, "creditor": {"id": "land.nether", "move": "burst", "hp": 115, "damage": 22, "speed": 2.4, "range": 1.7, "arcDegrees": 360, "sight": 9, "rush": 0, "telegraphMs": 780, "recoverMs": 820}}
+      ],
+      "steps": {"count": 5, "faults": 2, "stepMs": 3200, "skyStepMs": 1500, "reach": 1.1, "radius": 0.55, "far": 2.2, "skyFar": 3, "leave": 7.5, "driftFar": 0.75, "driftMs": 3200, "ringEveryMs": 2600, "ringSpeed": 2.4, "ringWidth": 0.12, "bellMs": 1500, "rockEveryMs": 1200, "rockFallMs": 900, "rockRadius": 0.85, "rockDamage": 6, "showMs": 650},
+      "debt": {"room": [0, 1, 2, 3, 4], "trustMost": 5, "trustedAt": 2, "trustPercent": 10, "realmPercent": 25, "mixPercent": 20, "dueDays": 6, "returnQi": 30, "density": 6, "drawQi": 36, "drawMs": 9000, "drawPercent": 80, "creditorYears": 1, "creditorHpPercent": 35, "creditorDamagePercent": 22, "creditorLeave": 24},
+      "breath": {"trustedLands": 4, "everyDays": 9, "steps": 9, "faults": 1},
+      "storm": {"greatEvery": 3, "greatWarnMs": 800, "greatRadius": 2, "greatPercent": 160, "lastPercent": 260, "greatSparks": 2},
+      "hill": {"liftItem": "charm.secondbowl", "enterItem": "belt.basketrope", "waitItem": "feet.onesided", "enterYears": 9, "supperDays": 3}
     },
     "dream": {
       "person": {"id": "npc.goi.seller", "trade": "pillowseller", "regionId": "region.ben_tro", "gender": "f", "work": {"x": 9, "y": 4}, "shelter": {"x": 9, "y": 4}, "sightRange": 8, "hearingRange": 20, "speed": 3, "keepsNameAfter": []},

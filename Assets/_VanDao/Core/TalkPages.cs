@@ -143,7 +143,7 @@ namespace VanDao.Core
 
         // ---- answers ----
 
-        static readonly string[] WaysOut = { "ui.wild.leave", "ui.vein.leave", "ui.fly.stay", "ui.beast.name_later", "ui.great.do_later", "ui.past.do_wait", "ui.seclude.leave", "ui.out.stand", "ui.chron.close", "ui.road.ledger.back" };
+        static readonly string[] WaysOut = { "ui.wild.leave", "ui.vein.leave", "ui.fly.stay", "ui.beast.name_later", "ui.great.do_later", "ui.past.do_wait", "ui.seclude.leave", "ui.out.stand", "ui.chron.close", "ui.road.ledger.back", "ui.land.leave" };
         /// <summary>Some boards end with a way out of their own.</summary>
         bool HasOwnWayOut => TalkOptions.Count > 0 && Array.Exists(WaysOut, k => T(k) == TalkOptions[TalkOptions.Count - 1].Text);
         /// <summary>The answers, and going away as the last of them. None when there is nothing to answer.</summary>
@@ -274,6 +274,7 @@ namespace VanDao.Core
                 case Control.Map: return GameAction.Map;
                 case Control.Log: return GameAction.Log;
                 case Control.Ledger: return GameAction.Ledger;
+                case Control.Land: return GameAction.Land;
                 case Control.Help: return GameAction.Help;
                 case Control.Save: return GameAction.Save;
                 case Control.Load: return GameAction.Load;

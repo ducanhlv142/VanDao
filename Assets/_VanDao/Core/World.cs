@@ -50,7 +50,8 @@ namespace VanDao.Core
         LampShaded, LampBared, PostLit, ColdNear, NetherFaint, NamelessNear, NamelessClings, NamelessShaken, NamelessCut, NameRemembered, EscortBegan, EscortEnded, KidHeld, KidFreed, KidRan, KidBack, KidsMissing,
         CritterCurious, CritterFled, CritterHowls, CritterCrouches, CritterHit, CritterDown, RareOmen, RareProud, KeeperPulls, KeeperGrows, SphinxWakes, SphinxNods, SphinxShuts, SphinxGives,
         DreamBegan, DreamRoomOpened, DreamRoomCleared, DreamRoomLost, DreamGift, DreamWoke, ShapeRose, ShapeWinds, ShapeStrikes, ShapeHit, ShapeFell, OrbLoosed, OrbCut, StarWarned, StarFell, ShardCaught, ShardFaded, LampHurt, DoubleCut, RingCut, CrescentCut, EchoStruck, KnotTied, KnotLoosed,
-        RoadMet, RoadNoticed, RoadPassed, RoadPlayed, RoadSettled, RoadStumbled, RoadCut, RoadCalled, MoteCame, MoteCut, MoteStruck, BowlsSwapped, BowlLifted, ThreadTied, ThreadLoosed, GraceShielded
+        RoadMet, RoadNoticed, RoadPassed, RoadPlayed, RoadSettled, RoadStumbled, RoadCut, RoadCalled, MoteCame, MoteCut, MoteStruck, BowlsSwapped, BowlLifted, ThreadTied, ThreadLoosed, GraceShielded,
+        LieFound, TreadBegan, TreadStep, TreadFault, TreadBroken, TreadBell, TreadRing, TreadRockFell, LandLent, LandRepaid, LandLoosed, LandStruck, LandsMixed, LandCaught, GroundStirs, GroundBreathed, CreditorSettled
     }
 
     public readonly struct GameEvent
@@ -177,10 +178,10 @@ namespace VanDao.Core
         public bool DuelistAlive => Duelist < DuelistState.Dead;
         public long ActionElapsedMs => TimeMs - ActionStartMs;
         public long DuelistElapsedMs => TimeMs - DuelistStateMs;
-        public bool PlayerInvulnerable => Action == PlayerAction.Dash && ActionElapsedMs >= Tuning.DashSafeFromMs && ActionElapsedMs < Tuning.DashSafeUntilMs || Dreaming && DreamVeiled;
+        public bool PlayerInvulnerable => Action == PlayerAction.Dash && ActionElapsedMs >= Tuning.DashSafeFromMs && ActionElapsedMs < Tuning.DashSafeUntilMs || Dreaming && DreamVeiled || Lifted;
 
         /// <summary>No fight and no unfinished action, so a save holds everything that matters.</summary>
-        public bool IsSafePoint => !RoadHolds && !SoulOut && !Dreaming && Trance == null && !Watching && !InTrial && !Chased && !Riding && Astride == null && !OnWild && KinStorm == null && !RaidOn && Lesson == null && !NightOn && !Leading && Batch == null && Action == PlayerAction.None && Sword == SwordLeg.None && (!DuelistAlive || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
+        public bool IsSafePoint => Tread == null && !RoadHolds && !SoulOut && !Dreaming && Trance == null && !Watching && !InTrial && !Chased && !Riding && Astride == null && !OnWild && KinStorm == null && !RaidOn && Lesson == null && !NightOn && !Leading && Batch == null && Action == PlayerAction.None && Sword == SwordLeg.None && (!DuelistAlive || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
 
         public bool CanTendLamp => AtLanding && PlayerAlive && !LampLit && Vec2.Distance(PlayerPos, Tuning.Lamp) <= Tuning.LampReach;
 
@@ -261,6 +262,7 @@ namespace VanDao.Core
             TickNether();
             TickDream();
             TickKarma();
+            TickTerrain();
             TickWatch();
             TickRiver();
             TickTrial();
@@ -359,7 +361,7 @@ namespace VanDao.Core
                 if (TimeMs < HurtUntilMs) factor = Math.Min(factor, Tuning.HurtMoveFactor);
                 if (Drawing && Action == PlayerAction.None) factor = 0;
                 if (Shelled) factor *= Way.ShellSpeed;
-                factor *= SpellStride;
+                factor *= SpellStride * LandStride;
                 PlayerMoving = move.LengthSq > 0.01f && factor > 0;
                 Vec2 next = PlayerPos + move * (Tuning.PlayerSpeed * factor * Stride * Dt);
                 PlayerPos = Riding ? Above(next) : Resolve(next, Tuning.PlayerRadius);

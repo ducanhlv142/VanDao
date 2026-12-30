@@ -39,7 +39,7 @@ namespace VanDao.Core
             {
                 World w = World;
                 if (!w.CanGrow) return T("ui.path.summit");
-                if (w.Realm == Realm.Soul && !w.KnowsWayUp) return T("ui.path.way_up");
+                if (w.Realm == Realm.Soul && !w.KnowsWayUp) return WayUpHint;
                 if (!w.KnowsWayOut && w.Progress >= VanDao.Core.World.FullProgress / 2) return Fill(T("ui.path.lands"), w.LandsOpened, w.Souls.Lands);
                 if (w.ReadyToAscend) return T(w.KnowsVein ? "ui.path.ready" : "ui.path.ready_where");
                 if (w.StudentId != null && w.Sect == null) return Fill(T("ui.path.found"), w.Paths.FoundCoins);

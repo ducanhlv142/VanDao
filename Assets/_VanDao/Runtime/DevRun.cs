@@ -516,6 +516,7 @@ namespace VanDao
                 if (to == Place.Plain) yield return OnTheFarBank();
                 if (to == Place.Plain) yield return OnThePillows();
                 if (to == Place.Plain) yield return MetOnTheRoad();
+                yield return WhereTheGroundListens();
                 yield return OutOfTheBody();
                 yield return WhereSomebodySat();
                 yield return WithTheYoung();
@@ -1459,6 +1460,58 @@ namespace VanDao
             Flow.RoadsAlive = false;
             World.RehearseStand(field);
             for (int i = 0; i < 1200 && World.Road != null; i++) yield return null;
+            yield return Safe();
+        }
+
+        /// <summary>The ground of this land is asked for its force, it is let go at something, given back, and whoever collects is sent away.</summary>
+        IEnumerator WhereTheGroundListens()
+        {
+            if (World.Terrain == null || !World.InLand) yield break;
+            yield return Safe();
+            Flow.Autopilot = Still;
+            Place land = World.Place;
+            World.RehearseHealth();
+            if (land == Place.Plain)
+            {
+                World.RehearseStand(World.LieSpot(land, World.TeacherSpot) + new Core.Vec2(0, -1.1f));
+                yield return Frames(10);
+                Flow.Press(GameAction.Interact);
+                yield return null;
+                Check(World.TalkPartner == World.Terrain.Teacher.Id && Flow.Screen == GameScreen.Talk, "the woman with the soil: " + World.TalkPartner + ", " + Flow.Screen);
+                if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
+                World.RehearseBorrowing();
+            }
+            var held = new List<Place>(World.LandsHeld);
+            World.LandsHeld.Clear();
+            World.LandsOwed.Remove(land);
+            foreach (bool back in new[] { false, true })
+            {
+                World.RehearseLie(back ? 1 : 0);
+                World.RehearseQi();
+                yield return Frames(20);
+                Check(World.HasFoundLie(land, back ? 1 : 0), "the place shows itself in " + land);
+                Flow.Press(GameAction.Interact);
+                yield return Frames(2);
+                Check(Flow.Screen == GameScreen.Talk && Flow.TalkOptions.Count > 1, "it can be asked in " + land);
+                if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
+                World.RehearseQi();
+                if (back) World.RepayLand(); else World.Borrow();
+                Check(World.Tread != null, (back ? "given back in " : "borrowed in ") + land);
+                for (int i = 0; i < 150 && World.Tread != null; i++) { World.RehearseHealth(); yield return null; }
+                if (World.Tread != null) World.RehearseTreadDone();
+                yield return Frames(10);
+                Check(World.LandsHeld.Contains(land) != back || World.Tread == null, "trodden to the end in " + land);
+                if (back) break;
+                if (!World.LandsHeld.Contains(land)) World.RehearseHeld(land);
+                Flow.Press(GameAction.Land);
+                yield return Frames(4);
+                Check(World.LandWorks.Count > 0 && World.LandsOwed.ContainsKey(land), "let go in " + land);
+                for (int i = 0; i < 700 && World.LandWorks.Count > 0; i++) yield return null;
+            }
+            World.LandsOwed.Clear();
+            World.LandsHeld.Clear();
+            World.LandsHeld.AddRange(held);
+            Flow.Autopilot = Still;
             yield return Safe();
         }
 

@@ -23,7 +23,7 @@ namespace VanDao.Core
 
     public static class SaveCodec
     {
-        public const int Schema = 35; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier, 14 added seclusion and the history of the world, 15 added the plain, 16 added the coast, 17 added the town, 18 added the veins, 19 added which gear is hidden, 20 added alchemy, 21 added the cart, 22 added the three great beasts, 23 added the islands, 24 added the two houses at the eyes, 25 added the soul, 26 added how far each spell has come, 27 added companions, 28 added the mountain with the old gate, 29 added the far bank, 30 belongs to the settings, 31 added what a companion thinks and gathers, 32 added what lies on the ground, 33 added those that keep something, 34 added the dreams, 35 added what is tied on the road
+        public const int Schema = 36; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier, 14 added seclusion and the history of the world, 15 added the plain, 16 added the coast, 17 added the town, 18 added the veins, 19 added which gear is hidden, 20 added alchemy, 21 added the cart, 22 added the three great beasts, 23 added the islands, 24 added the two houses at the eyes, 25 added the soul, 26 added how far each spell has come, 27 added companions, 28 added the mountain with the old gate, 29 added the far bank, 30 belongs to the settings, 31 added what a companion thinks and gathers, 32 added what lies on the ground, 33 added those that keep something, 34 added the dreams, 35 added what is tied on the road, 36 added what the ground lends
         public const string Content = "p0";
         const long MaxTime = 1L << 50;
 
@@ -122,7 +122,7 @@ namespace VanDao.Core
             foreach (var kv in w.Slain) slain[kv.Key.ToString()] = kv.Value;
             return new Dictionary<string, object> { ["root"] = w.Root.ToString(), ["rootDay"] = w.RootDay, ["patient"] = w.Patient.ToString(), ["patientDay"] = w.PatientDay, ["slain"] = slain, ["people"] = folk,
                 ["pier"] = new Dictionary<string, object> { ["warden"] = w.Warden.ToString(), ["day"] = w.PierDay, ["lampBroken"] = w.GuideLampBroken, ["hasRing"] = w.WardenHasRing },
-                ["plain"] = PlainOf(w), ["coast"] = CoastOf(w), ["town"] = TownOf(w), ["veins"] = VeinsOf(w), ["alchemy"] = AlchemyOf(w), ["haul"] = HaulOf(w), ["greats"] = GreatsOf(w), ["sky"] = SkyOf(w), ["mount"] = MountOf(w), ["nether"] = NetherOf(w), ["karma"] = KarmaOf(w), ["dream"] = new Dictionary<string, object> { ["sand"] = w.DreamSand, ["runs"] = w.DreamRuns, ["deep"] = w.DreamDeep }, ["feud"] = FeudOf(w), ["soul"] = new Dictionary<string, object> { ["milli"] = w.SoulMilli, ["incense"] = w.Incense, ["castDay"] = w.CastDay }, ["spells"] = SpellsOf(w), ["beasts"] = BeastsOf(w) };
+                ["plain"] = PlainOf(w), ["coast"] = CoastOf(w), ["town"] = TownOf(w), ["veins"] = VeinsOf(w), ["alchemy"] = AlchemyOf(w), ["haul"] = HaulOf(w), ["greats"] = GreatsOf(w), ["sky"] = SkyOf(w), ["mount"] = MountOf(w), ["nether"] = NetherOf(w), ["karma"] = KarmaOf(w), ["terrain"] = TerrainOf(w), ["dream"] = new Dictionary<string, object> { ["sand"] = w.DreamSand, ["runs"] = w.DreamRuns, ["deep"] = w.DreamDeep }, ["feud"] = FeudOf(w), ["soul"] = new Dictionary<string, object> { ["milli"] = w.SoulMilli, ["incense"] = w.Incense, ["castDay"] = w.CastDay }, ["spells"] = SpellsOf(w), ["beasts"] = BeastsOf(w) };
         }
 
         static Dictionary<string, object> KarmaOf(World w)
@@ -154,6 +154,26 @@ namespace VanDao.Core
                 w.Ties.Add(t);
             }
             w.GracesSpent = o.Int("graces", 0, w.ClosedAs(ThreadKind.Grace));
+            o.Done();
+        }
+
+        static Dictionary<string, object> TerrainOf(World w)
+        {
+            Dictionary<string, object> By(SortedDictionary<Place, int> days) { var all = new Dictionary<string, object>(); foreach (var kv in days) all[kv.Key.ToString()] = kv.Value; return all; }
+            var held = new List<object>();
+            foreach (Place p in w.LandsHeld) held.Add(p.ToString());
+            return new Dictionary<string, object> { ["held"] = held, ["owed"] = By(w.LandsOwed), ["trust"] = By(w.LandTrust), ["trustDay"] = By(w.TrustDay), ["creditorDay"] = By(w.CreditorDay), ["breathSpent"] = w.BreathSpentDay, ["supper"] = w.SupperDay };
+        }
+
+        static void ReadTerrain(JsonObject o, World w)
+        {
+            Place Land(string s, string where) => Enum.TryParse(s, out Place p) && p.ToString() == s && Array.IndexOf(World.LendingLands, p) >= 0 ? p : throw new DataException(where + ": no land lends anything called " + s);
+            void By(string key, SortedDictionary<Place, int> into, int min, int max) { JsonObject p = o.Object(key); foreach (string k in p.Keys) into[Land(k, p.Where)] = p.Int(k, min, max); p.Done(); }
+            foreach (object raw in o.List("held")) { Place p = Land(raw as string ?? "", o.Where + ".held"); if (w.LandsHeld.Contains(p)) throw new DataException(o.Where + ".held: twice: " + p); w.LandsHeld.Add(p); }
+            if (w.LandsHeld.Count > w.LandRoom) throw new DataException(o.Where + ".held: more than anybody can carry");
+            By("owed", w.LandsOwed, 0, w.Day); By("trust", w.LandTrust, 0, w.Terrain.TrustMost); By("trustDay", w.TrustDay, 0, w.Day); By("creditorDay", w.CreditorDay, 0, w.Day);
+            w.BreathSpentDay = o.Int("breathSpent", -1, w.Day);
+            w.SupperDay = o.Int("supper", -1, w.Day);
             o.Done();
         }
 
@@ -456,6 +476,7 @@ namespace VanDao.Core
             if (schema >= 28) ReadMount(o.Object("mount"), w);
             if (schema >= 29) ReadNether(o.Object("nether"), w);
             if (schema >= 35) ReadKarma(o.Object("karma"), w);
+            if (schema >= 36) ReadTerrain(o.Object("terrain"), w);
             if (schema >= 34)
             {
                 JsonObject d = o.Object("dream");
