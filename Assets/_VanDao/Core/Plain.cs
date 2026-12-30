@@ -325,7 +325,7 @@ namespace VanDao.Core
 
         readonly Dictionary<(float, int), WayFinder> waysOf = new Dictionary<(float, int), WayFinder>();
         /// <summary>The way on foot for somebody this wide. Kept, because looking at the whole land takes long.</summary>
-        internal WayFinder Ways(float radius, Vec2 floor)
+        public WayFinder Ways(float radius, Vec2 floor)
         {
             var key = (radius, Ground.Solid.Count);
             return waysOf.TryGetValue(key, out WayFinder ways) ? ways : waysOf[key] = new WayFinder(Ground, floor, radius);
