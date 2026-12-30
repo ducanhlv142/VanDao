@@ -219,6 +219,8 @@ namespace VanDao.Core
             foreach (string id in new[] { folk.Wilds.Terrain.LiftItem, folk.Wilds.Terrain.EnterItem, folk.Wilds.Terrain.WaitItem }) Once(id, "folk.wilds.terrain.hill");
             foreach (string id in folk.Wilds.Stele.Items) Once(id, "folk.wilds.stele.ends");
             foreach (string id in folk.Wilds.Arena.Items) Once(id, "folk.wilds.arena");
+            foreach (string id in folk.Wilds.Angling.Items) Once(id, "folk.wilds.angling");
+            foreach (WaterDef water in folk.Wilds.Angling.Waters) foreach (FishDef f in water.Fish) if (!(cat.Find(f.Item) is ItemDef fish) || fish.Heal <= 0 || fish.Price == 0) throw new DataException("folk.wilds.angling.waters: no such fish among the items, or nobody would eat or buy it: " + f.Item);
             foreach (string id in new[] { folk.Wilds.Home.RoadItem, folk.Wilds.Home.StayItem }) Once(id, "folk.wilds.home.numbers");
             MarketDef market = folk.Wilds.Market;
             foreach (LotDef l in market.Rare) if (cat.Find(Once(l.Item, "folk.wilds.market.rare")).Slot == null) throw new DataException("folk.wilds.market.rare: " + l.Item + " is used up, so it is not rare");
@@ -279,7 +281,7 @@ namespace VanDao.Core
         public readonly List<SpotState> Spots = new List<SpotState>();
         internal readonly SortedDictionary<string, int> Owed = new SortedDictionary<string, int>(StringComparer.Ordinal);
         internal readonly SortedSet<string> Given = new SortedSet<string>(StringComparer.Ordinal);
-        public static readonly string[] WaysToGet = { "own", "found", "body", "stolen", "bought", "given", "lent", "brewed", "auction", "won", "given_stage", "grown", "given_home" };
+        public static readonly string[] WaysToGet = { "own", "found", "body", "stolen", "bought", "given", "lent", "brewed", "auction", "won", "given_stage", "grown", "given_home", "fished" };
         public int Hauls { get; internal set; }
         internal int StoodDay = -1, ItemsMade;
 

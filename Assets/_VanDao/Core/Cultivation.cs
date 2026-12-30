@@ -164,7 +164,7 @@ namespace VanDao.Core
 
         void TickBreath(bool wanted)
         {
-            Drawing = wanted && !Riding && Batch == null && Way != null && Action == PlayerAction.None && (TimeMs >= HurtUntilMs || Heard.Contains(LampBreath));
+            Drawing = wanted && !Riding && Batch == null && Rod == null && Way != null && Action == PlayerAction.None && (TimeMs >= HurtUntilMs || Heard.Contains(LampBreath));
             if (Way == null) return;
             int rate = Drawing ? (InCurrent ? Way.DrawInCurrent : Way.DrawPerSecond) + Fx(Effect.DrawQi) : HasCircuit && InCurrent ? Way.FlowInCurrent : 0;
             if (Drawing && Heard.Contains(LampBreath)) rate = rate * Pier.BreathPercent / 100;
@@ -769,6 +769,7 @@ namespace VanDao.Core
             SayFromPlain(e);
             SayFromTerrain(e);
             SayFromStele(e);
+            SayFromAngling(e);
             switch (e.Kind)
             {
                 case EventKind.StormCame: Say(World.InRift ? "ui.rift.storm" : World.Realm == Realm.Qi ? "ui.storm.came_first" : World.Realm == Realm.Foundation ? "ui.storm.came_second" : World.Realm == Realm.Core ? "ui.storm.came_third" : "ui.storm.came_fourth", 7); break;
@@ -809,6 +810,7 @@ namespace VanDao.Core
                 if (KinStormHint is string bolts) return bolts;
                 if (w.ArrayOn) return FeudHint;
                 if (w.ArenaFoe != null) return ArenaHint;
+                if (w.Rod != null) return AnglingHint;
                 if (!w.Storming) return w.RivalId != null ? T("ui.trial.bout") : w.Sparring ? T("ui.trial.spar") : w.FightsWarden && w.Hunted ? WardenHint : w.FightsGreat && w.Hunted ? GreatHint : w.Hunted ? T("ui.foe." + w.Foe.Id + ".hint") : null;
                 if (w.InRift) return Fill(T("ui.trial.rift"), w.BoltsLeft + w.Bolts.Count);
                 return Fill(T(w.Realm == Realm.Qi ? "ui.trial.first" : w.Realm == Realm.Foundation ? "ui.trial.second" : w.SoulOut ? "ui.trial.third_out" : "ui.trial.third"), w.BoltsLeft + w.Bolts.Count, w.SparksTaken);

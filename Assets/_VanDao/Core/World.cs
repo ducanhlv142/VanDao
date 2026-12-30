@@ -56,6 +56,7 @@ namespace VanDao.Core
         SteleBegan, SteleCalled, SteleChipped, SteleAnswered, SteleFreed, SteleLost, SteleLeft,
         MarketEntered, MarketLeft, MarketBegan, MarketLot, MarketBid, MarketCall, MarketSold, MarketEnded, StoneChipped, StoneSawn,
         ArenaEntered, ArenaLeft, ArenaDrum, ArenaBlow, ArenaHit, ArenaOut, ArenaTouch, ArenaGust, ArenaOpened, ArenaStands, ArenaDecided, ArenaPaid, ArenaOver,
+        RodRaised, RodLowered, LineCast, LineDrawn, LineSplashed, FishNibbled, FishBit, FishFled, FishHooked, FishTurned, FishRan,
         HomePlaced, HomeCut, HomeStirred, HomeWatched, HomeKept, HomeHeard, HomeWound
     }
 
@@ -186,7 +187,7 @@ namespace VanDao.Core
         public bool PlayerInvulnerable => Action == PlayerAction.Dash && ActionElapsedMs >= Tuning.DashSafeFromMs && ActionElapsedMs < Tuning.DashSafeUntilMs || Dreaming && DreamVeiled || Lifted;
 
         /// <summary>No fight and no unfinished action, so a save holds everything that matters.</summary>
-        public bool IsSafePoint => HomeWatch == null && Tread == null && Reading == null && !RoadHolds && !SoulOut && !Dreaming && !SetApart && Trance == null && !Watching && !InTrial && !Chased && !Riding && Astride == null && !OnWild && KinStorm == null && !RaidOn && Lesson == null && !NightOn && !Leading && Batch == null && Action == PlayerAction.None && Sword == SwordLeg.None && (!DuelistAlive || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
+        public bool IsSafePoint => Rod == null && HomeWatch == null && Tread == null && Reading == null && !RoadHolds && !SoulOut && !Dreaming && !SetApart && Trance == null && !Watching && !InTrial && !Chased && !Riding && Astride == null && !OnWild && KinStorm == null && !RaidOn && Lesson == null && !NightOn && !Leading && Batch == null && Action == PlayerAction.None && Sword == SwordLeg.None && (!DuelistAlive || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
 
         public bool CanTendLamp => AtLanding && PlayerAlive && !LampLit && Vec2.Distance(PlayerPos, Tuning.Lamp) <= Tuning.LampReach;
 
@@ -242,7 +243,9 @@ namespace VanDao.Core
             TickBreath(PlayerAlive && input.Draw);
             TickGear();
             if (Batch != null) { TickBrew(input); input = new PlayerInput { AimPoint = InLand ? HerbsOf(Place).Furnace : PlayerPos + PlayerFacing }; } // both hands are busy
+            if (Rod != null) { TickAngling(input); input = new PlayerInput { AimPoint = Rod != null ? FloatAt : PlayerPos + PlayerFacing }; } // so are they here
             if (PlayerAlive) TickPlayer(input);
+            KeepOutOfPool();
             TickSword();
             if (Way != null) { TickWaves(); TickCharge(); }
             TickArts();
@@ -276,6 +279,7 @@ namespace VanDao.Core
             TickKarma();
             TickTerrain();
             SeeStonecutter();
+            SeePool();
             TickWatch();
             TickRiver();
             TickTrial();
@@ -485,6 +489,7 @@ namespace VanDao.Core
             ThrownOff();
             Emit(EventKind.PlayerHit, PlayerPos, amount, cause);
             if (Batch != null) EndBrew("chased");
+            if (Rod != null) EndAngling("chased");
             bool steady = (braced || Fx(Effect.Poise) > 0) && PlayerHp > 0;
             if (Action == PlayerAction.CastWindup && !steady) Emit(EventKind.CastInterrupted, PlayerPos);
             if ((Action == PlayerAction.ArtWindup || Action == PlayerAction.Sheathed) && !steady) LoseArt();

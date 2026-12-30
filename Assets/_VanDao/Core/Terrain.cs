@@ -461,7 +461,7 @@ namespace VanDao.Core
             wantsLand = false;
             if (Terrain == null || !KnowsBorrowing && !DrawsGround) return;
             if (Storming) { CatchBolt(); return; }
-            if (!PlayerAlive || SoulOut || Dreaming || OnRiver || Riding || Batch != null || Trance != null || Tread != null || Action == PlayerAction.Dead) return;
+            if (!PlayerAlive || SoulOut || Dreaming || OnRiver || Riding || Rod != null || Batch != null || Trance != null || Tread != null || Action == PlayerAction.Dead) return;
             if (LandsHeld.Count == 0)
             {
                 if (!DrawsGround) { Refuse("land_none"); return; }

@@ -39,6 +39,7 @@ namespace VanDao
             ShowStele(w);
             ShowArenaSpot(w);
             ShowHome(w, dt);
+            ShowAngling(w, dt);
             if (w.Terrain != null && !w.OnRiver)
             {
                 if (w.InLand) { ShowLies(w, dt); ShowHillThings(w); }

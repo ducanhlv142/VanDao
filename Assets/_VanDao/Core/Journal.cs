@@ -218,6 +218,7 @@ namespace VanDao.Core
             if (SteleTodo is string stone) Add("stele", stone, w.StonecutterLand, Spot(() => w.SteleWaits && w.SteleShownDay >= 0 ? w.SteleSpots(Place.Mount).stone : w.SteleSpots(w.StonecutterLand ?? Place.Plain).man));
             if (ArenaTodo is string stage) Add("arena", stage, Place.Plain, Spot(() => w.ArenaAt));
             if (HomeTodo is string home) Add("home", home, Place.Cave, Spot(() => w.PuppetHere ? w.PuppetAt : w.CornerAt));
+            if (AnglerTodo is string fish) { Place at = AnglerTodoAt; Add("fish", fish, at, Spot(() => w.PrizeDue > 0 || w.Tags == 6 ? w.PersonOf(w.Angler.Person.Id).Position : w.PoolIn(at).stand)); }
             if (w.KnowsTemple || w.Day > 0) Add("way", PathHint);
             return list;
         }
@@ -245,7 +246,8 @@ namespace VanDao.Core
             new Rumour { Id = "updraft", Where = Place.Sky, Mark = "updraft", Tellers = new[] { "swordsman", "talismanist", "drummer" }, Open = w => w.Sky != null && w.KnowsPlain && w.Realm >= Realm.Foundation && !w.HasBeen(Place.Sky) },
             new Rumour { Id = "soil", Where = Place.Plain, Mark = "soilbearer", Tellers = new[] { "dikekeeper", "swordsman", "scribe" }, Open = w => w.Terrain != null && w.HasCircuit && !w.HasSeen("soilbearer") && !w.HasGone(w.Terrain.Teacher.Id), At = w => w.LieSpot(Place.Plain, VanDao.Core.World.TeacherSpot) },
             new Rumour { Id = "stele", Where = Place.Plain, Mark = "stonecutter", Tellers = new[] { "noodle", "porter", "thatcher", "dikekeeper" }, Open = w => w.Stele != null && w.KnowsPlain && w.SteleStage == 0 && !w.HasSeen("stonecutter"), At = w => w.SteleSpots(Place.Plain).man },
-            new Rumour { Id = "arena", Where = Place.Plain, Mark = VanDao.Core.World.ArenaSpot, Tellers = new[] { "dikekeeper", "noodle", "swordsman", "innkeeper" }, Open = w => w.Arena != null && w.KnowsPlain && !w.HasSeen(VanDao.Core.World.ArenaSpot), At = w => w.ArenaAt }
+            new Rumour { Id = "arena", Where = Place.Plain, Mark = VanDao.Core.World.ArenaSpot, Tellers = new[] { "dikekeeper", "noodle", "swordsman", "innkeeper" }, Open = w => w.Arena != null && w.KnowsPlain && !w.HasSeen(VanDao.Core.World.ArenaSpot), At = w => w.ArenaAt },
+            new Rumour { Id = "fish", Where = Place.Coast, Mark = "angler", Tellers = new[] { "fisher", "noodle", "saltmaker", "innkeeper", "peddler" }, Open = w => w.Angler != null && w.KnowsPlain && !w.HasSeen("angler"), At = w => w.PoolIn(Place.Coast).stand }
         };
 
         static bool AnyHeard(World w, string start) { foreach (string s in w.Heard) if (s.StartsWith(start, StringComparison.Ordinal)) return true; return false; }
@@ -302,7 +304,7 @@ namespace VanDao.Core
             if (id == VanDao.Core.World.FerrymanId) return Place.Landing;
             if (id == Him) return w.DuelistAlive ? Place.Landing : (Place?)null;
             if (id == Her) return w.Sister == SisterState.Home ? Place.Landing : w.Sister < SisterState.Following ? Place.Reeds : (Place?)null;
-            if (w.HasGone(id) || w.IsFellow(id)) return null;
+            if (w.HasGone(id) || w.IsFellow(id) || w.IsAngler(id) && w.AnglerAway) return null;
             if (w.Villagers.Exists(v => v.Def.Id == id)) return Place.Landing;
             if (w.TempleFolk.Exists(v => v.Def.Id == id)) return id == w.StudentId ? Place.Landing : Place.Temple;
             if (w.Wilds == null) return null;
@@ -409,6 +411,7 @@ namespace VanDao.Core
             ("market", w => w.Heard.Contains("seen.market")),
             ("arena", w => w.Heard.Contains("been.Arena")),
             ("home", w => w.HasHome),
+            ("fish", w => w.Heard.Contains("fish.tried")),
             ("ride", w => w.HasCircuit),
             ("sky", w => w.Sky != null && w.HasBeen(Place.Sky)),
             ("mount", w => w.Mount != null && w.HasBeen(Place.Mount)),

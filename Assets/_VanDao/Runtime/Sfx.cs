@@ -343,6 +343,15 @@ namespace VanDao
                     case EventKind.ArenaPaid: Play(e.Tag == "won" ? "catch" : "refuse"); break;
                     case EventKind.ArenaOver: Play("ascend"); break;
                     case EventKind.HomePlaced: Play("block"); break;
+                    case EventKind.LineCast: Play("throw"); break;
+                    case EventKind.LineSplashed: Play("splash"); break;
+                    case EventKind.FishNibbled: Play("guard"); break;
+                    case EventKind.FishBit: Play("alert"); break;
+                    case EventKind.FishFled: Play("splash"); break;
+                    case EventKind.FishHooked: Play("catch"); break;
+                    case EventKind.FishTurned: Play("turn"); break; // the only warning there is where the water is black
+                    case EventKind.FishRan: Play("rustle"); break;
+                    case EventKind.RodLowered: if (e.Tag == "landed" || e.Tag == "old") Play("won"); else if (e.Tag == "snapped") Play("cut"); else if (e.Tag == "away" || e.Tag == "slipped") Play("lost"); break;
                     case EventKind.HomeCut: case EventKind.HomeWound: Play("catch"); break;
                     case EventKind.HomeStirred: case EventKind.HomeWatched: Play("guard"); break;
                     case EventKind.HomeKept: if (e.Tag == "hush") Play("alert"); else if (e.Tag == "work") Play("turn"); break;

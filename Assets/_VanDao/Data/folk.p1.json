@@ -931,6 +931,44 @@
       "reading": {"strokes": 28, "clueStrokes": 2, "cutMs": 600, "calls": 15, "helpCalls": 2, "warnMs": 1300, "openMs": 900, "gapMs": 400, "graceMs": 150, "stunMs": 500, "ownPercent": 33, "slipStrokes": 4, "hurtPercent": 12, "lostYears": 1, "reach": 1.1, "leave": 5},
       "ends": {"swapItem": "charm.leftchisel", "shareItem": "ring.halfstone", "namelessItem": "charm.blankstone", "crossedItem": "charm.redseal"}
     },
+    "angling": {
+      "person": {"id": "npc.vong_trieu.angler", "trade": "angler", "regionId": "region.ben_tro", "gender": "m", "work": {"x": 9, "y": 4}, "shelter": {"x": 9, "y": 4}, "sightRange": 8, "hearingRange": 8, "speed": 2, "keepsNameAfter": []},
+      "waters": [
+        {"land": "Plain", "trick": "calm", "fish": [
+          {"id": "perch", "least": 9, "most": 24, "pull": 60, "bait": "rice", "when": "any"},
+          {"id": "carp", "least": 22, "most": 68, "pull": 90, "bait": "worm", "when": "any"},
+          {"id": "eel", "least": 30, "most": 85, "pull": 75, "bait": "bare", "when": "any"}
+        ], "old": {"id": "moss", "least": 96, "most": 140, "pull": 130, "bait": "rice", "when": "any"}},
+        {"land": "Coast", "trick": "turns", "fish": [
+          {"id": "goby", "least": 10, "most": 26, "pull": 65, "bait": "worm", "when": "any"},
+          {"id": "mullet", "least": 20, "most": 60, "pull": 100, "bait": "rice", "when": "high"},
+          {"id": "scat", "least": 12, "most": 34, "pull": 85, "bait": "worm", "when": "low"}
+        ], "old": {"id": "brine", "least": 105, "most": 150, "pull": 145, "bait": "worm", "when": "low"}},
+        {"land": "Town", "trick": "dark", "fish": [
+          {"id": "goldfish", "least": 8, "most": 28, "pull": 55, "bait": "rice", "when": "any"},
+          {"id": "snakehead", "least": 28, "most": 82, "pull": 120, "bait": "worm", "when": "dusk"},
+          {"id": "lampfish", "least": 10, "most": 30, "pull": 80, "bait": "drop", "when": "night"}
+        ], "old": {"id": "bare", "least": 110, "most": 155, "pull": 150, "bait": "drop", "when": "night"}},
+        {"land": "Mount", "trick": "stream", "fish": [
+          {"id": "stonecling", "least": 7, "most": 20, "pull": 60, "bait": "worm", "when": "any"},
+          {"id": "frost", "least": 14, "most": 42, "pull": 95, "bait": "bare", "when": "any"},
+          {"id": "pinefish", "least": 18, "most": 55, "pull": 105, "bait": "rice", "when": "any"}
+        ], "old": {"id": "mist", "least": 112, "most": 160, "pull": 155, "bait": "bare", "when": "any"}},
+        {"land": "Sky", "trick": "wind", "fish": [
+          {"id": "cloudfish", "least": 12, "most": 40, "pull": 70, "bait": "drop", "when": "any"},
+          {"id": "kitefish", "least": 30, "most": 95, "pull": 115, "bait": "bare", "when": "any"},
+          {"id": "bellfish", "least": 16, "most": 46, "pull": 100, "bait": "rice", "when": "any"}
+        ], "old": {"id": "mutebell", "least": 120, "most": 170, "pull": 165, "bait": "drop", "when": "any"}},
+        {"land": "Nether", "trick": "yield", "fish": [
+          {"id": "paperfish", "least": 10, "most": 32, "pull": 65, "bait": "rice", "when": "any"},
+          {"id": "letterfish", "least": 18, "most": 50, "pull": 95, "bait": "worm", "when": "any"},
+          {"id": "sighfish", "least": 24, "most": 72, "pull": 110, "bait": "drop", "when": "any"}
+        ], "old": {"id": "nameless", "least": 125, "most": 180, "pull": 170, "bait": "bare", "when": "any"}}
+      ],
+      "numbers": {"perDay": 4, "dropQi": 8, "oldPercent": 70, "awayDays": 12, "windMs": 700, "flyMs": 350, "biteMs": 750, "oldBiteMs": 550, "nibbleMs": 500, "warnMs": 450, "darkWarnMs": 250, "restMs": 900, "runMs": 1100, "slackMs": 3000, "nearReach": 1, "farReach": 5.3, "lineMost": 7, "noticeReach": 1.3, "scareReach": 0.3, "scarePercent": 180},
+      "prizes": [{"kinds": 6, "item": "head.angler"}, {"kinds": 12, "item": "hands.linecut"}, {"kinds": 18, "item": "charm.goosefloat"}],
+      "ends": {"told": "charm.straighthook", "again": "ring.lineknot", "instead": "belt.emptybook"}
+    },
     "home": {
       "numbers": {"linkReach": 2.4, "apart": 0.95, "puppetSpeed": 1.5, "breathDays": 3, "growDays": 6, "wetDays": 4, "dryDays": 9, "guestPercent": 45, "tendedPercent": 60, "tracesFrom": 3, "springDays": 360, "roadEvery": 12, "roadStays": 2, "thinkDays": 3, "workMs": 2200, "lastWorkMs": 2600, "hushMs": 450, "listenMs": 1300, "graceMs": 150, "graceMoreMs": 260, "roadItem": "charm.windkey", "stayItem": "ring.cogring"},
       "breaths": {

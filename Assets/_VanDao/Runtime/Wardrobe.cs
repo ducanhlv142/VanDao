@@ -27,7 +27,7 @@ namespace VanDao
             string On(GearSlot slot) => w.ShowsGear(slot, a) ? w.Worn(slot).Def.Id : null;
             k.Robe = On(GearSlot.Robe); k.Head = On(GearSlot.Head); k.Hands = On(GearSlot.Hands); k.Belt = On(GearSlot.Belt); k.Feet = On(GearSlot.Feet); k.Ring = On(GearSlot.Ring); k.Charm = On(GearSlot.Charm);
             k.Weapon = On(GearSlot.Weapon) ?? k.Weapon;
-            k.Hat = k.Head == "head.hat";
+            k.Hat = k.Head == "head.hat" || k.Head == "head.angler";
             if (Gear.Weapons[k.Weapon].Sheath == null) { k.Scabbard = false; k.Habit = Habit.Plain; }
             return k;
         }
@@ -208,6 +208,7 @@ namespace VanDao
                 case "sweeper": return new Workplace { Look = new Look { Body = "sweeper", Hair = "sweeper", Pole = true, Stance = 6.5f, Broad = 0.94f, Tall = 1.0f, Habit = Habit.Pole }, Facing = Facing.Left };
                 case DreamDef.Trade: return new Workplace { Look = new Look { Body = "pillowseller", Hair = "pillowseller", Stance = 6.5f, Broad = 0.96f, Tall = 0.93f, Habit = Habit.Folded }, Prop = "dream_pillows", PropAt = new Vec2(1.0f, 0.2f), Facing = Facing.Front };
                 case TerrainDef.Trade: return new Workplace { Look = new Look { Body = "soilbearer", Hair = "soilbearer", Stance = 8, Broad = 1.06f, Tall = 0.9f, Habit = Habit.Akimbo }, Prop = "land_basket", PropAt = new Vec2(0.9f, 0.1f), Facing = Facing.Front };
+                case AnglingDef.Trade: return new Workplace { Look = new Look { Body = "angler", Hair = "angler", Hat = true, Stance = 7.5f, Broad = 0.96f, Tall = 0.92f, Habit = Habit.Folded }, Prop = "angler_seat", PropAt = new Vec2(0.1f, -0.45f), Facing = Facing.Front, HandsBusy = true };
                 case SteleDef.Trade: return new Workplace { Look = new Look { Body = "stonecutter", Hair = "stonecutter", Stance = 8.5f, Broad = 1.04f, Tall = 0.98f, Habit = Habit.Akimbo }, Prop = "stele_work", PropAt = new Vec2(-0.95f, 0.1f), Facing = Facing.Left, HandsBusy = true };
                 case "youngsword": return new Workplace { Look = new Look { Body = "youngsword", Hair = "youngsword", Weapon = "sword", Scabbard = true, Stance = 7.5f, Broad = 0.88f, Tall = 0.96f, Habit = Habit.Scabbard }, Facing = Facing.Front };
                 case "umbrellagirl": return new Workplace { Look = new Look { Body = "umbrellagirl", Hair = "umbrellagirl", Stance = 6, Broad = 0.84f, Tall = 0.96f, Habit = Habit.Folded }, Prop = "fellow_umbrella", PropAt = new Vec2(0.95f, 0.1f), Facing = Facing.Front };

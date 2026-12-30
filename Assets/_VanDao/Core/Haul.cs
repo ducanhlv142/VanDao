@@ -319,7 +319,7 @@ namespace VanDao.Core
             AmbushPast = true;
             if (HaulTold || HaulShared) return;
             if (HaulQuiet) { Aboard = Math.Max(0, Aboard - 1); Emit(EventKind.CartRobbed, CartPos, 1, gap <= Carting.NearAt ? "quiet" : "far"); return; }
-            if (gap > Carting.NearAt || Batch != null || !PlayerAlive || Way == null)
+            if (gap > Carting.NearAt || Batch != null || Rod != null || !PlayerAlive || Way == null)
             {
                 int lost = LostUnseen;
                 Aboard = Math.Max(0, Aboard - lost);

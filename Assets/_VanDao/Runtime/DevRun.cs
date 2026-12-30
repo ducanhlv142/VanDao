@@ -506,6 +506,7 @@ namespace VanDao
                     // No beasts there. One look at the night with the watch out, from under the eaves where nobody asks.
                     yield return WhereTheGroundListens();
                     yield return UnderTheCellar();
+                    yield return AtTheWater();
                     World.RehearseStand(World.LandMap.Ground.Points[TownDef.Inn]);
                     World.WaitHour(TownHour.Night);
                     for (int i = 0; i < 60; i++) yield return null;
@@ -546,6 +547,7 @@ namespace VanDao
                 yield return WhereTheGroundListens();
                 yield return NamesOnTheStone();
                 yield return OnTheStage();
+                yield return AtTheWater();
                 yield return OutOfTheBody();
                 yield return WhereSomebodySat();
                 yield return WithTheYoung();
@@ -1366,6 +1368,7 @@ namespace VanDao
             Check(World.AtMount, "on the mountain, not " + World.Place);
             if (!World.AtMount) yield break;
             World.RehearsePupils(3);
+            yield return AtTheWater();
             foreach (LandmarkDef l in World.Mount.Landmarks)
             {
                 yield return Safe();
@@ -1694,6 +1697,42 @@ namespace VanDao
             yield return Safe();
         }
 
+        /// <summary>One water: the rod up, a cast, a fish on the line, one in the hand. What was in the book stays as it was.</summary>
+        IEnumerator AtTheWater()
+        {
+            if (World.Angler?.In(World.Place) == null) yield break;
+            yield return Safe();
+            Flow.Autopilot = Still;
+            World.RehearseHealth();
+            var kept = new List<string>(World.Heard);
+            World.RehearseStand(World.PoolIn(World.Place).stand);
+            yield return Frames(20);
+            if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
+            Check(World.WildThing == Core.World.PoolSpot, "a water in reach: " + World.WildThing + " in " + World.Place);
+            Check(World.BeginAngling(AnglingDef.Rice), "the rod is up in " + World.Place);
+            bool draw = false;
+            Flow.Autopilot = w =>
+            {
+                Angling r = w.Rod;
+                if (r == null) return Still(w);
+                draw = r.Step == AnglingStep.Ready ? !draw : r.Step == AnglingStep.Wind ? r.Power < 0.5f : r.Step == AnglingStep.Bite ? !draw : r.Step == AnglingStep.Fight && r.Run == 0;
+                return new PlayerInput { AimPoint = r.Stand, Draw = draw, Move = new Core.Vec2(0, r.Step == AnglingStep.Fight ? r.Run * (r.Water.Trick == "yield" ? 1 : -1) : 0) };
+            };
+            for (int i = 0; i < 2400 && World.Rod != null; i++) yield return null;
+            if (World.Rod != null) World.PutDownRod();
+            Flow.Autopilot = Still;
+            yield return Frames(30);
+            if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
+            World.RehearseLanding(World.Angler.In(World.Place).Fish[1], 30);
+            yield return Frames(40);
+            Check(Flow.Screen == GameScreen.Talk && World.Landed != null, "what came up in " + World.Place + ": " + Flow.Screen);
+            yield return CloseBoards();
+            World.FreeCatch();
+            World.Heard.RemoveWhere(s => s.StartsWith("fish.", System.StringComparison.Ordinal));
+            foreach (string s in kept) if (s.StartsWith("fish.", System.StringComparison.Ordinal)) World.Heard.Add(s);
+            yield return Safe();
+        }
+
         /// <summary>The cave with everything in it: laid out, looked at, carried about, and one night in the corner. Put back as it was.</summary>
         IEnumerator LivedIn()
         {
@@ -1930,6 +1969,8 @@ namespace VanDao
             report.AppendLine($"      going over, the longest frame took {longest * 1000:0} ms");
             Check(World.AtNether, "on the far bank, not " + World.Place);
             if (!World.AtNether) yield break;
+            World.RehearseWarmth();
+            yield return AtTheWater();
             foreach (LandmarkDef l in World.Nether.Landmarks)
             {
                 yield return Safe();
@@ -2006,6 +2047,7 @@ namespace VanDao
             Check(World.AtSky, "up among the islands, not " + World.Place);
             if (!World.AtSky) yield break;
             SkyDef sky = World.Sky;
+            yield return AtTheWater();
             foreach (LandmarkDef l in sky.Landmarks)
             {
                 World.RehearseStand(World.LandMap.Ground.Points[l.Id]);

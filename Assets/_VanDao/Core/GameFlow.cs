@@ -228,7 +228,7 @@ namespace VanDao.Core
                 case GameScreen.Play:
                     if (World.SoulOut) { PressAsSoul(a); break; }
                     if (World.Trance != null) { if (a == GameAction.Interact) World.RiseUp(); else if (a == GameAction.Back) OpenMenu(GameScreen.Pause); else if (a == GameAction.SlotSwift) press = Command.Dash; break; }
-                    if (PressMarket(a) || PressArena(a) || PressHome(a)) break;
+                    if (PressMarket(a) || PressArena(a) || PressHome(a) || PressAngling(a)) break;
                     if (a >= GameAction.Choice1 && a <= GameAction.Choice10) { UseSlot(a - GameAction.Choice1); break; }
                     switch (a)
                     {
@@ -364,7 +364,7 @@ namespace VanDao.Core
             {
                 carryMs -= VanDao.Core.World.TickMs;
                 BeforeTick?.Invoke();
-                PlayerInput input = Autopilot != null ? Autopilot(World) : new PlayerInput { Move = Move, AimPoint = AimPoint, Press = press, Draw = Draw || DrawingFromSlot };
+                PlayerInput input = Autopilot != null ? Autopilot(World) : new PlayerInput { Move = Move, AimPoint = AimPoint, Press = press, Draw = Draw || DrawingFromSlot || World.Rod != null && (HeldSlots >> SkillBar.Left & 1) != 0 };
                 press = Command.None;
                 World.Tick(input);
                 foreach (GameEvent e in World.Events)
@@ -482,6 +482,7 @@ namespace VanDao.Core
             : World.AtMarket ? MarketPrompt
             : World.AtArena ? ArenaPrompt
             : World.HomeHeld != null || World.HomeWatch != null ? HomePrompt(null)
+            : World.Rod != null ? AnglingPrompt
             : World.Batch != null ? World.Batch.Turns > 0 ? T("ui.prompt.lid") : null
             : World.Astride != null ? T("ui.prompt.dismount") : World.OnWild ? T("ui.prompt.jump_off") : World.Riding ? T("ui.prompt.alight")
             : World.NightOn ? World.CanRingNow ? T("ui.prompt.ring_now") : null

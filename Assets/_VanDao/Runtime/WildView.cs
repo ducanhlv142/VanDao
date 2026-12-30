@@ -54,6 +54,7 @@ namespace VanDao
             MakeTerrain(people, fx);
             MakeStele(people);
             MakeHome(people);
+            MakeAngling();
         }
 
         /// <summary>Never stretched: a wide foot gets a picture of its own.</summary>

@@ -405,6 +405,7 @@ namespace VanDao
             if (w.Action == PlayerAction.Dash) p.Lean = Mathf.Sign(w.PlayerPos.X - prevPlayer.X) * 10;
             if (w.Trance != null) { p.HasBlade = false; p.Tending = true; p.Moving = false; }
             if (w.AtMarket) p.HasBlade = false; // nobody draws down there
+            if (w.Rod != null) { p.HasBlade = false; p.Tending = true; p.Moving = false; }
             PoseBody(w, ref p);
             PoseSeat(w, ref p);
             Vector2 seat = SeatedAt(w) + new Vector2(0, landLift);
