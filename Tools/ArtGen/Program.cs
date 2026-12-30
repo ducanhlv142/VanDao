@@ -35,13 +35,16 @@ static partial class ArtGen
         if (args.Length > 1 && args[0] == "haul") { HaulSheet(args[1]); return 0; }
         if (args.Length > 1 && args[0] == "greats") { GreatSheet(args[1]); return 0; }
         if (args.Length > 4 && args[0] == "mount") { MountScene(args[1], args[2], args[3] == "night", args[4]); return 0; } // a seed, a landmark, "night" or "all", day or night, a file
+        if (args.Length > 3 && args[0] == "nether") { NetherScene(args[1], args[2], args[3]); return 0; } // a seed, a landmark, "crowd", "kids", "ford" or "all", a file
         if (args.Length > 3 && args[0] == "sky") { SkyScene(args[1], args[2], args[3]); return 0; } // a seed, a landmark, "entry", "lair0" or "all", a file
         if (args.Length > 1 && args[0] == "flags") { FeudSheet(args[1]); return 0; }
         if (args.Length > 3 && args[0] == "feud") { FeudScene(args[1], args[2], args[3]); return 0; } // a seed, then fight, blade, cup or maker, a file
         if (args.Length > 2 && args[0] == "soul") { SoulScene(args[1], args[2]); return 0; } // a seed, a file
         if (args.Length > 2 && args[0] == "fight") { SpellScene(args[1], args[2]); return 0; } // a seed, a file
         if (args.Length > 1 && args[0] == "spells") { SpellSheet(args[1], args.Length > 2); return 0; }
+        if (args.Length > 1 && args[0] == "kin") { KinSheet(args[1]); return 0; }
         if (args.Length > 1 && args[0] == "beasts") { BeastSheet(args[1], args.Length > 2); return 0; }
+        if (args.Length > 2 && args[0] == "ride") { BeastScene(args[1], args[2], true); return 0; } // a seed, a file
         if (args.Length > 2 && args[0] == "walk") { BeastScene(args[1], args[2]); return 0; } // a seed, a file
         if (args.Length > 1 && args[0] == "souls") { SoulSheet(args[1]); return 0; }
         if (args.Length > 1 && args[0] == "islands") { SkySheet(args[1]); return 0; }

@@ -7,7 +7,7 @@ namespace VanDao.Core
     public enum GameScreen { Help, Play, Pause, Wardrobe, Talk, Naming, Skills, Maker, Bag, Map }
 
     /// <summary>Things a player can ask for, whatever key they are bound to.</summary>
-    public enum GameAction { SlotLeft, SlotRight, SlotSwift, Interact, Inventory, SwapOutfit, Retry, Save, Load, Help, Back, Quit, Choice1, Choice2, Choice3, Choice4, Choice5, Choice6, Choice7, Choice8, Choice9, Choice10, Circuit, Core, Skills, Up, Down, Prev, Next, Map, Gaze, Ride, Soul, Beast }
+    public enum GameAction { SlotLeft, SlotRight, SlotSwift, Interact, Inventory, SwapOutfit, Retry, Save, Load, Help, Back, Quit, Choice1, Choice2, Choice3, Choice4, Choice5, Choice6, Choice7, Choice8, Choice9, Choice10, Circuit, Core, Skills, Up, Down, Prev, Next, Map, Gaze, Ride, Soul, Beast, Steed }
 
     /// <summary>Text of the data files, however the host loads them.</summary>
     public sealed class GameData
@@ -192,7 +192,9 @@ namespace VanDao.Core
                         case GameAction.Interact:
                             if (World.Batch != null) World.LiftLid();
                             else if (World.Riding) PressRide();
+                            else if (World.Saddled) GetDownAndTouch();
                             else if (World.NightOn) World.RingNow();
+                            else if (World.Leading) AskTurnBack();
                             else if (World.ThingInReach != RiverThing.None && !NearerToHer) TouchRiver();
                             else if (World.AtGrave) TouchGrave();
                             else if (World.CanTendLamp || World.LampInNeed >= 0) press = Command.Tend;
@@ -208,7 +210,7 @@ namespace VanDao.Core
                             else if (World.CanRaiseLamp) press = Command.Tend;
                             break;
                         case GameAction.Inventory:
-                            if (World.Riding) PressRide();
+                            if (World.Riding) PressRide(); else if (World.Saddled) PressSteed();
                             OpenBag();
                             break;
                         case GameAction.SwapOutfit:
@@ -221,6 +223,7 @@ namespace VanDao.Core
                         case GameAction.Ride: PressRide(); break;
                         case GameAction.Soul: PressSoulKey(); break;
                         case GameAction.Beast: PressBeast(); break;
+                        case GameAction.Steed: PressSteed(); break;
                         case GameAction.Map: Open(GameScreen.Map); break;
                         case GameAction.Back: Open(GameScreen.Pause); break;
                         case GameAction.Help: Open(GameScreen.Help); break;
@@ -359,7 +362,7 @@ namespace VanDao.Core
         string Speak(string line, string id)
         {
             // The player learns exactly the names that were said, and from whom.
-            foreach (var (mark, who) in new[] { ("{self}", World.HolderOf(id)), ("{duelist}", VanDao.Core.World.DuelistId), ("{sibling}", VanDao.Core.World.DuelistId + ".sibling"), ("{student}", World.HolderOf(World.StudentId)), ("{lender}", World.Origin?.LenderId), ("{borrower}", World.Souls?.Borrower.Id), ("{swordelder}", World.Feud?.Who("swordelder")), ("{pillelder}", World.Feud?.Who("pillelder")), ("{flagmaker}", World.Feud?.Who("flagmaker")), ("{teaseller}", World.Insight?.TeaSeller.Id), ("{sitter}", World.Insight?.Sitter.Id), ("{beastkeeper}", World.Beasts?.Keeper.Id), ("{mender}", World.Mount?.Who(MountDef.Mender)) })
+            foreach (var (mark, who) in new[] { ("{self}", World.HolderOf(id)), ("{duelist}", VanDao.Core.World.DuelistId), ("{sibling}", VanDao.Core.World.DuelistId + ".sibling"), ("{student}", World.HolderOf(World.StudentId)), ("{lender}", World.Origin?.LenderId), ("{borrower}", World.Souls?.Borrower.Id), ("{swordelder}", World.Feud?.Who("swordelder")), ("{pillelder}", World.Feud?.Who("pillelder")), ("{flagmaker}", World.Feud?.Who("flagmaker")), ("{teaseller}", World.Insight?.TeaSeller.Id), ("{sitter}", World.Insight?.Sitter.Id), ("{beastkeeper}", World.Beasts?.Keeper.Id), ("{mender}", World.Mount?.Who(MountDef.Mender)), ("{rower}", World.Nether?.Who(NetherDef.Rower)) })
             {
                 if (who == null || !line.Contains(mark)) continue;
                 string name = Session.Names.Of(who).BirthName;
@@ -399,8 +402,9 @@ namespace VanDao.Core
             : World.SoulOut ? World.Borrower == BorrowerState.Kneeling ? T("ui.soul.prompt") : null
             : World.Trance != null ? T("ui.insight.rise")
             : World.Batch != null ? World.Batch.Turns > 0 ? T("ui.prompt.lid") : null
-            : World.Riding ? T("ui.prompt.alight")
+            : World.Astride != null ? T("ui.prompt.dismount") : World.OnWild ? T("ui.prompt.jump_off") : World.Riding ? T("ui.prompt.alight")
             : World.NightOn ? World.CanRingNow ? T("ui.prompt.ring_now") : null
+            : World.Leading ? T("ui.prompt.turn_back")
             : World.ThingInReach != RiverThing.None && !NearerToHer ? RiverPrompt
             : World.AtGrave ? GravePrompt
             : World.CanTendLamp && World.Action == PlayerAction.None ? T("ui.prompt.lamp")

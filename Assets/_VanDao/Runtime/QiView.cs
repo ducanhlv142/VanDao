@@ -80,9 +80,13 @@ namespace VanDao
                 case EventKind.SpellFed: case EventKind.WheelTurned: case EventKind.ElementMet: case EventKind.SpellRipe: case EventKind.SnareSprung: case EventKind.SnareBurned: case EventKind.SaplingBreathed: case EventKind.LotusQuenched: case EventKind.BirdStruck:
                 case EventKind.PillarRose: case EventKind.PillarFell: case EventKind.BellRang: case EventKind.MoonBroke: case EventKind.InsightFound: case EventKind.InsightWon: case EventKind.TranceLost: SpellEvent(e, w); break;
                 case EventKind.BeastFound: case EventKind.BeastStartled: case EventKind.PebbleCaught: case EventKind.PebbleMissed: case EventKind.BeastFled: case EventKind.BeastJoined: case EventKind.BeastSmells: case EventKind.BeastOrdered: case EventKind.BeastStruck: BeastEvent(e, w); break;
+                case EventKind.TameStep: case EventKind.TameSlip: case EventKind.TameAnswer: case EventKind.BeastTrusts: case EventKind.BeastShields: case EventKind.BeastMends: case EventKind.KinStormCame: case EventKind.KinBoltTaken: case EventKind.KinBoltHurt: case EventKind.KinStormEnded:
+                case EventKind.SteedMounted: case EventKind.SteedLeft: case EventKind.SteedBurst: KinEvent(e, w); break;
                 case EventKind.LessonBegan: case EventKind.LessonEnded: case EventKind.ThrustRaised: case EventKind.ThrustFeigned: case EventKind.ThrustLocked: case EventKind.ThrustLanded:
                 case EventKind.NightBegan: case EventKind.NightEnded: case EventKind.ClimberCame: case EventKind.ClimberHit: case EventKind.ClimberSlams: case EventKind.ClimberThrough:
                 case EventKind.StoneWoke: case EventKind.PupilStruck: case EventKind.MountBell: MountEvent(e, w); break;
+                case EventKind.LampShaded: case EventKind.LampBared: case EventKind.PostLit: case EventKind.ColdNear: case EventKind.NetherFaint: case EventKind.NamelessClings: case EventKind.NamelessShaken: case EventKind.NamelessCut:
+                case EventKind.NameRemembered: case EventKind.KidHeld: case EventKind.KidFreed: case EventKind.KidRan: case EventKind.EscortEnded: NetherEvent(e); break;
                 case EventKind.TrialEnded:
                     if (e.Tag == "failed" || e.Tag == "great_down" || e.Tag.StartsWith("spar_")) break;
                     Wave(at, 5, w.Realm == Realm.Soul ? SoulQi : w.Realm == Realm.Core ? GoldQi : JadeQi);
@@ -120,7 +124,7 @@ namespace VanDao
         void ShowQi(World w, float dt)
         {
             float step = Time.unscaledDeltaTime;
-            storm = Mathf.MoveTowards(storm, w.Storming ? 1 : 0, dt * 1.2f);
+            storm = Mathf.MoveTowards(storm, w.Storming || w.KinStorm != null ? 1 : 0, dt * 1.2f);
             boltFlash = Mathf.Max(0, boltFlash - step * 5);
             flight = Mathf.MoveTowards(flight, w.Riding ? RideHigh : 0, dt / (w.Riding ? 0.5f : 1.1f));
             Color day = Color.Lerp(BaseSky(), StormSky, storm * (Heavy ? 1 : 0.4f));
@@ -128,7 +132,8 @@ namespace VanDao
             day = Color.Lerp(day, SoulSky, outside * (Heavy ? 0.55f : 0.3f));
             sky.color = Color.Lerp(day, new Color(0.95f, 0.95f, 1.1f), boltFlash * (Heavy ? 0.7f : 0.25f)); // never full white, for the eyes
 
-            mount.enabled = flight > 0;
+            if (w.Riding) onFish = w.Astride != null;
+            mount.enabled = flight > 0 && !onFish;
             if (mount.enabled)
             {
                 mount.transform.localPosition = playerAt + new Vector2(0, Aloft - 0.02f);

@@ -188,6 +188,7 @@ namespace VanDao.Core
             if (Gazing) { Gazing = false; return null; }
             if (AtSky) return "gaze_sky";
             if (AtMount) return "gaze_mount";
+            if (AtNether) return "gaze_nether";
             if (!InLand || !PlayerAlive) return "gaze_here";
             if (QiMilli < Veins.GazeQi * 1000 && !GazesFreely) return "no_qi";
             Gazing = true;
@@ -243,6 +244,7 @@ namespace VanDao.Core
             if (!HasCircuit) return "ride_realm";
             if (InTown) return "ride_town";
             if (AtMount && !GateRaised) return "ride_mount";
+            if (AtNether) return "ride_nether";
             if (CratesHeld > 0) return "ride_laden";
             if (!InLand) return "ride_here";
             // On an island there is no other way to run.
@@ -388,7 +390,7 @@ namespace VanDao.Core
     /// <summary>The vein in words.</summary>
     public sealed partial class GameFlow
     {
-        void PressGaze() { if (World.ToggleGaze() is string why) Say("ui.refused." + why, 2.5f); }
+        void PressGaze() { if (World.AtNether) World.CoverLamp(); else if (World.ToggleGaze() is string why) Say("ui.refused." + why, 2.5f); }
         void PressRide() { if (World.ToggleRide() is string why) Say("ui.refused." + why, 3); }
 
         void SayFromVeins(GameEvent e)

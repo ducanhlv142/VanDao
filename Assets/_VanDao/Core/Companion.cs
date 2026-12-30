@@ -202,7 +202,7 @@ namespace VanDao.Core
             Wildling b = Wild;
             b.Moving = false;
             float far = Vec2.Distance(b.Position, PlayerPos);
-            if (far <= Beasts.FindAt && Heard.Add("beast.met." + d.Id)) Emit(EventKind.BeastFound, b.Position, 0, d.Id);
+            if (far <= Beasts.FindAt && !FightsGreat && Heard.Add("beast.met." + d.Id)) Emit(EventKind.BeastFound, b.Position, 0, d.Id);
             if (Trance != null || Batch != null) return;
             if (d.Bond == BondKind.Swim) { TickLater(b, far); return; }
             if (Riding || Astride != null) { if (b.Engaged) LetBe(b); return; }

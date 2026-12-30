@@ -39,6 +39,8 @@ Mốc hiện tại: P0 xong trên Unity 6.3 LTS (6000.3.31f1), đang ở bước
 | P2 pháp thuật ngũ hành: mười pháp học bằng cách ngồi ngộ ở mười nơi trong ba vùng rộng, tương sinh tương khắc, pháp thuần thì mọc hai lối, hai người mới, ba món đồ, một chuyện dài | Đạt (278/278 trên cả .NET và Mono) | Đã build trên máy Kolf sáng 30/12/2026. Bản Windows tự dùng đủ mười pháp, mở trang pháp thuật và ngồi ngộ ở ba vùng rộng (`-vdstart`, 604/604, có và không có card hình), log sạch. Bản sao bản lưu của Kolf (schema 10) và bản mẫu schema 25 mở được, lưu lại được. **Chưa ai xem hình trong game** | Chờ Kolf |
 | P2 linh thú đồng hành: ba con thú nhỏ ở ba vùng rộng, mỗi con làm quen một kiểu, cho ăn thì lớn qua ba tuổi, đi cùng và nghe sai, một người mới, ba món đồ, một chuyện dài | Đạt (287/287 trên cả .NET và Mono) | Đã build trên máy Kolf sáng 30/12/2026. Bản Windows tự đi cùng cả ba con ở đủ ba tuổi, mở bảng linh thú và soát ô chiêu Sai Linh Thú vừa hàng (`-vdstart`, 628/628, có và không có card hình), log sạch. Bản sao bản lưu của Kolf (schema 10) và bản mẫu schema 26 mở được, lưu lại được. **Chưa ai xem hình trong game** | Chờ Kolf |
 | P2 sơn môn: vùng rộng thứ năm (Núi Cổng Đá), dựng lại cổng, năm người tới xin học, dạy bằng tay, sai việc, sáu viên đá trận, đêm giữ núi, ba người mới, mười ba món đồ, một chuyện dài | Đạt (297/297 trên cả .NET và Mono) | Đã build trên máy Kolf sáng 30/12/2026. Bản Windows tự lên núi, đi hết các nơi, dạy cả năm người, giữ một đêm rồi xuống (`-vdstart`, 691/691, có và không có card hình), log sạch. Khung chậm nhất lúc lên núi chừng 0,02 tới 0,04 giây. Bản sao bản lưu của Kolf (schema 10) và bản mẫu schema 27 mở được, lưu lại được. **Chưa ai xem hình trong game** | Chờ Kolf |
+| P2 Minh giới: vùng rộng thứ sáu (Bờ Bên Kia), lạch cạn trên đồng, đèn cầm tay cạn dần, tám trụ đèn, người quên tên, lời nhắn hai bờ, mười ba món đồ, một chuyện dài | Đạt (307/307 trên .NET, chưa chạy Mono) | **Chưa build**, mới kiểm kiểu với thư viện Unity 2021 và phần thay thế cho UI, phím, đèn. Lượt tự đi `OnTheFarBank` chưa chạy ở đâu cả. Hình chỉ xem trên bảng ghép (`Tools\art.ps1 -Nether`) | Chờ Kolf |
+| P2 thêm bảy loài linh thú, độ thân, thú cũng tu và độ kiếp, cưỡi thú (phím Z) | Đạt (317/317 trên .NET, chưa chạy Mono) | **Chưa build**, mới kiểm kiểu với thư viện Unity 2021 và phần thay thế cho UI, phím, đèn. Lượt tự đi `KinHere` (chơi với từng loài, cưỡi cả bốn con, một trận lôi kiếp) chưa chạy ở đâu cả. Hình chỉ xem trên bảng ghép (`kin`, `ride`) | Chờ Kolf |
 | P0.4 cảnh sạch và cảnh nhiều hiệu ứng ở 900p | | Cùng nhật ký đòn, có ảnh cả hai | Chờ Kolf |
 
 - Test logic: 297/297 trên cả .NET và Mono của Unity (`Tools\test-both.ps1`, sau khi build sơn môn), 540 bản đồ vẽ ra giống nhau. Test "Yêu thú lớn: 60 thế giới" giờ đếm số lần dò đường (nhiều nhất 12, mức chặn 40) thay cho đo mili giây, vì đo giờ thì trượt mỗi khi máy bận. Bản trước đó 235/235 trên cả .NET 8 và Mono của Unity. Chạy một nhóm: `Tools\test.ps1 only "Bến cũ"`. Chia phần để chạy song song: thêm `part 1 3`, `part 2 3`, `part 3 3`. In thời gian của test nào chạy quá một giây. Kịch bản tự chạy trên bản Windows trước khi sửa lỗi hòa ước: 21/21, và 4/4 khi mở lại game để nạp. Chưa chạy lại từ đó đến nay, theo lời Kolf dặn để Kolf tự chơi. 420 bản đồ của 60 thế giới giống hệt nhau trên hai runtime. `Tools\test-both.ps1` chạy cả hai bên rồi so bản đồ. Mono tính số thực khác .NET một chút: so sánh khít số phải chừa sai số, rút vị trí khi vẽ bản đồ thì dùng `StableRandom.Cm` và ép `(float)` ở mỗi bước tính khoảng rút. `Tools\try-build.ps1` cho bản build tự đi qua mọi nơi và mở bản sao của bản lưu cũ, khoảng một phút, không mở cửa sổ.
@@ -241,6 +243,16 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
   - Chuyện dài của phần này không tóm tắt ở đây để khỏi lộ.
   - Bản lưu schema 25, `save-v24.json` do bản trước ghi ra thật.
 
+- **Minh giới, Bờ Bên Kia** (`Core/Nether.cs`, `Core/NetherTalk.cs`, số ở `folk.p1.json` mục `wilds.nether`, hiển thị ở `Runtime/NetherView.cs`, nền ở `Runtime/Pixel/NetherGround.cs`, hình ở `Tools/ArtGen/Nether.cs`).
+  - Sang bằng thuyền đỏ đậu trên lạch cạn ở Đồng Ngoài Đê, một đồng tiền đò. Về thì bờ bên này đã qua một ngày. Bên ấy không có ngày, không ngự kiếm, không khai nhãn, không xuất hồn.
+  - Cái đèn cầm tay là đồng hồ: 60 giây ngoài chỗ tối, vào chỗ có đèn thì ấm lại. Tắt hẳn thì tỉnh dậy ở bờ bên này, mất hai ngày và ba đồng. Phím V che đèn: khó bị thấy hơn nhưng đèn cạn nhanh hơn.
+  - Tám trụ đèn dọc đường, thắp rồi thì sáng mãi, mỗi trụ thêm 5 giây hơi ấm. Thắp đủ tám thì được một món đồ.
+  - Người quên tên thấy đèn thì tới bám. Lướt là họ buông, chém thì họ tan rồi lại về, còn đứng yên soi đèn vào mặt họ một lúc thì họ nhớ ra tên mình. Ba kiểu người, lâu mau khác nhau (0,9 tới 2,3 giây). Tháp Tên thưởng ở mốc 5, 12, 20.
+  - Ba lời nhắn giữa người bên ấy và người còn sống ở bến, trấn, núi. Người sống đã mất vì thời gian trôi thì có câu khác.
+  - Có một đoạn dẫn đường đi chậm qua chỗ tối. Tay giả: chậm 0,25 giây tới nơi 8/8, chậm 0,5 giây 8/8 nhưng có lúc phải quay lại, cắm đầu đi không soi thì 2/8. Một lượt 22 tới 33 giây.
+  - Chỗ của vùng này rút bằng dòng số riêng: 540 dòng bản đồ cũ giống hệt.
+  - Chuyện dài của phần này không tóm tắt ở đây để khỏi lộ.
+  - Bản lưu schema 29, `save-v28.json` do bản 7281417 ghi ra thật.
 - **Sơn môn** (`Core/Mount.cs`, `Core/MountTalk.cs`, số ở `folk.p1.json` mục `wilds.mount`, hiển thị ở `Runtime/MountView.cs`, nền ở `Runtime/Pixel/MountGround.cs`, hình ở `Tools/ArtGen/Mount.cs`).
   - Lên bằng bậc đá ở mép tây Đồng Ngoài Đê. Núi ba tầng, vách đá chỉ hở ở vài chỗ, đi lại tự do. Từ Trúc Cơ trở lên thì dựng lại được cổng.
   - Dựng cổng rồi mỗi ít hôm có một người lên xin học, tất cả năm người. Nhận hay không là tùy người chơi, ai bị từ chối sẽ quay lại sau.
@@ -260,6 +272,15 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
   - Chỗ ở rút bằng dòng số riêng nên thế giới cũ không dời vật gì.
   - Chuyện dài của phần này không tóm tắt ở đây để khỏi lộ.
   - Bản lưu schema 27, `save-v26.json` do bản trước ghi ra thật.
+- **Bảy loài linh thú nữa, độ thân, tu hành, cưỡi** (`Core/Kin.cs`, `Core/KinTalk.cs`, số ở `folk.p1.json` mục `wilds.beasts.kin`, hiển thị ở `Runtime/KinView.cs` và `Runtime/Pixel/Mounts.cs`, hình ở `Tools/ArtGen/Kin.cs`).
+  - Kolf muốn kiểu Pokémon: làm thân nhiều loài rồi đi cùng. Mỗi loài một cách làm quen riêng, không loài nào bắt bằng đánh: ngựa lau (Đồng, nghiêng ngược chiều nó hất), cóc mưa (Đồng, thở cùng nhịp bằng F), rùa bia (Bãi, đẩy về vũng nước), gà gáy sai giờ (Trấn, ban ngày, chạm ba lần), hươu rêu (Núi, bước lại các bước của nó), tê tê đồng (Núi, né năm cú lăn), chép mây (Biển Mây, bay theo).
+  - Độ thân 0 tới 100, bốn nấc: chịu cho cưỡi, tự ra tay, đỡ thay một đòn chí mạng mỗi ngày, sai không tốn linh lực. Lên bằng vuốt ve, cho ăn, đi cùng, đánh cùng.
+  - "Đâu phải mỗi con người có thể tu": con đã khôn thì tự tích đạo hạnh theo ngày và theo trận, đủ thì đón lôi kiếp. Vòng vàng là sét đánh vào nó, đứng vào thì chịu thay; vòng đỏ là đánh vào mình, né. Qua được thì thành yêu đan, dáng thứ tư. Thú hoang cũng già đi theo năm của thế giới (1800 và 18000 ngày).
+  - Cưỡi: phím Z. Ngựa nhanh nhất và húc xuyên địch, hươu nhảy qua vật cản, rùa đi trong nước và rút vào mai, chép bay không tốn linh lực. Vung kiếm thì tự xuống, trúng đòn thì ngã (trừ rùa). Không cưỡi trong trấn và bờ bên kia.
+  - Tay giả làm quen: chậm 0,2 giây được 5/5 ở cả bảy loài (4 tới 17 giây), chậm 0,38 giây vẫn 5/5, đứng yên 0/5. Có thể dễ với người thật.
+  - Gợi ý về một con đã gặp giờ chỉ hiện khi ở gần chỗ nó, để không che các gợi ý khác.
+  - Bản lưu schema 31, `save-v29.json` do bản 8cbdea2 ghi ra thật. Schema 30 để cho phần giao diện.
+  - Xem đầu tiên: người ngồi trên lưng thú có khớp không lúc phi và lúc nhảy, mũi tên của ngựa (chỉ hướng cần nghiêng) có hiểu ngay không, vòng thở của cóc, vệt lăn của tê tê, hai màu vòng sét.
 - **Pháp thuật ngũ hành và ngộ đạo** (`Core/Spells.cs`, `Core/Insight.cs`, số ở `abilities.p0.json` mục `arts` và `elements`, nơi chốn ở `folk.p1.json` mục `wilds.insight`, hiển thị ở `Runtime/SpellView.cs`, hình ở `Tools/ArtGen/Spells.cs`).
   - Làm vì Kolf từng thấy game giống kiếm hiệp hơn tu tiên. Mỗi hành hai pháp, pháp nào cũng để lại một thứ sống riêng trên đất: mọc, cháy, đứng, ngân, chảy. Các thứ ấy gặp nhau thì có chuyện: nước dập lửa ra hơi, lửa đốt dây leo, nước tưới cây.
   - Tương sinh: pháp kế trong vòng Mộc Hỏa Thổ Kim Thủy tung trong 6 giây thì nửa giá và mạnh gấp rưỡi. Đủ năm hành nối nhau thì mọi pháp sẵn sàng ngay và được nuôi trong 6 giây. Ô chiêu được nuôi sáng lên theo màu hành, năm hạt quanh chân cho biết vòng đi tới đâu.
@@ -335,6 +356,8 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 
 ## Việc kế
 
+- Build bản có Minh giới (hình mới, `-Build` tự gọi `-Setup`, nhớ commit `.png.meta`), chạy test trên Mono và `-vdstart` (bước `OnTheFarBank`; nhật ký ghi khung chậm nhất lúc sang bờ).
+- Kolf nhìn trước nhất ở Minh giới: có thấy thuyền đỏ trên đồng không, tối quá hay vừa, 60 giây đèn có gấp quá không, có tự hiểu là đứng yên soi đèn vào người quên tên không, vòng sáng quanh họ có dễ đọc không, có nhớ phím V không, trụ đèn có dễ thấy không.
 - Kolf nhìn trước nhất ở pháp thuật: đốm sáng lúc ngồi ngộ có theo kịp không, có thấy chỗ ngồi khi đi ngang không, nhiều pháp cùng lúc có rối mắt không, có nhận ra ô nào đang được nuôi không, xô trụ có đổ đúng chỗ ngắm không, sen lửa có dễ tự đốt mình quá không.
 - Kolf nhìn trước nhất ở xuất hồn: camera theo hồn có mượt không, xác ngồi lại có dễ thấy không, có biết đi hướng nào để tìm người lạc không, vạch báo quạ bổ có kịp chém không, lúc đứa trẻ mở mắt có nhận ra không, lôi kiếp thứ ba có rối không.
 - Kolf nhìn trước nhất ở trận cờ: có kịp né không, có nhận ra lá nào đang rũ để chém không, trận có dài hay khó quá không, đòn của năm lá có phân biệt được không, trại và cờ có chắn lối không.

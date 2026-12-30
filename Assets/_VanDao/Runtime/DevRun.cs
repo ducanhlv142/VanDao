@@ -513,6 +513,7 @@ namespace VanDao
                 yield return HuntTheGreat(to == Place.Plain);
                 if (to == Place.Plain) yield return AmongTheIslands();
                 if (to == Place.Plain) yield return OnTheMountain();
+                if (to == Place.Plain) yield return OnTheFarBank();
                 yield return OutOfTheBody();
                 yield return WhereSomebodySat();
                 yield return WithTheYoung();
@@ -900,9 +901,88 @@ namespace VanDao
             yield return null;
             if (World.CanTendBeasts) Check(Flow.Screen == GameScreen.Talk, "the board of " + kind.Id);
             yield return CloseBoards();
+            yield return KinHere();
             if (!World.AtPlain) yield break;
             World.RehearseStand(World.BeastSpot(Place.Plain, CompanionsDef.Hut) + new Core.Vec2(0, -1.5f));
             yield return Frames(10);
+        }
+
+        /// <summary>The later kinds of this land play for a while with somebody who answers as well as they can. On the plain every steed is ridden, and a beast sits under its own storm.</summary>
+        IEnumerator KinHere()
+        {
+            foreach (CompanionDef kind in World.Beasts.Kinds)
+            {
+                if (!kind.IsLater || kind.Land != World.Place || World.CompanionOf(kind.Id) != null) continue;
+                yield return Safe();
+                World.RehearseHealth();
+                World.RehearseNoShy();
+                if (World.InTown) World.WaitHour(TownHour.Day);
+                Core.Vec2 home = World.BeastSpot(World.Place, kind.Id);
+                if (World.AtSky) { Flow.Press(GameAction.Ride); yield return Frames(4); Check(World.Riding, "up to swim with it: " + Flow.Message); if (!World.Riding) continue; }
+                else World.RehearseStand(home + new Core.Vec2(-1.6f, 0));
+                yield return Frames(6);
+                Debug.Log("[RUN] " + kind.Id + " is " + (World.Wild == null ? "not about" : World.Wild.Def.Id == kind.Id ? "here" : "behind " + World.Wild.Def.Id));
+                Flow.Autopilot = w =>
+                {
+                    Wildling b = w.Wild;
+                    if (b == null) return Still(w);
+                    if (w.AtSky) w.RehearseQi();
+                    Core.Vec2 to = b.Position - w.PlayerPos, move = to;
+                    if (b.Engaged) switch (b.Def.Bond)
+                    {
+                        case BondKind.Buck: move = b.Mood == WildMood.Hop && b.Way >= 0 ? World.FourWays[(b.Way + 2) % 4] : Core.Vec2.Zero; break;
+                        case BondKind.Breathe: return new PlayerInput { AimPoint = b.Position, Draw = b.Mood == WildMood.Play };
+                        case BondKind.Push: { Core.Vec2 behind = b.Position - (b.Mark - b.Position).NormalizedOr(Core.Vec2.Zero) * 0.85f; move = Core.Vec2.Distance(behind, w.PlayerPos) > 0.25f ? behind - w.PlayerPos : to; break; }
+                        case BondKind.Echo: move = b.Mood == WildMood.Watch && w.TimeMs - b.MoodFromMs > 300 && b.Heard < b.Calls.Count ? World.FourWays[b.Calls[b.Heard]] : Core.Vec2.Zero; break;
+                        case BondKind.Dodge: move = b.Mood == WildMood.Hop || b.Mood == WildMood.Perk && w.TimeMs - b.MoodFromMs > w.Beasts.Kin.LockMs ? new Core.Vec2(-b.Facing.Y, b.Facing.X) : Core.Vec2.Zero; break;
+                        case BondKind.Swim: if (to.Length < 2) move = Core.Vec2.Zero; break;
+                    }
+                    return new PlayerInput { AimPoint = b.Position, Move = move.Length < 0.1f ? Core.Vec2.Zero : move.NormalizedOr(Core.Vec2.Zero) };
+                };
+                for (int i = 0; i < 3000 && World.CompanionOf(kind.Id) == null && !World.IsShy(kind.Id); i++) yield return null;
+                Flow.Autopilot = Still;
+                yield return Frames(2);
+                Debug.Log("[RUN] " + kind.Id + (World.CompanionOf(kind.Id) != null ? " comes along" : " does not come along"));
+                yield return CloseBoards();
+                if (World.AtSky && World.Riding) { World.RehearseStand(World.LandMap.Ground.Points[SkyDef.Cranes]); yield return Tapped(Key.G); }
+            }
+            if (!World.AtPlain) yield break;
+            foreach (CompanionDef kind in World.Beasts.Kinds)
+            {
+                if (!kind.IsLater) continue;
+                foreach (int growth in new[] { 0, World.Beasts.Grow[0], World.Beasts.Grow[1], -1 })
+                {
+                    yield return Safe();
+                    World.RehearseHealth();
+                    World.RehearseKin(kind.Id, growth < 0 ? World.Beasts.Grow[1] : growth, 60, growth < 0);
+                    foreach (AllyAct act in new[] { AllyAct.Ram, AllyAct.Rain, AllyAct.Shield, AllyAct.Crow, AllyAct.Mend, AllyAct.Roll, AllyAct.Wave }) { World.RehearseAlly(act); yield return Frames(2); }
+                    World.RehearseAlly(AllyAct.Follow);
+                    if (kind.Steed == null || growth == 0) continue;
+                    World.RehearseStand(World.LandMap.Ground.Gates[Place.Coast]);
+                    yield return Frames(2);
+                    yield return Tapped(Key.Z);
+                    Check(World.Astride != null && World.Astride.Def == kind, "Z sits on " + kind.Id + ": " + Flow.Message);
+                    Flow.Autopilot = w => new PlayerInput { AimPoint = w.PlayerPos, Move = new Core.Vec2(Mathf.Cos(w.TimeMs / 700f), Mathf.Sin(w.TimeMs / 700f)) };
+                    yield return Frames(20);
+                    yield return Tapped(Key.Space);
+                    yield return Frames(30);
+                    Flow.Autopilot = Still;
+                    if (World.Astride != null) yield return Tapped(Key.Z);
+                    Check(World.Astride == null && !World.Riding, "Z again comes down from " + kind.Id);
+                    yield return Frames(4);
+                }
+            }
+            // Nobody stands in for this one, so it ends badly and soon.
+            yield return Safe();
+            World.RehearseHealth();
+            Companion last = World.RehearseKin(CompanionsDef.Toad, World.Beasts.Grow[1], 60, false, World.Beasts.Kin.DaoNeed);
+            World.RehearseStand(World.LandMap.Ground.Gates[Place.Coast] + new Core.Vec2(0, -1));
+            yield return Frames(3);
+            World.Cross(last);
+            Check(World.KinStorm != null, "its storm comes: " + World.WhyNotCross(last));
+            for (int i = 0; i < 1800 && World.KinStorm != null; i++) { World.RehearseHealth(); yield return null; }
+            Check(World.KinStorm == null, "its storm passes");
+            yield return CloseBoards();
         }
 
         /// <summary>Every place of this land where a spell can be understood: its board opens, and where the hour is right somebody sits down and follows the light. On the plain, the stall.</summary>
@@ -1216,6 +1296,7 @@ namespace VanDao
                 Flow.Autopilot = Still;
                 Check(World.Lesson == null && good >= 2, "out of the way of " + good + " thrusts from " + p.Def.Key);
             }
+            yield return KinHere();
             for (int i = 0; i < World.StoneSpots; i++) World.RehearseStone(i, i < 3 ? WardStone.None : (WardStone)(i - 2));
             World.RehearseNightDue();
             yield return Safe();
@@ -1248,6 +1329,73 @@ namespace VanDao
             Flow.Press(GameAction.Interact);
             yield return Frames(10);
             Check(World.AtPlain, "down on the plain again, not " + World.Place);
+        }
+
+        /// <summary>Over in the red boat: every place, every lamp, one of each kind that has no name, and the road with those who follow a light.</summary>
+        IEnumerator OnTheFarBank()
+        {
+            if (World.Nether == null || !World.AtPlain) yield break;
+            yield return Safe();
+            World.RehearseHealth();
+            World.RehearseStand(World.FordAt);
+            yield return Frames(10);
+            Flow.Press(GameAction.Interact);
+            yield return null;
+            Check(World.WildThing == "ford" && Flow.Screen == GameScreen.Talk, "the red boat: " + World.WildThing + ", " + Flow.Screen);
+            yield return CloseBoards();
+            World.RehearseNether();
+            float last = Time.realtimeSinceStartup, longest = 0;
+            for (int i = 0; i < 40; i++) { yield return null; float now = Time.realtimeSinceStartup; longest = Mathf.Max(longest, now - last); last = now; }
+            report.AppendLine($"      going over, the longest frame took {longest * 1000:0} ms");
+            Check(World.AtNether, "on the far bank, not " + World.Place);
+            if (!World.AtNether) yield break;
+            foreach (LandmarkDef l in World.Nether.Landmarks)
+            {
+                yield return Safe();
+                World.RehearseWarmth();
+                World.RehearseStand(World.LandMap.Ground.Points[l.Id]);
+                yield return Frames(10);
+                Check(World.HasSeen(l.Id), "found " + l.Id);
+                Flow.Press(GameAction.Interact);
+                yield return null;
+                if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
+            }
+            for (int i = 0; i < World.Nether.Posts; i++)
+            {
+                yield return Safe();
+                World.RehearseStand(World.PostAt[i]);
+                yield return Frames(6);
+                Flow.Press(GameAction.Interact);
+                yield return Frames(6);
+                Check(World.IsPostLit(i), "lamp " + i + " by the path: " + World.WildThing);
+                if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
+            }
+            Core.Vec2 dark = World.LandMap.Ground.Points[NetherDef.Bridge];
+            foreach (NamelessKind kind in new[] { NamelessKind.Drifter, NamelessKind.Mourner, NamelessKind.Runner })
+            {
+                yield return Safe();
+                World.RehearseWarmth();
+                World.RehearseStand(dark);
+                Nameless x = World.RehearseNameless(kind, World.PlayerPos + new Core.Vec2(2.3f, 0));
+                int called = World.NamesCalled;
+                Flow.Autopilot = w => new PlayerInput { AimPoint = x.Position, Press = w.ClingingNow > 0 ? Command.Dash : Command.None };
+                for (int i = 0; i < 1500 && World.NamesCalled == called && World.AtNether; i++) { World.RehearseHealth(); yield return null; }
+                Check(World.NamesCalled > called, kind + " remembers a name");
+                Flow.Autopilot = Still;
+            }
+            World.CoverLamp();
+            yield return Frames(30);
+            Check(World.LampCovered, "a sleeve over the lamp");
+            World.CoverLamp();
+            yield return LookAtMap();
+            yield return Safe();
+            World.Crowd.Clear();
+            World.RehearseWarmth();
+            World.RehearseStand(World.LandMap.Ground.Gates[Place.Plain]);
+            yield return Frames(10);
+            Flow.Press(GameAction.Interact);
+            yield return Frames(10);
+            Check(World.AtPlain, "back over the water, not " + World.Place);
         }
 
         /// <summary>Up out of the plain, over the edge on the sword, one of everything that is met up there, and down again.</summary>
@@ -1324,6 +1472,7 @@ namespace VanDao
             Check(World.AtSky && !World.InTrial, "beaten among the islands");
             Flow.Autopilot = Still;
             for (int i = 0; i < 600 && !World.IsSafePoint; i++) yield return null;
+            yield return KinHere();
             yield return LookAtMap();
             World.RehearseGate(Place.Plain);
             yield return null;

@@ -125,7 +125,7 @@ namespace VanDao.Core
         // ---- leaving and coming back ----
 
         public bool HasSoulArt => Souls != null && Way != null && Realm >= Realm.Soul;
-        public string WhyNotLeave => !HasSoulArt ? "realm" : !InLand || AtSky || AtMount ? "where" : !IsSafePoint ? "busy" : SoulMilli < Souls.Least * 1000 ? "weak" : null;
+        public string WhyNotLeave => !HasSoulArt ? "realm" : !InLand || AtSky || AtMount || AtNether ? "where" : !IsSafePoint ? "busy" : SoulMilli < Souls.Least * 1000 ? "weak" : null;
 
         public void LeaveBody()
         {

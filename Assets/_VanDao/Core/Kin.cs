@@ -95,7 +95,7 @@ namespace VanDao.Core
                 foreach (var b in herbs.Beds) busy.Add((b.at, 3.5f));
                 foreach (string old in OldBeastSpots(land)) busy.Add((BeastSpot(land, old), 9));
             }
-            if (land == Place.Plain) { busy.Add((CampAt, 5)); busy.Add((UpdraftAt, 5)); busy.Add((StairAt, 5)); foreach (string t in FeudDef.Trades) busy.Add((FeudCamp(t), 5)); }
+            if (land == Place.Plain) { busy.Add((CampAt, 5)); busy.Add((UpdraftAt, 5)); busy.Add((StairAt, 5)); if (Wilds.Nether != null) busy.Add((FordAt, 5)); foreach (string t in FeudDef.Trades) busy.Add((FeudCamp(t), 5)); }
             if (land == Place.Mount) foreach (Vec2 p in StoneAt) busy.Add((p, 3));
             var spots = new Dictionary<string, Vec2>();
             foreach (CompanionDef k in Beasts.Kinds)
@@ -657,7 +657,7 @@ namespace VanDao.Core
                 {
                     t.Hits++;
                     Emit(EventKind.KinBoltHurt, t.At, Kin.BoltHits - t.Hits, t.Who.Def.Id);
-                    if (t.Hits >= Kin.BoltHits) { EndKinStorm("hurt"); return; }
+                    if (t.Hits >= Kin.BoltHits) { EndKinStorm("down"); return; }
                 }
             }
             if (t.Sent >= Kin.Bolts && t.Bolts.Count == 0) EndKinStorm("done");
@@ -694,6 +694,7 @@ namespace VanDao.Core
             if (WhyNotCarry(c) is string why) return why;
             if (!InLand) return "steed_here";
             if (InTown) return "steed_town";
+            if (AtNether) return "steed_nether";
             if (AtSky && !c.Def.Steed.Flies) return "steed_sky";
             if (AtMount && c.Def.Steed.Flies && !GateRaised) return "ride_mount";
             if (CratesHeld > 0) return "steed_laden";
