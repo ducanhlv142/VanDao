@@ -15,7 +15,7 @@ namespace VanDao
         sealed class DreamBody { public FigureRig Rig; public Shape Who; public Vector2 Last; public float Stride; }
 
         Transform dreamRoot, dreamPeople, dreamFx;
-        (DreamRun run, int room, DreamPhase phase) dreamOf;
+        (DreamRun run, WildMap map, DreamPhase phase) dreamOf; // the map and not the number: two rooms in a row can carry the same one
         bool dreamShown;
         readonly List<DreamBody> dreamBodies = new List<DreamBody>();
         readonly List<SpriteRenderer> dreamThings = new List<SpriteRenderer>();
@@ -61,7 +61,7 @@ namespace VanDao
         }
 
         /// <summary>Another room is another floor plan, though the place is the same.</summary>
-        bool DreamTurned(World w) => w.Dreaming && (dreamOf.run != w.Dream || dreamOf.room != w.Dream.Room);
+        bool DreamTurned(World w) => w.Dreaming && (dreamOf.run != w.Dream || dreamOf.map != w.Map(Place.Dream));
 
         // ---- one more of each, when there is none to spare ----
 
@@ -163,7 +163,7 @@ namespace VanDao
             if (!w.Dreaming) { if (dreamShown) HideDream(); return; }
             dreamShown = true;
             DreamRun d = w.Dream;
-            dreamOf = (d, d.Room, d.Phase);
+            dreamOf = (d, w.Map(Place.Dream), d.Phase);
             mirrored = d.Under(DreamLaw.Mirror);
             thingsUsed = linesUsed = ringsUsed = fansUsed = selvesUsed = lightsUsed = 0;
             ShowLaws(w, d, dt);
