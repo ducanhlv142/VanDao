@@ -163,7 +163,7 @@ static partial class CoreTests
                 Begin(); f.Autopilot = Idle; for (int i = 0; i < 9000 && w.InTrial; i++) { if (w.AtCoast) w.TideMs = 0; Frames(f, 1); }
                 Check(!w.InTrial && w.PlayerAlive && w.RivalId == null && w.Day == day && w.Coins == 30 && !w.HasWon(id), "lost more than a bout"); Whole(f.Message); Equal(60, w.PlayerHp, "hurt afterwards");
                 // Who watches the other's hands wins, and is given one thing once.
-                Quiet(f); Begin(); w.PlayerHp = w.MaxHp; int hits = 0; f.Autopilot = x => { if (x.AtCoast) x.TideMs = 0; hits = Math.Max(hits, x.TrialHits); return Hunter(x); }; for (int i = 0; i < 6000 && w.InTrial; i++) Frames(f, 1); Equal(f.T("ui.storm.spar_bout_won_first"), f.Message, "after the first"); f.Autopilot = Idle; Frames(f, 40);
+                Quiet(f); Begin(); w.PlayerHp = w.MaxHp; int hits = 0; Func<World, PlayerInput> hands = Sparrer(180); f.Autopilot = x => { if (x.AtCoast) x.TideMs = 0; hits = Math.Max(hits, x.TrialHits); return hands(x); }; for (int i = 0; i < 6000 && w.InTrial; i++) Frames(f, 1); Equal(f.T("ui.storm.spar_bout_won_first"), f.Message, "after the first"); f.Autopilot = Idle; Frames(f, 40);
                 Check(w.HasWon(id) && w.Bag.Exists(b => b.Def.Id == w.Veins.Rival(id).PrizeId), "a careful player lost to the " + trade); if (realm == Realm.Core) told += trade + " " + hits + " đòn  ";
                 Quiet(f); Begin(); w.DamageShade(100000); Frames(f, 2); Check(!w.InTrial, "goes on"); Equal(1, w.Bag.Count(i => i.Def.Id == w.Veins.Rival(id).PrizeId), "a prize each time"); Check(w.IsSafePoint, "still fighting");
             }

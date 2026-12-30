@@ -289,7 +289,7 @@ namespace VanDao.Core
 
         TrialDef Trial => rifting ? Wilds.Storm : Way.Trials[(int)Realm];
         /// <summary>Who stands guard: a student first, then the house one belongs to, then a friend who owes somebody a night's watch.</summary>
-        public string GuardId => Paths == null ? null : StudentId ?? (Disciple ? Paths.NoviceId : Heard.Contains("shard_writer") && !IsHeir(Paths.WandererId) ? Paths.WandererId : Heard.Contains("seeker_in") ? Wilds.SeekerId : null);
+        public string GuardId => Paths == null ? null : StudentId ?? (Disciple ? Paths.NoviceId : Heard.Contains("shard_writer") && !IsHeir(Paths.WandererId) ? Paths.WandererId : Heard.Contains("seeker_in") ? Wilds.SeekerId : null) ?? FellowGuard;
 
         public bool QuietAtVeinNow => QuietAtVein;
         bool QuietAtVein => AtVein && Free && Way != null && Sister != SisterState.Fleeing && Sister != SisterState.Coming && Sister != SisterState.Following;
@@ -338,6 +338,7 @@ namespace VanDao.Core
             lenderSpent = guardSpent = shadeBeaten = wardSpent = stormGraced = false;
             aidsSpent = 0;
             Shade = ShadePhase.None;
+            ForgetAdept();
             beast = null;
             Hunted = false;
             buffered = Command.None;
@@ -349,6 +350,7 @@ namespace VanDao.Core
         {
             if (!InTrial && Shade != ShadePhase.Idle) return;
             TickShade();
+            if (adept != null) TickFoeArts();
             if (!Storming) return;
             if (BoltsLeft > 0 && TimeMs >= nextBoltMs)
             {
@@ -461,6 +463,7 @@ namespace VanDao.Core
             beast = rivalFoe = null;
             RivalId = null;
             Shade = ShadePhase.None;
+            ForgetAdept();
             Bolts.Clear(); Sparks.Clear();
             BoltsLeft = 0;
             if (Action != PlayerAction.None) Begin(PlayerAction.None);
@@ -521,6 +524,9 @@ namespace VanDao.Core
         {
             Shade = p;
             ShadePhaseMs = TimeMs;
+            if (p == ShadePhase.None) ForgetAdept();
+            else if (p == ShadePhase.Chase && adept != null) NextFoeArt();
+            else if (p == ShadePhase.Telegraph) adeptRaised = true;
             if (beast != null) Hunted = p != ShadePhase.None && p != ShadePhase.Idle;
         }
 
@@ -541,6 +547,7 @@ namespace VanDao.Core
             bool great = FightsGreat, asleep = great && Shade == ShadePhase.Idle;
             if (great && (amount = GreatFeels(amount)) == 0) return;
             amount = Benighted(Burdened(amount, ShadePos), ShadePos);
+            if (FoeShield > 0 && (amount = PastShield(amount)) == 0) { if (charges) GainCharge(1); return; }
             ShadeHp = Math.Max(0, ShadeHp - amount);
             Emit(EventKind.ShadeHit, ShadePos, amount);
             if (charges) GainCharge(1);
@@ -550,6 +557,7 @@ namespace VanDao.Core
                 else if (Foe.Move == "burst") Blink();
                 if (warden) WardenHurt(amount, ambush);
                 if (great) GreatHurt(amount, asleep);
+                AdeptHurt();
                 return;
             }
             shadeBeaten = true;
@@ -596,12 +604,13 @@ namespace VanDao.Core
                     break;
                 case ShadePhase.Chase:
                     bool ready = foe.Move == "charge" ? to.Length <= foe.Range * 0.85f && ShadeElapsedMs >= 400
+                        : FarShape(foe.Move) ? to.Length <= foe.Range * 0.85f && ShadeElapsedMs >= 300
                         : foe.Move == "burst" ? to.Length <= 6 && (to.Length >= 3 || ShadeElapsedMs >= 1200)
                         : to.Length <= foe.Range * 0.8f;
                     if (ready && LineClear(ShadePos, prey))
                     {
                         ShadeFacing = to.NormalizedOr(ShadeFacing);
-                        ShadeAim = prey;
+                        ShadeAim = foe.Move == "nova" ? ShadePos : prey;
                         SetShade(ShadePhase.Telegraph);
                         Emit(EventKind.ShadeRaised, ShadePos);
                         break;
@@ -613,8 +622,10 @@ namespace VanDao.Core
                     break;
                 case ShadePhase.Telegraph:
                     if (ShadeElapsedMs < foe.TelegraphMs) break;
+                    if (adept != null) DoubleStrikes(foe);
+                    if (FarShape(foe.Move)) { ReleaseFoeArt(foe); if (Shade == ShadePhase.Telegraph) SetShade(ShadePhase.Recover); break; }
                     if (foe.Move == "charge") { rushed = 0; rushHit = false; SetShade(ShadePhase.Rush); Emit(EventKind.ShadeStruck, ShadePos); break; }
-                    bool burst = foe.Move == "burst";
+                    bool burst = foe.Move == "burst" || foe.Move == "nova";
                     Emit(EventKind.ShadeStruck, burst ? ShadeAim : ShadePos);
                     SetShade(ShadePhase.Recover);
                     StrikeMoon(p => burst ? Vec2.Distance(ShadeAim, p) <= foe.Range : Geometry.InArc(ShadePos, ShadeFacing, foe.Range, foe.Arc, p));
@@ -635,7 +646,7 @@ namespace VanDao.Core
                     else if (rushed >= foe.Range) SetShade(ShadePhase.Recover);
                     break;
                 case ShadePhase.Recover:
-                    if (ShadeElapsedMs >= foe.RecoverMs && !FoeHeld) SetShade(ShadePhase.Chase);
+                    if (ShadeElapsedMs >= foe.RecoverMs * (100 + AwePercent) / 100 && !FoeHeld) SetShade(ShadePhase.Chase);
                     break;
             }
         }
@@ -745,6 +756,7 @@ namespace VanDao.Core
         {
             SayFromPier(e);
             SayFromVeins(e);
+            SayFromFellows(e);
             SayFromAlchemy(e);
             SayFromHaul(e);
             SayFromGreat(e);

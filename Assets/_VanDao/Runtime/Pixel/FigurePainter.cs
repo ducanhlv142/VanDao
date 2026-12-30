@@ -513,6 +513,7 @@ namespace VanDao
                 if (shut) { P(2, 0, line); P(3, 0, line); P(2, -1, skin.Base); P(3, -1, skin.Base); }
                 else { P(2, 0, white); P(3, 0, Ink.Mix(iris, line, 0.35f)); P(3, 1, iris); }
                 P(4, 4, skin.Line);
+                if (v.Blind != 0) for (int x = -2; x <= 4; x++) { P(x, -1, v.Blind); P(x, 0, Ink.Mix(v.Blind, line, x == 4 ? 0.1f : 0.3f)); P(x, 1, Ink.Mix(v.Blind, line, 0.5f)); }
                 if (v.Brow > 1.3f) { P(2, -3, v.Brows); P(3, -3, v.Brows); }
                 if (v.Stubble) { P(2, 5, skin.Dark); P(3, 5, skin.Dark); P(1, 4, skin.Dark); }
                 return;
@@ -533,6 +534,7 @@ namespace VanDao
                 if (v.Old) P(outer, 3, skin.Dark);
                 if (v.Freckles) P(inner, 3, skin.Dark);
             }
+            if (v.Blind != 0) for (int x = -5; x <= 4; x++) { P(x, -1, v.Blind); P(x, 0, Ink.Mix(v.Blind, line, 0.25f)); P(x, 1, Ink.Mix(v.Blind, line, 0.5f)); }
             P(0, 2, skin.Dark);
             uint lip = woman ? 0xFFC4505A : skin.Line;
             P(-1, 4, lip); P(0, 4, lip);
@@ -568,6 +570,7 @@ namespace VanDao
                 if (v.Freckles) for (int n = 0; n < 3; n++) c.Dot(x + (n - 1) * 1.5f, 4.6f + n % 2, skin.Dark);
             }
             float mouth = 8.2f;
+            if (v.Blind != 0) c.Box(-12, -3.4f, 26, 6.6f).Within().Fill(v.Blind);
             uint lip = woman ? 0xFFC4505A : Ink.Mix(skin.Line, skin.Dark, 0.3f);
             if (side)
             {

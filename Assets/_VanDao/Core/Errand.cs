@@ -72,6 +72,7 @@ namespace VanDao.Core
             if (topic == "pupil_job") { PupilJobOptions(id, list); return list; }
             if (topic == "nether_child") { NetherChildOptions(id, list); return list; }
             if (topic == "pupil_road") { PupilRoadOptions(id, list); return list; }
+            if (topic == DebateTopic) { DebateOptions(id, list); return list; }
             if (InBrewTopic) { AlchemyOptions(id, list); return list; }
             if (InItemTopic) { ItemOptions(id, list); return list; }
             if (!World.IsHeir(id)) StoryOptions(id, list);
@@ -82,6 +83,7 @@ namespace VanDao.Core
             if (World.IsHeir(id)) SeclusionOptions(id, list);
             // Whoever was robbed does no favours. Carrying is not a favour, and it is how the debt gets paid.
             if (World.Shuns(id) && TradeOf(id) != "porter") return list;
+            FellowOptions(id, list);
             GateOptions(id, list);
             WildOptions(id, list);
             PlainOptions(id, list);

@@ -47,8 +47,9 @@ namespace VanDao.Core
         public string NameOver(string id)
         {
             if (!Settings.ShowNames || Session.Names == null) return null;
-            string label = LabelOf(id);
-            return label == RoleOf(id) ? null : label;
+            string label = LabelOf(id), sense = SenseLine(id);
+            if (label == RoleOf(id)) return sense;
+            return sense == null ? label : label + " · " + sense;
         }
 
         void StartPages(string text)

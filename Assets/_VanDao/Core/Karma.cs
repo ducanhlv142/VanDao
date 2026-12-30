@@ -563,6 +563,7 @@ namespace VanDao.Core
             m.People[at].Hidden = true;
             ShadePos = Resolve(m.People[at].Position, Tuning.DuelistRadius);
             fighting = at;
+            FightAs(f.Id, 0);
             WakeBeast();
         }
         /// <summary>Whose clothes the one who fights wears.</summary>

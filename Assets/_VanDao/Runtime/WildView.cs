@@ -48,6 +48,7 @@ namespace VanDao
             MakeNether(people, fx);
             MakeDream(people, fx);
             MakeRoad(people);
+            MakeAdepts(people, fx);
             MakeTerrain(people, fx);
         }
 
@@ -143,6 +144,7 @@ namespace VanDao
             thread.enabled = tide.enabled = floodView.enabled = false;
             if (w.FightsGreat) return ShowGreatDanger(w);
             foreach (LineRenderer r in aimRings) r.enabled = false;
+            if (ShowAdeptDanger(w)) return true;
             if (w.Shade != ShadePhase.Telegraph && w.Shade != ShadePhase.Rush || w.Foe.Move != "charge" && w.Foe.Move != "burst") return false;
             float done = w.Shade == ShadePhase.Rush ? 1 : Mathf.Clamp01(w.ShadeElapsedMs / (float)w.Foe.TelegraphMs);
             var warm = new Color(1, 0.56f, 0.22f);

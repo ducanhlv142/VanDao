@@ -7,7 +7,7 @@ namespace VanDao.Core
     public sealed class ElementRules
     {
         public int FeedMs, FedCostPercent, FedPowerPercent, WheelMs, OvercomePercent, FeedsPercent, Ripe;
-        /// <summary>What each kind of foe is made of. Whoever is not listed is a person, and a person is all five.</summary>
+        /// <summary>What each kind of foe is made of. Whoever is not listed is a person, and a person is all five, or what they are doing at the moment.</summary>
         public readonly Dictionary<string, Element> Natures = new Dictionary<string, Element>();
 
         public static ElementRules Parse(JsonObject o, FolkCatalog folk)
@@ -109,7 +109,7 @@ namespace VanDao.Core
         // ---- one overcomes another ----
 
         /// <summary>What stands against the player is made of, or null for a person.</summary>
-        public Element? FoeNature => Arts != null && ShadeHere && Foe.Id != null && Elements.Natures.TryGetValue(Foe.Id, out Element e) ? e : (Element?)null;
+        public Element? FoeNature => FoeArt != null ? FoeArt.Element : Arts != null && ShadeHere && Foe.Id != null && Elements.Natures.TryGetValue(Foe.Id, out Element e) ? e : (Element?)null;
         /// <summary>1 when the spell overcomes it, -1 when it is fed by it, 0 otherwise.</summary>
         public int Against(Command c) => !IsSpell(c) || !(FoeNature is Element n) ? 0 : ((int)ElementOf(c) + 2) % 5 == (int)n ? 1 : ((int)ElementOf(c) + 1) % 5 == (int)n ? -1 : 0;
 

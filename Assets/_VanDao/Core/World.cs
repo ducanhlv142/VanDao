@@ -51,6 +51,7 @@ namespace VanDao.Core
         CritterCurious, CritterFled, CritterHowls, CritterCrouches, CritterHit, CritterDown, RareOmen, RareProud, KeeperPulls, KeeperGrows, SphinxWakes, SphinxNods, SphinxShuts, SphinxGives,
         DreamBegan, DreamRoomOpened, DreamRoomCleared, DreamRoomLost, DreamGift, DreamWoke, ShapeRose, ShapeWinds, ShapeStrikes, ShapeHit, ShapeFell, OrbLoosed, OrbCut, StarWarned, StarFell, ShardCaught, ShardFaded, LampHurt, DoubleCut, RingCut, CrescentCut, EchoStruck, KnotTied, KnotLoosed,
         RoadMet, RoadNoticed, RoadPassed, RoadPlayed, RoadSettled, RoadStumbled, RoadCut, RoadCalled, MoteCame, MoteCut, MoteStruck, BowlsSwapped, BowlLifted, ThreadTied, ThreadLoosed, GraceShielded,
+        FoeArt, FoeShotEnded, FoeMarkStruck, FoeShieldHit, FoeShieldBroke, FoeDoubled, FellowNews,
         LieFound, TreadBegan, TreadStep, TreadFault, TreadBroken, TreadBell, TreadRing, TreadRockFell, LandLent, LandRepaid, LandLoosed, LandStruck, LandsMixed, LandCaught, GroundStirs, GroundBreathed, CreditorSettled
     }
 

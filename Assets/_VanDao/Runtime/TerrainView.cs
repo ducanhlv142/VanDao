@@ -39,6 +39,7 @@ namespace VanDao
             if (w.Terrain != null && !w.OnRiver)
             {
                 if (w.InLand) { ShowLies(w, dt); ShowHillThings(w); }
+                if (w.InLand) foreach (Fellow f in w.Fellows) if (f.Last == "dead" && f.Fell == w.Place) { Vector2 at = w.CampSpotIn(f.Fell, f.FellAt).ToUnity(); if (Vector2.Distance(at, playerAt) < 18) LandThing("fellow_cairn", at, OrderAt(at.y)); }
                 if (w.Tread != null && w.Tread.Land == w.Place) ShowTread(w, w.Tread, dt);
                 foreach (LandWork k in w.LandWorks) if (w.TimeMs >= k.StartMs) ShowLandWork(w, k, dt);
             }
