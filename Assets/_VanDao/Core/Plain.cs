@@ -537,7 +537,7 @@ namespace VanDao.Core
         }
 
         /// <summary>A step on an open road is longer, as long as nothing is behind.</summary>
-        float Stride => !InLand ? 1 : Riding ? Land.Def.Stride * Veins.RideSpeed : (InTrial || RaidOn || Lesson != null ? 1 : Chased ? Town.RunStride : Land.Def.Stride) * Wading * Laden * (Rooted ? Feud.SlowFactor : 1) * NetherDrag;
+        float Stride => !InLand ? 1 : Riding ? Land.Def.Stride * Veins.RideSpeed : Saddled ? Land.Def.Stride * SteedStride * Wading * (Rooted ? Feud.SlowFactor : 1) : (InTrial || RaidOn || Lesson != null ? 1 : Chased ? Town.RunStride : Land.Def.Stride) * Wading * Laden * (Rooted ? Feud.SlowFactor : 1) * NetherDrag;
 
         public bool IsLairEmpty(int i) => LairDays.TryGetValue(i, out int day) && Day - day < LairRest || KeptQuiet(i);
         /// <summary>The lair whose beast is awake or closest to waking, or -1.</summary>
@@ -583,6 +583,7 @@ namespace VanDao.Core
 
         void LairDown(FoeDef fallen)
         {
+            BeastFeeds();
             LairDays[lair] = Day;
             lair = -1;
             Heard.Add("slew." + fallen.Id);
@@ -601,6 +602,7 @@ namespace VanDao.Core
             if (RaidOn) RaidLost();
             NightLost();
             EndTrial();
+            QuietSteed();
             Riding = false;
             lair = -1;
             PassDays(def.DownDays);
@@ -640,7 +642,11 @@ namespace VanDao.Core
         /// <summary>Which way something lies from here: one of the eight words for it.</summary>
         public string DirectionTo(Vec2 to)
         {
-            Vec2 d = to - (SoulOut ? SoulPos : PlayerPos);
+            return DirectionFrom(SoulOut ? SoulPos : PlayerPos, to);
+        }
+        public string DirectionFrom(Vec2 from, Vec2 to)
+        {
+            Vec2 d = to - from;
             return Around[((int)Math.Round(Math.Atan2(d.Y, d.X) / (Math.PI / 4)) + 8) % 8];
         }
         static readonly string[] Around = { "east", "north_east", "north", "north_west", "west", "south_west", "south", "south_east" };

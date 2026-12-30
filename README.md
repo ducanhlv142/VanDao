@@ -6,7 +6,7 @@
 
 Bản Windows nằm ở `Build\Windows\VanDao.exe` sau khi build. Không cần mạng. Bản lưu ở `%USERPROFILE%\AppData\LocalLow\KUVKO\VanDao\slot1.json`, kèm một bản dự phòng `.bak`.
 
-WASD di chuyển, chuột ngắm, chuột trái chém, chuột phải Kiếm Hồi Phong, Space lướt, E tương tác, I tủ đồ, Tab đổi bộ đồ thử, F5 lưu, F9 nạp, Esc tạm dừng, M bản đồ, N tắt tiếng. Ngoài ba vùng rộng: V vọng khí, G đạp kiếm (từ Trúc Cơ). F2 vùng chạm, F3 số đo, F4 cảnh sạch hoặc nhiều hiệu ứng.
+Mở game là màn hình đầu: Chơi tiếp, Chơi mới, Nạp bản lưu, Cài đặt. Phím mặc định: WASD di chuyển, chuột ngắm, chuột trái chém, chuột phải Kiếm Hồi Phong, Space lướt, 1 tới 0 dùng chiêu, E tương tác, I hành trang, K lắp chiêu, M bản đồ, L xem lại lời thoại, F5 lưu, F9 nạp, Esc mở menu, F11 toàn màn hình. Mọi phím trừ Esc, Enter và F2, F3, F4, F11 đổi được trong Cài đặt.
 
 ## Mở trong Unity
 

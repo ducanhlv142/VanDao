@@ -34,6 +34,7 @@ namespace VanDao
             pebbleRing = Lines.Make("Pebble ring", fx, bank.flat, ShadowOrder + 2, true);
             trailRing = Lines.Make("Trail ring", fx, bank.flat, ShadowOrder + 1, false);
             peltLight = Instantiate(playerLight, people);
+            MakeKin(fx);
             HideBeasts();
         }
 
@@ -44,6 +45,7 @@ namespace VanDao
             peltRing.enabled = pebbleRing.enabled = trailRing.enabled = false;
             peltLight.enabled = false;
             yardOn = null;
+            HideKin();
         }
 
         static void Hide(Pelt p) { p.View.enabled = p.Shade.enabled = p.Shown = false; }
@@ -76,6 +78,7 @@ namespace VanDao
             bool fresh = !p.Shown || (p.At - to).sqrMagnitude > 9;
             p.At = fresh ? to : Vector2.Lerp(p.At, to, 1 - Mathf.Exp(-28 * dt));
             p.Shown = true;
+            p.View.flipY = false;
             if (Mathf.Abs(facing.X) > 0.25f || fresh) p.Left = facing.X < 0;
             p.Step += moving ? dt * 9 : 0;
             string picture = pose ?? (moving ? "walk_" + (int)p.Step % 2 : "sit");
@@ -90,15 +93,18 @@ namespace VanDao
         {
             if (w.Beasts == null) return;
             bool pulse = false;
+            burstAt01 += dt;
+            kinArrow.enabled = kinPath.enabled = kinRing.enabled = kinPool.enabled = false;
             for (peltFlow += dt; peltFlow > 0.1f; peltFlow -= 0.1f) pulse = true;
             ShowYard(w);
             ShowWild(w, dt, pulse);
             ShowAlly(w, dt, pulse);
+            ShowKinStorm(w, dt);
             // Only one of them carries a light, and it is only worth a lamp in the dark.
             Pelt lamp = w.Wild != null && w.Wild.Def.Id == CompanionsDef.Cat ? wildPelt : w.AllyHere && w.Walking.Def.Id == CompanionsDef.Cat ? allyPelt : null;
             peltLight.enabled = lamp != null && lamp.Shown;
             if (lamp == null) return;
-            bool awake = lamp == allyPelt && w.StageOf(w.Walking) == 2;
+            bool awake = lamp == allyPelt && w.StageOf(w.Walking) >= 2;
             peltLight.color = awake ? CatFlame : CatLamp;
             peltLight.intensity = 0.5f + 0.08f * Mathf.Sin(time * 5);
             peltLight.transform.localPosition = lamp.At + new Vector2(lamp.Left ? 0.4f : -0.4f, 0.8f);
@@ -109,10 +115,11 @@ namespace VanDao
             Wildling b = w.Wild;
             peltRing.enabled = trailRing.enabled = pebbleRing.enabled = pebble.enabled = false;
             if (b == null) { Hide(wildPelt); return; }
+            if (b.Def.IsLater) { ShowLaterWild(w, b, dt); return; }
             Vector2 at = b.Position.ToUnity();
             float since = (w.TimeMs - b.MoodFromMs) / 1000f;
             bool digs = b.Def.Bond == BondKind.Creep && b.Mood == WildMood.Calm, hops = b.Mood == WildMood.Hop;
-            Draw(wildPelt, b.Def.Id, 0, digs ? "walk_" + (int)(time * 10) % 2 : null, at, b.Facing, b.Moving, hops ? Mathf.Sin(Mathf.Clamp01(since / 0.42f) * Mathf.PI) * 0.8f : 0, dt);
+            Draw(wildPelt, b.Def.Id, w.WildAge, digs ? "walk_" + (int)(time * 10) % 2 : null, at, b.Facing, b.Moving, hops ? Mathf.Sin(Mathf.Clamp01(since / 0.42f) * Mathf.PI) * 0.8f : 0, dt);
             if (digs && pulse) bits.Spawn(Bit.Mist, at + new Vector2(b.Facing.X < 0 ? -0.3f : 0.3f, 0.08f), new Vector2(b.Facing.X < 0 ? 1.1f : -1.1f, 0.9f), 0.35f, 0.12f);
             if (!b.Engaged) return;
             if (b.Def.Bond == BondKind.Creep && (b.Mood == WildMood.Perk || b.Mood == WildMood.Watch))
@@ -148,6 +155,8 @@ namespace VanDao
             string kind = w.Walking.Def.Id;
             int age = w.StageOf(w.Walking);
             float ms = w.AllyActMs / 1000f, lift = w.Riding ? Aloft : 0;
+            if (w.Astride != null) { DrawSteed(w, allyPelt, kind, age, w.SteedFacing, dt); return; }
+            if (age == 3 && pulse && bits.Range(0, 1) < 0.35f) bits.Spawn(Bit.Gold, at + new Vector2(bits.Range(-0.4f, 0.4f), 0.2f + lift), new Vector2(0, 0.7f), 0.8f, 0.07f);
             if (w.AllyUnder)
             {
                 Hide(allyPelt);
@@ -155,7 +164,7 @@ namespace VanDao
                 if (pulse) bits.Burst(Bit.Mist, 3, at + Vector2.up * 0.05f, 0.9f, 0.4f, 0.14f);
                 return;
             }
-            string pose = w.Ally == AllyAct.Dive ? "act" : w.Ally == AllyAct.Splash && ms > 0.2f ? "act" : w.Ally == AllyAct.Bark ? "act" : w.Ally == AllyAct.Taunt && ms % 0.7f < 0.4f ? "act" : null;
+            string pose = w.Ally == AllyAct.Dive ? "act" : w.Ally == AllyAct.Splash && ms > 0.2f ? "act" : w.Ally == AllyAct.Bark ? "act" : w.Ally == AllyAct.Taunt && ms % 0.7f < 0.4f ? "act" : w.Ally == AllyAct.Ram ? "run_" + (int)(time * 12) % 2 : w.Ally >= AllyAct.Rain ? "act" : null;
             if (w.Ally == AllyAct.Dive && ms < DiveSeconds + 0.12f) lift = -0.12f;
             if (w.Ally == AllyAct.Taunt && pose != null) lift = Mathf.Sin(ms % 0.7f / 0.4f * Mathf.PI) * 0.4f;
             Draw(allyPelt, kind, age, pose, at, w.AllyFacing, w.AllyMoving, lift, dt);

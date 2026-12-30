@@ -516,9 +516,21 @@
         {"id": "weasel", "land": "Plain", "bond": "Creep", "food": "herb.dike", "qi": 10, "cooldownMs": 9000, "damage": 10, "holdMs": 1100},
         {"id": "otter", "land": "Coast", "bond": "Catch", "food": "herb.brine", "qi": 10, "cooldownMs": 9000, "damage": 8, "holdMs": 700},
         {"id": "lampcat", "land": "Town", "bond": "Trail", "food": "herb.lantern", "qi": 14, "cooldownMs": 14000, "damage": 12, "holdMs": 2600},
-        {"id": "dog", "land": "Plain", "bond": "Story", "food": "heal.meat", "qi": 8, "cooldownMs": 8000, "damage": 6, "holdMs": 1000}
+        {"id": "dog", "land": "Plain", "bond": "Story", "food": "heal.meat", "qi": 8, "cooldownMs": 8000, "damage": 6, "holdMs": 1000},
+        {"id": "reedhorse", "land": "Plain", "bond": "Buck", "food": "heal.rice", "qi": 12, "cooldownMs": 10000, "damage": 14, "holdMs": 900, "steed": {"stride": 1.75, "burst": "Charge", "burstSpeed": 12, "burstMs": 550, "restMs": 3500}},
+        {"id": "raintoad", "land": "Plain", "bond": "Breathe", "food": "herb.dike", "qi": 14, "cooldownMs": 12000, "damage": 13, "holdMs": 600},
+        {"id": "stoneturtle", "land": "Coast", "bond": "Push", "food": "herb.brine", "qi": 12, "cooldownMs": 14000, "damage": 5, "holdMs": 3500, "steed": {"stride": 1.2, "burst": "Shell", "burstSpeed": 1, "burstMs": 1200, "restMs": 5000}},
+        {"id": "rooster", "land": "Town", "bond": "Chase", "food": "heal.rice", "qi": 12, "cooldownMs": 12000, "damage": 8, "holdMs": 1500},
+        {"id": "mossdeer", "land": "Mount", "bond": "Echo", "food": "herb.lantern", "qi": 16, "cooldownMs": 16000, "damage": 5, "holdMs": 1000, "steed": {"stride": 1.55, "burst": "Leap", "burstSpeed": 9, "burstMs": 600, "restMs": 3000}},
+        {"id": "pangolin", "land": "Mount", "bond": "Dodge", "food": "heal.meat", "qi": 12, "cooldownMs": 11000, "damage": 5, "holdMs": 600},
+        {"id": "cloudcarp", "land": "Sky", "bond": "Swim", "food": "herb.brine", "qi": 14, "cooldownMs": 11000, "damage": 12, "holdMs": 700, "steed": {"stride": 1.3, "burst": "Soar", "burstSpeed": 11, "burstMs": 400, "restMs": 2500}}
       ],
-      "numbers": {"grow1": 4, "grow2": 10, "stage1Percent": 100, "stage2Percent": 130, "stage3Percent": 160, "findAt": 9, "touchAt": 1.1, "waryAt": 8.5, "hopFar": 5, "playAt": 3, "catchReach": 0.75, "trailSpeed": 2.5, "trailNear": 1.6, "trailFar": 6.5, "orderReach": 9, "sniffReach": 11, "followSpeed": 4.6, "digMinMs": 400, "digMoreMs": 400, "perkMs": 450, "watchMs": 1100, "graceMs": 150, "scares": 3, "flightMs": 1250, "flightLessMs": 100, "catches": 5, "misses": 4, "trailMs": 16000, "walkMs": 2400, "haltMs": 900, "patienceMs": 3500, "pointMs": 7000, "feedDays": 3, "seenPercent": 80}
+      "kin": {"heart1": 8, "heart2": 25, "heart3": 50, "heart4": 90, "strokeTrust": 3, "feedTrust": 2, "fightTrust": 1, "walkTrust": 1, "walkMs": 25000, "daoNeed": 40, "daoLost": 12, "oldDays": 1800, "wiseDays": 18000, "shieldPercent": 25, "shieldRestMs": 20000, "ownRest": 2,
+        "buckMs": 1100, "buckLessMs": 60, "buckHits": 6, "buckSlips": 3, "inMs": 1800, "outMs": 1500, "breaths": 4, "breathPercent": 70, "breathSlips": 3, "pushMs": 45000, "pushSpeed": 1.5, "pushFar": 7,
+        "runMs": 1300, "pantMs": 500, "touches": 3, "chaseMs": 40000, "runSpeed": 4.9, "runFear": 3.4, "stepMs": 560, "rounds": 3, "echoSlips": 3, "echoWaitMs": 6000,
+        "aimMs": 950, "lockMs": 600, "rollMs": 420, "rolls": 5, "rollHits": 3, "rollFar": 5.5, "rollWide": 0.75, "swimMs": 14000, "swimRoundMs": 15000, "swimWide": 7, "swimHigh": 4, "swimNear": 0.9, "swimFar": 3.6,
+        "bolts": 11, "boltGapMs": 1150, "boltWarnMs": 1300, "boltDamage": 9, "boltHits": 4, "boltReach": 0.8, "trialRoom": 9},
+      "numbers": {"grow1": 4, "grow2": 10, "stage1Percent": 100, "stage2Percent": 130, "stage3Percent": 160, "stage4Percent": 210, "findAt": 9, "touchAt": 1.1, "waryAt": 8.5, "hopFar": 5, "playAt": 3, "catchReach": 0.75, "trailSpeed": 2.5, "trailNear": 1.6, "trailFar": 6.5, "orderReach": 9, "sniffReach": 11, "followSpeed": 4.6, "digMinMs": 400, "digMoreMs": 400, "perkMs": 450, "watchMs": 1100, "graceMs": 150, "scares": 3, "flightMs": 1250, "flightLessMs": 100, "catches": 5, "misses": 4, "trailMs": 16000, "walkMs": 2400, "haltMs": 900, "patienceMs": 3500, "pointMs": 7000, "feedDays": 3, "seenPercent": 80}
     },
     "soul": {
       "borrower": {"id": "npc.linh_hon.borrower", "trade": "borrower", "regionId": "region.ben_tro", "gender": "f", "work": {"x": 9, "y": 4}, "shelter": {"x": 9, "y": 4}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []},

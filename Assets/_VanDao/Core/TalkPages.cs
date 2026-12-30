@@ -267,6 +267,7 @@ namespace VanDao.Core
                 case Control.Ride: return GameAction.Ride;
                 case Control.Soul: return GameAction.Soul;
                 case Control.Beast: return GameAction.Beast;
+                case Control.Steed: return GameAction.Steed;
                 case Control.Inventory: return GameAction.Inventory;
                 case Control.SwapOutfit: return GameAction.SwapOutfit;
                 case Control.Skills: return GameAction.Skills;

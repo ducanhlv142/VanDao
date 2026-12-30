@@ -43,6 +43,7 @@ static partial class CoreTests
                 foreach (Vec2 v in m.Nooks) Add(v);
                 if (p >= Place.Plain && p < Place.Sky) { foreach (Vec2 v in w.VeinOf(p).Eyes) Add(v); foreach (InsightPlace at in w.Insight.Places) if (at.Land == p) Add(w.SpotOf(at)); foreach (string at in p == Place.Plain ? new[] { "hut", "weasel", "bowl" } : p == Place.Coast ? new[] { "otter", "leash" } : new[] { "lampcat" }) Add(w.BeastSpot(p, at)); }
                 if (p == Place.Nether) { Add(w.FordAt); foreach (Vec2 v in w.PostAt) Add(v); }
+                foreach (var y in Later) if (y.land == p) Add(w.BeastSpot(p, y.id));
                 if (p == Place.Mount) { Add(w.StairAt); foreach (Vec2 v in w.StoneAt) Add(v); }
                 if (p == Place.Sky) { Add(w.UpdraftAt); foreach (Isle isle in w.MapOf(w.StateOf(p)).Sky.Isles) Add(isle.At + new Vec2(isle.Radius, isle.Reach(new Vec2(1, 2)))); }
                 uint hash = 2166136261;
@@ -356,6 +357,16 @@ static partial class CoreTests
             ("Linh thú: khoảnh sân trên đồng, đi hết mọi nhánh", BeastStory),
             ("Linh thú: mọi câu có chữ, mọi hình đã vẽ, dữ liệu sai bị báo", BeastWords),
             ("Linh thú: lưu và nạp, bản lưu thật của phiên bản trước vẫn mở", BeastSaved),
+            ("Loài mới: chỗ ở trong 20 thế giới, thế giới cũ không dời", KinSpots),
+            ("Loài mới: làm quen ngựa và cóc", () => KinBonds(0, 2)),
+            ("Loài mới: làm quen rùa và gà", () => KinBonds(2, 4)),
+            ("Loài mới: làm quen hươu, tê tê, cá chép mây", () => KinBonds(4, 7)),
+            ("Loài mới: sai đánh, mỗi con một ngón", KinOrders),
+            ("Loài mới: độ thân lớn dần và đổi cách nó cư xử", KinTrust),
+            ("Loài mới: thú tự tu, độ kiếp có người đứng thay", KinCrossing),
+            ("Loài mới: cưỡi, ngón riêng, xuống, ngã, qua cổng", KinRides),
+            ("Loài mới: mọi câu có chữ, sổ và trang, dữ liệu sai bị báo", KinWords),
+            ("Loài mới: lưu và nạp, bản lưu trước vẫn mở", KinSaved),
             ("Yêu thú lớn: hang không dời theo chuyến xe bò", DensStayPut),
             ("Sơn môn: 40 ngọn núi, vách kín, bậc đá thông, đá trận tới được", MountMaps),
             ("Sơn môn: tìm đường lên, dựng cổng, người tới xin học", MountGate),

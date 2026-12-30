@@ -222,10 +222,24 @@ namespace VanDao.Core
 
         // ---- on the sword, over open land ----
 
-        public bool Riding { get; private set; }
+        bool riding;
+        public bool Riding
+        {
+            get => riding;
+            private set
+            {
+                riding = value;
+                if (value || Astride == null || !Astride.Def.Steed.Flies) return;
+                // Whatever takes the sky away takes the fish away from under them as well.
+                Astride = null;
+                burstUntilMs = 0;
+                Emit(EventKind.SteedLeft, PlayerPos, 0, "landed");
+            }
+        }
         /// <summary>Returns why not, or null. The town has a law about it.</summary>
         public string ToggleRide()
         {
+            if (Astride != null) return ToggleSteed();
             if (Riding) { if (OverVoid) return "ride_void"; Alight(); return null; }
             if (!HasCircuit) return "ride_realm";
             if (InTown) return "ride_town";
@@ -247,14 +261,18 @@ namespace VanDao.Core
         {
             if (!Riding) return;
             Riding = false;
-            Vec2 at = PlayerPos;
+            PlayerPos = NearestFit(PlayerPos);
+        }
+        Vec2 NearestFit(Vec2 at)
+        {
             bool Fits(Vec2 p) => (!AtSky || LandMap.Sky.Edge(p) <= -Tuning.PlayerRadius) && p.X >= Tuning.PlayerRadius && p.Y >= Tuning.PlayerRadius && p.X <= Floor.X - Tuning.PlayerRadius && p.Y <= Floor.Y - Tuning.PlayerRadius && !Columns.Exists(c => Vec2.Distance(c.Position, p) < c.Radius + Tuning.PlayerRadius);
             for (int ring = 0; ring < 60; ring++)
                 for (int k = 0; k < (ring == 0 ? 1 : 16); k++)
                 {
                     var p = at + new Vec2((float)Math.Cos(k * Math.PI / 8), (float)Math.Sin(k * Math.PI / 8)) * (ring * 0.15f);
-                    if (Fits(p)) { PlayerPos = p; return; }
+                    if (Fits(p)) return p;
                 }
+            return at;
         }
 
         Vec2 Above(Vec2 p) => new Vec2(Math.Max(Tuning.PlayerRadius, Math.Min(Floor.X - Tuning.PlayerRadius, p.X)), Math.Max(Tuning.PlayerRadius, Math.Min(Floor.Y - Tuning.PlayerRadius, p.Y)));

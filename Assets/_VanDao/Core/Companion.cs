@@ -3,11 +3,11 @@ using System.Collections.Generic;
 
 namespace VanDao.Core
 {
-    /// <summary>How a young beast lets somebody near: by being crept up on, by being played with, by being followed, or not at all.</summary>
-    public enum BondKind { Creep, Catch, Trail, Story }
+    /// <summary>How a young beast lets somebody near: by being crept up on, by being played with, by being followed, or not at all. The later ones are in Kin.cs.</summary>
+    public enum BondKind { Creep, Catch, Trail, Story, Buck, Breathe, Push, Chase, Echo, Dodge, Swim }
     public enum WildMood { Calm, Perk, Watch, Hop, Play, Walk, Halt }
     /// <summary>What the one at the player's side is doing. Everything after Point is an order in a fight.</summary>
-    public enum AllyAct { Follow, Point, Dive, Splash, Taunt, Bark }
+    public enum AllyAct { Follow, Point, Dive, Splash, Taunt, Bark, Ram, Rain, Shield, Crow, Mend, Roll, Wave }
 
     public sealed class CompanionDef
     {
@@ -15,14 +15,23 @@ namespace VanDao.Core
         public Place Land;
         public BondKind Bond;
         public int Qi, CooldownMs, Damage, HoldMs;
+        /// <summary>Null for those nobody could sit on.</summary>
+        public SteedDef Steed;
+        public bool IsLater => Bond > BondKind.Story;
     }
 
     public sealed class CompanionsDef
     {
-        public const string Hut = "hut", Bowl = "bowl", Leash = "leash", Weasel = "weasel", Otter = "otter", Cat = "lampcat", Dog = "dog";
+        public const string Hut = "hut", Bowl = "bowl", Leash = "leash", Weasel = "weasel", Otter = "otter", Cat = "lampcat", Dog = "dog", Horse = "reedhorse", Toad = "raintoad", Turtle = "stoneturtle", Rooster = "rooster", Deer = "mossdeer", Pangolin = "pangolin", Carp = "cloudcarp";
+        static readonly Dictionary<string, (Place land, BondKind bond)> Known = new Dictionary<string, (Place, BondKind)>
+        {
+            [Weasel] = (Place.Plain, BondKind.Creep), [Otter] = (Place.Coast, BondKind.Catch), [Cat] = (Place.Town, BondKind.Trail), [Dog] = (Place.Plain, BondKind.Story), [Horse] = (Place.Plain, BondKind.Buck), [Toad] = (Place.Plain, BondKind.Breathe),
+            [Turtle] = (Place.Coast, BondKind.Push), [Rooster] = (Place.Town, BondKind.Chase), [Deer] = (Place.Mount, BondKind.Echo), [Pangolin] = (Place.Mount, BondKind.Dodge), [Carp] = (Place.Sky, BondKind.Swim)
+        };
+        public KinDef Kin;
         public VillagerDef Keeper;
         public readonly List<CompanionDef> Kinds = new List<CompanionDef>();
-        public int[] Grow = new int[2], StagePercent = new int[3];
+        public int[] Grow = new int[2], StagePercent = new int[4];
         public float FindAt, TouchAt, WaryAt, HopFar, PlayAt, CatchReach, TrailSpeed, TrailNear, TrailFar, OrderReach, SniffReach, FollowSpeed;
         public int DigMinMs, DigMoreMs, PerkMs, WatchMs, GraceMs, Scares, FlightMs, FlightLessMs, CatchesNeeded, MissesMost, TrailMs, WalkMs, HaltMs, PatienceMs, PointMs, FeedDays, SeenPercent;
 
@@ -37,17 +46,25 @@ namespace VanDao.Core
                 var p = new JsonObject(raw, o.Where + ".kinds[" + d.Kinds.Count + "]");
                 T Word<T>(string key) where T : struct { string s = p.String(key); return Enum.TryParse(s, out T v) && v.ToString() == s ? v : throw new DataException(p.Where + "." + key + ": unknown value " + s); }
                 var k = new CompanionDef { Id = p.String("id"), Food = p.String("food"), Land = Word<Place>("land"), Bond = Word<BondKind>("bond"), Qi = p.Int("qi", 0, 100), CooldownMs = Ticks(p, "cooldownMs", 1000), Damage = p.Int("damage", 0, 100), HoldMs = Ticks(p, "holdMs") };
-                if (Array.IndexOf(new[] { Weasel, Otter, Cat, Dog }, k.Id) < 0 || d.Of(k.Id) != null) throw new DataException(p.Where + ".id: unknown or twice: " + k.Id);
-                if (k.Bond == BondKind.Trail ? k.Land != Place.Town : k.Land != Place.Plain && k.Land != Place.Coast) throw new DataException(p.Where + ".land: it could never be met in " + k.Land);
-                if (d.Kinds.Exists(x => x.Bond != BondKind.Story && k.Bond != BondKind.Story && x.Land == k.Land)) throw new DataException(p.Where + ".land: one young beast to a land");
+                if (!Known.TryGetValue(k.Id, out var known) || d.Of(k.Id) != null) throw new DataException(p.Where + ".id: unknown or twice: " + k.Id);
+                if (k.Land != known.land || k.Bond != known.bond) throw new DataException(p.Where + ".land: it could never be met in " + k.Land);
+                if (p.Has("steed"))
+                {
+                    JsonObject t = p.Object("steed");
+                    string burst = t.String("burst");
+                    k.Steed = new SteedDef { Stride = t.Float("stride", 1, 4), BurstSpeed = t.Float("burstSpeed", 0, 30), BurstMs = Ticks(t, "burstMs"), RestMs = Ticks(t, "restMs"), Burst = Enum.TryParse(burst, out BurstKind b) && b.ToString() == burst ? b : throw new DataException(t.Where + ".burst: unknown value " + burst) };
+                    if (k.Steed.RestMs <= k.Steed.BurstMs) throw new DataException(t.Where + ".restMs: it would never stop");
+                    t.Done();
+                }
                 p.Done();
                 d.Kinds.Add(k);
             }
-            if (d.Kinds.Count != 4) throw new DataException(o.Where + ".kinds: expected 4");
+            if (d.Kinds.Count != Known.Count) throw new DataException(o.Where + ".kinds: expected " + Known.Count);
+            d.Kin = KinDef.Parse(o.Object("kin"));
             JsonObject m = o.Object("numbers");
             float F(string key, float most) => m.Float(key, 0.1f, most);
             for (int i = 0; i < 2; i++) d.Grow[i] = m.Int("grow" + (i + 1), 1, 100);
-            for (int i = 0; i < 3; i++) d.StagePercent[i] = m.Int("stage" + (i + 1) + "Percent", 50, 300);
+            for (int i = 0; i < 4; i++) d.StagePercent[i] = m.Int("stage" + (i + 1) + "Percent", 50, 300);
             if (d.Grow[1] <= d.Grow[0]) throw new DataException(m.Where + ".grow2: must be more than grow1");
             d.FindAt = F("findAt", 14); d.TouchAt = F("touchAt", 3); d.WaryAt = F("waryAt", 14); d.HopFar = F("hopFar", 12); d.PlayAt = F("playAt", 6); d.CatchReach = F("catchReach", 2);
             d.TrailSpeed = F("trailSpeed", 6); d.TrailNear = F("trailNear", 4); d.TrailFar = F("trailFar", 14); d.OrderReach = F("orderReach", 14); d.SniffReach = F("sniffReach", 20); d.FollowSpeed = F("followSpeed", 10);
@@ -70,6 +87,10 @@ namespace VanDao.Core
         /// <summary>Null until somebody gives it one.</summary>
         public string Name;
         public int Growth, FedDay = -1;
+        /// <summary>How much it thinks of the player, what it has gathered sitting by itself, and the last days it was stroked and stood in front.</summary>
+        public int Trust, Dao, StrokeDay = -1, SavedDay = -1;
+        /// <summary>It has been under its own lightning and has a core.</summary>
+        public bool Formed;
     }
 
     /// <summary>The young one that lives in this land and belongs to nobody.</summary>
@@ -85,6 +106,13 @@ namespace VanDao.Core
         public Vec2 Mark;
         public bool Thrown;
         internal readonly List<Vec2> Path = new List<Vec2>();
+        /// <summary>Which of the four ways it throws or calls, and what it has called so far.</summary>
+        public int Way = -1, Heard;
+        public readonly List<int> Calls = new List<int>();
+        /// <summary>How far it leans out of its place while it shows a step.</summary>
+        public Vec2 Lean;
+        internal long RestUntilMs;
+        internal int Kept;
     }
 
     /// <summary>Young beasts that can be won over, the one that walks along, and the man who keeps an empty yard.</summary>
@@ -101,8 +129,8 @@ namespace VanDao.Core
         internal int FeedDay = -1000;
 
         public Companion CompanionOf(string id) => Companions.Find(c => c.Def.Id == id);
-        /// <summary>0 young, 1 grown, 2 awake: it understands what is said.</summary>
-        public int StageOf(Companion c) => c.Growth >= Beasts.Grow[1] ? 2 : c.Growth >= Beasts.Grow[0] ? 1 : 0;
+        /// <summary>0 young, 1 grown, 2 awake: it understands what is said. 3 it has a core of its own.</summary>
+        public int StageOf(Companion c) => c.Formed ? 3 : c.Growth >= Beasts.Grow[1] ? 2 : c.Growth >= Beasts.Grow[0] ? 1 : 0;
         bool Beside(string id) => AllyHere && Walking.Def.Id == id;
 
         // ---- where ----
@@ -113,6 +141,7 @@ namespace VanDao.Core
         /// <summary>Drawn after everything else and apart, so nothing in an older world moves.</summary>
         public Vec2 BeastSpot(Place land, string id)
         {
+            if (Beasts.Of(id)?.IsLater == true) return KinSpot(land, id);
             PlainMap m = MapOf(StateOf(land));
             if (beastSpotsOn.TryGetValue(land, out PlainMap on) && ReferenceEquals(on, m)) return beastSpots[land][id];
             WildMap g = m.Ground;
@@ -126,7 +155,7 @@ namespace VanDao.Core
             taken.Add(herbs.Furnace);
             if (land == Place.Plain) { taken.Add(CampAt); taken.Add(UpdraftAt); taken.Add(InsightSpot(land, InsightDef.Seat)); taken.Add(InsightSpot(land, InsightDef.Stall)); foreach (string t in FeudDef.Trades) taken.Add(FeudCamp(t)); }
             var spots = new Dictionary<string, Vec2>();
-            foreach (string want in land == Place.Plain ? new[] { CompanionsDef.Hut, CompanionsDef.Weasel, CompanionsDef.Bowl } : land == Place.Coast ? new[] { CompanionsDef.Otter, CompanionsDef.Leash } : new[] { CompanionsDef.Cat })
+            foreach (string want in OldBeastSpots(land))
                 for (int i = 0; ; i++)
                 {
                     float slack = (float)Math.Pow(0.995, Math.Max(0, i - 200)); // whatever is asked for, it ends
@@ -146,6 +175,8 @@ namespace VanDao.Core
             return spots[id];
         }
 
+        static string[] OldBeastSpots(Place land) => land == Place.Plain ? new[] { CompanionsDef.Hut, CompanionsDef.Weasel, CompanionsDef.Bowl } : land == Place.Coast ? new[] { CompanionsDef.Otter, CompanionsDef.Leash } : new[] { CompanionsDef.Cat };
+
         public bool IsKeeper(string id) => Beasts != null && id == Beasts.Keeper.Id;
         Vec2 KeeperSpot => BeastSpot(Place.Plain, CompanionsDef.Hut) + new Vec2(0.35f, -0.8f); // out of the door, never in it
 
@@ -161,8 +192,8 @@ namespace VanDao.Core
 
         void TickWildling()
         {
-            CompanionDef d = OverVein ? Beasts.Kinds.Find(k => k.Bond != BondKind.Story && k.Land == Place) : null;
-            if (d == null || CompanionOf(d.Id) != null || IsShy(d.Id) || !PlayerAlive || SoulOut || RaidOn || ArrayOn || Hunted || Chased || d.Bond == BondKind.Trail && Hour != TownHour.Night) { Wild = null; return; }
+            CompanionDef d = !InLand || !PlayerAlive || SoulOut || RaidOn || ArrayOn || Hunted || Chased || NightOn || KinStorm != null ? null : NearestWild();
+            if (d == null) { Wild = null; return; }
             if (Wild == null || Wild.Def != d)
             {
                 Vec2 at = BeastSpot(Place, d.Id);
@@ -171,9 +202,12 @@ namespace VanDao.Core
             Wildling b = Wild;
             b.Moving = false;
             float far = Vec2.Distance(b.Position, PlayerPos);
-            if (far <= Beasts.FindAt && Heard.Add("beast.met." + d.Id)) Emit(EventKind.BeastFound, b.Position, 0, d.Id);
-            if (Riding || Trance != null || Batch != null) return;
-            if (d.Bond == BondKind.Creep) TickCreep(b, far);
+            if (far <= Beasts.FindAt && !FightsGreat && Heard.Add("beast.met." + d.Id)) Emit(EventKind.BeastFound, b.Position, 0, d.Id);
+            if (Trance != null || Batch != null) return;
+            if (d.Bond == BondKind.Swim) { TickLater(b, far); return; }
+            if (Riding || Astride != null) { if (b.Engaged) LetBe(b); return; }
+            if (d.IsLater) TickLater(b, far);
+            else if (d.Bond == BondKind.Creep) TickCreep(b, far);
             else if (d.Bond == BondKind.Catch) TickCatch(b, far);
             else TickTrail(b, far);
         }
@@ -328,7 +362,8 @@ namespace VanDao.Core
         void Befriend(Wildling b)
         {
             Wild = null;
-            var c = new Companion { Def = b.Def };
+            // One that nobody came for has grown up by itself, and joins as what it is.
+            var c = new Companion { Def = b.Def, Growth = WildAge == 0 ? 0 : Beasts.Grow[WildAge - 1] };
             Companions.Add(c);
             Walking = c;
             AllyPos = b.Position;
@@ -348,7 +383,7 @@ namespace VanDao.Core
         public long AllyReadyMs { get; private set; }
         public bool AllyHere => Walking != null && PlayerAlive && !OnRiver && !Storming && !InRift;
         /// <summary>Under the ground: nothing of it shows but the earth.</summary>
-        public bool AllyUnder => Ally == AllyAct.Dive && (AllyActMs < DiveMs || StageOf(Walking) == 2 && AllyActMs > DiveMs + 350 && AllyActMs < SecondDiveMs);
+        public bool AllyUnder => Ally == AllyAct.Dive && (AllyActMs < DiveMs || StageOf(Walking) >= 2 && AllyActMs > DiveMs + 350 && AllyActMs < SecondDiveMs);
         long allyFromMs;
         Vec2 allyFrom, allyGoal;
         Place allyPlace;
@@ -361,7 +396,10 @@ namespace VanDao.Core
             if (Beasts == null) return;
             TickWildling();
             AllyMoving = false;
-            if (!AllyHere) { Ally = AllyAct.Follow; return; }
+            if (!AllyHere) { Ally = AllyAct.Follow; if (KinStorm != null) KinStorm = null; return; }
+            TickTrust();
+            if (KinStorm != null) { TickKinStorm(); return; }
+            if (Saddled) { AllyPos = PlayerPos; AllyFacing = SteedFacing; allyPlace = Place; if (Ally != AllyAct.Follow) SetAlly(AllyAct.Follow); return; }
             if (allyPlace != Place || Vec2.Distance(AllyPos, PlayerPos) > 16)
             {
                 allyPlace = Place;
@@ -379,6 +417,7 @@ namespace VanDao.Core
                     break;
                 default: TickOrder(); break;
             }
+            if (Ally == AllyAct.Follow) ActAlone();
             Nose();
         }
 
@@ -442,13 +481,32 @@ namespace VanDao.Core
             if (TimeMs < AllyReadyMs) { Refuse("beast_tired"); return; }
             CompanionDef d = Walking.Def;
             if (!FoeAwake(out Vec2 foe) || Vec2.Distance(foe, PlayerPos) > Beasts.OrderReach) { SendLooking(); return; }
-            if (QiMilli < d.Qi * 1000) { Refuse("no_qi"); return; }
+            if (KinStorm != null || Astride != null) { Refuse("beast_busy"); return; }
+            if (QiMilli < OrderQi(d) * 1000) { Refuse("no_qi"); return; }
             buffered = Command.None;
-            QiMilli -= d.Qi * 1000;
+            QiMilli -= OrderQi(d) * 1000;
             QiRegenFromMs = TimeMs + Tuning.QiRegenDelayMs;
             AllyReadyMs = TimeMs + d.CooldownMs;
-            SetAlly(d.Id == CompanionsDef.Weasel ? AllyAct.Dive : d.Id == CompanionsDef.Otter ? AllyAct.Splash : d.Id == CompanionsDef.Cat ? AllyAct.Taunt : AllyAct.Bark);
+            SetAlly(ActOf(d));
             Emit(EventKind.BeastOrdered, AllyPos, 0, d.Id);
+        }
+        int OrderQi(CompanionDef d) => HeartsOf(Walking) == 4 ? 0 : d.Qi;
+        static AllyAct ActOf(CompanionDef d)
+        {
+            switch (d.Id)
+            {
+                case CompanionsDef.Weasel: return AllyAct.Dive;
+                case CompanionsDef.Otter: return AllyAct.Splash;
+                case CompanionsDef.Cat: return AllyAct.Taunt;
+                case CompanionsDef.Horse: return AllyAct.Ram;
+                case CompanionsDef.Toad: return AllyAct.Rain;
+                case CompanionsDef.Turtle: return AllyAct.Shield;
+                case CompanionsDef.Rooster: return AllyAct.Crow;
+                case CompanionsDef.Deer: return AllyAct.Mend;
+                case CompanionsDef.Pangolin: return AllyAct.Roll;
+                case CompanionsDef.Carp: return AllyAct.Wave;
+                default: return AllyAct.Bark;
+            }
         }
 
         int Raised(int n) => n * Beasts.StagePercent[StageOf(Walking)] / 100;
@@ -457,11 +515,12 @@ namespace VanDao.Core
         {
             CompanionDef d = Walking.Def;
             if (!FoeAwake(out Vec2 foe)) { SetAlly(AllyAct.Follow); return; }
-            bool awake = StageOf(Walking) == 2;
+            bool awake = StageOf(Walking) >= 2;
             long ms = AllyActMs;
             void Bite(int amount, int hold)
             {
                 Emit(EventKind.BeastStruck, foe, amount, d.Id);
+                if (amount > 0) Trusts(Walking, Kin.FightTrust);
                 if (StrikeFoe(Raised(amount), "beast." + d.Id) && hold > 0 && FoeAwake(out _)) HoldFoe(Raised(hold));
             }
             switch (Ally)
@@ -506,6 +565,7 @@ namespace VanDao.Core
                     }
                     else if (ms >= BarkAtMs + 300) SetAlly(AllyAct.Follow);
                     break;
+                default: TickLaterOrder(foe, awake, ms, Bite); break;
             }
         }
 
@@ -572,6 +632,7 @@ namespace VanDao.Core
             int before = StageOf(c);
             c.Growth = Math.Min(Beasts.Grow[1], c.Growth + (meal.Def.Id == c.Def.Food ? 2 : 1));
             c.FedDay = Day;
+            Trusts(c, meal.Def.Id == c.Def.Food ? 2 * Kin.FeedTrust : Kin.FeedTrust);
             Lose(meal);
             return StageOf(c) > before;
         }

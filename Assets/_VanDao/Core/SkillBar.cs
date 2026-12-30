@@ -192,7 +192,7 @@ namespace VanDao.Core
                     f.Ready = f.LeftMs == 0 && !f.NoQi && w.Sword == SwordLeg.None;
                     f.Active = w.Sword != SwordLeg.None;
                     break;
-                case SkillBook.Dash: Cool(w.DashReadyMs, w.DashCooldownMs); f.Ready = f.LeftMs == 0; break;
+                case SkillBook.Dash: Cool(w.DashReadyMs, w.Astride != null ? w.Astride.Def.Steed.RestMs : w.DashCooldownMs); f.Ready = f.LeftMs == 0; break;
                 case SkillBook.Draw: f.Active = w.Drawing; break;
                 case SkillBook.Core: f.Charges = w.Charge; f.MaxCharges = w.Way.MaxCharge; f.Ready = w.Charge > 0; break;
                 case SkillBook.Beast: if (w.Walking == null) { f.Ready = false; break; } Cool(w.AllyReadyMs, w.Walking.Def.CooldownMs); f.Ready = f.LeftMs == 0 && w.AllyHere; f.Active = w.AllyHere && w.Ally > AllyAct.Follow; break;

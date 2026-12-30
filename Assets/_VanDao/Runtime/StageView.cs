@@ -398,9 +398,11 @@ namespace VanDao
             if (w.Action == PlayerAction.Dash) p.Lean = Mathf.Sign(w.PlayerPos.X - prevPlayer.X) * 10;
             if (w.Trance != null) { p.HasBlade = false; p.Tending = true; p.Moving = false; }
             PoseBody(w, ref p);
-            player.Lift = Aloft;
+            PoseSeat(w, ref p);
+            Vector2 seat = SeatedAt(w);
+            player.Lift = Aloft + seat.y;
             player.OverNothing = w.OverVoid;
-            player.Show(playerAt + new Vector2(0, Aloft - SunkBy(w)), w.Riding ? OrderAt(0) + 1 : OrderAt(w.PlayerAlive ? playerAt.y : playerAt.y + 0.6f), p);
+            player.Show(playerAt + seat + new Vector2(0, Aloft - (w.Astride != null && w.Astride.Def.Id == CompanionsDef.Turtle ? 0 : SunkBy(w))), w.Riding ? OrderAt(0) + 1 : OrderAt(w.PlayerAlive ? playerAt.y : playerAt.y + 0.6f), p);
             heldLamp.enabled = heldStrip.enabled = w.Action == PlayerAction.RaiseLamp;
             if (heldLamp.enabled)
             {

@@ -267,7 +267,7 @@ namespace VanDao.Core
         }
 
         /// <summary>What a tick on the sword costs. The stream carries for nothing, and behind a crane the air is already open.</summary>
-        int RideCost => !AtSky ? Veins.RideQi : InStream ? 0 : Racing ? Math.Max(1, Sky.RideQi / 2) : Sky.RideQi;
+        int RideCost => Astride != null ? 0 : !AtSky ? Veins.RideQi : InStream ? 0 : Racing ? Math.Max(1, Sky.RideQi / 2) : Sky.RideQi;
 
         /// <summary>There is a long way down, and a rice field at the end of it.</summary>
         void FallFromSky(string how)
@@ -275,6 +275,7 @@ namespace VanDao.Core
             if (InTrial) EndTrial();
             if (Racing) EndRace(false);
             LeaveLair();
+            QuietSteed();
             Riding = false;
             PassDays(1);
             int hp = Math.Max(1, PlayerHp / 2);

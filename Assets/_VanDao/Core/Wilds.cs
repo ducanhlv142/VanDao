@@ -361,6 +361,7 @@ namespace VanDao.Core
             Watch.Clear();
             Place = to;
             Flew = false;
+            QuietSteed();
             Gazing = Riding = false;
             Waves.Clear();
             ClearArts();
