@@ -931,6 +931,21 @@
       "reading": {"strokes": 28, "clueStrokes": 2, "cutMs": 600, "calls": 15, "helpCalls": 2, "warnMs": 1300, "openMs": 900, "gapMs": 400, "graceMs": 150, "stunMs": 500, "ownPercent": 33, "slipStrokes": 4, "hurtPercent": 12, "lostYears": 1, "reach": 1.1, "leave": 5},
       "ends": {"swapItem": "charm.leftchisel", "shareItem": "ring.halfstone", "namelessItem": "charm.blankstone", "crossedItem": "charm.redseal"}
     },
+    "arena": {
+      "numbers": {"everyDays": 12, "openDays": 4, "waitCoins": 2, "restPercent": 40, "watchPercent": 10, "roundPercent": 10, "readPercent": 25, "achePercent": 62, "outs": 2, "outMs": 700, "touches": 5, "touchMs": 600, "holdMs": 40000, "shrinkMs": 30000, "gustEveryMs": 7000, "gustWarnMs": 1500, "gustMs": 500, "openMs": 2600, "openPercent": 60, "trials": 30, "housePercent": 10, "oldYears": 25, "radius": 3.95, "narrowRadius": 3.0, "leastRadius": 2.4, "gustSpeed": 3.2, "stakes": [5, 10, 20], "purses": [3, 8, 20], "toughPercent": [230, 280, 340], "hardPercent": [130, 155, 180], "boyItem": "charm.bamboowhistle", "toldItem": "charm.drumstick", "keptItem": "ring.secondplace"},
+      "prizes": ["belt.champion", "hands.wrapped", "feet.chalked", "head.sweatband"],
+      "hands": [
+        {"id": "boy", "element": "Wood", "slip": 44, "foe": {"id": "hand.boy", "move": "cut", "hp": 95, "damage": 14, "speed": 3.4, "range": 1.9, "arcDegrees": 100, "sight": 8, "rush": 0, "telegraphMs": 520, "recoverMs": 820}},
+        {"id": "second", "element": "Metal", "slip": 46, "foe": {"id": "hand.second", "move": "cut", "hp": 125, "damage": 20, "speed": 3.0, "range": 2.2, "arcDegrees": 110, "sight": 8, "rush": 0, "telegraphMs": 480, "recoverMs": 780}},
+        {"id": "butcher", "element": "Metal", "slip": 44, "foe": {"id": "hand.butcher", "move": "slam", "hp": 145, "damage": 24, "speed": 2.6, "range": 2.3, "arcDegrees": 360, "sight": 8, "rush": 0, "telegraphMs": 760, "recoverMs": 1100}},
+        {"id": "monk", "element": "Earth", "slip": 40, "foe": {"id": "hand.monk", "move": "cut", "hp": 130, "damage": 17, "speed": 2.8, "range": 2.6, "arcDegrees": 150, "sight": 8, "rush": 0, "telegraphMs": 600, "recoverMs": 820}},
+        {"id": "twins", "element": "Water", "slip": 48, "foe": {"id": "hand.twins", "move": "cut", "hp": 115, "damage": 17, "speed": 3.3, "range": 2.0, "arcDegrees": 110, "sight": 8, "rush": 0, "telegraphMs": 460, "recoverMs": 760}},
+        {"id": "poet", "element": "Wood", "slip": 46, "foe": {"id": "hand.poet", "move": "cut", "hp": 105, "damage": 19, "speed": 3.0, "range": 2.5, "arcDegrees": 60, "sight": 8, "rush": 0, "telegraphMs": 500, "recoverMs": 780}},
+        {"id": "soldier", "element": "Earth", "slip": 32, "foe": {"id": "hand.soldier", "move": "charge", "hp": 140, "damage": 20, "speed": 2.7, "range": 5.0, "arcDegrees": 60, "sight": 8, "rush": 11, "telegraphMs": 680, "recoverMs": 1050}},
+        {"id": "mask", "element": "Fire", "slip": 60, "foe": {"id": "hand.mask", "move": "burst", "hp": 105, "damage": 20, "speed": 2.9, "range": 1.7, "arcDegrees": 360, "sight": 8, "rush": 0, "telegraphMs": 700, "recoverMs": 900}},
+        {"id": "cook", "element": "Fire", "slip": 36, "foe": {"id": "hand.cook", "move": "cut", "hp": 135, "damage": 18, "speed": 2.8, "range": 2.1, "arcDegrees": 130, "sight": 8, "rush": 0, "telegraphMs": 560, "recoverMs": 860}}
+      ]
+    },
     "market": {
       "numbers": {
         "showMs": 2600, "callMs": 1700, "bidMs": 700, "bidMoreMs": 1500, "slowMs": 1300, "soldMs": 2400, "stepPart": 8, "leapSteps": 3, "leapCool": 14, "leapHot": 8, "lateCool": 8,

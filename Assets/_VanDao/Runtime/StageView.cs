@@ -351,6 +351,7 @@ namespace VanDao
             ShowNether(w);
             ShowDream(w, dt);
             ShowMarket(w);
+            ShowArena(w, dt);
             ShowRoad(w, dt);
             ShowAdepts(w, dt);
             ShowTerrain(w, dt);
@@ -700,7 +701,7 @@ namespace VanDao
             for (int i = 0; i < mist.Length; i++)
             {
                 float span = mist[i].size.x / 5; // the picture itself, so the seam never shows
-                mist[i].enabled = !w.InLand && !w.Dreaming && !w.AtMarket; // it hangs over the river
+                mist[i].enabled = !w.InLand && !w.Dreaming && !w.SetApart; // it hangs over the river
                 mist[i].transform.localPosition = new Vector3((w.AtLanding ? w.Floor.X : tuning.Width) / 2 + span / 2 - Mathf.Repeat(time * (0.14f + 0.1f * i), span), mist[i].transform.localPosition.y, 0);
             }
             rain.enabled = !w.Dreaming && !w.AtMarket;

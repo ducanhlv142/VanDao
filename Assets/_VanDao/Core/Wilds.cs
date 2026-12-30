@@ -38,6 +38,7 @@ namespace VanDao.Core
         public AdeptsDef Adepts;
         public TerrainDef Terrain;
         public SteleDef Stele;
+        public ArenaDef Arena;
         public FellowsDef Fellows;
         public VeinsDef Veins;
         public AlchemyDef Alchemy;
@@ -120,6 +121,7 @@ namespace VanDao.Core
             d.People.Add(d.Terrain.Teacher);
             d.Stele = SteleDef.Parse(o.Object("stele"), person);
             d.People.Add(d.Stele.Person);
+            d.Arena = ArenaDef.Parse(o.Object("arena"));
             d.Fellows = FellowsDef.Parse(o.Object("fellows"), person, p => { FoeDef x = FoeDef.Read(p); p.Done(); return x; });
             foreach (FellowDef f in d.Fellows.All)
             {
@@ -313,6 +315,7 @@ namespace VanDao.Core
             ResetTerrain();
             ResetStele();
             ResetMarket();
+            ResetArena();
             ResetFellows();
             Dream = null; DreamSand = DreamRuns = DreamDeep = 0;
             if (Goods == null || Wilds == null) return;
@@ -447,7 +450,7 @@ namespace VanDao.Core
                     if (near == null) ReachForBeasts(Try);
                     if (near == null) ReachForInsight(Try); // whatever else lies there comes first
                 }
-                if (InLand && !Hunted && !Chased && near == null) { ReachForTerrain(Try); ReachForStele(Try); ReachForCairns(Try); }
+                if (InLand && !Hunted && !Chased && near == null) { ReachForTerrain(Try); ReachForStele(Try); ReachForArena(Try); ReachForCairns(Try); }
                 if (InLand && !Hunted && !Chased) ReachForCritters(Try);
                 if (InLand && Greats != null && Beasts != null && !Hunted) { ReachForFortune(Try); ReachForSphinx(Try); }
                 return near;
@@ -733,6 +736,7 @@ namespace VanDao.Core
             if (IsInsightThing(thing)) return InsightPrompt(thing);
             if (IsTerrainThing(thing)) return TerrainPrompt(thing);
             if (IsSteleThing(thing)) return StelePrompt(thing);
+            if (thing == VanDao.Core.World.ArenaSpot) return ArenaSpotPrompt;
             if (IsCairn(thing)) return T("ui.prompt.cairn");
             if (IsOldThing(thing)) return T("ui.prompt.beast." + thing.Substring(9));
             if (thing == "furnace" || thing.StartsWith("herb.", StringComparison.Ordinal)) return AlchemyPrompt(thing);
@@ -759,6 +763,7 @@ namespace VanDao.Core
             if (IsInsightThing(thing)) { TouchInsight(thing); return; }
             if (IsTerrainThing(thing)) { TouchTerrain(thing); return; }
             if (IsSteleThing(thing)) { TouchStele(thing); return; }
+            if (thing == VanDao.Core.World.ArenaSpot) { TouchArenaSpot(); return; }
             if (IsCairn(thing)) { TouchCairn(thing); return; }
             if (IsOldThing(thing)) { TouchOldThing(thing.Substring(9)); return; }
             if (thing == "furnace" || thing.StartsWith("herb.", StringComparison.Ordinal)) { TouchAlchemy(thing); return; }

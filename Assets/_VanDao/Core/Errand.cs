@@ -24,6 +24,7 @@ namespace VanDao.Core
             {
                 if (World.Dreaming) return DreamGoal;
                 if (World.AtMarket) return MarketGoal;
+                if (World.AtArena) return ArenaGoal;
                 if (RoadTodo is string road) return road;
                 if (TailTodo is string tail) return tail;
                 if (World.AtNether && NetherTodo is string far) return far; // nothing on this side can be done from there
@@ -100,6 +101,7 @@ namespace VanDao.Core
             PillowOptions(id, list);
             SoilOptions(id, list);
             SteleOptions(id, list);
+            ArenaOptions(id, list);
             AlchemyOptions(id, list);
             VeinOptions(id, list);
             PierOptions(id, list);

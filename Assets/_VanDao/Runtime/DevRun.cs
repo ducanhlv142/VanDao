@@ -544,6 +544,7 @@ namespace VanDao
                 if (to == Place.Plain) yield return OthersOnTheWay();
                 yield return WhereTheGroundListens();
                 yield return NamesOnTheStone();
+                yield return OnTheStage();
                 yield return OutOfTheBody();
                 yield return WhereSomebodySat();
                 yield return WithTheYoung();
@@ -1652,6 +1653,44 @@ namespace VanDao
             yield return Frames(10);
             Check(World != before && World.Realm == kept, "back before the later storms: " + World.Realm + ", " + Flow.Message);
             Flow.Autopilot = Still;
+        }
+
+        /// <summary>Up the steps, two others looked at, three bouts of the player's own, and out again with everything as it was.</summary>
+        IEnumerator OnTheStage()
+        {
+            if (World.Arena == null || !World.AtPlain) yield break;
+            yield return Safe();
+            Flow.Autopilot = Still;
+            World.RehearseHealth();
+            var kept = new List<string>(World.Heard);
+            int coins = World.Coins;
+            World.RehearseStand(World.ArenaAt + new Core.Vec2(0, -1));
+            yield return Frames(30);
+            foreach (ArenaRule rule in System.Enum.GetValues(typeof(ArenaRule)))
+            {
+                World.RehearseArena(rule);
+                Check(World.AtArena, "the stage is entered, rule " + rule);
+                yield return Frames(20);
+                if (!World.AtArena) yield break;
+                for (int i = 0; i < 9 && !World.CanStepUp; i++) { World.WatchBout(); yield return Frames(i == 0 ? 240 : 30); World.LookAway(); }
+                World.StepUp();
+                Check(World.Contest.Phase == ArenaPhase.Fight && World.ArenaFoe != null, "somebody stands across: " + World.Contest.Phase);
+                Flow.Autopilot = Dodge;
+                for (int i = 0; i < 300 && World.ArenaFoe != null; i++) { World.RehearseHealth(); yield return null; }
+                World.RehearseArenaEnd();
+                Flow.Autopilot = Still;
+                Check(World.ArenaFoe == null, "the bout is over");
+                yield return Frames(30);
+                World.LeaveArena();
+                Check(!World.AtArena && World.AtPlain, "back on the plain");
+                if (!World.AtPlain) yield break;
+                yield return Safe();
+                Flow.Autopilot = Still;
+            }
+            World.Heard.RemoveWhere(s => s.StartsWith("arena", System.StringComparison.Ordinal));
+            foreach (string s in kept) if (s.StartsWith("arena", System.StringComparison.Ordinal)) World.Heard.Add(s);
+            World.RehearseCoins(coins);
+            yield return Safe();
         }
 
         /// <summary>The man who cuts names: a word with him in the field, and on the mountain one night of names, cut through to the end.</summary>

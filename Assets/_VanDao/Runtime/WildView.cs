@@ -48,6 +48,7 @@ namespace VanDao
             MakeNether(people, fx);
             MakeDream(people, fx);
             MakeMarket(people);
+            MakeArena(people, fx);
             MakeRoad(people);
             MakeAdepts(people, fx);
             MakeTerrain(people, fx);
@@ -57,7 +58,7 @@ namespace VanDao
         /// <summary>Never stretched: a wide foot gets a picture of its own.</summary>
         static string WoodOf(Place p, int i, float radius) =>
             p == Place.Forest ? i % 3 == 0 ? "wild_tree" : "wild_tree_" + i % 3 : p == Place.Slope ? radius > 0.7f ? "wild_rock_1" : "wild_rock" : p == Place.Pier ? "wild_mooring" : p == Place.Dream ? "dream_post_" + i % 4 : (p == Place.Cave ? "wild_stone" : "wild_shard") + (i % 2 == 1 ? "_1" : "");
-        Color WildSky(Place p) => p == Place.Dream ? DreamSky : p == Place.Market ? DenSky : p == Place.Forest ? WoodSky : p == Place.Slope ? HighSky : p == Place.Cave ? CaveSky : p == Place.Plain ? PlainSky : p == Place.Coast ? CoastSky : p == Place.Town ? TownLight(flow.World.Darkness) : p == Place.Sky ? CloudSky : p == Place.Mount ? Color.Lerp(HillSky, HillNight, hillDark) : p == Place.Nether ? NetherSky : p == Place.Pier ? PierSky : RiftSky;
+        Color WildSky(Place p) => p == Place.Dream ? DreamSky : p == Place.Market ? DenSky : p == Place.Arena ? PlainSky : p == Place.Forest ? WoodSky : p == Place.Slope ? HighSky : p == Place.Cave ? CaveSky : p == Place.Plain ? PlainSky : p == Place.Coast ? CoastSky : p == Place.Town ? TownLight(flow.World.Darkness) : p == Place.Sky ? CloudSky : p == Place.Mount ? Color.Lerp(HillSky, HillNight, hillDark) : p == Place.Nether ? NetherSky : p == Place.Pier ? PierSky : RiftSky;
 
         /// <summary>Called after the place or the whole world has changed.</summary>
         void ResetWilds(World w)
@@ -82,13 +83,13 @@ namespace VanDao
             for (int i = wildWood.Length; i < m.Solid.Count; i++) { System.Array.Resize(ref wildWood, m.Solid.Count); wildWood[i] = bank.Make("wild_tree", wilds, 0); }
             for (int i = 0; i < wildWood.Length; i++)
             {
-                wildWood[i].enabled = i < m.Solid.Count && !w.AtMarket; // down there everything solid has a picture of its own
+                wildWood[i].enabled = i < m.Solid.Count && !w.SetApart; // down there everything solid has a picture of its own
                 if (!wildWood[i].enabled) continue;
                 wildWood[i].sprite = bank.Get(w.InLand ? w.LandMap.Props[i] : WoodOf(w.Place, i, m.Solid[i].Radius));
                 wildWood[i].flipX = w.InLand && w.LandMap.Props[i] == "sky_gatepost" ? m.Solid[i].Position.X > w.LandMap.Ground.Points[SkyDef.Gate].X : i % 2 == 1 && (!w.InLand || (w.AtCoast ? CoastGround.Turns(w.LandMap.Props[i]) : w.InTown ? TownGround.Turns(w.LandMap.Props[i]) : w.AtSky ? IslePainter.Turns(w.LandMap.Props[i]) : w.AtMount ? MountGround.Turns(w.LandMap.Props[i]) : w.AtNether ? NetherGround.Turns(w.LandMap.Props[i]) : PlainGround.Turns(w.LandMap.Props[i])));
             }
             foreach (SpriteRenderer r in wildThings.Values) r.enabled = false;
-            if (w.AtMarket) return;
+            if (w.SetApart) return;
             foreach (var g in m.Gates) Thing("gate." + g.Key, g.Value);
             if (!w.InLand) foreach (var p in m.Points) if (p.Key != "lair") Thing(p.Key, p.Value);
             ShowWilds(w);
@@ -106,7 +107,7 @@ namespace VanDao
         {
             if (!w.InWilds) return;
             if (w.AtPier) { ShowPier(w); return; }
-            if (w.AtMarket) return; // see MarketView
+            if (w.SetApart) return; // see MarketView and ArenaView
             if (w.Dreaming) { wildThings["gate.Plain"].enabled = false; return; } // its ways on are drawn by ShowDream
             WildMap m = w.Map(w.Place);
             foreach (Place to in m.Gates.Keys)
@@ -125,7 +126,7 @@ namespace VanDao
         /// <summary>A beast or the guardian. One's own reflection is drawn as a person, see ShowShade.</summary>
         void ShowFoe(World w)
         {
-            string body = w.ShadeHere && w.Foe.Id != "shade" && w.Foe.Id != "mirror" && w.Foe.Id != World.Bandit && !w.RoadDuelling && w.RivalId == null && !w.Foe.Id.StartsWith("rival.", System.StringComparison.Ordinal) ? "foe_" + w.Foe.Id.Replace('.', '_') : null;
+            string body = w.ShadeHere && w.Foe.Id != "shade" && w.Foe.Id != "mirror" && w.Foe.Id != World.Bandit && !w.RoadDuelling && w.ArenaFoe == null && w.RivalId == null && !w.Foe.Id.StartsWith("rival.", System.StringComparison.Ordinal) ? "foe_" + w.Foe.Id.Replace('.', '_') : null;
             foeBody.enabled = body != null;
             if (body == null) return;
             if (w.FightsGreat) { ShowGreatBody(w); return; }

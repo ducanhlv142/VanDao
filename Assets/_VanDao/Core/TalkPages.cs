@@ -47,6 +47,7 @@ namespace VanDao.Core
         public string NameOver(string id)
         {
             if (!Settings.ShowNames || Session.Names == null) return null;
+            if (id.StartsWith("hand.", StringComparison.Ordinal)) return ArenaName(id);
             string label = LabelOf(id), sense = SenseLine(id);
             if (label == RoleOf(id)) return sense;
             return sense == null ? label : label + " · " + sense;

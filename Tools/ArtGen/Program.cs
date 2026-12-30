@@ -42,6 +42,7 @@ static partial class ArtGen
         if (args.Length > 2 && args[0] == "karma") { KarmaScene(args[1], args[2]); return 0; } // people, things or road, a file
         if (args.Length > 2 && args[0] == "terrain") { TerrainScene(args[1], args[2]); return 0; } // things, steps or fight, a file
         if (args.Length > 2 && args[0] == "stele") { SteleScene(args[1], args[2]); return 0; } // things, field or night, a file
+        if (args.Length > 2 && args[0] == "arena") { ArenaScene(args[1], args[2]); return 0; } // people, things, ring or plain, a file
         if (args.Length > 2 && args[0] == "market") { MarketScene(args[1], args[2]); return 0; } // people, gear, things, quiet or sale, a file
         if (args.Length > 3 && args[0] == "sky") { SkyScene(args[1], args[2], args[3]); return 0; } // a seed, a landmark, "entry", "lair0" or "all", a file
         if (args.Length > 1 && args[0] == "flags") { FeudSheet(args[1]); return 0; }

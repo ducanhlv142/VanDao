@@ -30,7 +30,7 @@ static partial class CoreTests
 
     static void BookWays()
     {
-        var places = ((Place[])Enum.GetValues(typeof(Place))).Where(p => p != Place.Crossing && p != Place.Dream && p != Place.Market).ToArray();
+        var places = ((Place[])Enum.GetValues(typeof(Place))).Where(p => p != Place.Crossing && p != Place.Dream && p != Place.Market && p != Place.Arena).ToArray();
         foreach (Place a in places) foreach (Place b in places)
         {
             if (a == b) { Check(World.NextStep(a, b) == null, "already there"); continue; }

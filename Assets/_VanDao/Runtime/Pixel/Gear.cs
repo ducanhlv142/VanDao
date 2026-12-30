@@ -55,7 +55,8 @@ namespace VanDao
             ["hands.bellrope"] = new HandWear { Color = R(0x6A4438) },
             ["hands.rower"] = new HandWear { Color = R(0x8A9AAC) },
             ["hands.dreamstrap"] = new HandWear { Color = R(0x6E3A2E) },
-            ["hands.goldbeater"] = new HandWear { Color = R(0xF0D070), Arm = false }
+            ["hands.goldbeater"] = new HandWear { Color = R(0xF0D070), Arm = false },
+            ["hands.wrapped"] = new HandWear { Color = R(0xEEE4CE) }
         };
 
         public static readonly Dictionary<string, FootWear> Feet = new Dictionary<string, FootWear>
@@ -74,6 +75,7 @@ namespace VanDao
             ["feet.noprint"] = new FootWear { Shoe = R(0xC8CCDC), Sole = R(0x8A90AA), Thick = 1.4f, Shin = R(0xA8AEC4) },
             ["feet.fiveprints"] = new FootWear { Shoe = R(0xC8605A), Sole = R(0xF4ECDC), Thick = 2.6f, Shin = R(0xE8D0A8) },
             ["feet.onesided"] = new FootWear { Shoe = R(0x9A6E48), Sole = R(0x6E8A4A), Thick = 3.4f, Shin = R(0xD8C49A) },
+            ["feet.chalked"] = new FootWear { Shoe = R(0x5E7E8E), Sole = R(0xF4F0E4), Thick = 2, Shin = R(0xE8DCC0) },
             ["feet.nightsocks"] = new FootWear { Shoe = R(0x8E8C9E), Sole = R(0xB8B6C8), Thick = 1, Shin = R(0x7A7890) }
         };
 
@@ -83,23 +85,23 @@ namespace VanDao
             ["belt.rope"] = (Hemp, R(0x8E744A)), ["belt.keys"] = (R(0x5A2A3E), Gold), ["belt.hammer"] = (Leather, R(0xC79A5A)), ["belt.vine"] = (R(0x4E7A3E), R(0x9CCB5A)), ["belt.chain"] = (R(0x3C3648), Iron),
             ["belt.drum"] = (R(0x8A4A34), Bone), ["belt.floats"] = (R(0x8E744A), R(0xE09050)), ["belt.actor"] = (R(0xC23A66), R(0xF0C85A)), ["belt.clapper"] = (R(0x4A4458), Bone), ["belt.serpent"] = (R(0x3E8A84), R(0xD86A50)), ["belt.strap"] = (R(0x8A5A34), R(0xE0B070)), ["belt.medicine"] = (R(0x9A6A48), R(0x7FA87A)), ["belt.kitecord"] = (R(0xF0E4CC), R(0xD8604A)), ["belt.anchor"] = (R(0x5A4A5E), R(0x8A94B0)), ["belt.cinder"] = (R(0x4A2E30), R(0xF08A3C)), ["belt.oldcollar"] = (R(0x9A5A3E), R(0xD9A648)), ["belt.teacloth"] = (R(0xE8E0CC), R(0x6A92A8)),
             ["belt.ricebag"] = (R(0x8A6E4A), R(0xE6DCC4)), ["belt.oldmaster"] = (R(0x3A2C30), R(0xC2A878)),
-            ["belt.linen"] = (R(0xE4E0D4), R(0xA8A498)), ["belt.fiveknots"] = (R(0xB83E42), R(0xF0D8A8)), ["belt.endlessnet"] = (R(0x2E4A66), R(0x8AC4D8)), ["belt.basketrope"] = (R(0xC8A468), R(0x7A4E30)), ["belt.fourpockets"] = (R(0x4E6E7A), R(0xE8C478))
+            ["belt.champion"] = (R(0xC2443C), R(0xF0C870)), ["belt.linen"] = (R(0xE4E0D4), R(0xA8A498)), ["belt.fiveknots"] = (R(0xB83E42), R(0xF0D8A8)), ["belt.endlessnet"] = (R(0x2E4A66), R(0x8AC4D8)), ["belt.basketrope"] = (R(0xC8A468), R(0x7A4E30)), ["belt.fourpockets"] = (R(0x4E6E7A), R(0xE8C478))
         };
 
-        public static readonly HashSet<string> Heads = new HashSet<string> { "head.hat", "head.band", "head.pin", "head.leaf", "head.mourning", "head.diver", "head.scholar", "head.gauze", "head.ninesouls", "head.novicecap", "head.nightwatch", "head.untied", "head.chalkpin", "head.onetoomany", "head.papershawl" };
+        public static readonly HashSet<string> Heads = new HashSet<string> { "head.hat", "head.band", "head.pin", "head.leaf", "head.mourning", "head.diver", "head.scholar", "head.gauze", "head.ninesouls", "head.novicecap", "head.nightwatch", "head.untied", "head.chalkpin", "head.onetoomany", "head.papershawl", "head.sweatband" };
 
         /// <summary>The colour of a stone or a band, all a hand has room for.</summary>
         public static readonly Dictionary<string, uint> Rings = new Dictionary<string, uint>
         {
             ["ring.copper"] = 0xFFD98A4E, ["ring.brother"] = 0xFFE6EDF4, ["ring.nail"] = 0xFF8E9AB4, ["ring.stone"] = 0xFFA8A49C, ["ring.straw"] = 0xFFE8D078,
             ["ring.buffalo"] = 0xFF4A3C46, ["ring.knot"] = 0xFFC8B078, ["ring.coral"] = 0xFFF0705E, ["ring.seal"] = 0xFFD83A3A, ["ring.ink"] = 0xFF2C2C54, ["ring.spoon"] = 0xFFC8E4F0, ["ring.mutebell"] = 0xFFF0C860, ["ring.stake"] = 0xFFA8784A, ["ring.calledname"] = 0xFF86B060, ["ring.sittinggrass"] = 0xFFC4B44A, ["ring.shortleash"] = 0xFFD2B884,
-            ["ring.lamphook"] = 0xFFF0A048, ["ring.fare"] = 0xFFC8D0B0, ["ring.namecord"] = 0xFFE4DCF4, ["ring.lastbowl"] = 0xFFF8F0E0, ["ring.halfstone"] = 0xFFA8A0A0, ["ring.cateye"] = 0xFFB8E048, ["ring.bellcord"] = 0xFFB05038
+            ["ring.secondplace"] = 0xFFB8C0CC, ["ring.lamphook"] = 0xFFF0A048, ["ring.fare"] = 0xFFC8D0B0, ["ring.namecord"] = 0xFFE4DCF4, ["ring.lastbowl"] = 0xFFF8F0E0, ["ring.halfstone"] = 0xFFA8A0A0, ["ring.cateye"] = 0xFFB8E048, ["ring.bellcord"] = 0xFFB05038
         };
 
         /// <summary>Hangs from the sash on the side away from the scabbard. The painter knows each shape.</summary>
         public static readonly HashSet<string> Charms = new HashSet<string>
         {
-            "charm.burnt", "charm.scale", "charm.coin", "charm.cup", "charm.vein", "charm.bell", "charm.rift", "charm.heron", "charm.toad", "charm.sluice", "charm.kite",
+            "charm.drumstick", "charm.bamboowhistle", "charm.burnt", "charm.scale", "charm.coin", "charm.cup", "charm.vein", "charm.bell", "charm.rift", "charm.heron", "charm.toad", "charm.sluice", "charm.kite",
             "charm.saltbag", "charm.conch", "charm.compass", "charm.sealamp", "charm.dice", "charm.redlamp", "charm.nightpass", "charm.puppet", "charm.cauldron", "charm.chalk", "charm.foxfire",
             "charm.raindrop", "charm.vane", "charm.letterash", "charm.lastpage", "charm.fiveflag", "charm.doublethread", "charm.teacup", "charm.dogbowl", "charm.inkstone", "charm.papercoin", "charm.handlamp",
             "charm.bronzemaw", "charm.lernapearl", "charm.tyrhand", "charm.stonelyre", "charm.darkhour", "charm.threeknocks", "charm.pebble", "charm.incense", "charm.umbrella", "charm.ledger", "charm.secondbowl", "charm.candleend", "charm.wholetally", "charm.ownmask", "charm.leftchisel", "charm.blankstone", "charm.redseal"
@@ -136,13 +138,13 @@ namespace VanDao
         /// <summary>A band goes round the hair and a pin through it; the rest lies on top and the painter draws it.</summary>
         public static HairLook Over(HairLook hair, in Look k)
         {
-            if (k.Head != "head.band" && k.Head != "head.mourning" && k.Head != "head.pin") return hair;
+            if (k.Head != "head.band" && k.Head != "head.sweatband" && k.Head != "head.mourning" && k.Head != "head.pin") return hair;
             hair = hair.Copy();
             if (k.Head == "head.pin")
             {
                 if (hair.Top == Top.None || hair.Top == Top.Bun || hair.Top == Top.PinnedBun) { hair.Top = Top.PinnedBun; hair.Pin = 0xD08A6A; }
             }
-            else { hair.Banded = true; hair.Headscarf = false; hair.Band = k.Head == "head.band" ? R(0x8A6A52) : R(0xF4F0E6); }
+            else { hair.Banded = true; hair.Headscarf = false; hair.Band = k.Head == "head.band" ? R(0x8A6A52) : k.Head == "head.sweatband" ? R(0x4E8A9A) : R(0xF4F0E6); }
             return hair;
         }
     }

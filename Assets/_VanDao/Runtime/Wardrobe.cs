@@ -144,6 +144,17 @@ namespace VanDao
                 case "g_moon": return Masked(Of(6, 0.86f, 1.05f, Habit.Folded), "moon");
                 case "g_crow": return Masked(Of(7, 0.92f, 0.96f, Habit.Strap), "crow");
                 case "g_bell": return Masked(Of(7, 0.92f, 1.0f, Habit.Plain), "plain");
+                // the regulars of the stage on the plain
+                case "a_boy": return Armed(Of(6, 0.82f, 0.82f, Habit.Plain), "weapon.trainingsword");
+                case "a_second": return Armed(Of(7.5f, 0.98f, 1.03f, Habit.Scabbard), "sword");
+                case "a_drum": return Of(7, 0.98f, 0.93f, Habit.Plain);
+                case "a_butcher": return Armed(Of(10, 1.14f, 1.08f, Habit.Akimbo), "dao");
+                case "a_monk": return Staff(Of(7.5f, 1, 0.98f, Habit.Pole));
+                case "a_twins": return Armed(Of(6, 0.86f, 0.95f, Habit.Akimbo), "sword");
+                case "a_poet": return Armed(Of(6.5f, 0.9f, 1.06f, Habit.Folded), "sword");
+                case "a_soldier": return Staff(Of(9, 1.06f, 1.02f, Habit.Pole));
+                case "a_mask": return Masked(Of(7, 0.94f, 1.02f, Habit.Folded), "plain");
+                case "a_cook": return Of(8.5f, 1.08f, 0.97f, Habit.Akimbo);
                 case "g_cutter": return Of(8, 1.06f, 0.94f, Habit.Folded);
                 default: throw new DataException("Nobody has drawn " + look);
             }

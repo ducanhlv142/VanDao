@@ -152,7 +152,7 @@ namespace VanDao.Core
                 foreach (SaveCard c in Cards) if (!c.IsAuto && !c.Exists && !File.Exists(c.Path + ".bak")) { slot = c.Slot; break; }
                 if (slot == 0) { OpenSlots(true); Say("ui.slot.full", 6); return; } // nothing of the player's is written over without asking
             }
-            if (World.Dreaming || World.AtMarket) { Say(World.AtMarket ? "ui.save.market" : "ui.save.dream", 4); return; }
+            if (World.Dreaming || World.SetApart) { Say(World.AtMarket ? "ui.save.market" : World.AtArena ? "ui.save.arena" : "ui.save.dream", 4); return; }
             if (!World.IsSafePoint) { saveWaiting = true; Say("ui.save.waiting", 60); return; }
             saveWaiting = false;
             Bar.Meet(World); // something may have been learned on this very tick
@@ -228,7 +228,7 @@ namespace VanDao.Core
                 case GameScreen.Play:
                     if (World.SoulOut) { PressAsSoul(a); break; }
                     if (World.Trance != null) { if (a == GameAction.Interact) World.RiseUp(); else if (a == GameAction.Back) OpenMenu(GameScreen.Pause); else if (a == GameAction.SlotSwift) press = Command.Dash; break; }
-                    if (PressMarket(a)) break;
+                    if (PressMarket(a) || PressArena(a)) break;
                     if (a >= GameAction.Choice1 && a <= GameAction.Choice10) { UseSlot(a - GameAction.Choice1); break; }
                     switch (a)
                     {
@@ -480,6 +480,7 @@ namespace VanDao.Core
             : World.Trance != null ? T("ui.insight.rise")
             : World.Dreaming ? DreamPrompt
             : World.AtMarket ? MarketPrompt
+            : World.AtArena ? ArenaPrompt
             : World.Batch != null ? World.Batch.Turns > 0 ? T("ui.prompt.lid") : null
             : World.Astride != null ? T("ui.prompt.dismount") : World.OnWild ? T("ui.prompt.jump_off") : World.Riding ? T("ui.prompt.alight")
             : World.NightOn ? World.CanRingNow ? T("ui.prompt.ring_now") : null

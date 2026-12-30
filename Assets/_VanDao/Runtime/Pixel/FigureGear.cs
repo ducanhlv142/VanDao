@@ -383,6 +383,10 @@ namespace VanDao
                 case "belt.ricebag":
                     for (int i = 0; i < 3; i++) { float t = -0.9f + i * 0.8f; Vec2 q = puppet.Bend(S, t * w, 5 + i % 2 * 2); Canvas.Blob(q.X - 1.6f, q.Y - 4, q.X + 1.6f, q.Y - 4, q.X + 4.4f, q.Y + 3, q.X, q.Y + 6, q.X - 4.4f, q.Y + 3).Shade(Ramp.Of(0xE6DCC4), 0.5f, close); Canvas.Stroke(1.4f, 1.4f, q.X - 2, q.Y - 2.6f, q.X + 2, q.Y - 2.6f).Fill(0xFFB8503E); }
                     break;
+                case "belt.champion": // two broad tails with gold hems, and a round clasp in the middle
+                    foreach (int i in new[] { 0, 1 }) { float x = outer * (0.35f - i * 0.5f), l = 24 - i * 5; Line(S, g.Sash.Base, 4.4f, x, 0, x, l); Line(S, g.Cord.Base, 1.4f, x - 2, l, x + 2, l); }
+                    if (!back) { Vec2 q = puppet.Bend(S, 0, 1); Canvas.Oval(q.X, q.Y, 3.4f, 3.4f).Shade(Brass, 0.7f, close); }
+                    break;
                 case "belt.linen": // one end torn, and wound about the hand of whoever needs it
                     foreach (int i in new[] { 0, 1 }) { float x = outer * (0.6f - i * 0.5f), l = 30 - i * 11; Line(S, g.Sash.Base, 5, x, 0, x, l); Line(S, g.Sash.Lite, 1.4f, x - 1.6f, 1, x - 1.6f, l - 1); Line(S, g.Sash.Dark, 1, x - 2, l - 4, x + 2, l - 3); }
                     break;
@@ -425,6 +429,8 @@ namespace VanDao
             void Round(int rgb, float r = 3.6f) => c.Oval(0, 3.4f, r, r).Shade(Ramp.Of(rgb), 0.8f, close);
             switch (id)
             {
+                case "charm.drumstick": c.Stroke(2, 1.6f, 0, 2, 0.8f, 15).Fill(0xFFB08458); c.Oval(0, 2, 3, 3).Shade(Ramp.Of(0xC2443C), 0.7f, close); break;
+                case "charm.bamboowhistle": c.Stroke(4, 4, -1.4f, 1, 1.4f, 11).Shade(Ramp.Of(0xB8BC68), 0.4f, close); c.Dot(-0.4f, 4, 0xFF3E3A22); c.Stroke(1, 1, 1.4f, 11, 3, 14).Fill(0xFFC8503C); break;
                 case "charm.burnt": c.Poly(-2.4f, 0, 2.6f, 1, 1.8f, 10, -2, 9).Shade(Ramp.Of(0x3A3038), 0.2f, close); c.Stroke(1, 1, 0.6f, 2, -0.6f, 5, 0.8f, 8).Fill(0xFFA8D8FF); break;
                 case "charm.scale": c.Blob(-3.6f, 0, 3.6f, 0, 4, 5, 0, 9, -4, 5).Shade(Ramp.Of(0x5FC0B4), 0.6f, close); c.Dot(-1, 3, 0xFFE8C8FF); break;
                 case "charm.coin": Round(0xD8A24A, 4); c.Box(-1.2f, 2.2f, 2.4f, 2.4f).Fill(0xFF4A3420); break;

@@ -412,7 +412,7 @@ namespace VanDao.Core
         public AllyAct Ally { get; private set; }
         public long AllyActMs => TimeMs - allyFromMs;
         public long AllyReadyMs { get; private set; }
-        public bool AllyHere => Walking != null && !Dreaming && !AtMarket && PlayerAlive && !OnRiver && !Storming && !InRift;
+        public bool AllyHere => Walking != null && !Dreaming && !SetApart && PlayerAlive && !OnRiver && !Storming && !InRift;
         /// <summary>Under the ground: nothing of it shows but the earth.</summary>
         public bool AllyUnder => Ally == AllyAct.Dive && (AllyActMs < DiveMs || StageOf(Walking) >= 2 && AllyActMs > DiveMs + 350 && AllyActMs < SecondDiveMs);
         long allyFromMs;

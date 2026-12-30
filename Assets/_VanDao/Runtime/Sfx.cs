@@ -331,6 +331,17 @@ namespace VanDao
                     case EventKind.NameRemembered: Play("won"); break;
                     case EventKind.KidRan: case EventKind.NetherFaint: Play("lost"); break;
                     case EventKind.EscortEnded: Play("ascend"); break;
+                    case EventKind.ArenaEntered: case EventKind.ArenaLeft: Play("out"); break;
+                    case EventKind.ArenaDrum: Play("guard"); break;
+                    case EventKind.ArenaBlow: Play("cut"); break;
+                    case EventKind.ArenaHit: Play("block"); break;
+                    case EventKind.ArenaOut: case EventKind.ArenaOpened: Play("refuse"); break;
+                    case EventKind.ArenaTouch: Play("catch"); break;
+                    case EventKind.ArenaGust: Play("wave"); break;
+                    case EventKind.ArenaStands: Play("alert"); break;
+                    case EventKind.ArenaDecided: Play(e.Tag == "lost" || e.Tag == "given" ? "lost" : "won"); break;
+                    case EventKind.ArenaPaid: Play(e.Tag == "won" ? "catch" : "refuse"); break;
+                    case EventKind.ArenaOver: Play("ascend"); break;
                     case EventKind.MarketEntered: case EventKind.MarketLeft: Play("out"); break;
                     case EventKind.MarketBegan: case EventKind.MarketEnded: Play("alert"); break;
                     case EventKind.MarketLot: Play("lit"); break;

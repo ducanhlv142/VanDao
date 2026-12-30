@@ -104,10 +104,11 @@ namespace VanDao
             bool pulse = false;
             for (adeptFlow += dt; adeptFlow > 0.07f; adeptFlow -= 0.07f) pulse = true;
             int n = 0;
-            foreach (FoeShot s in w.FoeShots)
+            StageBout show = w.Contest?.Show; // two others, while the player looks on
+            foreach (FoeShot s in show != null ? show.Shots : w.FoeShots)
             {
                 if (n == MostAdeptShots) break;
-                bool gathers = w.TimeMs < s.BornMs;
+                bool gathers = (show != null ? show.TimeMs : w.TimeMs) < s.BornMs;
                 SpriteRenderer r = adeptShots[n++];
                 Put(r, "adept_shot_" + ElementWords[(int)s.Element], s.Position.ToUnity() + Vector2.up * 0.55f, OrderAt(s.Position.Y) + 1);
                 r.transform.localRotation = Quaternion.Euler(0, 0, AngleOf(s.Direction) * Mathf.Rad2Deg);
@@ -117,11 +118,12 @@ namespace VanDao
             for (int i = n; i < MostAdeptShots; i++) adeptShots[i].enabled = false;
 
             n = 0;
-            foreach (FoeMark m in w.FoeMarks)
+            foreach (FoeMark m in show != null ? show.Marks : w.FoeMarks)
             {
                 if (n == MostAdeptMarks) break;
-                float done = 1 - Mathf.Clamp01((m.StrikeMs - w.TimeMs) / (float)Mathf.Max(1, m.WarnMs));
-                bool near = m.StrikeMs - w.TimeMs < 260;
+                long now = show != null ? show.TimeMs : w.TimeMs;
+                float done = 1 - Mathf.Clamp01((m.StrikeMs - now) / (float)Mathf.Max(1, m.WarnMs));
+                bool near = m.StrikeMs - now < 260;
                 Lines.Ellipse(adeptEdges[n], m.Position.ToUnity(), m.Radius, m.Radius, near ? 0.09f : 0.055f, near ? new Color(1, 0.97f, 0.88f) : new Color(1, 0.62f, 0.26f, 0.5f + 0.5f * done));
                 Lines.Ellipse(adeptCounts[n], m.Position.ToUnity(), m.Radius * done, m.Radius * done, 0.045f, Inked(ElementInk[(int)m.Element], 0.75f));
                 n++;
@@ -163,7 +165,7 @@ namespace VanDao
             bool two = fights && w.FoeDoubled;
             if (adeptDouble.gameObject.activeSelf != two) adeptDouble.gameObject.SetActive(two);
             if (!two) return;
-            adeptDouble.Dress(w.RoadDuelling ? DressOf(w, w.RoadFighter) : w.RivalId != null ? Wardrobe.Person(w, w.RivalId) : Wardrobe.Lender);
+            adeptDouble.Dress(w.ArenaFoe != null ? EntrantLook(w, w.ArenaFoe.Id) : w.RoadDuelling ? DressOf(w, w.RoadFighter) : w.RivalId != null ? Wardrobe.Person(w, w.RivalId) : Wardrobe.Lender);
             Vector2 at = w.FoeDouble.ToUnity();
             Core.Vec2 looks = w.PlayerPos - w.FoeDouble;
             adeptDouble.Show(at + Vector2.up * (0.12f + 0.05f * Mathf.Sin(time * 3)), OrderAt(at.y), new Pose { Facing = FigureRig.FacingOf(looks.ToUnity()), Time = time, Reaching = w.Shade == ShadePhase.Telegraph });

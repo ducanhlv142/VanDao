@@ -738,6 +738,7 @@ namespace VanDao.Core
             SayFromDream(e);
             SayFromRoad(e);
             SayFromMarket(e);
+            SayFromArena(e);
             if (e.Kind == EventKind.PlaceFound) { Message = T("ui.plain.found") + " " + T("ui.mark." + e.Tag) + ". " + T("ui.mark." + e.Tag + ".first"); MessageLeft = 6; }
             else if (e.Kind == EventKind.ShadeLost) Say(e.Tag == VanDao.Core.World.Bandit ? "ui.haul.fighter_left" : "ui.plain.lost_it", 4);
         }
@@ -892,6 +893,7 @@ namespace VanDao.Core
             if (w.Land.Def.Place == Place.Plain && w.Dreams != null && (w.HasSeen("pillows") || w.HasHeardOf("pillows"))) yield return ("pillows", T("ui.mark.pillows"), w.PillowsAt, w.HasSeen("pillows"));
             foreach (var m in TerrainMarks()) yield return m;
             foreach (var m in SteleMarks()) yield return m;
+            foreach (var m in ArenaMarks()) yield return m;
             foreach (Fellow f in w.Fellows) if (f.Last == "dead" && f.Fell == w.Land.Def.Place && w.Heard.Contains("cairn." + f.Def.Person.Trade)) yield return ("cairn." + f.Def.Person.Trade, T("ui.mark.cairn"), w.CampSpotIn(f.Fell, f.FellAt), true);
         }
 
