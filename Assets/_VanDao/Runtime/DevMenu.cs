@@ -143,14 +143,15 @@ namespace VanDao
             yield return Shot("menu-6-bag");
             yield return ClickOn("ui.item.drop");
             Check(World.Dropped.Exists(d => d.Item == away) && !World.Bag.Contains(away), "it lies on the ground: " + Flow.Message);
-            foreach (string board in new[] { "look", "skills", "map", "bag" })
+            foreach (string board in new[] { "look", "skills", "map", "book", "bag" })
             {
                 string label = null;
-                foreach (Control c in new[] { Control.SwapOutfit, Control.Skills, Control.Map, Control.Inventory }) { string s = Flow.T("ui.boards." + board) + (board == "look" ? "" : "   " + Flow.KeyOf(c, true)); if (root.hud.Where(s, out _)) label = s; }
+                foreach (Control c in new[] { Control.SwapOutfit, Control.Skills, Control.Map, Control.Book, Control.Inventory }) { string s = Flow.T("ui.boards." + board) + (board == "look" ? "" : "   " + Flow.KeyOf(c, true)); if (root.hud.Where(s, out _)) label = s; }
                 Check(label != null, "the board " + board);
                 if (label != null) yield return ClickOn(null, label);
                 yield return Frames(2);
                 Fits("the board " + board);
+                if (board == "book") Check(Flow.Screen == GameScreen.Book && root.hud.BookProblem() == null, "the book by its tab: " + Flow.Screen + ", " + root.hud.BookProblem());
                 if (board == "skills") { Check(root.hud.SkillsProblem() == null, "the skills fit: " + root.hud.SkillsProblem()); yield return Shot("menu-7-skills"); }
             }
             Check(Flow.Screen == GameScreen.Bag, "round the boards and back, now " + Flow.Screen);
