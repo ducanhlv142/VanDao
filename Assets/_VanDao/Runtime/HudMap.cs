@@ -92,6 +92,7 @@ namespace VanDao
             foreach (var p in flow.BeastMarks()) Name(p.name, p.at, p.found ? new Color(0.94f, 0.78f, 0.56f) : new Color(0.70f, 0.60f, 0.48f));
             foreach (var p in flow.InsightMarks()) Name(p.name, p.at, p.found ? new Color(0.98f, 0.90f, 0.56f) : new Color(0.72f, 0.67f, 0.50f));
             foreach (var s in flow.SoulMarks()) Name(s.name, s.at, new Color(0.72f, 0.94f, 1));
+            foreach (var m in flow.FaunaMarks()) Name(m.name, m.at, m.rare ? new Color(1, 0.90f, 0.56f) : new Color(1, 0.56f, 0.42f));
             if (w.Greats != null) foreach (var g in flow.GreatMarks()) Name(g.name, g.at, g.den ? new Color(1, 0.56f, 0.42f) : new Color(1, 0.78f, 0.52f));
             foreach (var g in w.LandMap.Ground.Gates) Name(flow.T("ui.map.gate." + g.Key.ToString().ToLowerInvariant()), g.Value, new Color(0.62f, 0.88f, 0.84f));
             for (int i = n; i < mapNames.Count; i++) Show(mapNames[i].gameObject, false);

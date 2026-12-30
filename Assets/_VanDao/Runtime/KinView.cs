@@ -77,7 +77,7 @@ namespace VanDao
         {
             if (!Sits(w, out string kind, out int age)) return Vector2.zero;
             float jog = w.PlayerMoving && !w.Riding ? Mathf.Abs(Mathf.Sin(stridePlayer * 1.3f)) * 0.05f : 0;
-            return new Vector2(Mounts.SeatOf(kind) * (SteedLeft ? -1 : 1), Mounts.LiftOf(kind, age) + LeapHigh(w) + BuckHigh(w) + jog);
+            return new Vector2(Mounts.SeatOf(kind, age) * (SteedLeft ? -1 : 1), Mounts.LiftOf(kind, age) + LeapHigh(w) + BuckHigh(w) + jog);
         }
 
         bool SteedLeft => (flow.World.OnWild ? wildPelt : allyPelt).Left;
@@ -100,7 +100,7 @@ namespace VanDao
             p.Step += moving ? dt * (w.Bursting ? 13 : slow ? 5 : w.Riding ? 4 : 8) : 0;
             string pose = shell ? "act" : leap ? "run_0" : w.OnWild ? w.Wild.Mood == WildMood.Hop ? (int)(time * 7) % 2 == 0 ? "act" : "run_1" : "sit" : moving ? "run_" + (int)p.Step % 2 : "sit";
             float lift = Aloft + LeapHigh(w) + BuckHigh(w) - (slow ? 0 : SunkBy(w));
-            Put(p.View, "beast_" + kind + "_" + age + "_" + pose, playerAt + Vector2.up * lift, (w.Riding ? OrderAt(0) + 1 : OrderAt(playerAt.y)) - 1, p.Left);
+            PutBeast(p.View, kind, age, pose, p.Step, playerAt + Vector2.up * lift, (w.Riding ? OrderAt(0) + 1 : OrderAt(playerAt.y)) - 1, p.Left);
             p.View.flipY = false;
             p.View.color = Color.white;
             p.Shade.enabled = false; // the one on its back has a shadow already

@@ -47,7 +47,8 @@ namespace VanDao.Core
         TameStep, TameSlip, TameCall, TameAnswer, BeastTrusts, BeastShields, BeastMends, KinStormCame, KinBoltAimed, KinBoltTaken, KinBoltHurt, KinStormEnded, SteedMounted, SteedLeft, SteedBurst,
         LessonBegan, LessonEnded, ThrustRaised, ThrustFeigned, ThrustLocked, ThrustLanded,
         NightBegan, NightEnded, ClimberCame, ClimberHit, ClimberSlams, ClimberThrough, StoneWoke, PupilStruck, MountBell,
-        LampShaded, LampBared, PostLit, ColdNear, NetherFaint, NamelessNear, NamelessClings, NamelessShaken, NamelessCut, NameRemembered, EscortBegan, EscortEnded, KidHeld, KidFreed, KidRan, KidBack, KidsMissing
+        LampShaded, LampBared, PostLit, ColdNear, NetherFaint, NamelessNear, NamelessClings, NamelessShaken, NamelessCut, NameRemembered, EscortBegan, EscortEnded, KidHeld, KidFreed, KidRan, KidBack, KidsMissing,
+        CritterCurious, CritterFled, CritterHowls, CritterCrouches, CritterHit, CritterDown, RareOmen, RareProud, KeeperPulls, KeeperGrows
     }
 
     public readonly struct GameEvent
@@ -473,7 +474,7 @@ namespace VanDao.Core
         void FallDown()
         {
             if (InTrial) { TrialDown(); return; }
-            if (NightOn) { LandDown(); return; }
+            if (NightOn || mauled && InLand) { LandDown(); return; }
             Begin(PlayerAction.Dead);
             ClearArts();
             PlayerMoving = false;

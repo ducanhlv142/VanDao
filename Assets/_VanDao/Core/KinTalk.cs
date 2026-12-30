@@ -34,7 +34,7 @@ namespace VanDao.Core
                 string line = "";
                 foreach (CompanionDef k in w.Beasts.Kinds)
                 {
-                    if (k.Bond == BondKind.Story || k.Land != land) continue;
+                    if (k.Bond == BondKind.Story || k.Land != land || k.Roams) continue;
                     all++;
                     Companion c = w.CompanionOf(k.Id);
                     if (c != null) have++;
@@ -42,6 +42,23 @@ namespace VanDao.Core
                         : w.HasMet(k.Id) ? Fill(T("ui.kin.seen"), T("ui.beast.kind." + k.Id)) : w.HasHeardOfBeast(k.Id) ? Fill(T("ui.kin.told"), T("ui.beast.kind." + k.Id)) : T("ui.kin.rumour." + k.Id));
                 }
                 text += "\n" + T("ui.kin.land." + land.ToString().ToLowerInvariant()) + " " + line + ".";
+            }
+            foreach (bool rare in new[] { true, false })
+            {
+                string line = "";
+                int unseen = 0, told = 0, from = w.Day % 7;
+                foreach (CompanionDef k in w.Beasts.Kinds)
+                {
+                    if (!k.Roams || k.Rare != rare) continue;
+                    all++;
+                    Companion c = w.CompanionOf(k.Id);
+                    if (c != null) have++;
+                    string word = c != null ? Capital(CallOf(c)) + (c.Name == null ? "" : ", " + KindName(c)) + " (" + T("ui.kin.age_" + w.StageOf(c)) + ")" : w.HasMet(k.Id) || !rare ? T("ui.beast.kind." + k.Id) : null;
+                    if (word == null) { if (unseen++ < from || told == 3) continue; told++; word = T("ui.kin.rumour." + k.Id); } // people only ever tell a few at a time
+                    line += (line == "" ? "" : "; ") + word;
+                }
+                if (unseen > told) line += "; " + Fill(T("ui.kin.rare_left"), unseen - told);
+                text += "\n" + T(rare ? "ui.kin.land.rare" : "ui.kin.land.pets") + " " + line + ".";
             }
             var list = new List<TalkOption>();
             if (w.Companions.Count > 0) list.Add(new TalkOption { Text = T("ui.kin.back"), Pick = OpenBeasts });
@@ -97,7 +114,7 @@ namespace VanDao.Core
             void Tell(string key, float seconds, params object[] more) { Message = Fill(T(key), more); MessageLeft = seconds; }
             switch (e.Kind)
             {
-                case EventKind.TameSlip: Tell("ui.kin.slip." + e.Tag, 3, e.Amount); break;
+                case EventKind.TameSlip: Tell("ui.kin.slip." + (w.Beasts.Of(e.Tag).Rare ? "rare" : e.Tag), 3, e.Amount); break;
                 case EventKind.BeastTrusts: if (w.CompanionOf(e.Tag) is Companion c) Tell("ui.kin.trusts_" + e.Amount, 6, Capital(CallOf(c))); break;
                 case EventKind.BeastShields: Tell("ui.kin.shields", 6, name); break;
                 case EventKind.BeastMends: if (e.Amount > 0) Tell("ui.kin.mends", 3, name, e.Amount); break;
@@ -118,13 +135,13 @@ namespace VanDao.Core
         string KinHint(Wildling b)
         {
             KinDef d = World.Beasts.Kin;
-            string id = "ui.kin.hint." + b.Def.Id;
+            string id = "ui.kin.hint." + (b.Def.Rare ? "rare_" + b.Def.Bond.ToString().ToLowerInvariant() : b.Def.Id);
             switch (b.Def.Bond)
             {
                 case BondKind.Buck: return Fill(T(b.Mood == WildMood.Hop ? id + "_" + b.Way : id), b.Score, d.BuckHits, d.BuckSlips - b.Slips);
                 case BondKind.Breathe: return Fill(T(b.Mood == WildMood.Play ? id + "_in" : id + "_out"), b.Score, d.Breaths, d.BreathSlips - b.Slips);
                 case BondKind.Push: return Fill(T(id), T("ui.dir." + World.DirectionFrom(b.Position, b.Mark)), b.PatienceMs / 1000);
-                case BondKind.Chase: return Fill(T(id), b.Score, d.Touches, b.PatienceMs / 1000);
+                case BondKind.Chase: return Fill(T(id), b.Score, World.TouchesFor(b.Def), b.PatienceMs / 1000);
                 case BondKind.Echo: return Fill(T(b.Mood == WildMood.Watch ? id + "_you" : id + "_look"), b.Score + 1, d.Rounds, d.EchoSlips - b.Slips);
                 case BondKind.Dodge: return Fill(T(id), b.Score, d.Rolls, d.RollHits - b.Slips);
                 default:

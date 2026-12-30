@@ -35,6 +35,7 @@ namespace VanDao
             trailRing = Lines.Make("Trail ring", fx, bank.flat, ShadowOrder + 1, false);
             peltLight = Instantiate(playerLight, people);
             MakeKin(fx);
+            MakeFauna(people, fx);
             HideBeasts();
         }
 
@@ -46,6 +47,7 @@ namespace VanDao
             peltLight.enabled = false;
             yardOn = null;
             HideKin();
+            HideFauna();
         }
 
         static void Hide(Pelt p) { p.View.enabled = p.Shade.enabled = p.Shown = false; }
@@ -83,7 +85,7 @@ namespace VanDao
             p.Step += moving ? dt * 9 : 0;
             string picture = pose ?? (moving ? "walk_" + (int)p.Step % 2 : "sit");
             bool turned = pose == "act" && kind == CompanionsDef.Otter; // it strikes with the end it is not looking with
-            Put(p.View, "beast_" + kind + "_" + age + "_" + picture, p.At + Vector2.up * lift, OrderAt(p.At.y), p.Left != turned);
+            PutBeast(p.View, kind, age, picture, p.Step, p.At + Vector2.up * lift, OrderAt(p.At.y), p.Left != turned);
             p.Shade.enabled = true;
             p.Shade.transform.localPosition = p.At;
             p.Shade.color = new Color(1, 1, 1, lift > 0.05f ? 0.35f : 0.6f);
@@ -92,6 +94,7 @@ namespace VanDao
         void ShowBeasts(World w, float dt)
         {
             if (w.Beasts == null) return;
+            wildPelt.View.color = allyPelt.View.color = Color.white;
             bool pulse = false;
             burstAt01 += dt;
             kinArrow.enabled = kinPath.enabled = kinRing.enabled = kinPool.enabled = false;
@@ -100,14 +103,17 @@ namespace VanDao
             ShowWild(w, dt, pulse);
             ShowAlly(w, dt, pulse);
             ShowKinStorm(w, dt);
-            // Only one of them carries a light, and it is only worth a lamp in the dark.
-            Pelt lamp = w.Wild != null && w.Wild.Def.Id == CompanionsDef.Cat ? wildPelt : w.AllyHere && w.Walking.Def.Id == CompanionsDef.Cat ? allyPelt : null;
+            ShowFauna(w, dt);
+            // Only one light goes round: a lamp for the cat, and what comes off a beast out of the old stories.
+            bool Shines(CompanionDef d) => d.Id == CompanionsDef.Cat || d.Rare;
+            Pelt lamp = w.Wild != null && Shines(w.Wild.Def) ? wildPelt : w.AllyHere && Shines(w.Walking.Def) ? allyPelt : null;
             peltLight.enabled = lamp != null && lamp.Shown;
             if (lamp == null) return;
-            bool awake = lamp == allyPelt && w.StageOf(w.Walking) >= 2;
-            peltLight.color = awake ? CatFlame : CatLamp;
-            peltLight.intensity = 0.5f + 0.08f * Mathf.Sin(time * 5);
-            peltLight.transform.localPosition = lamp.At + new Vector2(lamp.Left ? 0.4f : -0.4f, 0.8f);
+            bool rare = (lamp == wildPelt ? w.Wild.Def : w.Walking.Def).Rare, awake = lamp == allyPelt && w.StageOf(w.Walking) >= 2;
+            peltLight.color = rare ? RareGlow : awake ? CatFlame : CatLamp;
+            peltLight.intensity = (rare ? 0.32f : 0.5f) + 0.08f * Mathf.Sin(time * (rare ? 2 : 5));
+            peltLight.transform.localPosition = lamp.At + new Vector2(rare ? 0 : lamp.Left ? 0.4f : -0.4f, 0.8f);
+            if (rare && lamp == wildPelt && pulse && bits.Range(0, 1) < 0.5f) bits.Spawn(Bit.Gold, lamp.At + new Vector2(bits.Range(-1.1f, 1.1f), bits.Range(0.1f, 1.2f)), new Vector2(0, 0.5f), 1.1f, 0.08f);
         }
 
         void ShowWild(World w, float dt, bool pulse)
@@ -168,6 +174,7 @@ namespace VanDao
             if (w.Ally == AllyAct.Dive && ms < DiveSeconds + 0.12f) lift = -0.12f;
             if (w.Ally == AllyAct.Taunt && pose != null) lift = Mathf.Sin(ms % 0.7f / 0.4f * Mathf.PI) * 0.4f;
             Draw(allyPelt, kind, age, pose, at, w.AllyFacing, w.AllyMoving, lift, dt);
+            if (w.Ally == AllyAct.Blaze && ms > 0.4f && pulse && w.ShadeHere) bits.Burst(Bit.Gold, 7, w.ShadePos.ToUnity() + Vector2.up * 0.4f, 1.6f, 0.5f, 0.14f);
             if (w.Riding) { allyPelt.View.sortingOrder = OrderAt(0) + 2; allyPelt.Shade.enabled = false; }
             if (w.Ally == AllyAct.Point && !w.AllyMoving) Lines.Ellipse(peltRing, at, 0.6f + 0.1f * Mathf.Sin(time * 6), 0.3f + 0.05f * Mathf.Sin(time * 6), 0.05f, PerkGold); // here
         }

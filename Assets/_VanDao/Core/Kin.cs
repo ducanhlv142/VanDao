@@ -11,6 +11,8 @@ namespace VanDao.Core
         public float Stride, BurstSpeed;
         public int BurstMs, RestMs;
         public BurstKind Burst;
+        /// <summary>Whom it would carry at all. One that somebody raised has other reasons.</summary>
+        public Realm Realm;
         public bool Flies => Burst == BurstKind.Soar;
     }
 
@@ -100,7 +102,7 @@ namespace VanDao.Core
             var spots = new Dictionary<string, Vec2>();
             foreach (CompanionDef k in Beasts.Kinds)
             {
-                if (k.Land != land || !k.IsLater) continue;
+                if (k.Land != land || !k.IsLater || k.Roams) continue;
                 for (int i = 0; ; i++)
                 {
                     float slack = (float)Math.Pow(0.995, Math.Max(0, i - 200)); // whatever is asked for, it ends
@@ -127,7 +129,7 @@ namespace VanDao.Core
         }
 
         /// <summary>How long a wild one has already been at it when it is met. The years do not only pass for people.</summary>
-        public int WildAge => Day >= Kin.WiseDays ? 2 : Day >= Kin.OldDays ? 1 : 0;
+        public int WildAge => Wild != null && Wild.Def.Rare ? rare.grown ? 1 : 0 : Day >= Kin.WiseDays ? 2 : Day >= Kin.OldDays ? 1 : 0;
 
         /// <summary>The one of them that is nearest, out of those that could be met here at this hour.</summary>
         CompanionDef NearestWild()
@@ -137,13 +139,13 @@ namespace VanDao.Core
             float near = float.MaxValue;
             foreach (CompanionDef k in Beasts.Kinds)
             {
-                if (k.Land != Place || !MayMeet(k)) continue;
+                if (k.Land != Place || !MayMeet(k) || k.Rare && RareToday != k) continue;
                 float d = Vec2.Distance(BeastSpot(Place, k.Id), PlayerPos);
                 if (d < near) { near = d; best = k; }
             }
             return best;
         }
-        bool MayMeet(CompanionDef k) => k.Bond != BondKind.Story && CompanionOf(k.Id) == null && !IsShy(k.Id) && (k.Bond != BondKind.Trail || Hour == TownHour.Night) && (k.Bond != BondKind.Chase || Hour == TownHour.Day);
+        bool MayMeet(CompanionDef k) => k.Bond != BondKind.Story && !k.IsPet && CompanionOf(k.Id) == null && !IsShy(k.Id) && (k.Bond != BondKind.Trail || Hour == TownHour.Night) && (k.Bond != BondKind.Chase || k.Rare || Hour == TownHour.Day);
 
         // ---- seven more ways ----
 
@@ -307,6 +309,8 @@ namespace VanDao.Core
         }
 
         /// <summary>It has crowed at the wrong hour all its life and is used to being chased for it.</summary>
+        /// <summary>One with nine tails is not caught in three.</summary>
+        public int TouchesFor(CompanionDef d) => Kin.Touches + (d.Rare ? 2 : 0);
         void TickChase(Wildling b, float far, long since)
         {
             if (!b.Engaged) { if (far <= Kin.RunFear) Meet(b, WildMood.Walk); return; }
@@ -322,11 +326,11 @@ namespace VanDao.Core
             }
             if (far <= Beasts.TouchAt * 0.8f)
             {
-                if (b.Score + 1 >= Kin.Touches) { Befriend(b); return; }
+                if (b.Score + 1 >= TouchesFor(b.Def)) { Befriend(b); return; }
                 b.HopFrom = b.Position;
-                b.HopTo = AwayFrom(b, 3.4f);
+                b.HopTo = AwayFrom(b, b.Def.Rare ? 5 : 3.4f);
                 b.Facing = (b.HopTo - b.HopFrom).NormalizedOr(b.Facing);
-                Gained(b, Kin.Touches);
+                Gained(b, TouchesFor(b.Def));
                 SetMood(b, WildMood.Hop);
                 return;
             }
@@ -337,7 +341,7 @@ namespace VanDao.Core
             Vec2 to = b.Path[0] - b.Position;
             b.Moving = true;
             b.Facing = to.NormalizedOr(b.Facing);
-            b.Position = Resolve(b.Position + b.Facing * (Kin.RunSpeed * Dt), 0.25f);
+            b.Position = Resolve(b.Position + b.Facing * (Kin.RunSpeed * (b.Def.Rare ? 1.1f : 1) * Dt), 0.25f);
         }
 
         Vec2 AwayFrom(Wildling b, float step)
@@ -487,7 +491,7 @@ namespace VanDao.Core
         long ownReadyMs;
         void ActAlone()
         {
-            if (HeartsOf(Walking) < 2 || TimeMs < ownReadyMs || TimeMs < AllyReadyMs || SoulOut || KinStorm != null || !FoeAwake(out Vec2 foe) || Vec2.Distance(foe, PlayerPos) > Beasts.OrderReach) return;
+            if (Walking.Def.IsPet || HeartsOf(Walking) < 2 || TimeMs < ownReadyMs || TimeMs < AllyReadyMs || SoulOut || KinStorm != null || !FoeAwake(out Vec2 foe) || Vec2.Distance(foe, PlayerPos) > Beasts.OrderReach) return;
             if (ownReadyMs == 0) { ownReadyMs = TimeMs + 2500; return; }
             ownReadyMs = TimeMs + Walking.Def.CooldownMs * Kin.OwnRest;
             SetAlly(ActOf(Walking.Def));
@@ -497,7 +501,7 @@ namespace VanDao.Core
         /// <summary>The blow that would have been the last one lands on something else. Once a day.</summary>
         bool BeastShields()
         {
-            if (Beasts == null || InTrial && !Hunted || Storming || !AllyHere || HeartsOf(Walking) < 3 || Walking.SavedDay == Day || SoulOut) return false;
+            if (Beasts == null || InTrial && !Hunted || Storming || !AllyHere || Walking.Def.IsPet || HeartsOf(Walking) < 3 || Walking.SavedDay == Day || SoulOut) return false;
             Walking.SavedDay = Day;
             PlayerHp = Math.Max(1, MaxHp * Kin.ShieldPercent / 100);
             AllyPos = Resolve(PlayerPos + PlayerFacing * 0.6f, 0.2f);
@@ -511,7 +515,7 @@ namespace VanDao.Core
         const int RamMs = 420, RainAtMs = 900, RainAgainMs = 1700, CrowAtMs = 520, MendAtMs = 600, RollHitMs = 380, WaveAtMs = 480;
         long shieldUntilMs;
         /// <summary>The turtle stands in front. The next blow is its business.</summary>
-        public bool TurtleGuards => TimeMs < shieldUntilMs && Beside(CompanionsDef.Turtle);
+        public bool TurtleGuards => TimeMs < shieldUntilMs && AllyHere && ActOf(Walking.Def) == AllyAct.Shield;
         bool TurtleTakes(string cause)
         {
             if (!TurtleGuards || cause == "bolt" || cause == "cloud") return false;
@@ -549,6 +553,13 @@ namespace VanDao.Core
                     if (ms == 300) { foeWetUntilMs = Math.Max(foeWetUntilMs, TimeMs + Raised(6000)); if (Arts != null) AddStrip(foe + new Vec2(-1.2f, 0), foe + new Vec2(1.2f, 0), Raised(6000) / TickMs * TickMs); }
                     if (ms == RainAtMs || awake && ms == RainAgainMs) { Emit(EventKind.BoltStruck, foe); bite(d.Damage, ms == RainAtMs ? d.HoldMs : 0); }
                     else if (ms >= (awake ? RainAgainMs : RainAtMs) + 300) SetAlly(AllyAct.Follow);
+                    break;
+                case AllyAct.Blaze:
+                    // One breath of it, and then it goes on burning by itself.
+                    AllyFacing = to.NormalizedOr(AllyFacing);
+                    if (ms == 420) bite(d.Damage, d.HoldMs);
+                    else if (ms > 420 && ms <= (awake ? 2420 : 1620) && (ms - 420) % 400 == 0) bite(Math.Max(1, d.Damage / 4), 0);
+                    else if (ms > (awake ? 2600 : 1800)) SetAlly(AllyAct.Follow);
                     break;
                 case AllyAct.Shield:
                     if (ms == TickMs) { shieldUntilMs = TimeMs + Raised(d.HoldMs); shieldTwice = false; }
@@ -592,7 +603,7 @@ namespace VanDao.Core
             foreach (Companion c in Companions)
             {
                 bool knew = KnowsSitting(c);
-                if (days >= 30) c.Growth = Math.Min(Beasts.Grow[1], c.Growth + days / 30); // nobody starves out there, they only grow without anybody seeing it
+                if (days >= 30) c.Growth = Math.Min(Beasts.Need(c.Def, 1), c.Growth + days / 30); // nobody starves out there, they only grow without anybody seeing it
                 if (knew && !c.Formed) c.Dao = (int)Math.Min(Kin.DaoNeed, c.Dao + (long)days * (c == Walking ? 2 : 1));
             }
         }
@@ -682,7 +693,7 @@ namespace VanDao.Core
         /// <summary>The one that would come if somebody whistled: whoever walks along, or the first that can carry.</summary>
         public Companion SteedToCall => Walking?.Def.Steed != null ? Walking : Companions.Find(c => c.Def.Steed != null && WhyNotCarry(c) == null) ?? Companions.Find(c => c.Def.Steed != null);
         /// <summary>Returns why it would not, or null.</summary>
-        public string WhyNotCarry(Companion c) => c?.Def.Steed == null ? "steed_none" : StageOf(c) < 1 ? "steed_young" : HeartsOf(c) < 1 ? "steed_shy" : null;
+        public string WhyNotCarry(Companion c) => c?.Def.Steed == null ? "steed_none" : StageOf(c) < 1 ? "steed_young" : HeartsOf(c) < 1 ? "steed_shy" : Realm < c.Def.Steed.Realm ? "steed_realm_" + (int)c.Def.Steed.Realm : null;
 
         /// <summary>Returns why not, or null.</summary>
         public string ToggleSteed(Companion c = null)

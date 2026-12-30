@@ -37,7 +37,15 @@ namespace VanDao
         void ShowGreats(World w, float dt)
         {
             GreatState g = w.Greats == null ? null : w.GreatHere;
-            if (g == null) { HideGreats(); return; }
+            greatHitAge += dt;
+            stirAge += dt;
+            if (g == null)
+            {
+                foreach (SpriteRenderer r in traceMarks) r.enabled = false;
+                foreach (SpriteRenderer r in foxSmoke) r.enabled = false;
+                greatLying.enabled = greatStir.enabled = false;
+                return;
+            }
             string id = g.Def.Id;
             System.Collections.Generic.List<Core.Vec2> traces = w.GreatTraces(w.Place);
             for (int i = 0; i < traceMarks.Length; i++)
@@ -51,8 +59,6 @@ namespace VanDao
             greatLying.enabled = false;
             if (g.Phase == GreatPhase.Down) { Vector2 at = g.At.ToUnity(); Put(greatLying, "foe_" + id + "_down", at, OrderAt(at.y), w.PlayerPos.X < g.At.X); }
 
-            greatHitAge += dt;
-            stirAge += dt;
             greatStir.enabled = w.FightsGreat && w.GreatHidden && stirAge < 0.3f;
             bool smoke = w.FightsGreat && w.Images.Count > 0;
             for (int i = 0; i < foxSmoke.Length; i++)
@@ -78,6 +84,7 @@ namespace VanDao
             float gone = Vector2.Distance(at, greatLast);
             greatLast = at;
             greatWalked = gone < 1 ? greatWalked + gone : 0;
+            if (w.Fought.Def.Keeps) { ShowKeeperBody(w, at); return; }
             foeBody.enabled = !w.GreatHidden;
             if (w.GreatHidden) return;
             foeBody.transform.localScale = Vector3.one;

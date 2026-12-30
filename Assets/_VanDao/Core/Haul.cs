@@ -407,6 +407,7 @@ namespace VanDao.Core
         /// <summary>A blade that reaches a runner costs them the crate and nothing else.</summary>
         void StrikeRunners(Func<Vec2, bool> reaches)
         {
+            StrikeFauna(reaches);
             StrikeFlags(reaches);
             StrikeClimbers(reaches);
             StrikeNameless(reaches);

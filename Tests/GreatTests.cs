@@ -10,8 +10,8 @@ static partial class CoreTests
     /// <summary>In the land of one of them, a few steps from where it sleeps, at an hour when it is there.</summary>
     static GameFlow Beast(Place land, string seed = "w1", float away = 9, string save = "no-such-folder/slot.json") { GameFlow f = Over(land, seed, save); f.Autopilot = Idle; Meet(f, away); return f; }
     /// <summary>For the tests of everything else in a land: whoever owns it is somewhere else for good.</summary>
-    static void Tame(World w) { GreatState g = w.GreatHere; g.Phase = GreatPhase.Down; g.Day = w.Day; g.At = new Vec2(-50, -50); }
-    static void Meet(GameFlow f, float away = 9) { World w = f.World; w.PlayerHp = w.MaxHp; w.RehearseQi(); w.RehearseGreat(away); Frames(f, 1); Check(w.FightsGreat && w.Shade == ShadePhase.Idle, "nobody is there in " + w.Place); }
+    static void Tame(World w) { GreatState g = w.GreatHere; g.Phase = GreatPhase.Down; g.Day = w.Day; g.At = new Vec2(-50, -50); if (w.KeeperHere is GreatState k) { k.Phase = GreatPhase.Down; k.Day = w.Day; } }
+    static void Meet(GameFlow f, float away = 9) { World w = f.World; if (w.KeeperHere is GreatState other) { other.Phase = GreatPhase.Down; other.Day = w.Day; } w.PlayerHp = w.MaxHp; w.RehearseQi(); w.RehearseGreat(away); Frames(f, 1); Check(w.FightsGreat && w.Shade == ShadePhase.Idle, "nobody is there in " + w.Place); }
     static void Step(GameFlow f, Func<World, PlayerInput> hands, Func<World, bool> until, int most = 3000) { World w = f.World; f.Autopilot = hands; for (int i = 0; i < most && !until(w); i++) f.Update(0.01); f.Autopilot = Idle; Check(until(w), "it never came to that: " + w.Shade + " " + w.GreatBlow?.Id + " " + w.ShadeHp); }
     /// <summary>Awake, with the wanted blow just begun, from the given distance.</summary>
     static void Begin(GameFlow f, string blow, float away) { World w = f.World; if (w.Shade == ShadePhase.Idle) w.WakeBeast(); w.PlayerHp = w.MaxHp; Vec2 at = OpenBeside(w, away); w.PlayerPos = at; w.RehearseBlow(blow); }

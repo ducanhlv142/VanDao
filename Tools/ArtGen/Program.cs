@@ -44,6 +44,12 @@ static partial class ArtGen
         if (args.Length > 1 && args[0] == "spells") { SpellSheet(args[1], args.Length > 2); return 0; }
         if (args.Length > 1 && args[0] == "kin") { KinSheet(args[1]); return 0; }
         if (args.Length > 1 && args[0] == "beasts") { BeastSheet(args[1], args.Length > 2); return 0; }
+        if (args.Length > 0 && args[0] == "time") { TimeThem(); return 0; }
+        if (args.Length > 3 && args[0] == "seats") { SeatSheet(args[3], int.Parse(args[1]), args[2]); return 0; }
+        if (args.Length > 1 && args[0] == "fortune") { FortuneSheet(args[1]); return 0; }
+        if (args.Length > 2 && args[0] == "forms") { FormSheet(args[1], args[2].Split(',')); return 0; }
+        if (args.Length > 1 && args[0] == "little") { LittleSheet(args[1]); return 0; }
+        if (args.Length > 2 && args[0] == "legend") { LegendSheet(args[2], args[1]); return 0; }
         if (args.Length > 2 && args[0] == "ride") { BeastScene(args[1], args[2], true); return 0; } // a seed, a file
         if (args.Length > 2 && args[0] == "walk") { BeastScene(args[1], args[2]); return 0; } // a seed, a file
         if (args.Length > 1 && args[0] == "souls") { SoulSheet(args[1]); return 0; }

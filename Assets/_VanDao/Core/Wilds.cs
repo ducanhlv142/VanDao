@@ -412,6 +412,8 @@ namespace VanDao.Core
                     if (near == null) ReachForBeasts(Try);
                     if (near == null) ReachForInsight(Try); // whatever else lies there comes first
                 }
+                if (InLand && !Hunted && !Chased) ReachForCritters(Try);
+                if (InLand && Greats != null && Beasts != null && !Hunted) ReachForFortune(Try);
                 return near;
             }
         }
@@ -689,6 +691,7 @@ namespace VanDao.Core
             if (thing.StartsWith("eye.", StringComparison.Ordinal)) return T("ui.prompt.eye") + T(EyeKey(World.Place, thing[4] - '0'));
             if (IsHaulThing(thing)) return HaulPrompt(thing);
             if (IsGreatThing(thing)) return GreatPrompt(thing);
+            if (IsFaunaThing(thing)) return FaunaPrompt(thing);
             if (IsInsightThing(thing)) return InsightPrompt(thing);
             if (IsOldThing(thing)) return T("ui.prompt.beast." + thing.Substring(9));
             if (thing == "furnace" || thing.StartsWith("herb.", StringComparison.Ordinal)) return AlchemyPrompt(thing);
@@ -711,6 +714,7 @@ namespace VanDao.Core
             if (thing.StartsWith("eye.", StringComparison.Ordinal)) { TouchEye(thing[4] - '0'); return; }
             if (IsHaulThing(thing)) { TouchHaul(thing); return; }
             if (IsGreatThing(thing)) { TouchGreat(thing); return; }
+            if (IsFaunaThing(thing)) { TouchFauna(thing); return; }
             if (IsInsightThing(thing)) { TouchInsight(thing); return; }
             if (IsOldThing(thing)) { TouchOldThing(thing.Substring(9)); return; }
             if (thing == "furnace" || thing.StartsWith("herb.", StringComparison.Ordinal)) { TouchAlchemy(thing); return; }

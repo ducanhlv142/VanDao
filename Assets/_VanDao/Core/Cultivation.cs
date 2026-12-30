@@ -692,6 +692,7 @@ namespace VanDao.Core
             SayFromAlchemy(e);
             SayFromHaul(e);
             SayFromGreat(e);
+            SayFromFauna(e);
             SayFromFeud(e);
             SayFromSoul(e);
             SayFromInsight(e);
@@ -713,7 +714,7 @@ namespace VanDao.Core
         {
             World w = World;
             if (how == "rift_won") { OpenGift(); return; }
-            if (how == "great_down") return; // see SayFromGreat
+            if (how == "great_down" || how == "keeper_down") return; // see SayFromGreat
             if (how == "warden_down") { TouchPier("warden"); return; }
             if (how == "warden_sealed") { Narrate("ui.foe.warden", "ui.warden.just_sealed"); return; }
             if (how == "wild_pier") { Say("ui.wild.pier", 9, w.LastBlow == null ? "" : " " + T("ui.warden.blow." + w.LastBlow)); return; }

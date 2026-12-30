@@ -907,12 +907,73 @@ namespace VanDao
             yield return Frames(10);
         }
 
+        /// <summary>What lives here without a story, a cub out of the old ones, and what keeps something: seen, fought, and what it kept is taken.</summary>
+        IEnumerator FaunaHere()
+        {
+            yield return Safe();
+            World.RehearseHealth();
+            Flow.Autopilot = Still;
+            var seen = new System.Collections.Generic.HashSet<string>();
+            foreach (Critter c in World.Critters.ToArray())
+            {
+                if (World.AtSky || c.Def.Fierce || !seen.Add(c.Def.Id)) continue;
+                World.RehearseStand(c.Position + new Core.Vec2(-2, 0));
+                for (int i = 0; i < 40; i++) { World.RehearseHealth(); yield return null; }
+            }
+            Debug.Log("[RUN] living in " + World.Place + ": " + string.Join(", ", seen));
+            CompanionDef rare = World.Beasts.Kinds.Find(k => k.Rare && k.Land == World.Place && World.CompanionOf(k.Id) == null);
+            if (rare != null && !World.AtSky)
+            {
+                yield return Safe();
+                World.RehearseRare(rare.Id, false);
+                World.RehearseStand(World.BeastSpot(World.Place, rare.Id) + new Core.Vec2(-3, 0));
+                yield return Frames(60);
+                Check(World.Wild != null && World.Wild.Def == rare, "a cub is here: " + rare.Id);
+                yield return CloseBoards();
+            }
+            GreatState keeper = World.KeeperHere;
+            if (keeper == null || keeper.Phase != GreatPhase.Abroad) yield break;
+            string id = keeper.Def.Id;
+            World.RehearseHealth();
+            World.RehearseKeeper(5);
+            yield return Frames(20);
+            if (World.Shade == ShadePhase.Idle) World.RehearseKeeper(1.5f);
+            for (int i = 0; i < 600 && World.Shade == ShadePhase.Idle; i++) yield return null;
+            yield return Frames(3);
+            Check(World.FightsGreat && World.Fought == keeper && Flow.TrialLine != null, "the " + id + " gets up");
+            if (!World.FightsGreat) yield break;
+            foreach (GreatBlow b in keeper.Def.Blows)
+            {
+                for (int i = 0; i < 600 && World.Shade != ShadePhase.Chase; i++) { World.RehearseHealth(); yield return null; }
+                World.RehearseBlow(b.Id);
+                yield return null;
+                Check(World.Shade == ShadePhase.Telegraph && World.GreatBlow == b, "raises for " + b.Id);
+                for (int i = 0; i < 600 && World.Shade == ShadePhase.Telegraph; i++) { World.RehearseHealth(); yield return null; }
+            }
+            for (int i = 0; i < 600 && World.Shade != ShadePhase.Chase; i++) { World.RehearseHealth(); yield return null; }
+            World.RehearseTrick();
+            for (int i = 0; i < 260; i++) { World.RehearseHealth(); yield return null; }
+            World.RehearseWound(1);
+            Flow.Autopilot = CloseIn;
+            for (int i = 0; i < 3600 && World.Hunted; i++) { World.RehearseHealth(); yield return null; }
+            Flow.Autopilot = Still;
+            yield return Safe();
+            Check(keeper.Phase == GreatPhase.Down, "it is beaten: " + id + " " + keeper.Phase);
+            yield return CloseBoards();
+            World.RehearseStand(World.FortuneAt + new Core.Vec2(0.3f, -0.4f));
+            yield return Frames(4);
+            yield return Tapped(Key.E);
+            yield return Frames(4);
+            Check(keeper.Phase == GreatPhase.Slain && Flow.Screen == GameScreen.Talk, "what the " + id + " kept is taken: " + Flow.Message);
+            yield return CloseBoards();
+        }
+
         /// <summary>The later kinds of this land play for a while with somebody who answers as well as they can. On the plain every steed is ridden, and a beast sits under its own storm.</summary>
         IEnumerator KinHere()
         {
             foreach (CompanionDef kind in World.Beasts.Kinds)
             {
-                if (!kind.IsLater || kind.Land != World.Place || World.CompanionOf(kind.Id) != null) continue;
+                if (!kind.IsLater || kind.Roams || kind.Land != World.Place || World.CompanionOf(kind.Id) != null) continue;
                 yield return Safe();
                 World.RehearseHealth();
                 World.RehearseNoShy();
@@ -946,16 +1007,17 @@ namespace VanDao
                 yield return CloseBoards();
                 if (World.AtSky && World.Riding) { World.RehearseStand(World.LandMap.Ground.Points[SkyDef.Cranes]); yield return Tapped(Key.G); }
             }
+            yield return FaunaHere();
             if (!World.AtPlain) yield break;
             foreach (CompanionDef kind in World.Beasts.Kinds)
             {
                 if (!kind.IsLater) continue;
-                foreach (int growth in new[] { 0, World.Beasts.Grow[0], World.Beasts.Grow[1], -1 })
+                foreach (int growth in kind.Rare ? new[] { World.Beasts.Need(kind, 1) } : new[] { 0, World.Beasts.Grow[0], World.Beasts.Grow[1], -1 })
                 {
                     yield return Safe();
                     World.RehearseHealth();
                     World.RehearseKin(kind.Id, growth < 0 ? World.Beasts.Grow[1] : growth, 60, growth < 0);
-                    foreach (AllyAct act in new[] { AllyAct.Ram, AllyAct.Rain, AllyAct.Shield, AllyAct.Crow, AllyAct.Mend, AllyAct.Roll, AllyAct.Wave }) { World.RehearseAlly(act); yield return Frames(2); }
+                    foreach (AllyAct act in new[] { AllyAct.Ram, AllyAct.Rain, AllyAct.Shield, AllyAct.Crow, AllyAct.Mend, AllyAct.Roll, AllyAct.Wave, AllyAct.Blaze }) { World.RehearseAlly(act); yield return Frames(2); }
                     World.RehearseAlly(AllyAct.Follow);
                     if (kind.Steed == null || growth == 0) continue;
                     World.RehearseStand(World.LandMap.Ground.Gates[Place.Coast]);

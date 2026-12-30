@@ -340,7 +340,7 @@ namespace VanDao.Core
         void HoldFoe(int ms)
         {
             if (!EnemyAt(out Vec2 at) || GreatUnder) return;
-            if (ShadeHere) { SetShade(ShadePhase.Recover); GreatHidden = followUp = false; }
+            if (ShadeHere) { SetShade(ShadePhase.Recover); GreatHidden = followUp = false; pullMs = 0; }
             else if (Duelist == DuelistState.ToLamp || Duelist == DuelistState.TendLamp) return;
             else SetDuelist(DuelistState.Recover);
             if (FightsWarden) ms = Math.Min(ms, Pier.HoldMost);

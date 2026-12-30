@@ -9,7 +9,7 @@ namespace VanDao.Core
     /// <summary>Fan: from where it stands. Lane: a line that stone stops. Ring: falls on the spot that was marked. Leap: a ring it lands in itself. Rise: a leap from below the water.</summary>
     public enum GreatShape { Fan, Lane, Ring, Leap, Rise }
     /// <summary>What only one of them does: goes into the grass, goes under the water, or stands in three places.</summary>
-    public enum GreatTrick { Hide, Dive, Images }
+    public enum GreatTrick { Hide, Dive, Images, None, Swallow, Regrow }
 
     /// <summary>One blow. Near and Far say from how far away it is thought of, Again how often it follows itself once the beast is angry.</summary>
     public sealed class GreatBlow
@@ -27,6 +27,10 @@ namespace VanDao.Core
     public sealed class GreatDef
     {
         public string Id, TellerTrade, PrizeId;
+        /// <summary>It does not wander: it lies in front of something and stays there.</summary>
+        public bool Keeps;
+        /// <summary>It never does a thing only once, angry or not.</summary>
+        public bool Restless;
         public Place Land;
         public GreatTrick Trick;
         public FoeDef Foe;
@@ -39,27 +43,30 @@ namespace VanDao.Core
 
     public sealed class GreatsDef
     {
-        public readonly List<GreatDef> All = new List<GreatDef>();
+        public readonly List<GreatDef> All = new List<GreatDef>(), Keepers = new List<GreatDef>();
         public int MoveDays, Traces, HealPercent, WarnMs, CrashMs, HoldMostMs, SlainCoins, SpareCoins, Density, DensityDays, BackPercent, StrandMs, ImageQi, SeenPercent;
         public float NearAt, CloseAt, LeashGap, LeashHome, StrandSpeed, LampReach;
 
         public GreatDef Of(Place land) => All.Find(g => g.Land == land);
-        public GreatDef Find(string id) => All.Find(g => g.Id == id);
+        public GreatDef Find(string id) => All.Find(g => g.Id == id) ?? Keepers.Find(g => g.Id == id);
 
         public static GreatsDef Parse(JsonObject o, IEnumerable<LandDef> lands)
         {
             var d = new GreatsDef();
             int Ticks(JsonObject p, string key, int min = 0) { int ms = p.Int(key, min, 600000); return ms % World.TickMs == 0 ? ms : throw new DataException(p.Where + "." + key + ": must be a multiple of " + World.TickMs + " ms"); }
             T Word<T>(JsonObject p, string key) where T : struct { string s = p.String(key); return Enum.TryParse(s, out T v) && v.ToString() == s ? v : throw new DataException(p.Where + "." + key + ": unknown value " + s); }
-            foreach (object raw in o.List("beasts"))
+            foreach (bool keeps in new[] { false, true })
+            foreach (object raw in o.List(keeps ? "keepers" : "beasts"))
             {
-                var p = new JsonObject(raw, o.Where + ".beasts[" + d.All.Count + "]");
-                var g = new GreatDef { Id = p.String("id"), Land = Word<Place>(p, "land"), Trick = Word<GreatTrick>(p, "trick"), TellerTrade = p.String("teller"), PrizeId = p.String("prizeId"), Girth = p.Float("girth", 0, 2) };
+                List<GreatDef> into = keeps ? d.Keepers : d.All;
+                var p = new JsonObject(raw, o.Where + (keeps ? ".keepers[" : ".beasts[") + into.Count + "]");
+                var g = new GreatDef { Id = p.String("id"), Land = Word<Place>(p, "land"), Trick = Word<GreatTrick>(p, "trick"), TellerTrade = keeps ? null : p.String("teller"), Keeps = keeps, Restless = keeps && p.Has("restless") && p.Bool("restless"), PrizeId = p.String("prizeId"), Girth = p.Float("girth", 0, 2) };
                 LandDef land = null;
                 foreach (LandDef l in lands) if (l.Place == g.Land) land = l;
-                if (land == null) throw new DataException(p.Where + ".land: is not one of the wide lands");
-                if (d.Of(g.Land) != null || d.Find(g.Id) != null) throw new DataException(p.Where + ": one for each land");
-                if (!land.People.Exists(v => v.Trade == g.TellerTrade)) throw new DataException(p.Where + ".teller: nobody is the " + g.TellerTrade);
+                if (land == null && !(keeps && (g.Land == Place.Mount || g.Land == Place.Nether))) throw new DataException(p.Where + ".land: is not one of the wide lands");
+                if (into.Exists(x => x.Land == g.Land) || d.Find(g.Id) != null) throw new DataException(p.Where + ": one for each land");
+                if (keeps != g.Trick >= GreatTrick.None) throw new DataException(p.Where + ".trick: that is not how one like that does it");
+                if (!keeps && !land.People.Exists(v => v.Trade == g.TellerTrade)) throw new DataException(p.Where + ".teller: nobody is the " + g.TellerTrade);
                 if (g.Trick == GreatTrick.Dive && g.Land != Place.Coast) throw new DataException(p.Where + ".trick: there is no water to go under");
                 g.Foe = new FoeDef { Id = g.Id, Move = "great", Hp = p.Int("hp", 1, 100000), Speed = p.Float("speed", 0.1f, 15), Sight = p.Float("sight", 1, 20), RecoverMs = Ticks(p, "recoverMs", 10) };
                 g.AngryBelow = p.Int("angryBelow", 0, 100); g.AngryRecoverMs = Ticks(p, "angryRecoverMs", 10);
@@ -84,7 +91,7 @@ namespace VanDao.Core
                 if (g.Trick == GreatTrick.Hide && !g.Blows.Exists(b => b.Shape == GreatShape.Leap) || g.Trick == GreatTrick.Dive && !g.Blows.Exists(b => b.Shape == GreatShape.Rise)) throw new DataException(p.Where + ".blows: nothing it could come out with");
                 if (!g.Blows.Exists(b => !b.Angry && b.Near == 0)) throw new DataException(p.Where + ".blows: whoever stands close is safe");
                 p.Done();
-                d.All.Add(g);
+                into.Add(g);
             }
             JsonObject n = o.Object("numbers");
             int N(string key, int min = 0) => n.Int(key, min, 100000);
@@ -203,6 +210,10 @@ namespace VanDao.Core
         public bool IsFriendOf(Place land) => GreatIn(land)?.Phase == GreatPhase.Friend;
         bool IsSlainIn(Place land) => GreatIn(land)?.Phase == GreatPhase.Slain;
 
+        /// <summary>The one that is being fought, wherever it belongs.</summary>
+        public GreatState Fought => FightsGreat ? GreatOf(beast.Id) : null;
+        Vec2 DenOf(GreatState g) => g.Def.Keeps ? WardSpot(g.Def.Land) : GreatDen(g.Def.Land);
+
         public GreatMap GreatMapOf(Place land)
         {
             PlainMap ground = MapOf(StateOf(land));
@@ -281,7 +292,11 @@ namespace VanDao.Core
             if (Greats == null) return;
             foreach (GreatState g in greatStates.Values)
             {
+                // Something always comes to lie there again.
+                if (g.Def.Keeps && g.Phase == GreatPhase.Slain && to - g.Day >= Beasts.Fauna.KeeperDays) { g.Phase = GreatPhase.Abroad; g.Hp = g.Def.Foe.Hp; g.Day = -1; }
+                if (g.Def.Keeps && g.Phase == GreatPhase.Abroad) g.Hp = g.Def.Foe.Hp;
                 if (g.Phase >= GreatPhase.Slain) continue;
+                if (g.Def.Keeps) continue;
                 // Whoever leaves it lying has decided nothing. It gets up by itself.
                 if (g.Phase == GreatPhase.Down && to > g.Day) { g.Phase = GreatPhase.Abroad; g.Hp = Math.Max(1, g.Def.Foe.Hp * Greats.BackPercent / 100); }
                 if (g.Phase == GreatPhase.Abroad) g.Hp = (int)Math.Min(g.Def.Foe.Hp, g.Hp + (long)(to - from) * Greats.HealPercent * g.Def.Foe.Hp / 100);
@@ -304,18 +319,18 @@ namespace VanDao.Core
         public GreatBlow GreatBlow { get; private set; }
         /// <summary>In the grass or under the water: nowhere to be seen, but something moves.</summary>
         public bool GreatHidden { get; private set; }
-        public bool GreatUnder => GreatHidden && FightsGreat && GreatHere.Def.Trick == GreatTrick.Dive;
+        public bool GreatUnder => GreatHidden && FightsGreat && Fought.Def.Trick == GreatTrick.Dive;
         /// <summary>Out of the water for too long.</summary>
         public bool GreatStranded { get; private set; }
-        public bool GreatAngry => FightsGreat && ShadeHp * 100 <= GreatHere.Def.AngryBelow * beast.Hp;
+        public bool GreatAngry => FightsGreat && ShadeHp * 100 <= Fought.Def.AngryBelow * beast.Hp;
         /// <summary>Where the other two stand. They do everything it does and it means nothing.</summary>
         public readonly List<Vec2> Images = new List<Vec2>();
         readonly List<float> imageTurns = new List<float>();
-        float FoeGirth => FightsGreat ? GreatHere.Def.Girth : 0;
+        float FoeGirth => FightsGreat ? Fought.Def.Girth : 0;
 
         readonly Dictionary<string, long> blowReadyMs = new Dictionary<string, long>(), blowUsedMs = new Dictionary<string, long>();
         long trickReadyMs, imagesUntilMs;
-        int noticedMs, hiddenMs, rustleMs, dryMs, painSinceTrick, painInBlow, againLeft, nearRun = -1;
+        int noticedMs, hiddenMs, rustleMs, dryMs, painSinceTrick, painInBlow, againLeft, nearRun = -1, keeperNearDay = -1, pullMs;
         bool followUp;
         Vec2 greatGoal;
 
@@ -326,18 +341,19 @@ namespace VanDao.Core
         bool TickDen(float nearestLair)
         {
             if (Greats == null) return false;
-            float d = GreatIsHome ? Vec2.Distance(GreatDen(Place), PlayerPos) : float.MaxValue;
+            GreatState g = GreatIsHome ? GreatHere : null, kept = Beasts != null && KeeperHere is GreatState k && k.Phase == GreatPhase.Abroad ? k : null;
+            if (kept != null && (g == null || Vec2.Distance(WardSpot(Place), PlayerPos) < Vec2.Distance(GreatDen(Place), PlayerPos))) g = kept;
+            float d = g != null ? Vec2.Distance(DenOf(g), PlayerPos) : float.MaxValue;
             if (d > Greats.NearAt || d >= nearestLair) { if (FightsGreat) LeaveLair(); return false; }
-            if (FightsGreat && (Hunted || Vec2.Distance(ShadePos, GreatDen(Place)) < 0.01f)) return true;
+            if (Fought == g && (Hunted || Vec2.Distance(ShadePos, DenOf(g)) < 0.01f)) return true;
             LeaveLair();
-            GreatState g = GreatHere;
             beast = g.Def.Foe;
             ShadeHp = g.Hp;
-            ShadePos = GreatDen(Place);
+            ShadePos = DenOf(g);
             ShadeFacing = new Vec2(-1, 0);
             Forget();
             SetShade(ShadePhase.Idle);
-            if (nearRun != GreatRun) { nearRun = GreatRun; Emit(EventKind.GreatNear, ShadePos, 0, g.Def.Id); }
+            if (g.Def.Keeps ? keeperNearDay != Day : nearRun != GreatRun) { if (g.Def.Keeps) keeperNearDay = Day; else nearRun = GreatRun; Emit(EventKind.GreatNear, ShadePos, 0, g.Def.Id); }
             return true;
         }
 
@@ -347,19 +363,19 @@ namespace VanDao.Core
             GreatHidden = GreatStranded = followUp = false;
             Images.Clear(); imageTurns.Clear();
             blowReadyMs.Clear(); blowUsedMs.Clear();
-            noticedMs = hiddenMs = rustleMs = dryMs = painSinceTrick = painInBlow = againLeft = 0;
+            pullMs = noticedMs = hiddenMs = rustleMs = dryMs = painSinceTrick = painInBlow = againLeft = 0;
             trickReadyMs = TimeMs + 4000;
         }
 
         bool GreatGivesUp()
         {
             if (Shade != ShadePhase.Chase && Shade != ShadePhase.Idle) return false;
-            return Vec2.Distance(PlayerPos, ShadePos) > Greats.LeashGap || Vec2.Distance(ShadePos, GreatDen(Place)) > Greats.LeashHome || InTown && Hour == TownHour.Day;
+            return Vec2.Distance(PlayerPos, ShadePos) > Greats.LeashGap || Vec2.Distance(ShadePos, DenOf(Fought)) > Greats.LeashHome || InTown && Hour == TownHour.Day;
         }
 
         void TickGreat()
         {
-            GreatState g = GreatHere;
+            GreatState g = Fought;
             GreatDef d = g.Def;
             Vec2 to = PlayerPos - ShadePos;
             float gap = to.Length;
@@ -378,6 +394,7 @@ namespace VanDao.Core
                 case ShadePhase.Chase:
                     if (!PlayerAlive) break;
                     if (GreatHidden) { TickHidden(d); break; }
+                    if (pullMs > 0) { if (d.Trick == GreatTrick.Swallow) TickSwallow(d, to, gap, clear); else TickRegrow(d); break; }
                     if (ShadeElapsedMs < 150 || TryTrick(d, gap, clear) || TryBlow(d, gap, clear)) break;
                     GoFor(d, gap, clear);
                     break;
@@ -448,9 +465,16 @@ namespace VanDao.Core
         bool TryTrick(GreatDef d, float gap, bool clear)
         {
             if (TimeMs < trickReadyMs || FoeRooted) return false;
-            if (painSinceTrick < d.TrickHurt && !(d.Trick == GreatTrick.Hide && gap > 6 && clear)) return false;
+            if (d.Trick < GreatTrick.None && painSinceTrick < d.TrickHurt && !(d.Trick == GreatTrick.Hide && gap > 6 && clear)) return false;
             switch (d.Trick)
             {
+                case GreatTrick.None: return false;
+                case GreatTrick.Swallow:
+                case GreatTrick.Regrow:
+                    if (d.Trick == GreatTrick.Regrow && ShadeHp > beast.Hp * 3 / 4) return false;
+                    pullMs = TickMs;
+                    painInBlow = 0;
+                    break;
                 case GreatTrick.Images:
                     if (ByLamp(ShadePos)) return false;
                     Images.Clear(); imageTurns.Clear();
@@ -467,6 +491,34 @@ namespace VanDao.Core
             trickReadyMs = TimeMs + d.TrickCooldownMs;
             Emit(EventKind.GreatTricks, ShadePos, 0, d.Trick.ToString().ToLowerInvariant());
             return true;
+        }
+
+        /// <summary>For whoever draws it: how long it has been drawing everything in, or growing what was cut, 0 to 1. 0 when it does neither.</summary>
+        public float GreatPulls01 => FightsGreat && pullMs > 0 ? Math.Min(1, pullMs / (float)Fought.Def.TrickMs) : 0;
+
+        /// <summary>It breathes in. Stone holds, running helps, and whoever is still there at the end is a mouthful.</summary>
+        void TickSwallow(GreatDef d, Vec2 to, float gap, bool clear)
+        {
+            pullMs += TickMs;
+            if (pullMs % 400 == 0) Emit(EventKind.KeeperPulls, ShadePos, 0, d.Id);
+            if (pullMs < d.TrickMs / 2) ShadeFacing = to.NormalizedOr(ShadeFacing);
+            if (clear && gap > 0.9f && gap < 8 && !PlayerInvulnerable) PlayerPos = Resolve(PlayerPos - to.NormalizedOr(Vec2.Zero) * (d.TrickSpeed * Dt), Tuning.PlayerRadius);
+            if (painInBlow >= d.TrickHurt) { pullMs = 0; Emit(EventKind.GreatTricks, ShadePos, 0, "choked"); StaggerGreat(Greats.CrashMs); return; }
+            if (pullMs < d.TrickMs) return;
+            pullMs = 0;
+            if (clear && gap < 2.2f && !PlayerInvulnerable) { LastBlow = "swallow"; DamagePlayer(d.Blows[0].Damage * 3 / 2, "great.swallow"); if (Hunted && FightsGreat) SetShade(ShadePhase.Recover); return; }
+            if (gap < 2.6f && PlayerInvulnerable) Evaded();
+            Emit(EventKind.GreatTricks, ShadePos, 0, "empty"); // a mouth full of nothing
+            StaggerGreat(Greats.CrashMs);
+        }
+
+        /// <summary>Two for each that was cut, unless somebody does not let it.</summary>
+        void TickRegrow(GreatDef d)
+        {
+            pullMs += TickMs;
+            if (painInBlow >= d.TrickHurt) { pullMs = 0; Emit(EventKind.GreatTricks, ShadePos, 0, "seared"); StaggerGreat(Greats.CrashMs); return; }
+            if (pullMs % 400 == 0) { ShadeHp = Math.Min(beast.Hp, ShadeHp + beast.Hp / 100); Emit(EventKind.KeeperGrows, ShadePos, 0, d.Id); }
+            if (pullMs >= d.TrickMs) { pullMs = 0; SetShade(ShadePhase.Chase); }
         }
 
         /// <summary>Round behind the player through the grass, or straight under their feet.</summary>
@@ -509,7 +561,7 @@ namespace VanDao.Core
                 if (used < oldest) { oldest = used; best = b; }
             }
             if (best == null) return false;
-            againLeft = GreatAngry ? best.Again : 0;
+            againLeft = GreatAngry || d.Restless ? best.Again : 0;
             Raise(best);
             return true;
         }
@@ -618,7 +670,7 @@ namespace VanDao.Core
 
         void GreatHurt(int amount, bool asleep)
         {
-            GreatHere.Hp = Math.Max(1, ShadeHp);
+            Fought.Hp = Math.Max(1, ShadeHp);
             if (Images.Count > 0)
             {
                 Images.Clear(); imageTurns.Clear();
@@ -628,6 +680,7 @@ namespace VanDao.Core
             if (GreatHidden) { BreakCover("caught"); return; }
             if (asleep) { StaggerGreat(Greats.HoldMostMs); return; }
             painSinceTrick += amount;
+            if (pullMs > 0) { painInBlow += amount; return; }
             if (Shade != ShadePhase.Telegraph || GreatBlow.Break == 0 || (painInBlow += amount) < GreatBlow.Break) return;
             blowReadyMs[GreatBlow.Id] = TimeMs + GreatBlow.CooldownMs;
             Emit(EventKind.GreatTricks, ShadePos, 0, "broken");
@@ -647,7 +700,7 @@ namespace VanDao.Core
             g.Hp = 1;
             g.At = at;
             g.Day = Day;
-            Emit(EventKind.TrialEnded, at, 0, "great_down");
+            Emit(EventKind.TrialEnded, at, 0, g.Def.Keeps ? "keeper_down" : "great_down");
         }
 
         public bool CanSettleGreat => InLand && PlayerAlive && !InTrial && GreatHere is GreatState g && g.Phase == GreatPhase.Down;
@@ -666,7 +719,7 @@ namespace VanDao.Core
             QiMilli = MaxQi * 1000;
         }
 
-        internal IEnumerable<GreatState> KnownGreats() { foreach (GreatDef d in Greats.All) yield return GreatOf(d.Id); }
+        internal IEnumerable<GreatState> KnownGreats() { foreach (GreatDef d in Greats.All) yield return GreatOf(d.Id); foreach (GreatDef d in Greats.Keepers) yield return GreatOf(d.Id); }
 
         /// <summary>For the tests and the automatic run: stand where it is about to be met, at an hour when it is there.</summary>
         public void RehearseGreat(float away)
@@ -684,8 +737,8 @@ namespace VanDao.Core
             }
             PlayerPos = Resolve(den + new Vec2(-away, 0), Tuning.PlayerRadius);
         }
-        public void RehearseWound(int hp) { if (FightsGreat) { ShadeHp = Math.Min(ShadeHp, hp); GreatHere.Hp = ShadeHp; } }
-        public void RehearseBlow(string id) { if (FightsGreat && GreatHere.Def.Blow(id) is GreatBlow b) { GreatHidden = b.Shape == GreatShape.Rise; Raise(b); } }
+        public void RehearseWound(int hp) { if (FightsGreat) { ShadeHp = Math.Min(ShadeHp, hp); Fought.Hp = ShadeHp; } }
+        public void RehearseBlow(string id) { if (FightsGreat && Fought.Def.Blow(id) is GreatBlow b) { GreatHidden = b.Shape == GreatShape.Rise; Raise(b); } }
         public void RehearseTrick() { if (!FightsGreat) return; painSinceTrick = 100000; trickReadyMs = TimeMs; SetShade(ShadePhase.Chase); }
         public void RehearseTrace(int i) => PlayerPos = Resolve(TracesNow(Place)[i], Tuning.PlayerRadius);
     }
@@ -727,6 +780,7 @@ namespace VanDao.Core
                 case EventKind.GreatNear: Say("ui.great." + e.Tag + ".near", 6); break;
                 case EventKind.GreatWarns: Say("ui.great." + e.Tag + ".warns", 3); break;
                 case EventKind.GreatTricks: Say("ui.great.trick." + e.Tag, 3); break;
+                case EventKind.TrialEnded when e.Tag == "keeper_down": Say("ui.keeper.down", 9); break;
                 case EventKind.TrialEnded when e.Tag == "great_down": OpenGreat(null); break;
             }
         }
@@ -781,7 +835,7 @@ namespace VanDao.Core
             {
                 World w = World;
                 string key = "ui.foe." + w.Foe.Id + ".hint";
-                return T(w.GreatHidden ? key + "_hidden" : w.GreatStranded ? key + "_strand" : w.Images.Count > 0 ? key + "_images" : key);
+                return T(w.GreatHidden ? key + "_hidden" : w.GreatStranded ? key + "_strand" : w.Images.Count > 0 ? key + "_images" : w.GreatPulls01 > 0 ? key + "_pull" : key);
             }
         }
     }

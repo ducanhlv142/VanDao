@@ -95,7 +95,8 @@ namespace VanDao
         {
             "charm.burnt", "charm.scale", "charm.coin", "charm.cup", "charm.vein", "charm.bell", "charm.rift", "charm.heron", "charm.toad", "charm.sluice", "charm.kite",
             "charm.saltbag", "charm.conch", "charm.compass", "charm.sealamp", "charm.dice", "charm.redlamp", "charm.nightpass", "charm.puppet", "charm.cauldron", "charm.chalk", "charm.foxfire",
-            "charm.raindrop", "charm.vane", "charm.letterash", "charm.lastpage", "charm.fiveflag", "charm.doublethread", "charm.teacup", "charm.dogbowl", "charm.inkstone", "charm.papercoin", "charm.handlamp"
+            "charm.raindrop", "charm.vane", "charm.letterash", "charm.lastpage", "charm.fiveflag", "charm.doublethread", "charm.teacup", "charm.dogbowl", "charm.inkstone", "charm.papercoin", "charm.handlamp",
+            "charm.bronzemaw", "charm.lernapearl", "charm.tyrhand", "charm.stonelyre"
         };
 
         static readonly Ramp Usual = R(0x4A3040);

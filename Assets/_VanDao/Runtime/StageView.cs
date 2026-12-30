@@ -734,7 +734,7 @@ namespace VanDao
         public Vector2 ShareOf(Vector2 world) => screen.ToShare(world);
         public Vector2 WindowOf(Vector2 world) => screen.ToWindow(world);
 
-        void OnDestroy() { screen?.Release(); blades.Forget(); }
+        void OnDestroy() { screen?.Release(); blades.Forget(); frames.Forget(); }
 
         /// <summary>Where the pointer touches the ground. Pointing at the duelist's body counts as pointing at his feet.</summary>
         public Vector2 AimAt(Vector2 window)

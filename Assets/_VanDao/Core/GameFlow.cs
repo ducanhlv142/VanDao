@@ -104,7 +104,13 @@ namespace VanDao.Core
             return book;
         }
 
-        public string T(string key) => text.TryGetValue(key, out string v) ? v : "[" + key + "]";
+        public string T(string key)
+        {
+            if (text.TryGetValue(key, out string v)) return v;
+            // What nobody wrote of a red dragon is what is written of dragons.
+            if (World?.Beasts != null) foreach (CompanionDef k in World.Beasts.Kinds) if (k.Of != null && key.IndexOf(k.Id, StringComparison.Ordinal) is int at && at > 0 && key[at - 1] == '.') return T(key.Substring(0, at) + k.Of.Id + key.Substring(at + k.Id.Length));
+            return "[" + key + "]";
+        }
         public bool HasText(string key) => text.ContainsKey(key);
 
         void Say(string key, float seconds = 3, string detail = "") { Message = T(key) + detail; MessageLeft = seconds; }

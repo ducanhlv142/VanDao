@@ -60,13 +60,13 @@ namespace VanDao.Core
             }
             if (w.WhyNotCross(c) == null) Do(T("ui.kin.cross"), () => OpenCrossing(c));
             if (w.WhyNotCarry(c) == null) Do(T("ui.steed.mount"), () => { Open(GameScreen.Play); MountUp(c); });
-            Do(T("ui.beast.stroke"), () => { w.Stroke(c); int s = Math.Min(2, w.StageOf(c)); OpenBeast(c, T("ui.beast.stroke." + c.Def.Id + "_" + s + (s == 2 ? "_" + w.Day % 3 : ""))); });
+            Do(T("ui.beast.stroke"), () => { w.Stroke(c); int s = Math.Min(2, w.StageOf(c)); OpenBeast(c, T("ui.beast.stroke." + c.Def.Id + "_" + s + (s == 2 && !c.Def.Roams ? "_" + w.Day % 3 : ""))); });
             if (w.Walking == c) Do(T("ui.beast.home"), () => { w.CallAlong(null); Open(GameScreen.Play); Say("ui.beast.goes", 3, Capital(CallOf(c)) + "."); });
             Do(T(w.Companions.Count > 1 ? "ui.beast.others" : "ui.beast.book"), w.Companions.Count > 1 ? (Action)OpenBeasts : OpenBeastBook);
             if (list.Count < MaxOptions) Do(T(c.Name == null ? "ui.beast.name" : "ui.beast.rename"), () => BeginBeastNaming(c)); // the only one of them that can wait
             string text = first ?? T("ui.beast.look." + c.Def.Id + "_" + Math.Min(2, w.StageOf(c))) + (c.Formed ? " " + T("ui.kin.look." + c.Def.Id) : "");
             int stage = w.StageOf(c), asked = Math.Min(2, stage);
-            text += "\n\n" + T("ui.beast.does." + c.Def.Id) + "\n" + (asked == 2 ? T("ui.beast.full." + c.Def.Id) : Fill(T("ui.beast.growth"), c.Growth, d.Grow[stage], FoodName(c))) + (c.FedDay == w.Day && stage < 2 ? " " + T("ui.beast.fed") : "") + "\n" + KinLines(c);
+            text += "\n\n" + T("ui.beast.does." + c.Def.Id) + "\n" + (asked == 2 ? T("ui.beast.full." + c.Def.Id) : Fill(T("ui.beast.growth"), c.Growth, d.Need(c.Def, stage), FoodName(c))) + (c.FedDay == w.Day && stage < 2 ? " " + T("ui.beast.fed") : "") + "\n" + KinLines(c);
             Board("ui.beast.title", text, list);
             narration = Capital(CallOf(c));
         }
@@ -104,28 +104,29 @@ namespace VanDao.Core
 
         // ---- said while it happens ----
 
+        void WelcomeBeast(string id)
+        {
+            Companion joined = World.CompanionOf(id);
+            Bar.Meet(World);
+            Board("ui.beast.title", T("ui.beast.joined." + id) + "\n\n" + T("ui.beast.does." + id) + (World.Companions.Count == 1 ? "\n\n" + T("ui.beast.how") : ""), new List<TalkOption>
+            {
+                new TalkOption { Text = T("ui.beast.name"), Pick = () => BeginBeastNaming(joined) },
+                new TalkOption { Text = T("ui.beast.name_later"), Pick = () => Open(GameScreen.Play) }
+            });
+            narration = Capital(KindName(joined));
+        }
+
         void SayFromBeasts(GameEvent e)
         {
             World w = World;
             Companion c = w.Walking;
             switch (e.Kind)
             {
-                case EventKind.BeastFound: Say("ui.beast.found." + e.Tag, 9, w.WildAge == 0 ? "" : " " + T("ui.beast.found_age_" + w.WildAge)); break;
+                case EventKind.BeastFound: Say("ui.beast.found." + e.Tag, 9, w.Beasts.Of(e.Tag).Rare ? " " + T(e.Amount == 1 ? "ui.rare.grown" : "ui.rare.cub") : w.WildAge == 0 ? "" : " " + T("ui.beast.found_age_" + w.WildAge)); break;
                 case EventKind.BeastStartled: Say("ui.beast.startled", 3, " " + Fill(T("ui.beast.scares_left"), e.Amount)); break;
-                case EventKind.BeastPlays: Say("ui.beast.plays." + e.Tag, 5); break;
-                case EventKind.BeastFled: Say("ui.beast.fled_" + e.Tag, 6); break;
-                case EventKind.BeastJoined:
-                {
-                    Companion joined = w.CompanionOf(e.Tag);
-                    Bar.Meet(w);
-                    Board("ui.beast.title", T("ui.beast.joined." + e.Tag) + "\n\n" + T("ui.beast.does." + e.Tag) + (e.Amount == 1 ? "\n\n" + T("ui.beast.how") : ""), new List<TalkOption>
-                    {
-                        new TalkOption { Text = T("ui.beast.name"), Pick = () => BeginBeastNaming(joined) },
-                        new TalkOption { Text = T("ui.beast.name_later"), Pick = () => Open(GameScreen.Play) }
-                    });
-                    narration = Capital(KindName(joined));
-                    break;
-                }
+                case EventKind.BeastPlays: Say("ui.beast.plays." + (w.Beasts.Of(e.Tag).Rare ? "rare_" + w.Beasts.Of(e.Tag).Bond.ToString().ToLowerInvariant() : e.Tag), 5); break;
+                case EventKind.BeastFled: Say(w.LastFledRare ? "ui.rare.fled" : "ui.beast.fled_" + e.Tag, 6); break;
+                case EventKind.BeastJoined: WelcomeBeast(e.Tag); break;
                 case EventKind.BeastSmells: if (c != null) { Message = Fill(T(e.Amount > 0 ? "ui.beast.smells_old" : "ui.beast.smells"), Capital(CallOf(c)), T("ui.dir." + w.DirectionTo(e.Position))); MessageLeft = 5; } break;
                 case EventKind.BeastPoints: if (c != null) { Message = Fill(T("ui.beast.points_" + e.Amount), Capital(CallOf(c)), T("ui.dir." + w.DirectionTo(e.Position))); MessageLeft = 4; } break;
                 default: SayFromKin(e); break;
@@ -166,7 +167,7 @@ namespace VanDao.Core
                 if (there && w.KeeperEnd == null && w.Heard.Contains("keeper_owned")) return T("ui.beast.todo_end");
                 if (there && w.KeeperEnd == null && w.BeastCluesFound == 3) return T("ui.beast.todo_keeper");
                 // Only where it lives: with ten kinds about, a hint that follows the player everywhere would hide every other one.
-                bool Here(CompanionDef k) => k.Bond != BondKind.Story && k.Land == w.Place && w.CompanionOf(k.Id) == null && w.HasMet(k.Id) && Vec2.Distance(w.BeastSpot(w.Place, k.Id), w.PlayerPos) <= w.Beasts.FindAt + 2;
+                bool Here(CompanionDef k) => k.Bond != BondKind.Story && !k.Roams && k.Land == w.Place && w.CompanionOf(k.Id) == null && w.HasMet(k.Id) && Vec2.Distance(w.BeastSpot(w.Place, k.Id), w.PlayerPos) <= w.Beasts.FindAt + 2;
                 CompanionDef d = w.Beasts.Kinds.Find(k => Here(k) && !w.IsShy(k.Id)) ?? w.Beasts.Kinds.Find(Here);
                 return d == null ? null : T(w.IsShy(d.Id) ? "ui.beast.todo_shy" : "ui.beast.todo." + d.Id);
             }
@@ -212,7 +213,7 @@ namespace VanDao.Core
             if (w.CanTakeFeed) Do(T("talk.ask.keeper_feed"), () => { w.TakeFeed(); return T("talk.beastkeeper.feed"); });
             Once(w.KeeperEnd == null && w.BeastCluesFound == 3, "keeper_owned", "talk.ask.keeper_owned", "talk.beastkeeper.owns");
             if (w.KeeperEnd == null || w.KeeperEnd == "stay")
-                if (w.Beasts.Kinds.Exists(k => k.Bond != BondKind.Story && w.CompanionOf(k.Id) == null)) Do(T("talk.ask.beast_where"), () =>
+                if (w.Beasts.Kinds.Exists(k => k.Bond != BondKind.Story && !k.Roams && w.CompanionOf(k.Id) == null)) Do(T("talk.ask.beast_where"), () =>
                 {
                     CompanionDef d = w.TellOfBeast();
                     return T("talk.beastkeeper.where_" + d.Id) + (d.Land == w.Place ? " " + Fill(T("ui.insight.that_way"), T("ui.dir." + w.DirectionTo(w.BeastSpot(d.Land, d.Id)))) : "");
@@ -230,7 +231,7 @@ namespace VanDao.Core
             if (w.Beasts == null || !w.KnowsLand) yield break;
             Place land = w.Land.Def.Place;
             foreach (CompanionDef k in w.Beasts.Kinds)
-                if (k.Bond != BondKind.Story && k.Land == land && w.CompanionOf(k.Id) == null && (w.HasMet(k.Id) || w.HasHeardOfBeast(k.Id))) yield return (Capital(T("ui.beast.kind." + k.Id)), w.BeastSpot(land, k.Id), w.HasMet(k.Id));
+                if (k.Bond != BondKind.Story && !k.Roams && k.Land == land && w.CompanionOf(k.Id) == null && (w.HasMet(k.Id) || w.HasHeardOfBeast(k.Id))) yield return (Capital(T("ui.beast.kind." + k.Id)), w.BeastSpot(land, k.Id), w.HasMet(k.Id));
         }
     }
 }
