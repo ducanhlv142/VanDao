@@ -25,8 +25,11 @@ namespace VanDao
             Hide();
         }
 
-        void Frame(int width, int height, float halfHeight, Vector2 centre)
+        void Frame(int width, int height, float halfHeight, Vector2 centre, bool clear = false)
         {
+            Color ground = view.backgroundColor;
+            ground.a = clear ? 0 : 1; // a figure without a box behind it
+            view.backgroundColor = ground;
             if (picture == null || picture.width != width || picture.height != height)
             {
                 if (picture != null) { view.targetTexture = null; picture.Release(); Destroy(picture); }
@@ -47,6 +50,15 @@ namespace VanDao
             Facing f = turning ? Round[(int)(time / 1.6f) % 4] : Facing.Front;
             rigs[0].Dress(Wardrobe.Player(flow.Catalog, flow.Session.Appearance, flow.World));
             rigs[0].Show(Vector2.zero, 10, new Pose { Facing = f, Time = time, HasBlade = true, BladeAngle = FigureRig.RestAngle(f) });
+        }
+        /// <summary>Somebody from a save: the look alone, without what they carry.</summary>
+        public void ShowLook(Look look, float time)
+        {
+            Frame(720, 720, 0.92f, new Vector2(0, 0.79f), true);
+            foreach (FigureRig r in talkers.Values) r.gameObject.SetActive(false);
+            for (int i = 0; i < rigs.Length; i++) rigs[i].gameObject.SetActive(i == 0);
+            rigs[0].Dress(look);
+            rigs[0].Show(Vector2.zero, 10, new Pose { Facing = Facing.Front, Time = time });
         }
         static readonly Facing[] Round = { Facing.Front, Facing.Right, Facing.Back, Facing.Left };
 
@@ -83,7 +95,7 @@ namespace VanDao
         /// <summary>The person being spoken to, in the clothes they wear on the landing.</summary>
         public void ShowTalker(World world, string id, float time)
         {
-            Frame(640, 640, 0.4f, new Vector2(0.02f, 1.22f + (Wardrobe.Person(world, id).Tall - 1) * 1.06f));
+            Frame(640, 640, 0.4f, new Vector2(0.02f, 1.22f + (Wardrobe.Person(world, id).Tall - 1) * 1.06f), true);
             foreach (FigureRig r in rigs) r.gameObject.SetActive(false);
             if (!talkers.TryGetValue(id, out FigureRig who))
             {

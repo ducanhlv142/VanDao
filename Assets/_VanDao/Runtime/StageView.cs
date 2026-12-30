@@ -159,7 +159,7 @@ namespace VanDao
             flow.AfterTick += ReadEvents;
             flow.SessionReplaced += ResetView;
             ResetView();
-            SetHeavy(true);
+            SetHeavy(flow.Settings.Heavy);
         }
 
         static readonly Vector2 BannerAt = new Vector2(13.7f, 8.05f);
@@ -348,6 +348,7 @@ namespace VanDao
             ShowSpells(w, dt);
             ShowBeasts(w, dt);
             ShowMount(w, dt);
+            ShowNether(w);
             ShowSky(w, dt);
             ShowQi(w, dt);
             ShowArts(w, dt);

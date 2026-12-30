@@ -19,11 +19,10 @@ namespace VanDao
         sealed class Bar { public RectTransform Fill; public float Width; }
 
         Bar foe;
-        GameObject face, foePanel, dim, help, pause, talk, naming, stats, endPanel, notePanel, barkPanel;
-        Text wounds, note, end, bark, statsText, talkText, talkName, foeName;
-        RawImage portrait;
-        RectTransform talkBoard, pauseBoard;
-        Text errand, pauseText, helpText, talkEnd, talkOptions, typed, offers, problem, namingTitle;
+        GameObject fight, foePanel, dim, help, pause, talk, naming, stats, endPanel, notePanel, barkPanel;
+        Text wounds, note, end, bark, statsText, foeName;
+        Text errand, helpText, helpStart, typed, offers, problem, namingTitle;
+        RectTransform helpBoard;
         Image cover, dimmer;
         Place placeShown;
         float covered;
@@ -135,7 +134,8 @@ namespace VanDao
             meter = frameMeter;
             Prepare();
 
-            GameObject play = Screen("Fight");
+            namesScreen = Screen("Names");
+            GameObject play = fight = Screen("Fight");
             foePanel = Box("Foe", play.transform, TopMid, TopMid, new Vector2(0, -20), new Vector2(400, 50)).gameObject;
             foeName = Write("", foePanel.transform, TopLeft, TopLeft, Vector2.zero, new Vector2(400, 24), 17, Paper);
             foe = MakeBar(foePanel.transform, TopLeft, TopLeft, new Vector2(-3, -26), new Vector2(400, 14), new Color(0.82f, 0.47f, 0.22f));
@@ -153,31 +153,14 @@ namespace VanDao
 
             MakeBar();
 
-            help = Screen("Help");
-            Write(flow.T("ui.title"), help.transform, Centre, Centre, new Vector2(0, 285), new Vector2(900, 70), 52, Paper, TextAnchor.MiddleCenter, title);
-            Write(flow.T("ui.help.note"), help.transform, Centre, Centre, new Vector2(0, 236), new Vector2(900, 30), 18, Bronze, TextAnchor.MiddleCenter);
-            RectTransform board = Panel("Board", help.transform, Centre, Centre, new Vector2(0, 0), new Vector2(800, 416));
-            Fit(board, helpText = Write(flow.T("ui.help"), board, Centre, Centre, Vector2.zero, new Vector2(750, 380), 19, Paper));
-            Write(flow.T("ui.help.start"), help.transform, Centre, Centre, new Vector2(0, -244), new Vector2(900, 40), 24, Paper, TextAnchor.MiddleCenter);
-
-            pause = Screen("Pause");
-            Write(flow.T("ui.pause"), pause.transform, Centre, Centre, new Vector2(0, 170), new Vector2(560, 64), 46, Paper, TextAnchor.MiddleCenter, title);
-            pauseBoard = Panel("Board", pause.transform, Centre, new Vector2(0.5f, 1), new Vector2(0, 120), new Vector2(430, 260));
-            pauseText = Write("", pauseBoard, Centre, Centre, Vector2.zero, new Vector2(380, 224), 19, Paper);
-
             BuildBag();
             BuildMap();
+            BuildStrip();
+            BuildItemMenu();
+            BuildTalk();
+            BuildTrade();
 
-            talk = Screen("Talk");
-            RectTransform frame = Panel("Portrait", talk.transform, BottomMid, BottomLeft, new Vector2(-517, 24), new Vector2(196, 196));
-            face = frame.gameObject;
-            portrait = Picture(frame, Vector2.zero, new Vector2(192, 192));
-            talkBoard = Panel("Board", talk.transform, BottomMid, BottomLeft, new Vector2(-307, 24), new Vector2(TalkWidth, 200));
-            talkName = Write("", talkBoard, TopLeft, TopLeft, new Vector2(22, -10), new Vector2(700, 30), 22, Bronze, TextAnchor.MiddleLeft, title);
-            talkText = Write("", talkBoard, TopLeft, TopLeft, new Vector2(22, -44), new Vector2(TalkWidth - 44, 60), 19, Paper);
-            talkOptions = Write("", talkBoard, TopLeft, TopLeft, new Vector2(22, -110), new Vector2(TalkWidth - 44, 60), 19, new Color(0.96f, 0.86f, 0.66f));
-            talkEnd = Write(flow.T("ui.talk.end"), talkBoard, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-18, -12), new Vector2(200, 26), 16, Bronze, TextAnchor.UpperRight);
-
+            RectTransform board;
             naming = Screen("Naming");
             namingTitle = Write("", naming.transform, Centre, Centre, new Vector2(0, 300), new Vector2(900, 64), 44, Paper, TextAnchor.MiddleCenter, title);
             board = Panel("Name", naming.transform, Centre, Centre, new Vector2(0, 215), new Vector2(760, 76));
@@ -188,6 +171,21 @@ namespace VanDao
             Write(flow.T("ui.naming.keys"), board, BottomLeft, BottomLeft, new Vector2(30, 16), new Vector2(800, 60), 18, Bronze, TextAnchor.LowerLeft);
 
             BuildMaker();
+            BuildMenus();
+            BuildSlots();
+            BuildSettings();
+            BuildLog();
+
+            help = Screen("Help");
+            RectTransform night = Box("Dark", help.transform, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, new Color(0.02f, 0.03f, 0.055f, 0.55f));
+            Stretch(night, 0);
+            Answer(night, () => flow.Press(VanDao.Core.GameAction.Back));
+            Write(flow.T("ui.title"), help.transform, Centre, Centre, new Vector2(0, 285), new Vector2(900, 70), 52, Paper, TextAnchor.MiddleCenter, title);
+            Write(flow.T("ui.help.note"), help.transform, Centre, Centre, new Vector2(0, 236), new Vector2(900, 30), 18, Bronze, TextAnchor.MiddleCenter);
+            board = Panel("Board", help.transform, Centre, Centre, new Vector2(0, 0), new Vector2(800, 416));
+            helpBoard = board;
+            Fit(board, helpText = Write(flow.T("ui.help"), board, Centre, Centre, Vector2.zero, new Vector2(750, 380), 19, Paper));
+            helpStart = Write(flow.T("ui.help.start"), help.transform, Centre, Centre, new Vector2(0, -244), new Vector2(900, 40), 24, Paper, TextAnchor.MiddleCenter);
 
             RectTransform dark = Box("Crossing", root, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, new Color(0.02f, 0.03f, 0.055f, 1));
             Stretch(dark, 0);
@@ -196,6 +194,8 @@ namespace VanDao
 
             notePanel = Panel("Note", root, BottomMid, BottomMid, new Vector2(0, 128), new Vector2(400, 48)).gameObject;
             note = Write("", notePanel.transform, Centre, Centre, Vector2.zero, new Vector2(1300, 36), 18, Paper, TextAnchor.MiddleCenter);
+
+            BuildQuestion();
 
             stats = Panel("Stats", root, TopRight, TopRight, new Vector2(-16, -184), new Vector2(480, 168)).gameObject;
             statsText = Write("", stats.transform, Centre, Centre, Vector2.zero, new Vector2(450, 146), 15, Paper);
@@ -232,32 +232,6 @@ namespace VanDao
             board.sizeDelta = new Vector2(board.sizeDelta.x, tall + 36);
         }
 
-        const float TalkWidth = 824;
-        string talkFitted;
-        /// <summary>For the automatic run.</summary>
-        public float LowestTalk { get; private set; } = 999;
-        public float TallestTalk { get; private set; }
-
-        /// <summary>Two lines get a two-line box low on the screen; answers make it grow upwards.</summary>
-        void FitTalk()
-        {
-            string now = talkText.text + "\n" + talkOptions.text + (flow.TalkingTo != null);
-            if (talkFitted == now) return;
-            talkFitted = now;
-            float y = 44 + talkText.preferredHeight;
-            talkText.rectTransform.sizeDelta = new Vector2(TalkWidth - 44, talkText.preferredHeight);
-            if (talkOptions.text != "")
-            {
-                y += 10;
-                talkOptions.rectTransform.anchoredPosition = new Vector2(22, -y);
-                y += talkOptions.preferredHeight;
-            }
-            talkBoard.sizeDelta = new Vector2(TalkWidth, y + 14);
-            LowestTalk = Mathf.Min(LowestTalk, y + 14);
-            TallestTalk = Mathf.Max(TallestTalk, y + 14);
-            talkBoard.anchoredPosition = new Vector2(flow.TalkingTo != null ? -307 : -TalkWidth / 2, 24);
-        }
-
         // ---- frame ----
 
         public void Render(float dt)
@@ -277,9 +251,11 @@ namespace VanDao
             }
 
             Say(notePanel, note, flow.MessageLeft > 0 ? flow.Message : flow.InteractPrompt);
-            ((RectTransform)notePanel.transform).anchoredPosition = new Vector2(0, flow.Screen == GameScreen.Talk || flow.Screen == GameScreen.Bag || flow.Screen == GameScreen.Wardrobe || flow.Screen == GameScreen.Skills || flow.Screen == GameScreen.Maker || flow.Screen == GameScreen.Map ? root.rect.height - 60 : 182); // clear of the boards and the globes
+            bool overBoard = flow.Screen != GameScreen.Play && flow.Screen != GameScreen.Pause && flow.Screen != GameScreen.Title && flow.Screen != GameScreen.Fallen && flow.Screen != GameScreen.Help && flow.Screen != GameScreen.Naming;
+            ((RectTransform)notePanel.transform).anchoredPosition = new Vector2(0, overBoard ? root.rect.height - (strip.activeSelf ? 104 : 60) : 182); // clear of the boards and the globes
             Say(endPanel, end, flow.EndBanner);
-            if (helpText.text != flow.HelpText) helpText.text = flow.HelpText;
+            if (helpText.text != flow.HelpText) { helpText.text = flow.HelpText; Fit(helpBoard, helpText); }
+            Put(helpStart, flow.T(flow.Returns ? "ui.help.back" : "ui.help.start"));
             Say(barkPanel, bark, flow.Screen == GameScreen.Play ? stage.Bark : null);
             if (barkPanel.activeSelf)
             {
@@ -292,7 +268,7 @@ namespace VanDao
 
             string todo = flow.ErrandLine ?? "", standing = flow.StandingLine;
             if (standing != null) todo += (todo == "" ? "" : "\n\n") + standing;
-            string hour = flow.TideLine ?? flow.TownLine ?? flow.SkyLine ?? flow.MountLine;
+            string hour = flow.TideLine ?? flow.TownLine ?? flow.SkyLine ?? flow.MountLine ?? flow.NetherLine;
             if (hour != null) todo = hour + (todo == "" ? "" : "\n\n") + todo;
             if (flow.PillLine is string pill) todo = pill + (todo == "" ? "" : "\n\n") + todo;
             todo = flow.TrialLine ?? todo;
@@ -305,18 +281,33 @@ namespace VanDao
             cover.color = new Color(0.02f, 0.03f, 0.055f, Mathf.Clamp01(covered * 1.6f));
 
             GameScreen screen = flow.Screen;
+            bool atTitle = flow.AtTitle;
+            Show(fight, !atTitle && screen != GameScreen.Talk && screen != GameScreen.Log && screen != GameScreen.Trade && screen != GameScreen.Pause && screen != GameScreen.Fallen && screen != GameScreen.Slots && screen != GameScreen.Settings);
             Show(dim, screen != GameScreen.Play);
-            dimmer.color = new Color(0.02f, 0.03f, 0.055f, screen == GameScreen.Talk ? 0.18f : screen == GameScreen.Maker ? 0.4f : screen == GameScreen.Bag || screen == GameScreen.Wardrobe ? 0.28f : 0.62f); // the people talking stay in sight
+            dimmer.color = new Color(0.02f, 0.03f, 0.055f, screen == GameScreen.Talk ? 0.04f : screen == GameScreen.Pause || screen == GameScreen.Fallen || screen == GameScreen.Title ? 0.3f : screen == GameScreen.Maker ? 0.4f : screen == GameScreen.Bag || screen == GameScreen.Wardrobe ? 0.28f : 0.62f); // the people talking stay in sight
             RenderBar(dt);
+            RenderNames();
+            RenderStrip();
+            RenderItemMenu();
+            RenderQuestion();
+            Show(titleScreen, atTitle);
+            if (atTitle) RenderTitle(dt);
+            Show(slotsScreen, screen == GameScreen.Slots);
+            Show(settingsScreen, screen == GameScreen.Settings);
+            Show(logScreen, screen == GameScreen.Log);
+            Show(tradeScreen, screen == GameScreen.Trade);
+            if (screen == GameScreen.Settings) RenderSettings();
+            else if (screen == GameScreen.Log) RenderLog();
+            else if (screen == GameScreen.Trade) RenderTrade();
             Show(help, screen == GameScreen.Help);
-            Show(pause, screen == GameScreen.Pause);
+            Show(pause, screen == GameScreen.Pause || screen == GameScreen.Fallen);
+            if (pause.activeSelf) RenderPause();
             Show(bagScreen, screen == GameScreen.Bag || screen == GameScreen.Wardrobe);
             Show(mapScreen, screen == GameScreen.Map);
             if (screen == GameScreen.Map) RenderMap();
             Show(talk, screen == GameScreen.Talk);
             Show(naming, screen == GameScreen.Naming);
             Show(maker, screen == GameScreen.Maker);
-            if (screen == GameScreen.Pause && pauseText.text != flow.PauseKeys) { pauseText.text = flow.PauseKeys; Fit(pauseBoard, pauseText); }
             if (screen == GameScreen.Naming)
             {
                 string shown = flow.TypedName + Composing + (time % 1 < 0.5f ? "|" : " ");
@@ -329,22 +320,8 @@ namespace VanDao
             }
             if (screen == GameScreen.Bag || screen == GameScreen.Wardrobe) RenderBag();
             else if (screen == GameScreen.Maker) RenderMaker();
-            else if (screen == GameScreen.Talk)
-            {
-                Show(face, flow.TalkingTo != null); // things that are only looked at have no face
-                if (flow.TalkingTo != null)
-                {
-                    portraits.ShowTalker(w, flow.TalkingTo, time);
-                    portrait.texture = portraits.Picture;
-                }
-                else if (portraits.view.enabled) portraits.Hide();
-                if (talkName.text != flow.TalkTitle) talkName.text = flow.TalkTitle;
-                if (talkText.text != flow.TalkLine) talkText.text = flow.TalkLine;
-                string answers = "";
-                for (int i = 0; i < flow.TalkOptions.Count; i++) answers += (i > 0 ? "\n" : "") + (i + 1) + "   " + flow.TalkOptions[i].Text;
-                if (talkOptions.text != answers) talkOptions.text = answers;
-                FitTalk();
-            }
+            else if (screen == GameScreen.Talk) RenderTalk(w);
+            else if (screen == GameScreen.Slots) RenderSlots();
             else if (portraits.view.enabled) portraits.Hide();
 
             Show(stats, ShowStats);

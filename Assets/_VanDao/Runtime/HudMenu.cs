@@ -74,7 +74,7 @@ namespace VanDao
                 bool here = i == flow.MenuRow, two = e.Hint != "";
                 l.Back.color = here ? new Color(0.62f, 0.44f, 0.22f, e.Open ? 0.62f : 0.26f) : new Color(0.04f, 0.05f, 0.10f, 0.30f);
                 Show(l.Mark.gameObject, here);
-                l.Name.color = !e.Open ? new Color(0.62f, 0.63f, 0.68f, 0.62f) : here ? new Color(1, 0.94f, 0.78f) : Paper;
+                l.Name.color = !e.Open ? new Color(0.66f, 0.67f, 0.73f, 0.78f) : here ? new Color(1, 0.94f, 0.78f) : Paper;
                 l.Name.rectTransform.anchoredPosition = new Vector2(here ? 30 : 22, two ? 9 : 0);
                 l.Hint.rectTransform.anchoredPosition = new Vector2(here ? 32 : 24, -15);
                 Put(l.Name, e.Text);
@@ -113,6 +113,7 @@ namespace VanDao
         // ---- the title ----
 
         GameObject titleScreen;
+        RectTransform titleFront, titleDim;
         RawImage titlePicture;
         Texture2D titleTexture;
         TitleArt.Scene scene;
@@ -136,15 +137,19 @@ namespace VanDao
             titlePicture = Picture(titleScreen.transform, Vector2.zero, new Vector2(TitleArt.W, TitleArt.H) * 2);
             titlePicture.material = stage.bank.crisp;
             Show(titlePicture.gameObject, false);
-            RectTransform shade = Box("Shade", titleScreen.transform, Vector2.zero, new Vector2(0, 0.5f), Vector2.zero, new Vector2(760, 0), new Color(0.02f, 0.03f, 0.08f, 0.72f));
+            titleFront = Box("Front", titleScreen.transform, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
+            Stretch(titleFront, 0);
+            titleDim = Box("Dim", titleScreen.transform, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, new Color(0.02f, 0.03f, 0.07f, 0.62f));
+            Stretch(titleDim, 0);
+            RectTransform shade = Box("Shade", titleFront, Vector2.zero, new Vector2(0, 0.5f), Vector2.zero, new Vector2(760, 0), new Color(0.02f, 0.03f, 0.08f, 0.72f));
             shade.anchorMax = new Vector2(0, 1); shade.sizeDelta = new Vector2(760, 0); shade.anchoredPosition = Vector2.zero; shade.pivot = new Vector2(0, 0.5f);
             shade.GetComponent<Image>().sprite = Fade;
             string[] name = flow.T("ui.title").Split('–');
-            Write(name[0].Trim(), titleScreen.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(84, -86), new Vector2(620, 110), 92, new Color(1, 0.95f, 0.82f), TextAnchor.MiddleLeft, title);
-            if (name.Length > 1) Write(name[1].Trim(), titleScreen.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(92, -192), new Vector2(620, 50), 36, new Color(0.94f, 0.72f, 0.42f), TextAnchor.MiddleLeft, title);
-            Box("Rule", titleScreen.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(92, -250), new Vector2(300, 2), new Color(0.94f, 0.72f, 0.42f)).GetComponent<Image>().sprite = Fade;
-            titleLines = MakeLines(titleScreen.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(70, -306), 430, 66, 29, TextAnchor.MiddleLeft);
-            titleHint = Write("", titleScreen.transform, Vector2.zero, Vector2.zero, new Vector2(92, 34), new Vector2(700, 24), 15, new Color(0.78f, 0.80f, 0.82f), TextAnchor.MiddleLeft);
+            Write(name[0].Trim(), titleFront, new Vector2(0, 1), new Vector2(0, 1), new Vector2(84, -86), new Vector2(620, 110), 92, new Color(1, 0.95f, 0.82f), TextAnchor.MiddleLeft, title);
+            if (name.Length > 1) Write(name[1].Trim(), titleFront, new Vector2(0, 1), new Vector2(0, 1), new Vector2(92, -192), new Vector2(620, 50), 36, new Color(0.94f, 0.72f, 0.42f), TextAnchor.MiddleLeft, title);
+            Box("Rule", titleFront, new Vector2(0, 1), new Vector2(0, 1), new Vector2(92, -250), new Vector2(300, 2), new Color(0.94f, 0.72f, 0.42f)).GetComponent<Image>().sprite = Fade;
+            titleLines = MakeLines(titleFront, new Vector2(0, 1), new Vector2(0, 1), new Vector2(70, -306), 430, 66, 29, TextAnchor.MiddleLeft);
+            titleHint = Write("", titleFront, Vector2.zero, Vector2.zero, new Vector2(92, 34), new Vector2(700, 24), 15, new Color(0.78f, 0.80f, 0.82f), TextAnchor.MiddleLeft);
 
             pause = Screen("Pause");
             shade = Box("Shade", pause.transform, Vector2.zero, new Vector2(0, 0.5f), Vector2.zero, new Vector2(820, 0), new Color(0.02f, 0.03f, 0.08f, 0.86f));
@@ -157,7 +162,10 @@ namespace VanDao
 
         void RenderTitle(float dt)
         {
-            ShowLines(titleLines);
+            bool front = flow.Screen == GameScreen.Title;
+            Show(titleFront.gameObject, front);
+            Show(titleDim.gameObject, !front);
+            if (front) ShowLines(titleLines);
             Put(titleHint, flow.T("ui.menu.keys"));
             titleClock += dt;
             // The latest person stands in the bow; somebody new stands there in what everybody starts in.
@@ -178,8 +186,8 @@ namespace VanDao
                 painting = Task.Run(() => { if (scene == null) scene = new TitleArt.Scene(); scene.Paint(look, clock, side); }); // beside the game, so the menu never waits for it
             }
             Show(titlePicture.gameObject, titleReady);
-            titleShown = titleReady ? Mathf.Min(1, titleShown + dt / 0.8f) : 0;
-            cover.color = new Color(0.02f, 0.03f, 0.055f, Mathf.Max(cover.color.a, 0));
+            if (titleReady || titleClock > 2) titleShown = Mathf.Min(1, titleShown + dt / 0.8f); // never waits for the picture for ever
+            if (titleShown < 1) { Show(cover.gameObject, true); cover.color = new Color(0.02f, 0.03f, 0.055f, 1 - titleShown); } // it comes up out of the dark
             float k = Mathf.Max(root.rect.height / TitleArt.H, root.rect.width / TitleArt.W);
             titlePicture.rectTransform.sizeDelta = new Vector2(TitleArt.W, TitleArt.H) * k;
         }
@@ -502,6 +510,49 @@ namespace VanDao
                 stripTexts[i].color = here ? Bright : Paper;
                 Put(stripTexts[i], flow.T("ui.boards." + Boards[i].Item1) + (i == 1 ? "" : "   " + flow.KeyOf(Boards[i].Item3, true)));
             }
+        }
+
+        // ---- for the automatic run ----
+
+        /// <summary>The middle of whatever answers the mouse and carries these words.</summary>
+        public bool Where(string words, out Vector2 at)
+        {
+            at = Vector2.zero;
+            foreach (Hot h in hots)
+            {
+                if (h.Layer != TopLayer || !h.Box.gameObject.activeInHierarchy) continue;
+                bool says = h.Box.GetComponent<Text>()?.text == words;
+                foreach (Text t in h.Box.GetComponentsInChildren<Text>()) says |= t.text == words;
+                if (!says) continue;
+                at = CentreOf(h.Box);
+                return true;
+            }
+            return false;
+        }
+
+        static Vector2 CentreOf(RectTransform r) { var c = new Vector3[4]; r.GetWorldCorners(c); return RectTransformUtility.WorldToScreenPoint(null, (c[0] + c[2]) / 2); }
+        public Vector2 PlaceOfItem(Item i) { foreach (ItemCell c in EveryCell()) if (c.Shown == i && c.Box.gameObject.activeInHierarchy) return CentreOf(c.Box); return Vector2.zero; }
+        public Vector2 PlaceOfKey(int row, int place) { foreach (SetRow v in setRows) if (v.Index == row && v.Keys[place].gameObject.activeInHierarchy) return CentreOf(v.Keys[place]); return Vector2.zero; }
+        public bool TitleReady => titleReady;
+
+        /// <summary>Null when every word on the open menus has room in its place, and every place is on the window.</summary>
+        public string MenuProblem()
+        {
+            foreach (GameObject s in new[] { titleScreen, pause, slotsScreen, settingsScreen, tradeScreen, askScreen, strip, itemScreen })
+            {
+                if (!s.activeInHierarchy) continue;
+                foreach (Text t in s.GetComponentsInChildren<Text>())
+                    if (t.text != "" && t.preferredHeight > t.rectTransform.rect.height + t.fontSize * 0.7f) return s.name + ": no room for: " + t.text;
+            }
+            Rect window = root.rect;
+            foreach (Hot h in hots)
+            {
+                if (!h.Box.gameObject.activeInHierarchy) continue;
+                var c = new Vector3[4];
+                h.Box.GetWorldCorners(c);
+                foreach (Vector3 p in c) { Vector3 q = root.InverseTransformPoint(p); if (q.x < window.xMin - 2 || q.x > window.xMax + 2 || q.y < window.yMin - 2 || q.y > window.yMax + 2) return h.Box.name + " leaves the window at " + q; }
+            }
+            return null;
         }
 
         void OnDestroy() { if (titleTexture != null) Destroy(titleTexture); }

@@ -22,6 +22,7 @@ namespace VanDao.Core
         {
             get
             {
+                if (World.AtNether && NetherTodo is string far) return far; // nothing on this side can be done from there
                 if (!OnErrand) return StoryLine;
                 if (World.Place == Place.Reeds)
                     return World.Sister < SisterState.Met ? T("ui.errand.search") : World.Sister == SisterState.Met && !SheIsAnswered ? T("ui.errand.talk") + LabelOf(Her) : T("ui.errand.back");
@@ -67,6 +68,7 @@ namespace VanDao.Core
             if (topic == "verdict") { VerdictOptions(list); return list; }
             if (topic == "letters") { LetterOptions(id, list); return list; }
             if (topic == "pupil_job") { PupilJobOptions(id, list); return list; }
+            if (topic == "nether_child") { NetherChildOptions(id, list); return list; }
             if (topic == "pupil_road") { PupilRoadOptions(id, list); return list; }
             if (InBrewTopic) { AlchemyOptions(id, list); return list; }
             if (InItemTopic) { ItemOptions(id, list); return list; }
@@ -84,6 +86,7 @@ namespace VanDao.Core
             TownOptions(id, list);
             SkyOptions(id, list);
             MountOptions(id, list);
+            NetherOptions(id, list);
             AlchemyOptions(id, list);
             VeinOptions(id, list);
             PierOptions(id, list);

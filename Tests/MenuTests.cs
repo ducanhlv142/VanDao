@@ -331,8 +331,8 @@ static partial class CoreTests
         // The one there is of a thing cannot be in the hand and on the ground.
         Throws<DataException>(() => SaveCodec.Read(text.Replace("\"dropped\": [", "\"dropped\": [{\"id\": \"item.900\", \"defId\": \"" + ring.Def.Id + "\", \"how\": \"found\", \"fromId\": null, \"day\": 0, \"turns\": 0, \"place\": \"Landing\", \"position\": {\"x\": 1, \"y\": 1}}, "), tuning, wind, WithGoods(), Words()), "twice in one world");
         // A save from before things could be dropped.
-        var map = Json.Parse(text) as Dictionary<string, object>; map["schema"] = 28.0; (map["items"] as Dictionary<string, object>).Remove("dropped");
-        Equal(0, SaveCodec.Read(Json.Write(map), tuning, wind, WithGoods(), Words()).World.Dropped.Count, "schema 28");
+        var map = Json.Parse(text) as Dictionary<string, object>; map["schema"] = 29.0; (map["items"] as Dictionary<string, object>).Remove("dropped");
+        Equal(0, SaveCodec.Read(Json.Write(map), tuning, wind, WithGoods(), Words()).World.Dropped.Count, "schema 29");
         // Sorting loses nothing.
         g.PressKey("I"); var before = g.World.Bag.Select(i => i.Id).OrderBy(x => x).ToList(); g.SortBag(); g.SortBag(); Check(g.World.Bag.Select(i => i.Id).OrderBy(x => x).SequenceEqual(before), "sorting");
         GameFlow b = Guide(store.MainPath + "x"); Enter(b, "new"); b.Type("Bo"); b.PressKey("Enter"); b.PressKey("Enter"); Equal("here", b.World.WhyNotDrop(b.World.Bag.Last()) == "busy" ? "here" : b.World.WhyNotDrop(b.World.Bag.Last()), "into the river");

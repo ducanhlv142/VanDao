@@ -22,12 +22,12 @@ namespace VanDao
     /// -vdstory DIR   three new lives, one for each origin, each through its own story to a different end. Also without a picture.
     /// -vdbench DIR   warm-up, then timed laps of the clean and the heavy scene. -vdtime warm,lap,laps and -vdvsync 0|1 change it.
     /// </summary>
-    public sealed class DevRun : MonoBehaviour
+    public sealed partial class DevRun : MonoBehaviour
     {
         public GameRoot root;
         public static float FixedStep { get; private set; }
 
-        static readonly string Mode = Array.Find(new[] { "-vdcheck", "-vdresume", "-vdbench", "-vdstart", "-vdstory", "-vdload" }, m => Arg(m) != null), Folder = Mode == null ? null : Path.GetFullPath(Arg(Mode));
+        static readonly string Mode = Array.Find(new[] { "-vdcheck", "-vdresume", "-vdbench", "-vdstart", "-vdstory", "-vdload", "-vdmenu" }, m => Arg(m) != null), Folder = Mode == null ? null : Path.GetFullPath(Arg(Mode));
         public static bool Wanted => Mode != null;
         public static string SavePath => Mode == null ? null : Path.Combine(Folder, "check-save", "slot1.json");
 
@@ -50,7 +50,7 @@ namespace VanDao
             Directory.CreateDirectory(Folder);
             Application.runInBackground = true;
             Application.logMessageReceived += (message, trace, type) => { if (type != LogType.Log && type != LogType.Warning) Check(false, "Unity: " + message); };
-            IEnumerator run = Mode == "-vdcheck" ? CheckRun() : Mode == "-vdresume" ? ResumeRun() : Mode == "-vdstart" ? StartRun() : Mode == "-vdstory" ? StoryRun() : Mode == "-vdload" ? LoadRun() : BenchRun();
+            IEnumerator run = Mode == "-vdcheck" ? CheckRun() : Mode == "-vdresume" ? ResumeRun() : Mode == "-vdstart" ? StartRun() : Mode == "-vdstory" ? StoryRun() : Mode == "-vdload" ? LoadRun() : Mode == "-vdmenu" ? MenuRun() : BenchRun();
             // Steps inside steps are run from here too: Unity would swallow an error in one and wait for ever.
             var steps = new System.Collections.Generic.Stack<IEnumerator>();
             steps.Push(run);
@@ -229,8 +229,8 @@ namespace VanDao
                 Check(World != before && World.PastHow == end && World.Origin?.Id == origin && Flow.PlayerName == name, "saved and opened again: " + World.PastHow + ", " + World.Origin?.Id + ", " + Flow.PlayerName + ", " + Flow.Message);
                 yield return Frames(20);
             }
-            // They stand 24 above the edge and must stay under the middle, where the player is.
-            Check(root.hud.LowestTalk > 70 && root.hud.TallestTalk + 24 < 450, $"talk boxes from {root.hud.LowestTalk:0} to {root.hud.TallestTalk:0} high out of 900");
+            // Here a whole talk is one page. In play it is cut into pages, which -vdmenu looks at.
+            Check(root.hud.LowestTalk > 70 && root.hud.TallestTalk < 800, $"talk boxes from {root.hud.LowestTalk:0} to {root.hud.TallestTalk:0} high out of 900");
         }
 
         /// <summary>Only asks whether everything opens without an error. Nobody looks at the picture.</summary>
@@ -381,7 +381,7 @@ namespace VanDao
             Check(Flow.SpellPage && root.hud.SkillsProblem() == null, "the page of spells fits: " + root.hud.SkillsProblem());
             Flow.Press(GameAction.Prev);
             yield return null;
-            Check(root.hud.LowestTalk > 70 && root.hud.LowestTalk < 160 && root.hud.TallestTalk < 420, $"talk boxes from {root.hud.LowestTalk:0} to {root.hud.TallestTalk:0} high out of 900");
+            Check(root.hud.LowestTalk > 70 && root.hud.LowestTalk < 300 && root.hud.TallestTalk < 800, $"talk boxes from {root.hud.LowestTalk:0} to {root.hud.TallestTalk:0} high out of 900");
             Check(root.hud.BarProblem() == null, "the bar fits: " + root.hud.BarProblem());
             Flow.Press(GameAction.Skills);
             yield return null;
@@ -513,6 +513,7 @@ namespace VanDao
                 yield return HuntTheGreat(to == Place.Plain);
                 if (to == Place.Plain) yield return AmongTheIslands();
                 if (to == Place.Plain) yield return OnTheMountain();
+                if (to == Place.Plain) yield return OnTheFarBank();
                 yield return OutOfTheBody();
                 yield return WhereSomebodySat();
                 yield return WithTheYoung();
@@ -1250,6 +1251,73 @@ namespace VanDao
             Check(World.AtPlain, "down on the plain again, not " + World.Place);
         }
 
+        /// <summary>Over in the red boat: every place, every lamp, one of each kind that has no name, and the road with those who follow a light.</summary>
+        IEnumerator OnTheFarBank()
+        {
+            if (World.Nether == null || !World.AtPlain) yield break;
+            yield return Safe();
+            World.RehearseHealth();
+            World.RehearseStand(World.FordAt);
+            yield return Frames(10);
+            Flow.Press(GameAction.Interact);
+            yield return null;
+            Check(World.WildThing == "ford" && Flow.Screen == GameScreen.Talk, "the red boat: " + World.WildThing + ", " + Flow.Screen);
+            yield return CloseBoards();
+            World.RehearseNether();
+            float last = Time.realtimeSinceStartup, longest = 0;
+            for (int i = 0; i < 40; i++) { yield return null; float now = Time.realtimeSinceStartup; longest = Mathf.Max(longest, now - last); last = now; }
+            report.AppendLine($"      going over, the longest frame took {longest * 1000:0} ms");
+            Check(World.AtNether, "on the far bank, not " + World.Place);
+            if (!World.AtNether) yield break;
+            foreach (LandmarkDef l in World.Nether.Landmarks)
+            {
+                yield return Safe();
+                World.RehearseWarmth();
+                World.RehearseStand(World.LandMap.Ground.Points[l.Id]);
+                yield return Frames(10);
+                Check(World.HasSeen(l.Id), "found " + l.Id);
+                Flow.Press(GameAction.Interact);
+                yield return null;
+                if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
+            }
+            for (int i = 0; i < World.Nether.Posts; i++)
+            {
+                yield return Safe();
+                World.RehearseStand(World.PostAt[i]);
+                yield return Frames(6);
+                Flow.Press(GameAction.Interact);
+                yield return Frames(6);
+                Check(World.IsPostLit(i), "lamp " + i + " by the path: " + World.WildThing);
+                if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
+            }
+            Core.Vec2 dark = World.LandMap.Ground.Points[NetherDef.Bridge];
+            foreach (NamelessKind kind in new[] { NamelessKind.Drifter, NamelessKind.Mourner, NamelessKind.Runner })
+            {
+                yield return Safe();
+                World.RehearseWarmth();
+                World.RehearseStand(dark);
+                Nameless x = World.RehearseNameless(kind, World.PlayerPos + new Core.Vec2(2.3f, 0));
+                int called = World.NamesCalled;
+                Flow.Autopilot = w => new PlayerInput { AimPoint = x.Position, Press = w.ClingingNow > 0 ? Command.Dash : Command.None };
+                for (int i = 0; i < 1500 && World.NamesCalled == called && World.AtNether; i++) { World.RehearseHealth(); yield return null; }
+                Check(World.NamesCalled > called, kind + " remembers a name");
+                Flow.Autopilot = Still;
+            }
+            World.CoverLamp();
+            yield return Frames(30);
+            Check(World.LampCovered, "a sleeve over the lamp");
+            World.CoverLamp();
+            yield return LookAtMap();
+            yield return Safe();
+            World.Crowd.Clear();
+            World.RehearseWarmth();
+            World.RehearseStand(World.LandMap.Ground.Gates[Place.Plain]);
+            yield return Frames(10);
+            Flow.Press(GameAction.Interact);
+            yield return Frames(10);
+            Check(World.AtPlain, "back over the water, not " + World.Place);
+        }
+
         /// <summary>Up out of the plain, over the edge on the sword, one of everything that is met up there, and down again.</summary>
         IEnumerator AmongTheIslands()
         {
@@ -1426,10 +1494,10 @@ namespace VanDao
         IEnumerator CheckRun()
         {
             if (Directory.Exists(Path.GetDirectoryName(SavePath))) Directory.Delete(Path.GetDirectoryName(SavePath), true);
+            Flow.ToggleSound();
             FixedStep = 1 / 60f;
             QualitySettings.vSyncCount = 0;
             UnityEngine.Screen.SetResolution(1600, 900, FullScreenMode.Windowed);
-            root.sfx.ToggleMute();
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             var keys = InputSystem.AddDevice<Keyboard>("check keyboard");
             var mouse = InputSystem.AddDevice<Mouse>("check mouse");
@@ -1721,10 +1789,10 @@ namespace VanDao
             string[] time = (Arg("-vdtime") ?? "30,60,3").Split(',');
             float warm = float.Parse(time[0], CultureInfo.InvariantCulture), lap = float.Parse(time[1], CultureInfo.InvariantCulture);
             int laps = int.Parse(time[2]);
+            Flow.ToggleSound();
             int vsync = Arg("-vdvsync") == "0" ? 0 : 1;
             QualitySettings.vSyncCount = vsync;
             UnityEngine.Screen.SetResolution(1600, 900, FullScreenMode.Windowed);
-            root.sfx.ToggleMute();
             root.Meter = new FrameMeter(200000);
             Tap(GameAction.Back);
             Flow.Autopilot = Fight;

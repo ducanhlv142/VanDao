@@ -54,6 +54,10 @@ namespace VanDao.Core
 
         readonly Stack<GameScreen> behind = new Stack<GameScreen>();
         /// <summary>Opens a board on top of another, so that closing it leads back.</summary>
+        /// <summary>The title is open, or a board that was opened from it.</summary>
+        public bool AtTitle => Screen == GameScreen.Title || Screen != GameScreen.Play && behind.Contains(GameScreen.Title);
+        /// <summary>The open board lies over another one and closes back to it.</summary>
+        public bool Returns => behind.Count > 0;
         void Over(GameScreen s) { behind.Push(Screen); Open(s); }
         void CloseOver()
         {

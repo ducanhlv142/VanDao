@@ -18,7 +18,6 @@ namespace VanDao
         System.Random noise = new System.Random(3);
         GameFlow flow;
         int next;
-        public bool Muted { get; private set; }
 
         float White() => (float)noise.NextDouble() * 2 - 1;
 
@@ -178,12 +177,10 @@ namespace VanDao
             AudioSource v = voices[next];
             next = (next + 1) % voices.Length;
             v.pitch = id == "locked" || id == "danger" ? 1 : UnityEngine.Random.Range(0.95f, 1.05f); // danger signals always sound the same
-            v.PlayOneShot(s.Clip, s.Volume);
+            v.PlayOneShot(s.Clip, s.Volume * flow.Settings.Effects / Settings.Full);
         }
 
-        public void ToggleMute() { Muted = !Muted; AudioListener.volume = Muted ? 0 : 1; }
-
-        void Update() { if (stage != null) { rain.volume = stage.Heavy ? 0.13f : 0; river.volume = 0.22f; } }
+        void Update() { if (stage != null) { float k = flow.AtTitle ? 0.8f : 1; k *= flow.Settings.Ambient / (float)Settings.Full; rain.volume = stage.Heavy ? 0.13f * k : 0; river.volume = 0.22f * k; } }
 
         static string SoundOf(Command c)
         {
@@ -303,6 +300,16 @@ namespace VanDao
                     case EventKind.ThrustLocked: Play("locked"); break;
                     case EventKind.ThrustLanded: Play(e.Tag == "hit" ? "block" : e.Tag == "far" ? "refuse" : "evade"); break;
                     case EventKind.LessonEnded: Play(e.Tag == "none" ? "lost" : e.Tag == "stage" ? "ascend" : "won"); break;
+                    case EventKind.LampShaded: case EventKind.LampBared: Play("rustle"); break;
+                    case EventKind.PostLit: Play("lit"); break;
+                    case EventKind.ColdNear: Play("danger"); break;
+                    case EventKind.NamelessNear: Play("alert"); break;
+                    case EventKind.NamelessClings: case EventKind.KidHeld: Play("locked"); break;
+                    case EventKind.NamelessShaken: case EventKind.KidFreed: Play("evade"); break;
+                    case EventKind.NamelessCut: Play("cut"); break;
+                    case EventKind.NameRemembered: Play("won"); break;
+                    case EventKind.KidRan: case EventKind.NetherFaint: Play("lost"); break;
+                    case EventKind.EscortEnded: Play("ascend"); break;
                     case EventKind.NightBegan: Play("danger"); break;
                     case EventKind.ClimberCame: if (e.Tag == "first") Play("alert"); break;
                     case EventKind.ClimberHit: Play("cut"); break;

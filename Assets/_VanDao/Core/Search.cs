@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace VanDao.Core
 {
     /// <summary>The first three are reached by boat. Everything after the crossing is reached on foot, from the edge of the landing.</summary>
-    public enum Place { Landing, Reeds, Temple, Crossing, Forest, Slope, Cave, Rift, Pier, Plain, Coast, Town, Sky, Mount }
+    public enum Place { Landing, Reeds, Temple, Crossing, Forest, Slope, Cave, Rift, Pier, Plain, Coast, Town, Sky, Mount, Nether }
 
     /// <summary>Where the duelist's sister is in her own story. Fleeing and Coming are the only ones that move her around the reeds.</summary>
     public enum SisterState { Hiding, Fleeing, Coming, Met, Following, Home, Leaving, Gone }

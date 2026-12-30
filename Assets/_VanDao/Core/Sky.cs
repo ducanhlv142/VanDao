@@ -127,7 +127,7 @@ namespace VanDao.Core
         public SkyDef Sky => Wilds?.Sky;
         public bool AtSky => Place == Place.Sky;
         /// <summary>The three lands the vein runs under. Whoever cut the mountain off cut it off from that as well.</summary>
-        public bool OverVein => InLand && !AtSky && !AtMount;
+        public bool OverVein => InLand && !AtSky && !AtMount && !AtNether;
         /// <summary>Nothing under the player but cloud.</summary>
         public bool OverVoid => AtSky && LandMap.Sky.Edge(PlayerPos) > -Tuning.PlayerRadius;
 

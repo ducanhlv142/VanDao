@@ -20,6 +20,8 @@ namespace VanDao
         RawImage figure;
         Text gearTab, looksTab, bodyText, bagKeys, bagEmpty, looksText, detailName, detailText;
         readonly Dictionary<GearSlot, ItemCell> wornCells = new Dictionary<GearSlot, ItemCell>();
+        RectTransform bagSort;
+        const float WornTopLine = -WornTop - 4 * WornStep - 4;
         int bagRow; // the first row in sight, when there are more than fit
         Item bagFollowed;
         readonly ItemCell[] bagCells = new ItemCell[BagRows * GameFlow.BagColumns];
@@ -28,6 +30,7 @@ namespace VanDao
         {
             RectTransform r = Box("Cell", parent, TopLeft, TopLeft, at, Vector2.one * size);
             var c = new ItemCell { Box = r };
+            Answer(r, () => ClickCell(c), () => { if (c.Shown != null) flow.PointAt(c.Shown); }, () => { sound("ui"); flow.OpenItemMenu(c.Shown); });
             Art("slot_plate", r, Vector2.zero, size);
             if (empty != null) { c.Empty = Art(empty, r, Vector2.zero, size * 0.52f); c.Empty.color = new Color(1, 1, 1, 0.13f); }
             c.Icon = Art("item_weapon_plain", r, Vector2.zero, size - 8);
@@ -43,6 +46,8 @@ namespace VanDao
             bagPanel = Panel("Board", bagScreen.transform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-18, BagLow), new Vector2(BagWidth, 560));
             gearTab = Write(flow.T("ui.bag"), bagPanel, TopLeft, TopLeft, new Vector2(20, -8), new Vector2(225, 40), 26, Paper, TextAnchor.MiddleCenter, title);
             looksTab = Write(flow.T("ui.wardrobe"), bagPanel, TopLeft, TopLeft, new Vector2(255, -8), new Vector2(225, 40), 26, Paper, TextAnchor.MiddleCenter, title);
+            Answer(gearTab.rectTransform, () => { sound("ui"); flow.TurnBoard(GameScreen.Bag); });
+            Answer(looksTab.rectTransform, () => { sound("ui"); flow.TurnBoard(GameScreen.Wardrobe); });
             figure = Picture(bagPanel, Vector2.zero, new Vector2(190, 206));
             figure.rectTransform.anchorMin = figure.rectTransform.anchorMax = figure.rectTransform.pivot = new Vector2(0.5f, 1);
             RectTransform page = Box("Gear", bagPanel, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
@@ -55,6 +60,9 @@ namespace VanDao
             AddWorn(page, GearSlot.Weapon, new Vector2(FigureX - Cell / 2, -WornTop - 3 * WornStep - 6));
             for (int i = 0; i < bagCells.Length; i++) bagCells[i] = MakeCell(page, new Vector2(21 + i % GameFlow.BagColumns * CellStep, -BagTop - i / GameFlow.BagColumns * CellStep), null, SmallCell);
             bagEmpty = Write(flow.T("ui.bag.empty"), page, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -WornTop - 4 * WornStep - 6), new Vector2(400, 22), 14, Dull, TextAnchor.MiddleCenter);
+            bagSort = Box("Sort", page, TopRight, TopRight, new Vector2(-24, WornTopLine), new Vector2(84, 24), Color.white);
+            Write(flow.T("ui.bag.sort"), bagSort, Centre, Centre, Vector2.zero, new Vector2(82, 22), 14, Paper, TextAnchor.MiddleCenter);
+            Answer(bagSort, () => { sound("ui"); flow.SortBag(); });
             bagKeys = Write("", bagPanel, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 12), new Vector2(BagWidth - 40, 44), 15, Bronze, TextAnchor.LowerCenter);
             looksText = Write("", bagPanel, TopLeft, TopLeft, new Vector2(34, -340), new Vector2(BagWidth - 68, 100), 18, Paper);
 
@@ -125,7 +133,8 @@ namespace VanDao
             }
             Show(bagEmpty.gameObject, carried.Count == 0 || rows > BagRows);
             Put(bagEmpty, carried.Count == 0 ? flow.T("ui.bag.empty") : flow.T("ui.bag.more") + (bagRow + 1) + "–" + (bagRow + BagRows) + " / " + rows);
-            Put(bagKeys, flow.T("ui.bag.keys"));
+            bagSort.GetComponent<Image>().color = new Color(1, 1, 1, Inside(bagSort) ? 0.18f : 0.07f);
+            Put(bagKeys, flow.T(flow.Guided ? "ui.bag.keys.menu" : "ui.bag.keys"));
             bagPanel.sizeDelta = new Vector2(BagWidth, BagTop + rowsUsed * CellStep + 8 + bagKeys.preferredHeight + 14);
 
             Item picked = flow.PickedItem;
@@ -140,17 +149,6 @@ namespace VanDao
 
         /// <summary>By whole rows; down is positive.</summary>
         public void ScrollBag(int rows) => bagRow += rows; // kept within the bag when it is drawn
-
-        /// <summary>The thing under the mouse, or null; and whether the mouse is on the name of the other page.</summary>
-        public Item HitBag(out bool otherPage)
-        {
-            bool gear = flow.Screen == GameScreen.Bag;
-            otherPage = Inside(gear ? looksTab.rectTransform : gearTab.rectTransform);
-            if (!gear) return null;
-            foreach (ItemCell c in wornCells.Values) if (Inside(c.Box)) return c.Shown;
-            foreach (ItemCell c in bagCells) if (c.Box.gameObject.activeInHierarchy && Inside(c.Box)) return c.Shown;
-            return null;
-        }
 
         public float BagHeight => bagPanel.sizeDelta.y;
 

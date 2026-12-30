@@ -35,6 +35,7 @@ static partial class ArtGen
         if (args.Length > 1 && args[0] == "haul") { HaulSheet(args[1]); return 0; }
         if (args.Length > 1 && args[0] == "greats") { GreatSheet(args[1]); return 0; }
         if (args.Length > 4 && args[0] == "mount") { MountScene(args[1], args[2], args[3] == "night", args[4]); return 0; } // a seed, a landmark, "night" or "all", day or night, a file
+        if (args.Length > 3 && args[0] == "nether") { NetherScene(args[1], args[2], args[3]); return 0; } // a seed, a landmark, "crowd", "kids", "ford" or "all", a file
         if (args.Length > 3 && args[0] == "sky") { SkyScene(args[1], args[2], args[3]); return 0; } // a seed, a landmark, "entry", "lair0" or "all", a file
         if (args.Length > 1 && args[0] == "flags") { FeudSheet(args[1]); return 0; }
         if (args.Length > 3 && args[0] == "feud") { FeudScene(args[1], args[2], args[3]); return 0; } // a seed, then fight, blade, cup or maker, a file

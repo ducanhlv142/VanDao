@@ -21,7 +21,7 @@ namespace VanDao
             public int Tenths = -1, Charges = -1;
         }
 
-        sealed class Row { public RectTransform Box; public Image Edge, Icon; public Text Name, Note; public BarSkill Skill; }
+        sealed class Row { public RectTransform Box; public Image Edge, Icon; public Text Name, Note, Where; public BarSkill Skill; }
 
         static readonly Color CoolShade = new Color(0.03f, 0.04f, 0.09f, 0.74f), DryShade = new Color(0.05f, 0.12f, 0.32f, 0.66f), IdleShade = new Color(0.05f, 0.05f, 0.08f, 0.55f), Bright = new Color(1, 0.88f, 0.56f);
 
@@ -80,6 +80,18 @@ namespace VanDao
             skillBoard = Panel("Board", skills.transform, BottomMid, BottomMid, new Vector2(0, 196), new Vector2(880, 400));
             skillTitle = Write(flow.T("ui.skills"), skillBoard, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -10), new Vector2(700, 40), 30, Paper, TextAnchor.MiddleCenter, title);
             skillKeys = Write(flow.T("ui.skills.keys"), skillBoard, BottomMid, BottomMid, new Vector2(0, 12), new Vector2(840, 48), 16, Bronze, TextAnchor.LowerCenter);
+            skillTabs = new RectTransform[2];
+            skillTabTexts = new Text[2];
+            for (int i = 0; i < 2; i++)
+            {
+                bool spells = i == 1;
+                skillTabs[i] = Box("Tab", skillBoard, TopLeft, TopLeft, new Vector2(16 + i * 146, -14), new Vector2(140, 34), Color.white);
+                skillTabTexts[i] = Write(flow.T(spells ? "ui.skills.spells.tab" : "ui.skills.arts"), skillTabs[i], Centre, Centre, Vector2.zero, new Vector2(138, 32), 17, Paper, TextAnchor.MiddleCenter);
+                Answer(skillTabs[i], () => { sound("ui"); flow.TurnSkills(spells); });
+            }
+            skillUsual = Box("Usual", skillBoard, TopRight, TopRight, new Vector2(-16, -14), new Vector2(150, 34), Color.white);
+            Write(flow.T("ui.skills.usual"), skillUsual, Centre, Centre, Vector2.zero, new Vector2(148, 32), 16, Paper, TextAnchor.MiddleCenter);
+            Answer(skillUsual, () => { sound("ui"); flow.UsualBar(); });
             rows = new Row[SkillBook.All.Length];
             for (int i = 0; i < rows.Length; i++)
             {
@@ -88,7 +100,8 @@ namespace VanDao
                 {
                     Box = r, Edge = r.GetComponent<Image>(), Icon = Art("icon_slash", r, Vector2.zero, 62),
                     Name = Write("", r, TopLeft, TopLeft, new Vector2(82, -6), new Vector2(330, 24), 18, Paper),
-                    Note = Write("", r, TopLeft, TopLeft, new Vector2(82, -30), new Vector2(332, 50), 14, new Color(0.78f, 0.78f, 0.76f))
+                    Note = Write("", r, TopLeft, TopLeft, new Vector2(82, -30), new Vector2(332, 50), 14, new Color(0.78f, 0.78f, 0.76f)),
+                    Where = Write("", r, TopRight, TopRight, new Vector2(-8, -8), new Vector2(120, 20), 13, Bronze, TextAnchor.UpperRight)
                 };
             }
             dragged = Art("icon_slash", skills.transform, Vector2.zero, SlotSize);
@@ -128,7 +141,7 @@ namespace VanDao
         void RenderBar(float dt)
         {
             GameScreen screen = flow.Screen;
-            Show(bar, screen == GameScreen.Play || screen == GameScreen.Pause || screen == GameScreen.Skills || screen == GameScreen.Bag || screen == GameScreen.Wardrobe);
+            Show(bar, screen == GameScreen.Play || screen == GameScreen.Skills || screen == GameScreen.Bag || screen == GameScreen.Wardrobe);
             Show(skills, screen == GameScreen.Skills);
             if (!bar.activeSelf) return;
             World w = flow.World;
@@ -142,16 +155,17 @@ namespace VanDao
         string KeyOf(int slot, BarSkill s)
         {
             if (!flow.ShowKeys) return "";
-            string key = slot == SkillBar.Left ? flow.T("ui.key.left") : slot == SkillBar.Right ? flow.T("ui.key.right") : slot == SkillBar.Swift ? flow.T("ui.key.swift") : NumberNames[slot];
-            return s?.Letter == null ? key : key + " · " + s.Letter;
+            string key = flow.SlotKey(slot), letter = s == null ? "" : s.Id == SkillBook.Draw ? flow.KeyOf(Control.Draw, true) : s.Command == Command.Circuit ? flow.KeyOf(Control.Circuit, true) : s.Command == Command.Core ? flow.KeyOf(Control.Core, true) : "";
+            return key == "" ? letter : letter == "" ? key : key + " · " + letter;
         }
-        static readonly string[] NumberNames = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" };
+        /// <summary>After the keys were changed, every slot is labelled anew.</summary>
+        public void Relabel() { foreach (SlotView v in slotViews) if (v != null) v.KeyText = null; }
 
         void RenderSlot(int i, SlotView v)
         {
             BarSkill s = flow.SkillAt(i);
             string icon = s == null ? null : flow.IconOf(s), was = v.IconName;
-            if (v.IconName != icon || v.KeyText == null || flow.ShowKeys != (v.KeyText != ""))
+            if (v.IconName != icon || v.KeyText == null)
             {
                 v.IconName = icon;
                 v.Key.text = v.KeyText = KeyOf(i, s);
@@ -183,12 +197,23 @@ namespace VanDao
 
         void RenderSkills()
         {
+            for (int i = 0; i < 2; i++)
+            {
+                Show(skillTabs[i].gameObject, flow.HasPages);
+                bool here = flow.SpellPage == (i == 1);
+                skillTabs[i].GetComponent<Image>().color = here ? new Color(Bronze.r, Bronze.g, Bronze.b, 0.40f) : new Color(1, 1, 1, Inside(skillTabs[i]) ? 0.14f : 0.06f);
+                skillTabTexts[i].color = here ? Bright : Paper;
+            }
+            skillUsual.GetComponent<Image>().color = new Color(1, 1, 1, Inside(skillUsual) ? 0.16f : 0.06f);
             int n = 0;
             foreach (BarSkill s in SkillBook.All)
             {
                 if (!s.Known(flow.World) || !flow.OnPage(s)) continue;
                 Row r = rows[n++];
                 r.Edge.color = s == flow.Picked ? new Color(Bronze.r, Bronze.g, Bronze.b, 0.34f) : Inside(r.Box) ? new Color(1, 1, 1, 0.12f) : new Color(1, 1, 1, 0.05f);
+                int placed = flow.Bar.SlotOf(s.Id);
+                Put(r.Where, placed < 0 ? flow.T("ui.skills.no_slot") : flow.T("ui.skills.in_slot").Replace("{0}", flow.SlotKey(placed) == "" ? "·" : flow.SlotKey(placed)));
+                r.Where.color = placed < 0 ? Dull : Bronze;
                 if (r.Skill == s && r.Name.text == flow.NameOf(s) && r.Note.text == Noted(s)) continue; // gear changes the numbers
                 r.Skill = s;
                 r.Icon.sprite = stage.bank.Get(flow.IconOf(s));
@@ -198,8 +223,8 @@ namespace VanDao
             for (int i = 0; i < rows.Length; i++) { Show(rows[i].Box.gameObject, i < n); if (i >= n) rows[i].Skill = null; }
             float tall = flow.SpellPage ? 108 : RowHeight;
             if (rowsLaid != n || rowTall != tall) { rowTall = tall; LayRows(n); }
-            Put(skillKeys, flow.T(flow.HasPages ? "ui.skills.keys.pages" : "ui.skills.keys"));
-            Put(skillTitle, flow.T(flow.SpellPage ? "ui.skills.spells" : "ui.skills"));
+            Put(skillKeys, flow.T("ui.skills.hint"));
+            Put(skillTitle, flow.T("ui.skills"));
 
             Show(dragged.gameObject, flow.Dragged != null);
             if (flow.Dragged == null) return;
@@ -212,6 +237,9 @@ namespace VanDao
         int rowsLaid = -1;
         float rowTall = RowHeight;
         Text skillTitle, skillKeys;
+        RectTransform[] skillTabs;
+        Text[] skillTabTexts;
+        RectTransform skillUsual;
         /// <summary>A spell also says how far it has ripened.</summary>
         string Noted(BarSkill s) => (flow.RipeLine(s) is string ripe ? ripe + "\n" : "") + flow.NoteOf(s);
 
@@ -227,7 +255,7 @@ namespace VanDao
                 r.Box.anchoredPosition = new Vector2(16 + i % columns * (wide + 6), -58 - i / columns * rowTall);
                 r.Box.sizeDelta = new Vector2(wide, rowTall - 6);
                 r.Icon.rectTransform.anchoredPosition = new Vector2(39 - wide / 2, 0);
-                r.Name.rectTransform.sizeDelta = new Vector2(wide - 88, 24);
+                r.Name.rectTransform.sizeDelta = new Vector2(wide - 88 - 92, 24);
                 r.Note.rectTransform.sizeDelta = new Vector2(wide - 88, rowTall - 36);
             }
             skillBoard.sizeDelta = new Vector2(board, 58 + (n + columns - 1) / columns * rowTall + 66);
