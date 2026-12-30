@@ -526,6 +526,7 @@ namespace VanDao
                 if (to == Place.Plain) yield return OnThePillows();
                 if (to == Place.Plain) yield return MetOnTheRoad();
                 if (to == Place.Plain) yield return OthersOnTheWay();
+                if (to == Place.Town) yield return UnderTheCellar();
                 yield return WhereTheGroundListens();
                 yield return OutOfTheBody();
                 yield return WhereSomebodySat();
@@ -1474,6 +1475,58 @@ namespace VanDao
         }
 
         /// <summary>Everybody else who is on the way up sits here once. One is talked to and fought, and one of each element shows what a high realm can do.</summary>
+        /// <summary>Every mask once, a whole night of lots, a stone from the first stroke to the saw, and up again at dawn.</summary>
+        IEnumerator UnderTheCellar()
+        {
+            if (World.Market == null || !World.InTown) yield break;
+            yield return Safe();
+            Flow.Autopilot = Still;
+            int coins = World.Coins;
+            foreach (MarketMask mask in new[] { MarketMask.Fox, MarketMask.Ogre, MarketMask.Blank })
+            {
+                World.WaitHour(TownHour.Night);
+                World.RehearseStand(World.LandMap.Ground.Points[TownDef.Cellar]);
+                World.RehearseMarket(mask);
+                yield return Frames(20);
+                Check(World.AtMarket && World.Night.Guests.Count == World.Market.Seats && Flow.MarketLine != null, "under the cellar behind " + mask);
+                if (!World.AtMarket) yield break;
+                World.Coins = 400;
+                foreach (string thing in new[] { "goods", "box", "bell", "stone" })
+                {
+                    World.RehearseStand(World.Map(Place.Market).Points[thing]);
+                    yield return Frames(4);
+                    Check(World.MarketThing == thing, thing + " is in reach, not " + World.MarketThing);
+                    Flow.Press(GameAction.Interact);
+                    yield return Frames(2);
+                    Check(Flow.Screen == GameScreen.Talk, "the board of " + thing);
+                    if (thing == "stone" && Flow.TalkOptions.Count > 1)
+                    {
+                        Flow.TalkOptions[0].Pick();
+                        yield return Frames(3);
+                        Check(Flow.Screen == GameScreen.Stone && World.Night.Stone != null, "a stone on the bench");
+                        for (int i = 0; i < 6; i++) { Flow.ChipStone(i * 7 % World.Night.Stone.Cells); yield return Frames(2); }
+                        for (int i = 0; i < World.Night.Stone.Cells; i++) if (World.Night.Stone.IsJade(i)) Flow.MarkStone(i);
+                        yield return Frames(3);
+                        yield return Shot("market_stone_" + mask);
+                        Flow.SawStone();
+                        yield return Frames(3);
+                        Check(World.Night.Stone.Sawn, "sawn");
+                    }
+                    for (int i = 0; i < 4 && Flow.Screen != GameScreen.Play; i++) { Flow.Press(GameAction.Back); yield return null; }
+                }
+                World.RehearseStand(new Core.Vec2(9.9f, 1.6f));
+                World.BeginSale();
+                yield return Frames(20);
+                yield return Shot("market_" + mask);
+                for (int i = 0; i < 30000 && World.SaleOn; i++) { if (World.Night.Phase == SalePhase.Open && World.CanBid(false) && World.NextPrice() < World.Night.Lot.Worth) World.Bid(i % 5 == 0); yield return null; }
+                Check(World.Night.Phase == SalePhase.Over && World.Night.Lots.TrueForAll(l => l.Winner != null), "every lot is gone");
+                World.GoUp();
+                yield return Frames(20);
+                Check(World.InTown && World.Hour == TownHour.Day, "up again at dawn");
+            }
+            World.Coins = coins;
+        }
+
         IEnumerator OthersOnTheWay()
         {
             if (World.FellowBook == null || !World.AtPlain) yield break;

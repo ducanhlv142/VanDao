@@ -109,6 +109,7 @@ namespace VanDao
             Look Of(float stance, float broad, float tall, Habit habit) => new Look { Body = "road_" + id, Hair = "road_" + id, Stance = stance, Broad = broad, Tall = tall, Habit = habit };
             Look Armed(Look k, string weapon) { k.Weapon = weapon; k.Scabbard = weapon == "sword"; return k; }
             Look Staff(Look k) { k.Pole = true; return k; }
+            Look Masked(Look k, string mask) { k.Mask = mask; return k; }
             switch (id)
             {
                 case "disciple": return Of(6, 0.86f, 0.95f, Habit.Folded);
@@ -132,6 +133,17 @@ namespace VanDao
                 case "porter": return Of(10, 1.12f, 1, Habit.Strap);
                 case "monk": return Of(11, 1.24f, 1.08f, Habit.Akimbo);
                 case "runner": return Of(10.5f, 1.14f, 1.03f, Habit.Akimbo);
+                // guests of the market under the cellar: the mask is handed down, the coat goes with it
+                case "g_fox": return Masked(Of(6, 0.88f, 1.02f, Habit.Folded), "fox");
+                case "g_buffalo": return Masked(Armed(Of(11, 1.24f, 1.08f, Habit.Akimbo), "dao"), "buffalo");
+                case "g_owl": return Masked(Of(7, 0.98f, 1.04f, Habit.Folded), "owl");
+                case "g_carp": return Masked(Of(6.5f, 0.9f, 0.94f, Habit.Folded), "carp");
+                case "g_monkey": return Masked(Of(8, 0.88f, 0.9f, Habit.Akimbo), "monkey");
+                case "g_tiger": return Masked(Armed(Of(9.5f, 1.12f, 1.04f, Habit.Akimbo), "dao"), "tiger");
+                case "g_moon": return Masked(Of(6, 0.86f, 1.05f, Habit.Folded), "moon");
+                case "g_crow": return Masked(Of(7, 0.92f, 0.96f, Habit.Strap), "crow");
+                case "g_bell": return Masked(Of(7, 0.92f, 1.0f, Habit.Plain), "plain");
+                case "g_cutter": return Of(8, 1.06f, 0.94f, Habit.Folded);
                 default: throw new DataException("Nobody has drawn " + look);
             }
         }

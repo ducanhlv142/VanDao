@@ -217,6 +217,10 @@ namespace VanDao.Core
             foreach (GreatDef g in folk.Wilds.Greats.Keepers) Once(g.PrizeId, "folk.wilds.greats.keepers");
             foreach (string id in folk.Wilds.Karma.Gifts(cat)) Once(id, "folk.wilds.karma");
             foreach (string id in new[] { folk.Wilds.Terrain.LiftItem, folk.Wilds.Terrain.EnterItem, folk.Wilds.Terrain.WaitItem }) Once(id, "folk.wilds.terrain.hill");
+            MarketDef market = folk.Wilds.Market;
+            foreach (LotDef l in market.Rare) if (cat.Find(Once(l.Item, "folk.wilds.market.rare")).Slot == null) throw new DataException("folk.wilds.market.rare: " + l.Item + " is used up, so it is not rare");
+            foreach (LotDef l in market.Common) if (cat.Find(Known(l.Item, "folk.wilds.market.common")).Slot != null || cat.Find(l.Item).Teaches != null || cat.Find(l.Item).Pill || cat.Find(l.Item).Cargo) throw new DataException("folk.wilds.market.common: " + l.Item + " is not for the small lots");
+            foreach (string id in new[] { market.PaidItem, market.ToldItem, market.SilentItem }) Once(id, "folk.wilds.market.numbers");
             AlchemyDef brew = folk.Wilds.Alchemy;
             foreach (HerbDef h in brew.Herbs) if (cat.Find(h.Id)?.Herb != true) throw new DataException("folk.wilds.alchemy.herbs: no such herb among the items: " + h.Id);
             foreach (PillDef p in brew.Pills) if (cat.Find(p.Id)?.Pill != true) throw new DataException("folk.wilds.alchemy.pills: no such pill among the items: " + p.Id);
@@ -272,7 +276,7 @@ namespace VanDao.Core
         public readonly List<SpotState> Spots = new List<SpotState>();
         internal readonly SortedDictionary<string, int> Owed = new SortedDictionary<string, int>(StringComparer.Ordinal);
         internal readonly SortedSet<string> Given = new SortedSet<string>(StringComparer.Ordinal);
-        public static readonly string[] WaysToGet = { "own", "found", "body", "stolen", "bought", "given", "lent", "brewed" };
+        public static readonly string[] WaysToGet = { "own", "found", "body", "stolen", "bought", "given", "lent", "brewed", "auction" };
         public int Hauls { get; internal set; }
         internal int StoodDay = -1, ItemsMade;
 

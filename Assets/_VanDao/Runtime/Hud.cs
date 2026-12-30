@@ -141,6 +141,7 @@ namespace VanDao
             foe = MakeBar(foePanel.transform, TopLeft, TopLeft, new Vector2(-3, -26), new Vector2(400, 14), new Color(0.82f, 0.47f, 0.22f));
 
             BuildBrew(play.transform);
+            BuildSale(play.transform);
             errand = Write("", play.transform, TopLeft, TopLeft, new Vector2(25, -20), new Vector2(430, 80), 18, new Color(0.96f, 0.86f, 0.66f));
             barkPanel = Panel("Bark", play.transform, Centre, BottomMid, Vector2.zero, new Vector2(200, 40)).gameObject;
             bark = Write("", barkPanel.transform, Centre, Centre, Vector2.zero, new Vector2(900, 34), 20, new Color(0.99f, 0.92f, 0.78f), TextAnchor.MiddleCenter);
@@ -159,6 +160,7 @@ namespace VanDao
             BuildItemMenu();
             BuildTalk();
             BuildTrade();
+            BuildStone();
 
             RectTransform board;
             naming = Screen("Naming");
@@ -268,12 +270,13 @@ namespace VanDao
 
             string todo = flow.ErrandLine ?? "", standing = flow.StandingLine;
             if (standing != null) todo += (todo == "" ? "" : "\n\n") + standing;
-            string hour = flow.TideLine ?? flow.TownLine ?? flow.SkyLine ?? flow.MountLine ?? flow.NetherLine ?? flow.DreamLine;
+            string hour = flow.TideLine ?? flow.TownLine ?? flow.SkyLine ?? flow.MountLine ?? flow.NetherLine ?? flow.DreamLine ?? flow.MarketLine;
             if (hour != null) todo = hour + (todo == "" ? "" : "\n\n") + todo;
             if (flow.LandLine is string land) todo += (todo == "" ? "" : "\n\n") + land;
             if (flow.PillLine is string pill) todo = pill + (todo == "" ? "" : "\n\n") + todo;
             todo = flow.TrialLine ?? todo;
             RenderBrew();
+            RenderSale(dt);
             if (errand.text != todo) errand.text = todo;
             // The row across is a moment of dark: one place goes, the other comes up out of it.
             if (placeShown != w.Place) { placeShown = w.Place; covered = 1; }
@@ -283,7 +286,7 @@ namespace VanDao
 
             GameScreen screen = flow.Screen;
             bool atTitle = flow.AtTitle;
-            Show(fight, !atTitle && screen != GameScreen.Talk && screen != GameScreen.Log && screen != GameScreen.Trade && screen != GameScreen.Pause && screen != GameScreen.Fallen && screen != GameScreen.Slots && screen != GameScreen.Settings);
+            Show(fight, !atTitle && screen != GameScreen.Talk && screen != GameScreen.Log && screen != GameScreen.Trade && screen != GameScreen.Stone && screen != GameScreen.Pause && screen != GameScreen.Fallen && screen != GameScreen.Slots && screen != GameScreen.Settings);
             Show(dim, screen != GameScreen.Play);
             dimmer.color = new Color(0.02f, 0.03f, 0.055f, screen == GameScreen.Talk ? 0.04f : screen == GameScreen.Pause || screen == GameScreen.Fallen || screen == GameScreen.Title ? 0.3f : screen == GameScreen.Maker ? 0.4f : screen == GameScreen.Bag || screen == GameScreen.Wardrobe ? 0.28f : 0.62f); // the people talking stay in sight
             RenderBar(dt);
@@ -300,6 +303,8 @@ namespace VanDao
             if (screen == GameScreen.Settings) RenderSettings();
             else if (screen == GameScreen.Log) RenderLog();
             else if (screen == GameScreen.Trade) RenderTrade();
+            Show(stoneScreen, screen == GameScreen.Stone);
+            if (screen == GameScreen.Stone) RenderStone();
             Show(help, screen == GameScreen.Help);
             Show(pause, screen == GameScreen.Pause || screen == GameScreen.Fallen);
             if (pause.activeSelf) RenderPause();

@@ -34,6 +34,7 @@ namespace VanDao.Core
         public NetherDef Nether;
         public DreamDef Dream;
         public KarmaDef Karma;
+        public MarketDef Market;
         public AdeptsDef Adepts;
         public TerrainDef Terrain;
         public FellowsDef Fellows;
@@ -110,6 +111,9 @@ namespace VanDao.Core
             d.Dream = DreamDef.Parse(o.Object("dream"), person);
             d.People.Add(d.Dream.Seller);
             d.Karma = KarmaDef.Parse(o.Object("karma"));
+            d.Market = MarketDef.Parse(o.Object("market"));
+            if (d.Karma.Foe(World.MaskFoe) == null) throw new DataException(o.Where + ".karma.foes: nobody is " + World.MaskFoe);
+            if (d.Town.HourMs.Length == 0 || !d.Town.People.Exists(v => v.Trade == "fence")) throw new DataException(o.Where + ".town.people: nobody sits on the trapdoor");
             d.Adepts = AdeptsDef.Parse(o.Object("adepts"));
             d.Terrain = TerrainDef.Parse(o.Object("terrain"), person);
             d.People.Add(d.Terrain.Teacher);
@@ -304,6 +308,7 @@ namespace VanDao.Core
             ResetNether();
             ResetKarma();
             ResetTerrain();
+            ResetMarket();
             ResetFellows();
             Dream = null; DreamSand = DreamRuns = DreamDeep = 0;
             if (Goods == null || Wilds == null) return;

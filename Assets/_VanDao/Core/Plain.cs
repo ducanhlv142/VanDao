@@ -736,6 +736,7 @@ namespace VanDao.Core
             SayFromNether(e);
             SayFromDream(e);
             SayFromRoad(e);
+            SayFromMarket(e);
             if (e.Kind == EventKind.PlaceFound) { Message = T("ui.plain.found") + " " + T("ui.mark." + e.Tag) + ". " + T("ui.mark." + e.Tag + ".first"); MessageLeft = 6; }
             else if (e.Kind == EventKind.ShadeLost) Say(e.Tag == VanDao.Core.World.Bandit ? "ui.haul.fighter_left" : "ui.plain.lost_it", 4);
         }

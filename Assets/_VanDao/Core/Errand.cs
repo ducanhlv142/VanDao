@@ -23,7 +23,9 @@ namespace VanDao.Core
             get
             {
                 if (World.Dreaming) return DreamGoal;
+                if (World.AtMarket) return MarketGoal;
                 if (RoadTodo is string road) return road;
+                if (TailTodo is string tail) return tail;
                 if (World.AtNether && NetherTodo is string far) return far; // nothing on this side can be done from there
                 if (!OnErrand) return StoryLine;
                 if (World.Place == Place.Reeds)
@@ -89,6 +91,7 @@ namespace VanDao.Core
             PlainOptions(id, list);
             CoastOptions(id, list);
             TownOptions(id, list);
+            MarketOptions(id, list);
             SkyOptions(id, list);
             MountOptions(id, list);
             NetherOptions(id, list);

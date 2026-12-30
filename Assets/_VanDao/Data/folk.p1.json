@@ -652,7 +652,8 @@
         {"who": "road.spear", "stage": 60, "pace": 60, "top": 220, "element": "Wood"},
         {"who": "road.monk", "stage": 160, "pace": 40, "top": 299, "element": "Earth"},
         {"who": "road.talisman", "stage": 110, "pace": 60, "top": 299, "element": "Fire"},
-        {"who": "road.runner", "stage": 70, "pace": 60, "top": 240, "element": "Water"}
+        {"who": "road.runner", "stage": 70, "pace": 60, "top": 240, "element": "Water"},
+        {"who": "road.mask", "stage": 90, "pace": 60, "top": 280, "element": "Metal"}
       ]
     },
     "karma": {
@@ -667,7 +668,8 @@
         {"id": "road.spear", "move": "cut", "hp": 95, "damage": 17, "speed": 2.6, "range": 2.9, "arcDegrees": 60, "sight": 8, "rush": 0, "telegraphMs": 620, "recoverMs": 900},
         {"id": "road.monk", "move": "slam", "hp": 140, "damage": 22, "speed": 2.2, "range": 2.4, "arcDegrees": 360, "sight": 8, "rush": 0, "telegraphMs": 920, "recoverMs": 1400},
         {"id": "road.talisman", "move": "burst", "hp": 90, "damage": 20, "speed": 2.3, "range": 1.6, "arcDegrees": 360, "sight": 8, "rush": 0, "telegraphMs": 820, "recoverMs": 800},
-        {"id": "road.runner", "move": "charge", "hp": 100, "damage": 20, "speed": 2.5, "range": 6.5, "arcDegrees": 24, "sight": 8, "rush": 11, "telegraphMs": 680, "recoverMs": 1200}
+        {"id": "road.runner", "move": "charge", "hp": 100, "damage": 20, "speed": 2.5, "range": 6.5, "arcDegrees": 24, "sight": 8, "rush": 11, "telegraphMs": 680, "recoverMs": 1200},
+        {"id": "road.mask", "move": "cut", "hp": 110, "damage": 17, "speed": 2.8, "range": 2.2, "arcDegrees": 120, "sight": 8, "rush": 0, "telegraphMs": 560, "recoverMs": 760}
       ],
       "stories": [
         {"id": "chased", "late": "late", "acts": [
@@ -904,6 +906,35 @@
       "breath": {"trustedLands": 4, "everyDays": 9, "steps": 9, "faults": 1},
       "storm": {"greatEvery": 3, "greatWarnMs": 800, "greatRadius": 2, "greatPercent": 160, "lastPercent": 260, "greatSparks": 2},
       "hill": {"liftItem": "charm.secondbowl", "enterItem": "belt.basketrope", "waitItem": "feet.onesided", "enterYears": 9, "supperDays": 3}
+    },
+    "market": {
+      "numbers": {
+        "showMs": 2600, "callMs": 1700, "bidMs": 700, "bidMoreMs": 1500, "slowMs": 1300, "soldMs": 2400, "stepPart": 8, "leapSteps": 3, "leapCool": 14, "leapHot": 8, "lateCool": 8,
+        "ogrePercent": 12, "blankPercent": 10, "basePercent": 40, "limitLeast": 45, "limitMore": 50, "likePercent": 35, "feePercent": 10, "buyPercent": 65, "awayDays": 6, "roadDays": 12, "roadMs": 9000, "followPercent": 130, "payPercent": 50,
+        "seats": 5, "newLots": 2, "stoneWide": 8, "stoneHigh": 5, "stonesPerNight": 3, "stonePercent": 220, "gradeLeast": 70, "gradeMore": 70, "practice": 3, "debt": 36, "bookNights": 1,
+        "paidItem": "charm.wholetally", "toldItem": "ring.bellcord", "silentItem": "charm.ownmask"
+      },
+      "guests": [
+        {"id": "fox", "least": 24, "most": 44, "hot": false, "bluffs": true, "likes": ["Ring", "Charm"]},
+        {"id": "buffalo", "least": 30, "most": 50, "hot": true, "bluffs": false, "likes": ["Weapon", "Belt"]},
+        {"id": "owl", "least": 26, "most": 52, "hot": false, "bluffs": false, "likes": ["Charm", "Head"]},
+        {"id": "carp", "least": 18, "most": 36, "hot": false, "bluffs": false, "likes": ["Robe", "used"]},
+        {"id": "monkey", "least": 14, "most": 34, "hot": true, "bluffs": true, "likes": ["Hands", "Feet"]},
+        {"id": "tiger", "least": 28, "most": 48, "hot": true, "bluffs": false, "likes": ["Weapon", "Robe"]},
+        {"id": "moon", "least": 22, "most": 60, "hot": false, "bluffs": true, "likes": ["Head", "Ring"]},
+        {"id": "crow", "least": 12, "most": 30, "hot": false, "bluffs": false, "likes": ["used", "Belt"]}
+      ],
+      "rare": [
+        {"item": "weapon.scalebeam"}, {"item": "head.papershawl"}, {"item": "robe.sevenowners"}, {"item": "hands.goldbeater"}, {"item": "ring.cateye"}, {"item": "belt.fourpockets"}, {"item": "charm.candleend"}
+      ],
+      "common": [
+        {"item": "heal.powder", "count": 4, "worth": 16}, {"item": "heal.meat", "count": 5, "worth": 12}, {"item": "herb.hidden", "count": 3, "worth": 15}, {"item": "herb.lantern", "count": 3, "worth": 11}, {"item": "herb.brine", "count": 3, "worth": 10}
+      ],
+      "stones": [
+        {"cost": 4, "strokes": 15, "least": 5, "most": 7},
+        {"cost": 8, "strokes": 14, "least": 6, "most": 9},
+        {"cost": 16, "strokes": 12, "least": 6, "most": 10}
+      ]
     },
     "dream": {
       "person": {"id": "npc.goi.seller", "trade": "pillowseller", "regionId": "region.ben_tro", "gender": "f", "work": {"x": 9, "y": 4}, "shelter": {"x": 9, "y": 4}, "sightRange": 8, "hearingRange": 20, "speed": 3, "keepsNameAfter": []},

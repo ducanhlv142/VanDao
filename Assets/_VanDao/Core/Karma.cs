@@ -425,7 +425,7 @@ namespace VanDao.Core
             if (e.Options.Count > 0) { SetRoad(RoadPhase.Waiting); return; }
             RoadStory s = Road.Story;
             Ties.RemoveAll(t => t.Story == s.Id);
-            RoadCount++;
+            if (s.Id == MarketStory) TailEnds(e); else RoadCount++;
             if (!s.Repeats)
             {
                 if (e.Next != null) Ties.Add(new KarmaThread { Story = s.Id, Act = e.Next, Kind = e.Kind, Day = Day, Gap = e.Gap, Meetings = RoadCount });

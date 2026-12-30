@@ -350,6 +350,7 @@ namespace VanDao
             ShowMount(w, dt);
             ShowNether(w);
             ShowDream(w, dt);
+            ShowMarket(w);
             ShowRoad(w, dt);
             ShowAdepts(w, dt);
             ShowTerrain(w, dt);
@@ -388,6 +389,7 @@ namespace VanDao
         void ShowPeople(World w, float dt)
         {
             Look self = Wardrobe.Player(flow.Catalog, flow.Session.Appearance, w);
+            if (w.AtMarket) self.Mask = w.Night.Mask.ToString().ToLowerInvariant();
             player.Dress(self);
             if (self.Weapon != bladeShown) { bladeShown = self.Weapon; sword.sprite = mount.sprite = blades.Of(bladeShown); }
             float aim = AngleOf(w.PlayerFacing);
@@ -401,6 +403,7 @@ namespace VanDao
             if (w.Action == PlayerAction.CastWindup || w.Action == PlayerAction.CastRecovery) { p.Reaching = true; p.BladeAngle = aim; p.Twist = w.Action == PlayerAction.CastWindup ? -0.7f : 0.8f; }
             if (w.Action == PlayerAction.Dash) p.Lean = Mathf.Sign(w.PlayerPos.X - prevPlayer.X) * 10;
             if (w.Trance != null) { p.HasBlade = false; p.Tending = true; p.Moving = false; }
+            if (w.AtMarket) p.HasBlade = false; // nobody draws down there
             PoseBody(w, ref p);
             PoseSeat(w, ref p);
             Vector2 seat = SeatedAt(w) + new Vector2(0, landLift);
@@ -697,11 +700,11 @@ namespace VanDao
             for (int i = 0; i < mist.Length; i++)
             {
                 float span = mist[i].size.x / 5; // the picture itself, so the seam never shows
-                mist[i].enabled = !w.InLand && !w.Dreaming; // it hangs over the river
+                mist[i].enabled = !w.InLand && !w.Dreaming && !w.AtMarket; // it hangs over the river
                 mist[i].transform.localPosition = new Vector3((w.AtLanding ? w.Floor.X : tuning.Width) / 2 + span / 2 - Mathf.Repeat(time * (0.14f + 0.1f * i), span), mist[i].transform.localPosition.y, 0);
             }
-            rain.enabled = !w.Dreaming;
-            if (w.Dreaming) return; // it does not rain in there
+            rain.enabled = !w.Dreaming && !w.AtMarket;
+            if (!rain.enabled) return; // it does not rain in there
             rain.GetPropertyBlock(rainBlock);
             rainBlock.SetVector("_Box", new Vector4(halfW, halfH, 0, 0));
             rainBlock.SetVector("_Drift", view.transform.position);

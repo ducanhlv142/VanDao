@@ -180,7 +180,7 @@ namespace VanDao
             v.PlayOneShot(s.Clip, s.Volume * flow.Settings.Effects / Settings.Full);
         }
 
-        void Update() { if (stage != null) { float k = flow.AtTitle ? 0.8f : 1; k *= flow.Settings.Ambient / (float)Settings.Full; rain.volume = stage.Heavy && !flow.World.Dreaming ? 0.13f * k : 0; river.volume = 0.22f * k; } }
+        void Update() { if (stage != null) { float k = flow.AtTitle ? 0.8f : 1; k *= flow.Settings.Ambient / (float)Settings.Full; rain.volume = stage.Heavy && !flow.World.Dreaming && !flow.World.AtMarket ? 0.13f * k : 0; river.volume = (flow.World.AtMarket ? 0.08f : 0.22f) * k; } }
 
         static string SoundOf(Command c)
         {
@@ -331,6 +331,14 @@ namespace VanDao
                     case EventKind.NameRemembered: Play("won"); break;
                     case EventKind.KidRan: case EventKind.NetherFaint: Play("lost"); break;
                     case EventKind.EscortEnded: Play("ascend"); break;
+                    case EventKind.MarketEntered: case EventKind.MarketLeft: Play("out"); break;
+                    case EventKind.MarketBegan: case EventKind.MarketEnded: Play("alert"); break;
+                    case EventKind.MarketLot: Play("lit"); break;
+                    case EventKind.MarketBid: Play(e.Tag == World.PlayerId ? "catch" : "turn"); break;
+                    case EventKind.MarketCall: Play("guard"); break;
+                    case EventKind.MarketSold: Play(e.Tag == World.PlayerId ? "won" : "locked"); break;
+                    case EventKind.StoneChipped: Play(e.Amount > 0 ? "lost" : "block"); break;
+                    case EventKind.StoneSawn: Play(e.Amount > 0 ? "won" : "refuse"); break;
                     case EventKind.DreamBegan: Play("peace"); break;
                     case EventKind.DreamRoomOpened: Play("wave"); break;
                     case EventKind.DreamRoomCleared: Play("won"); break;

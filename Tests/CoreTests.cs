@@ -73,6 +73,15 @@ static partial class CoreTests
 
         var tests = new (string, Action)[]
         {
+            ("Chợ Quỷ: xuống hầm, đeo mặt nạ, đi khắp chợ, lên lại", MarketWay),
+            ("Chợ Quỷ: ba tiếng gọi, trả vọt, trả muộn, nét mặt khách", MarketSale),
+            ("Chợ Quỷ: giá qua bốn mươi phiên", MarketFair),
+            ("Chợ Quỷ: món quay lại, bán không hỏi, gửi đấu", MarketThings),
+            ("Chợ Quỷ: xẻ đá", MarketStones),
+            ("Chợ Quỷ: chuyện còn lại trên đường", MarketRoad),
+            ("Chợ Quỷ: chiếc hòm", MarketBox),
+            ("Chợ Quỷ: lưu, nạp, mở bản lưu cũ", MarketSaved),
+            ("Chợ Quỷ: đủ chữ, dữ liệu sai bị từ chối", MarketData),
             ("Nhập Mộng: tìm sạp gối, nằm xuống, một gian, một mảnh, tỉnh dậy", DreamWay),
             ("Nhập Mộng: gian vây, giữ đèn, nhặt mảnh, sao rơi, gian lặng", DreamRooms),
             ("Nhập Mộng: phòng nào cũng đi được, đêm nào cũng khác", DreamFloors),

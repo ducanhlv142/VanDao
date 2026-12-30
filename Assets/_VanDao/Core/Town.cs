@@ -586,6 +586,7 @@ namespace VanDao.Core
                     break;
                 case TownDef.Cellar:
                     if (w.Heard.Contains("town_end.told")) text = T(body + ".after");
+                    CellarOptions(list);
                     Wait(TownHour.Night);
                     break;
                 case TownDef.Gap:

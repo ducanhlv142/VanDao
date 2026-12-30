@@ -69,7 +69,7 @@ namespace VanDao
                     case Slot.HandL: case Slot.HandR: c.Set(puppet.At[(int)s]); Hand(s); break;
                     case Slot.Weapon: if (k.Weapon != null && p.HasBlade) { c.Set(puppet.At[(int)s]); Blade(c, k.Weapon); } break;
                     case Slot.Head: c.Set(puppet.At[(int)s], side ? dir : 1); Head(shut); break;
-                    case Slot.Hair: c.Set(puppet.At[(int)s], side ? dir : 1); Hair(); HeadDress(); break;
+                    case Slot.Hair: c.Set(puppet.At[(int)s], side ? dir : 1); Hair(); HeadDress(); PaperMask(); break;
                     case Slot.Knot: if (!k.Hat) { c.Set(puppet.At[(int)s], side ? dir : 1); Knot(); PinDress(); } break;
                     case Slot.Hat: if (k.Hat) { c.Set(puppet.At[(int)s]); Hat(); } break;
                 }
@@ -79,7 +79,7 @@ namespace VanDao
         }
 
         /// <summary>Clothes are put together once and kept until something is changed.</summary>
-        bool SameClothes(in Look k) => k.Body == look.Body && k.Hair == look.Hair && k.Robe == look.Robe && k.Head == look.Head && k.Hands == look.Hands && k.Belt == look.Belt && k.Feet == look.Feet && k.Charm == look.Charm;
+        bool SameClothes(in Look k) => k.Body == look.Body && k.Hair == look.Hair && k.Robe == look.Robe && k.Head == look.Head && k.Hands == look.Hands && k.Belt == look.Belt && k.Feet == look.Feet && k.Charm == look.Charm && k.Mask == look.Mask;
 
         // ---- helpers ----
 

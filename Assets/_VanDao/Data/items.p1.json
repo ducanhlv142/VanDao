@@ -192,7 +192,17 @@
     {"id": "charm.ledger", "slot": "Charm", "price": 0, "effects": {"LastStand": 1, "MaxHp": 12, "MaxQi": 12}, "knownBy": []},
     {"id": "charm.secondbowl", "slot": "Charm", "price": 0, "effects": {"MaxHp": 20, "SlowHeal": 1}, "knownBy": []},
     {"id": "belt.basketrope", "slot": "Belt", "price": 0, "effects": {"MaxQi": 14, "Poise": 1}, "knownBy": []},
-    {"id": "feet.onesided", "slot": "Feet", "price": 0, "effects": {"DashCooldownMs": -200, "EvadeQi": 4}, "knownBy": []}
+    {"id": "feet.onesided", "slot": "Feet", "price": 0, "effects": {"DashCooldownMs": -200, "EvadeQi": 4}, "knownBy": []},
+    {"id": "weapon.scalebeam", "slot": "Weapon", "price": 0, "effects": {"SlashDamage": 6, "SlashArc": 30, "SlashWindupMs": 20}, "knownBy": []},
+    {"id": "head.papershawl", "slot": "Head", "price": 0, "effects": {"Unseen": 20, "DashCooldownMs": -60, "EvadeQi": 2}, "knownBy": []},
+    {"id": "robe.sevenowners", "slot": "Robe", "price": 0, "effects": {"MaxHp": 12, "MaxQi": 12, "SlowHeal": 15}, "knownBy": []},
+    {"id": "hands.goldbeater", "slot": "Hands", "price": 0, "effects": {"SlashWindupMs": -20, "SkillBackDamage": 5}, "knownBy": []},
+    {"id": "ring.cateye", "slot": "Ring", "price": 0, "effects": {"EvadeFreesDash": 1, "SkillRangeCm": 40}, "knownBy": []},
+    {"id": "belt.fourpockets", "slot": "Belt", "price": 0, "effects": {"QiGuard": 5, "DashCm": 25}, "knownBy": []},
+    {"id": "charm.candleend", "slot": "Charm", "price": 0, "effects": {"LastStand": 1, "DrawQi": 6, "SkillQi": -2}, "knownBy": []},
+    {"id": "charm.wholetally", "slot": "Charm", "price": 0, "effects": {"MaxHp": 15, "MaxQi": 15, "EvadeQi": 4}, "knownBy": []},
+    {"id": "ring.bellcord", "slot": "Ring", "price": 0, "effects": {"Poise": 1, "RiposteDamage": 8}, "knownBy": []},
+    {"id": "charm.ownmask", "slot": "Charm", "price": 0, "effects": {"Unseen": 25, "EvadeQi": 5, "MaxQi": 8}, "knownBy": []}
   ],
   "start": ["weapon.plain", "robe.road", "feet.straw"],
   "spots": [

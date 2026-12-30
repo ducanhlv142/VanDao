@@ -23,7 +23,7 @@ namespace VanDao.Core
 
     public static class SaveCodec
     {
-        public const int Schema = 39; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier, 14 added seclusion and the history of the world, 15 added the plain, 16 added the coast, 17 added the town, 18 added the veins, 19 added which gear is hidden, 20 added alchemy, 21 added the cart, 22 added the three great beasts, 23 added the islands, 24 added the two houses at the eyes, 25 added the soul, 26 added how far each spell has come, 27 added companions, 28 added the mountain with the old gate, 29 added the far bank, 30 belongs to the settings, 31 added what a companion thinks and gathers, 32 added what lies on the ground, 33 added those that keep something, 34 added the dreams, 35 added what is tied on the road, 36 was never written, 37 added how tu vi grew, what each realm was built round and the scar of a storm, 38 added what the ground lends
+        public const int Schema = 40; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier, 14 added seclusion and the history of the world, 15 added the plain, 16 added the coast, 17 added the town, 18 added the veins, 19 added which gear is hidden, 20 added alchemy, 21 added the cart, 22 added the three great beasts, 23 added the islands, 24 added the two houses at the eyes, 25 added the soul, 26 added how far each spell has come, 27 added companions, 28 added the mountain with the old gate, 29 added the far bank, 30 belongs to the settings, 31 added what a companion thinks and gathers, 32 added what lies on the ground, 33 added those that keep something, 34 added the dreams, 35 added what is tied on the road, 36 was never written, 37 added how tu vi grew, what each realm was built round and the scar of a storm, 38 added what the ground lends, 39 added the others on the way, 40 added the market under the cellar
         public const string Content = "p0";
         const long MaxTime = 1L << 50;
 
@@ -122,7 +122,43 @@ namespace VanDao.Core
             foreach (var kv in w.Slain) slain[kv.Key.ToString()] = kv.Value;
             return new Dictionary<string, object> { ["root"] = w.Root.ToString(), ["rootDay"] = w.RootDay, ["patient"] = w.Patient.ToString(), ["patientDay"] = w.PatientDay, ["slain"] = slain, ["people"] = folk,
                 ["pier"] = new Dictionary<string, object> { ["warden"] = w.Warden.ToString(), ["day"] = w.PierDay, ["lampBroken"] = w.GuideLampBroken, ["hasRing"] = w.WardenHasRing },
-                ["plain"] = PlainOf(w), ["coast"] = CoastOf(w), ["town"] = TownOf(w), ["veins"] = VeinsOf(w), ["alchemy"] = AlchemyOf(w), ["haul"] = HaulOf(w), ["greats"] = GreatsOf(w), ["sky"] = SkyOf(w), ["mount"] = MountOf(w), ["nether"] = NetherOf(w), ["karma"] = KarmaOf(w), ["terrain"] = TerrainOf(w), ["fellows"] = FellowsOf(w), ["dream"] = new Dictionary<string, object> { ["sand"] = w.DreamSand, ["runs"] = w.DreamRuns, ["deep"] = w.DreamDeep }, ["feud"] = FeudOf(w), ["soul"] = new Dictionary<string, object> { ["milli"] = w.SoulMilli, ["incense"] = w.Incense, ["castDay"] = w.CastDay }, ["spells"] = SpellsOf(w), ["beasts"] = BeastsOf(w) };
+                ["plain"] = PlainOf(w), ["coast"] = CoastOf(w), ["town"] = TownOf(w), ["veins"] = VeinsOf(w), ["alchemy"] = AlchemyOf(w), ["haul"] = HaulOf(w), ["greats"] = GreatsOf(w), ["sky"] = SkyOf(w), ["mount"] = MountOf(w), ["nether"] = NetherOf(w), ["karma"] = KarmaOf(w), ["market"] = MarketOf(w), ["terrain"] = TerrainOf(w), ["fellows"] = FellowsOf(w), ["dream"] = new Dictionary<string, object> { ["sand"] = w.DreamSand, ["runs"] = w.DreamRuns, ["deep"] = w.DreamDeep }, ["feud"] = FeudOf(w), ["soul"] = new Dictionary<string, object> { ["milli"] = w.SoulMilli, ["incense"] = w.Incense, ["castDay"] = w.CastDay }, ["spells"] = SpellsOf(w), ["beasts"] = BeastsOf(w) };
+        }
+
+        static Dictionary<string, object> MarketOf(World w)
+        {
+            var gone = new Dictionary<string, object>();
+            foreach (var kv in w.MarketGone) gone[kv.Key] = new Dictionary<string, object> { ["guest"] = kv.Value.Guest, ["day"] = kv.Value.Day };
+            MarketTail t = w.Tail;
+            return new Dictionary<string, object>
+            {
+                ["nights"] = w.MarketNights, ["hush"] = w.MarketHush, ["stoneDay"] = w.StoneDay, ["stonesCut"] = w.StonesCut, ["got"] = new List<object>(w.MarketGot), ["gone"] = gone,
+                ["tail"] = t == null ? null : new Dictionary<string, object> { ["guest"] = t.Guest, ["item"] = t.Item, ["price"] = t.Price, ["day"] = t.Day, ["mine"] = t.Mine }
+            };
+        }
+
+        static void ReadMarket(JsonObject o, World w)
+        {
+            string Thing(string id, string where) => w.Goods?.Find(id) is ItemDef d && (d.Slot != null || d.Teaches != null) ? id : throw new DataException(where + ": nothing to sell called " + id);
+            string Guest(string id, string where) => id == null || w.Market.Guest(id) != null ? id : throw new DataException(where + ": nobody wears " + id);
+            w.MarketNights = o.Int("nights", 0, 1000000000); w.MarketHush = o.Int("hush", 0, 1000000000);
+            w.StoneDay = o.Int("stoneDay", -1, w.Day); w.StonesCut = o.Int("stonesCut", 0, w.Market.StonesPerNight);
+            foreach (object raw in o.List("got")) w.MarketGot.Add(Thing(raw as string, o.Where + ".got"));
+            JsonObject gone = o.Object("gone");
+            foreach (string id in gone.Keys)
+            {
+                JsonObject p = gone.Object(id);
+                w.MarketGone[Thing(id, gone.Where)] = new MarketAway { Guest = Guest(p.StringOrNull("guest"), p.Where + ".guest"), Day = p.Int("day", 0, int.MaxValue) };
+                p.Done();
+            }
+            if (o.IsNull("tail")) o.Ignore("tail");
+            else
+            {
+                JsonObject p = o.Object("tail");
+                w.Tail = new MarketTail { Guest = Guest(p.String("guest"), p.Where + ".guest"), Item = Thing(p.String("item"), p.Where + ".item"), Price = p.Int("price", 1, 1000000), Day = p.Int("day", 0, int.MaxValue), Mine = p.Bool("mine") };
+                p.Done();
+            }
+            o.Done();
         }
 
         static Dictionary<string, object> KarmaOf(World w)
@@ -514,6 +550,7 @@ namespace VanDao.Core
             if (schema >= 35) ReadKarma(o.Object("karma"), w);
             if (schema >= 38) ReadTerrain(o.Object("terrain"), w);
             if (schema >= 39) ReadFellows(o, w);
+            if (schema >= 40) ReadMarket(o.Object("market"), w);
             if (schema >= 34)
             {
                 JsonObject d = o.Object("dream");

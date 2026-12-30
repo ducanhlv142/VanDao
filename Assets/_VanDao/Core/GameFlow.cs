@@ -4,7 +4,7 @@ using System.IO;
 
 namespace VanDao.Core
 {
-    public enum GameScreen { Help, Play, Pause, Wardrobe, Talk, Naming, Skills, Maker, Bag, Map, Title, Slots, Settings, Log, Trade, Fallen }
+    public enum GameScreen { Help, Play, Pause, Wardrobe, Talk, Naming, Skills, Maker, Bag, Map, Title, Slots, Settings, Log, Trade, Fallen, Stone }
 
     /// <summary>Things a player can ask for, whatever key they are bound to.</summary>
     public enum GameAction { SlotLeft, SlotRight, SlotSwift, Interact, Inventory, SwapOutfit, Retry, Save, Load, Help, Back, Quit, Choice1, Choice2, Choice3, Choice4, Choice5, Choice6, Choice7, Choice8, Choice9, Choice10, Circuit, Core, Skills, Up, Down, Prev, Next, Map, Gaze, Ride, Soul, Beast, Steed, Log, Mute, Erase, Ledger, Realm, Land }
@@ -152,7 +152,7 @@ namespace VanDao.Core
                 foreach (SaveCard c in Cards) if (!c.IsAuto && !c.Exists && !File.Exists(c.Path + ".bak")) { slot = c.Slot; break; }
                 if (slot == 0) { OpenSlots(true); Say("ui.slot.full", 6); return; } // nothing of the player's is written over without asking
             }
-            if (World.Dreaming) { Say("ui.save.dream", 4); return; }
+            if (World.Dreaming || World.AtMarket) { Say(World.AtMarket ? "ui.save.market" : "ui.save.dream", 4); return; }
             if (!World.IsSafePoint) { saveWaiting = true; Say("ui.save.waiting", 60); return; }
             saveWaiting = false;
             Bar.Meet(World); // something may have been learned on this very tick
@@ -228,6 +228,7 @@ namespace VanDao.Core
                 case GameScreen.Play:
                     if (World.SoulOut) { PressAsSoul(a); break; }
                     if (World.Trance != null) { if (a == GameAction.Interact) World.RiseUp(); else if (a == GameAction.Back) OpenMenu(GameScreen.Pause); else if (a == GameAction.SlotSwift) press = Command.Dash; break; }
+                    if (PressMarket(a)) break;
                     if (a >= GameAction.Choice1 && a <= GameAction.Choice10) { UseSlot(a - GameAction.Choice1); break; }
                     switch (a)
                     {
@@ -320,6 +321,7 @@ namespace VanDao.Core
                 case GameScreen.Settings: PressSettings(a); break;
                 case GameScreen.Log: PressLog(a); break;
                 case GameScreen.Trade: PressTrade(a); break;
+                case GameScreen.Stone: PressStone(a); break;
                 case GameScreen.Map:
                     if (a == GameAction.Map || a == GameAction.Back || a == GameAction.Interact) Open(GameScreen.Play);
                     else if (Guided && a == GameAction.Inventory) TurnBoard(GameScreen.Bag);
@@ -471,6 +473,7 @@ namespace VanDao.Core
             : World.SoulOut ? World.Borrower == BorrowerState.Kneeling ? T("ui.soul.prompt") : null
             : World.Trance != null ? T("ui.insight.rise")
             : World.Dreaming ? DreamPrompt
+            : World.AtMarket ? MarketPrompt
             : World.Batch != null ? World.Batch.Turns > 0 ? T("ui.prompt.lid") : null
             : World.Astride != null ? T("ui.prompt.dismount") : World.OnWild ? T("ui.prompt.jump_off") : World.Riding ? T("ui.prompt.alight")
             : World.NightOn ? World.CanRingNow ? T("ui.prompt.ring_now") : null

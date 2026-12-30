@@ -213,7 +213,7 @@ namespace VanDao.Core
         SaveStore StoreOf(int n) => new SaveStore(PathOf(n), Tuning, Skill, people, words);
 
         /// <summary>Why this is no moment to save, or null.</summary>
-        string WhyNotSave => !World.PlayerAlive ? T("ui.save.dead") : World.OnRiver ? T("ui.save.river") : World.Dreaming ? T("ui.save.dream") : !World.IsSafePoint ? T("ui.save.busy") : null;
+        string WhyNotSave => !World.PlayerAlive ? T("ui.save.dead") : World.OnRiver ? T("ui.save.river") : World.AtMarket ? T("ui.save.market") : World.Dreaming ? T("ui.save.dream") : !World.IsSafePoint ? T("ui.save.busy") : null;
 
         List<SaveCard> ReadCards()
         {

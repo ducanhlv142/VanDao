@@ -163,7 +163,7 @@ namespace VanDao
         void ShowPassing(World w, float dt)
         {
             overhead.enabled = false;
-            if (w.AtNether || w.Dreaming || w.Hunted || w.InTrial) { overKind = -1; return; }
+            if (w.AtNether || w.Dreaming || w.AtMarket || w.Hunted || w.InTrial) { overKind = -1; return; }
             if (overKind < 0)
             {
                 overIn -= dt;

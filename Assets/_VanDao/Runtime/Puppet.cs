@@ -24,6 +24,7 @@ namespace VanDao
         public bool Hat, Pole, Scabbard;
         public string Weapon;    // sword, dao, the id of an item, or null
         public string Robe, Head, Hands, Belt, Feet, Ring, Charm; // ids of real things that show over the clothes, null for none. See Gear
+        public string Mask;      // of paper, over the face, or null
         public float Stance;     // half distance between the feet, figure pixels
         public float Broad;      // shoulder width, 1 for most people
         public float Tall;       // body length without the head, 1 for most people
