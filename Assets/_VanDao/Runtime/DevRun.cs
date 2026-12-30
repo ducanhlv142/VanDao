@@ -348,20 +348,32 @@ namespace VanDao
             var order = new[] { Command.HiddenEdge, Command.HiddenEdge, Command.ShadowSwap, Command.ShadowSwap, Command.ThreeStars, Command.ThreeStars, Command.ThreeStars, Command.Water, Command.Reverse, Command.IceMirror, Command.Water, Command.Lightning, Command.SinkMountain, Command.BreakGate, Command.QuakeStep, Command.MendBlood,
                 Command.Snare, Command.Lotus, Command.Sapling, Command.Tide, Command.Crows, Command.Slash, Command.Slash, Command.Pillar, Command.Pillar, Command.Weight, Command.Needles, Command.Bell, Command.Moon };
             int turn = 0;
+            bool watered = false;
             Flow.Autopilot = w =>
             {
                 if (Array.TrueForAll(ArtCatalog.Ids, used.Contains)) return new PlayerInput { AimPoint = w.ShadePos, Press = w.Action == PlayerAction.None ? Command.SinkMountain : Command.None }; // only a blow taken in the stance is left, and with so many spells between it may never fall together by itself
                 var side = new Core.Vec2(w.TimeMs / 400 % 3 - 1, w.TimeMs / 700 % 3 - 1);
-                return new PlayerInput { AimPoint = w.ShadePos + side * 0.7f, Press = w.TimeMs % 800 == 0 ? order[turn++ % order.Length] : Command.None };
+                if (w.TimeMs % 800 != 0) return new PlayerInput { AimPoint = w.ShadePos + side * 0.7f };
+                // Twice round, then only what is still missing, and only with free hands: at a fixed beat one press can fall into the same recovery for ever.
+                if (turn >= order.Length * 2)
+                {
+                    if (w.Action != PlayerAction.None) return new PlayerInput { AimPoint = w.ShadePos };
+                    for (int k = 0; k < order.Length && (order[turn % order.Length] < ArtCatalog.First || used.Contains(ArtCatalog.Ids[order[turn % order.Length] - ArtCatalog.First])); k++) turn++;
+                    if (order[turn % order.Length] == Command.Reverse && !watered) { watered = true; return new PlayerInput { AimPoint = w.ShadePos, Press = Command.Water }; } // it turns something over, so something has to lie there
+                    watered = false;
+                }
+                return new PlayerInput { AimPoint = w.ShadePos + side * 0.7f, Press = order[turn++ % order.Length] };
             };
+            int bouts = 0;
             for (int i = 0; i < 12000 && !(Array.TrueForAll(ArtCatalog.Ids, used.Contains) && used.Contains("braced")); i++)
             {
-                if (!World.InTrial) World.Spar();
+                if (!World.InTrial) { World.RehearseStand(World.Paths.Vein); World.Spar(); if (World.InTrial) bouts++; } // the last bout may have ended too far from the vein to begin another
                 World.RehearseArts();
                 yield return null;
             }
             Flow.AfterTick -= Note;
-            Check(Array.TrueForAll(ArtCatalog.Ids, used.Contains) && used.Contains("braced"), "arts used: " + string.Join(", ", used));
+            Check(bouts > 0, "a second sparring begins");
+            Check(Array.TrueForAll(ArtCatalog.Ids, used.Contains) && used.Contains("braced"), "arts used, missing: " + string.Join(", ", Array.FindAll(ArtCatalog.Ids, x => !used.Contains(x))) + (used.Contains("braced") ? "" : " braced"));
             Flow.Autopilot = Dodge;
             for (int i = 0; i < 6000 && World.InTrial; i++) yield return null;
             Check(!World.InTrial, "the second sparring ends");
@@ -490,6 +502,7 @@ namespace VanDao
                 if (to == Place.Town)
                 {
                     // No beasts there. One look at the night with the watch out, from under the eaves where nobody asks.
+                    yield return WhereTheGroundListens();
                     World.RehearseStand(World.LandMap.Ground.Points[TownDef.Inn]);
                     World.WaitHour(TownHour.Night);
                     for (int i = 0; i < 60; i++) yield return null;
@@ -1389,6 +1402,7 @@ namespace VanDao
                 Check(World.Lesson == null && good >= 2, "out of the way of " + good + " thrusts from " + p.Def.Key);
             }
             yield return KinHere();
+            yield return WhereTheGroundListens();
             for (int i = 0; i < World.StoneSpots; i++) World.RehearseStone(i, i < 3 ? WardStone.None : (WardStone)(i - 2));
             World.RehearseNightDue();
             yield return Safe();
@@ -1593,8 +1607,8 @@ namespace VanDao
                 yield return null;
                 Check(World.TalkPartner == World.Terrain.Teacher.Id && Flow.Screen == GameScreen.Talk, "the woman with the soil: " + World.TalkPartner + ", " + Flow.Screen);
                 if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
-                World.RehearseBorrowing();
             }
+            World.RehearseBorrowing(); // the other lands may come before hers
             var held = new List<Place>(World.LandsHeld);
             World.LandsHeld.Clear();
             World.LandsOwed.Remove(land);
@@ -1757,6 +1771,8 @@ namespace VanDao
             World.RehearseWarmth();
             yield return FaunaHere();
             World.RehearseWarmth();
+            yield return WhereTheGroundListens();
+            World.RehearseWarmth();
             World.CoverLamp();
             yield return Frames(30);
             Check(World.LampCovered, "a sleeve over the lamp");
@@ -1847,6 +1863,7 @@ namespace VanDao
             Flow.Autopilot = Still;
             for (int i = 0; i < 600 && !World.IsSafePoint; i++) yield return null;
             yield return KinHere();
+            yield return WhereTheGroundListens();
             yield return LookAtMap();
             World.RehearseGate(Place.Plain);
             yield return null;
@@ -2257,6 +2274,8 @@ namespace VanDao
                 yield return null;
                 Check(World != before, (turn == 0 ? "opened: " : "opened again: ") + World.Place + ", day " + World.Day + ", " + World.Bag.Count + " things, " + Flow.PlayerName + ", " + Flow.Message);
                 if (World == before) yield break;
+                string kept = Encoding.UTF8.GetString(old), realm = System.Text.RegularExpressions.Regex.Match(kept, "\"realm\": *\"(\\w+)\"").Groups[1].Value, grown = System.Text.RegularExpressions.Regex.Match(kept, "\"progress\": *(\\d+)").Groups[1].Value;
+                Check((realm == "" || World.Realm.ToString() == realm) && (grown == "" || World.Progress.ToString(CultureInfo.InvariantCulture) == grown), "still the same realm and progress: " + World.Realm + " " + World.Progress + ", was " + realm + " " + grown);
                 for (int i = 0; i < 30; i++) yield return null;
                 foreach (GameAction page in new[] { GameAction.Inventory, GameAction.Back })
                 {
