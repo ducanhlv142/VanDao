@@ -23,7 +23,7 @@ namespace VanDao.Core
     /// <summary>The numbers of luck, and everything that lives out there on an ordinary day.</summary>
     public sealed class FaunaBook
     {
-        public int CubPercent, GrownPercent, LuckPercent, LuckDays, EggPercent, SlowGrow, FeedsNeeded, StillMs, CrouchMs, PounceMs, RestMs, CalmMs, KeeperDays, KeeperCoins, KeeperDensity, KeeperDensityDays;
+        public int CubPercent, GrownPercent, LuckPercent, LuckDays, EggPercent, SlowGrow, FeedsNeeded, StillMs, CrouchMs, PounceMs, RestMs, CalmMs, KeeperDays, KeeperCoins, KeeperDensity, KeeperDensityDays, Riddles, RiddlesAsked, SphinxDays, SphinxCoins;
         public Realm GrownRealm;
         public float OmenAt, PounceFar, PounceWide, StalkAt, Sight, Leash, LiveAt;
         public readonly List<FaunaDef> Kinds = new List<FaunaDef>();
@@ -39,6 +39,7 @@ namespace VanDao.Core
             d.GrownRealm = (Realm)N("grownRealm", 0, 3);
             d.StillMs = Ms("stillMs"); d.CrouchMs = Ms("crouchMs"); d.PounceMs = Ms("pounceMs"); d.RestMs = Ms("restMs"); d.CalmMs = Ms("calmMs"); if (d.CrouchMs < 300) throw new DataException(o.Where + ".crouchMs: nobody could be that quick");
             d.KeeperDays = N("keeperDays"); d.KeeperCoins = N("keeperCoins", 0); d.KeeperDensity = N("keeperDensity"); d.KeeperDensityDays = N("keeperDensityDays");
+            d.Riddles = N("riddles", 4, 200); d.RiddlesAsked = N("riddlesAsked", 1, 4); d.SphinxDays = N("sphinxDays"); d.SphinxCoins = N("sphinxCoins", 0);
             d.OmenAt = F("omenAt", 60); d.PounceFar = F("pounceFar", 10); d.PounceWide = F("pounceWide", 2); d.StalkAt = F("stalkAt", 8); d.Sight = F("sight", 14); d.Leash = F("leash", 40); d.LiveAt = F("liveAt", 60);
             if (d.StalkAt >= d.Sight || d.Sight >= d.Leash) throw new DataException(o.Where + ".leash: it would give up before it began");
             foreach (object raw in o.List("kinds"))
@@ -89,6 +90,7 @@ namespace VanDao.Core
 
         void TickFauna()
         {
+            TickSphinx();
             if (Beasts == null || !InLand || AtNether) { if (Critters.Count > 0) Critters.Clear(); faunaOf = (Place.Landing, -1, null); return; }
             if (faunaOf.land != Place || faunaOf.day != Day || !ReferenceEquals(faunaOf.map, LandMap)) { faunaOf = (Place, Day, LandMap); Populate(); }
             stillMs = PlayerMoving || Action != PlayerAction.None || Riding || Astride != null || !PlayerAlive ? 0 : stillMs + TickMs;
@@ -331,13 +333,23 @@ namespace VanDao.Core
                 if (rare.land != Place || rare.day != Day)
                 {
                     rare = (Place, Day, null, false, Vec2.Zero);
-                    string key = Place + "." + Day;
-                    List<CompanionDef> of = Beasts.Kinds.FindAll(k => k.Rare && k.Land == Place && CompanionOf(k.Id) == null);
-                    int luck = Fate("rare." + key, 100), cub = CubChance(Place);
-                    if (of.Count > 0 && luck < cub + Fauna.GrownPercent) { CompanionDef who = OneOf(of, "rarekind." + key); rare = (Place, Day, who.Id, luck >= cub, RareSpot(who, key)); }
+                    if (RareOn(Place, Day, out bool big) is CompanionDef who) rare = (Place, Day, who.Id, big, RareSpot(who, Place + "." + Day));
                 }
                 return rare.id == null || CompanionOf(rare.id) != null || IsShy(rare.id) ? null : Beasts.Of(rare.id);
             }
+        }
+        /// <summary>Who will be there on that day, as things stand. What the sphinx has said is so.</summary>
+        CompanionDef RareOn(Place land, int day, out bool big)
+        {
+            big = false;
+            if (ToldOf(land, day) is CompanionDef told && CompanionOf(told.Id) == null) return told;
+            string key = land + "." + day;
+            int luck = Fate("rare." + key, 100), cub = CubChance(land);
+            if (luck >= cub + Fauna.GrownPercent) return null;
+            List<CompanionDef> of = Beasts.Kinds.FindAll(k => k.Rare && k.Land == land && CompanionOf(k.Id) == null);
+            if (of.Count == 0) return null;
+            big = luck >= cub;
+            return OneOf(of, "rarekind." + key);
         }
         /// <summary>First which line, then which of it: seven colours of fox do not make a fox seven times as likely.</summary>
         CompanionDef OneOf(List<CompanionDef> of, string key)
@@ -436,12 +448,13 @@ namespace VanDao.Core
     /// <summary>Luck, keepers and small animals in words.</summary>
     public sealed partial class GameFlow
     {
-        static bool IsFaunaThing(string thing) => thing == "fortune" || thing.StartsWith("critter.", StringComparison.Ordinal);
-        string FaunaPrompt(string thing) => thing == "fortune" ? T("ui.prompt.fortune") : Fill(T(World.MorselFor(thing.Substring(8)) != null ? "ui.prompt.feed" : "ui.prompt.feed_none"), T("ui.beast.kind." + thing.Substring(8)), World.MorselFor(thing.Substring(8)) is Item m ? NameOf(m.Def) : "");
+        static bool IsFaunaThing(string thing) => thing == "fortune" || thing == "sphinx" || thing.StartsWith("critter.", StringComparison.Ordinal);
+        string FaunaPrompt(string thing) => thing == "sphinx" ? T("ui.prompt.sphinx") : thing == "fortune" ? T("ui.prompt.fortune") : Fill(T(World.MorselFor(thing.Substring(8)) != null ? "ui.prompt.feed" : "ui.prompt.feed_none"), T("ui.beast.kind." + thing.Substring(8)), World.MorselFor(thing.Substring(8)) is Item m ? NameOf(m.Def) : "");
 
         void TouchFauna(string thing)
         {
             World w = World;
+            if (thing == "sphinx") { AskSphinx(); return; }
             if (thing != "fortune")
             {
                 string how = w.FeedCritter();
@@ -461,6 +474,7 @@ namespace VanDao.Core
                 case EventKind.CritterCurious: Message = Fill(T("ui.pet.curious"), Capital(T("ui.beast.kind." + e.Tag))); MessageLeft = 5; break;
                 case EventKind.CritterHowls: Say("ui.fauna.wakes." + e.Tag, 4); break;
                 case EventKind.RareOmen: Message = Fill(T(e.Amount == 0 ? "ui.rare.omen_cub" : "ui.rare.omen"), T("ui.dir." + w.DirectionTo(e.Position))); MessageLeft = 9; break;
+                case EventKind.SphinxWakes: Say("ui.sphinx.wakes", 8); break;
                 case EventKind.RareProud: Say("ui.rare.proud", 9); break;
             }
         }
@@ -471,6 +485,7 @@ namespace VanDao.Core
             World w = World;
             if (w.Beasts == null || !w.InLand) yield break;
             if (w.KeeperHere is GreatState k && k.Phase != GreatPhase.Slain && w.KnowsGreat(k.Def.Id)) yield return (T("ui.foe." + k.Def.Id), w.WardSpot(w.Place), false);
+            if (w.SphinxHere && w.Heard.Contains(VanDao.Core.World.SphinxMet)) yield return (T("ui.sphinx.title"), w.SphinxAt, true);
             if (w.RareSeen) yield return (Capital(T("ui.beast.kind." + w.RareToday.Id)), w.BeastSpot(w.Place, w.RareToday.Id), true);
         }
     }

@@ -15,13 +15,20 @@ namespace VanDao
         readonly List<Pelt> freePelts = new List<Pelt>();
         readonly List<Critter> goneCritters = new List<Critter>();
         Transform herdIn;
-        SpriteRenderer altar;
+        SpriteRenderer altar, sphinx, overhead;
+        /// <summary>How long until something passes high above, and which one it is.</summary>
+        float overIn = 45, sphinxLooks;
+        int overKind = -1;
+        Vector2 overAt, overWay;
         LineRenderer pounceLane, pounceEdge, pullRing;
 
         void MakeFauna(Transform people, Transform fx)
         {
             herdIn = people;
             altar = bank.Make("fortune_altar", people, 0);
+            sphinx = bank.Make("fortune_altar", people, 0);
+            overhead = bank.Make("shadow", people, ShadowOrder, false);
+            sphinx.enabled = overhead.enabled = false;
             pounceLane = Lines.Make("Pounce lane", fx, bank.flat, DangerFillOrder, false);
             pounceEdge = Lines.Make("Pounce done", fx, bank.flat, DangerEdgeOrder, false);
             pullRing = Lines.Make("Mouth", fx, bank.flat, DangerEdgeOrder, true);
@@ -31,7 +38,8 @@ namespace VanDao
         {
             foreach (Pelt p in herd.Values) { Hide(p); freePelts.Add(p); }
             herd.Clear();
-            altar.enabled = pounceLane.enabled = pounceEdge.enabled = pullRing.enabled = false;
+            overKind = -1;
+            altar.enabled = sphinx.enabled = overhead.enabled = pounceLane.enabled = pounceEdge.enabled = pullRing.enabled = false;
         }
 
         /// <summary>One picture of a beast. The older kinds have theirs in the bank, two to a gait; the others are painted as they are needed, four to a gait.</summary>
@@ -51,11 +59,13 @@ namespace VanDao
         void ShowFauna(World w, float dt)
         {
             frames.Tick();
-            if (w.Beasts == null || !w.InLand) { if (herd.Count > 0 || altar.enabled) HideFauna(); return; }
+            if (w.Beasts == null || !w.InLand) { if (herd.Count > 0 || altar.enabled || sphinx.enabled || overKind >= 0) HideFauna(); return; }
             if (w.Wild != null) frames.Expect(w.Wild.Def.Id, w.WildAge);
             if (w.AllyHere) frames.Expect(w.Walking.Def.Id, w.StageOf(w.Walking));
             ShowHerd(w, dt);
             ShowKept(w, dt);
+            ShowSphinx(w, dt);
+            ShowPassing(w, dt);
         }
 
         void ShowHerd(World w, float dt)
@@ -137,6 +147,45 @@ namespace VanDao
             else bits.Spawn(Bit.Qi, mouth + far * 0.6f + Vector2.up * 0.2f, new Vector2(0, 1.6f), 0.8f, 0.12f);
         }
 
+        void ShowSphinx(World w, float dt)
+        {
+            sphinx.enabled = false;
+            sphinxLooks -= dt;
+            if (!w.SphinxHere) return;
+            Vector2 at = w.SphinxAt.ToUnity();
+            if (Vector2.Distance(at, playerAt) > SeenWide * 1.3f) return;
+            PutBeast(sphinx, "sphinx", 1, sphinxLooks > 0 ? "act" : "sit", 0, at, OrderAt(at.y), playerAt.x < at.x - 0.3f);
+            sphinx.color = w.SphinxSleeps ? new Color(0.78f, 0.78f, 0.86f) : Color.white;
+        }
+
+        static readonly string[] Passing = { "shade_whale", "shade_dragon", "shade_phoenix" };
+        /// <summary>Now and then something very large goes over, and nobody down here ever learns where to. Only its shadow is seen.</summary>
+        void ShowPassing(World w, float dt)
+        {
+            overhead.enabled = false;
+            if (w.AtNether || w.Hunted || w.InTrial) { overKind = -1; return; }
+            if (overKind < 0)
+            {
+                overIn -= dt;
+                if (overIn > 0) return;
+                overIn = Random.Range(110f, 230f);
+                overKind = Random.Range(0, Passing.Length);
+                float side = Random.value < 0.5f ? -1 : 1;
+                overAt = playerAt + new Vector2(-side * 20, Random.Range(-3f, 3f));
+                overWay = new Vector2(side * 3.6f, Random.Range(-0.35f, 0.35f));
+            }
+            overAt += overWay * dt;
+            if (Mathf.Abs(overAt.x - playerAt.x) > 24 || Mathf.Abs(overAt.y - playerAt.y) > 16) { overKind = -1; return; }
+            Sprite s = frames.Of(Passing[overKind], 1, "stand", (int)(time * 3) & 3);
+            if (s == null) return;
+            overhead.enabled = true;
+            overhead.sprite = s;
+            overhead.flipX = overWay.x < 0;
+            overhead.transform.localPosition = overAt;
+            overhead.sortingOrder = ShadowOrder;
+            overhead.color = new Color(1, 1, 1, 0.26f * Mathf.Clamp01((22 - Mathf.Abs(overAt.x - playerAt.x)) / 6));
+        }
+
         /// <summary>The ones that keep something, painted as they move. They have no hiding place.</summary>
         void ShowKeeperBody(World w, Vector2 at)
         {
@@ -161,6 +210,10 @@ namespace VanDao
                 case EventKind.CritterHit: bits.Burst(Bit.Spark, 9, at + Vector2.up * 0.5f, 2.4f, 0.35f, 0.1f); Hit(0.03f, 0.05f); break;
                 case EventKind.CritterDown: bits.Burst(Bit.Mist, 18, at + Vector2.up * 0.2f, 1.8f, 0.6f, 0.2f); break;
                 case EventKind.RareOmen: boltFlash = Mathf.Max(boltFlash, 0.4f); bits.Burst(Bit.Gold, 30, playerAt + Vector2.up * 2.4f, 3, 1.6f, 0.1f); break;
+                case EventKind.SphinxWakes: Wave(at + Vector2.up, 2.4f, RareGlow); sphinxLooks = 2.5f; break;
+                case EventKind.SphinxNods: Wave(at + Vector2.up, 1.2f, RareGlow); sphinxLooks = 1.2f; break;
+                case EventKind.SphinxShuts: bits.Burst(Bit.Mist, 14, at + Vector2.up * 0.4f, 1.6f, 0.7f, 0.2f); break;
+                case EventKind.SphinxGives: Wave(at + Vector2.up, 3, RareGlow); bits.Burst(Bit.Gold, 34, at + Vector2.up * 1.4f, 2.6f, 1.4f, 0.1f); sphinxLooks = 3; break;
                 case EventKind.RareProud: Wave(at, 3, RareGlow); break;
                 case EventKind.KeeperPulls: shake = Mathf.Max(shake, 0.06f); break;
                 case EventKind.KeeperGrows: Wave(at, 1.6f, BreathJade); break;

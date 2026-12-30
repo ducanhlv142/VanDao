@@ -261,7 +261,7 @@ namespace VanDao
                     case EventKind.HandsCame: Play("alert"); break;
                     case EventKind.HandStruck: Play("cut"); break;
                     case EventKind.GreatNear: Play("out"); break;
-                    case EventKind.GreatWarns: case EventKind.CritterHowls: case EventKind.KeeperPulls: Play("growl"); break;
+                    case EventKind.GreatWarns: case EventKind.CritterHowls: case EventKind.SphinxShuts: case EventKind.KeeperPulls: Play("growl"); break;
                     case EventKind.CritterCrouches: case EventKind.RareProud: Play("alert"); break;
                     case EventKind.CritterHit: Play("cut"); break;
                     case EventKind.Rustle: Play(e.Tag == "water" ? "splash" : "rustle"); break;
@@ -285,7 +285,7 @@ namespace VanDao
                     case EventKind.ElementMet: Play(e.Amount > 0 ? "block" : "refuse"); break;
                     case EventKind.SpellRipe: case EventKind.InsightFound: Play("lit"); break;
                     case EventKind.SnareSprung: Play("rustle"); break;
-                    case EventKind.BeastFound: case EventKind.BeastJoined: case EventKind.RareOmen: Play("lit"); break;
+                    case EventKind.BeastFound: case EventKind.BeastJoined: case EventKind.RareOmen: case EventKind.SphinxWakes: case EventKind.SphinxNods: case EventKind.SphinxGives: Play("lit"); break;
                     case EventKind.BeastPerks: case EventKind.BeastStartled: case EventKind.BeastFled: Play("rustle"); break;
                     case EventKind.PebbleThrown: Play("throw"); break;
                     case EventKind.PebbleCaught: Play("catch"); break;

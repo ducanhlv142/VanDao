@@ -8,8 +8,8 @@ using VanDao.Core;
 /// <summary>Beasts out of the old stories, the four that keep something, small animals that come for food, and whatever else lives out there.</summary>
 static partial class CoreTests
 {
-    static readonly (string id, Place land)[] Fabled = { (CompanionsDef.Fox, Place.Plain), (CompanionsDef.Unicorn, Place.Plain), (CompanionsDef.Sleipnir, Place.Plain), (CompanionsDef.Phoenix, Place.Coast), (CompanionsDef.Pegasus, Place.Coast), (CompanionsDef.Tiger, Place.Mount), (CompanionsDef.Wolf, Place.Mount), (CompanionsDef.Griffin, Place.Mount), (CompanionsDef.Dragon, Place.Sky), (CompanionsDef.Kunpeng, Place.Sky), (CompanionsDef.EmberFox, Place.Plain), (CompanionsDef.NightFox, Place.Town), (CompanionsDef.FrostFox, Place.Mount), (CompanionsDef.BlossomFox, Place.Coast), (CompanionsDef.JadeFox, Place.Mount), (CompanionsDef.GoldFox, Place.Coast), (CompanionsDef.GoldDragon, Place.Sky), (CompanionsDef.WhiteDragon, Place.Coast), (CompanionsDef.RedDragon, Place.Plain), (CompanionsDef.BlackDragon, Place.Mount), (CompanionsDef.YingLong, Place.Sky), (CompanionsDef.Wyrm, Place.Mount), (CompanionsDef.FrostWyrm, Place.Coast) };
-    static readonly (string id, Place land)[] Pets = { (CompanionsDef.Rabbit, Place.Plain), (CompanionsDef.Duckling, Place.Coast), (CompanionsDef.Tabby, Place.Town), (CompanionsDef.Panda, Place.Mount) };
+    static readonly (string id, Place land)[] Fabled = { (CompanionsDef.Fox, Place.Plain), (CompanionsDef.Unicorn, Place.Plain), (CompanionsDef.Sleipnir, Place.Plain), (CompanionsDef.Phoenix, Place.Coast), (CompanionsDef.Pegasus, Place.Coast), (CompanionsDef.Tiger, Place.Mount), (CompanionsDef.Wolf, Place.Mount), (CompanionsDef.Griffin, Place.Mount), (CompanionsDef.Dragon, Place.Sky), (CompanionsDef.Kunpeng, Place.Sky), (CompanionsDef.EmberFox, Place.Plain), (CompanionsDef.NightFox, Place.Town), (CompanionsDef.FrostFox, Place.Mount), (CompanionsDef.BlossomFox, Place.Coast), (CompanionsDef.JadeFox, Place.Mount), (CompanionsDef.GoldFox, Place.Coast), (CompanionsDef.GoldDragon, Place.Sky), (CompanionsDef.WhiteDragon, Place.Coast), (CompanionsDef.RedDragon, Place.Plain), (CompanionsDef.BlackDragon, Place.Mount), (CompanionsDef.YingLong, Place.Sky), (CompanionsDef.Wyrm, Place.Mount), (CompanionsDef.FrostWyrm, Place.Coast), (CompanionsDef.BlackWarrior, Place.Coast), (CompanionsDef.Elephant, Place.Plain), (CompanionsDef.RedMane, Place.Mount), (CompanionsDef.Nghe, Place.Town), (CompanionsDef.LacBird, Place.Coast), (CompanionsDef.RainbowDeer, Place.Mount), (CompanionsDef.Quetzal, Place.Sky) };
+    static readonly (string id, Place land)[] Pets = { (CompanionsDef.Rabbit, Place.Plain), (CompanionsDef.Duckling, Place.Coast), (CompanionsDef.Tabby, Place.Town), (CompanionsDef.Panda, Place.Mount), (CompanionsDef.Capybara, Place.Coast), (CompanionsDef.Owlet, Place.Town), (CompanionsDef.Hedgehog, Place.Plain) };
     static readonly Place[] Kept = { Place.Plain, Place.Coast, Place.Mount, Place.Nether };
 
     static GameFlow NearFabled(string id, bool grown, string seed)
@@ -220,4 +220,33 @@ static partial class CoreTests
         f = Started(store.MainPath, "another"); f.Press(GameAction.Load); Equal(f.T("ui.load.done"), f.Message, "loading"); w = f.World; Equal(text, SaveCodec.Write(SaveCodec.Read(text, tuning, wind, WithArts(), Words())), "changed"); Check(w.CompanionOf(CompanionsDef.Dragon) is Companion d && d.Formed && d.Growth == 30 && w.CompanionOf(CompanionsDef.Rabbit) != null && w.GreatOf("taotie").Phase == GreatPhase.Slain, "forgotten");
     });
     static void NoKeepers(Dictionary<string, object> map) { if ((map["wilds"] as Dictionary<string, object>)?["greats"] is Dictionary<string, object> g) foreach (string k in new[] { "taotie", "hydra", "fenrir", "cerberus" }) g.Remove(k); }
+
+    static GameFlow AtSphinx(string seed = "w1", string save = "no-such-folder/slot.json") { GameFlow f = InLandOf(Place.Sky, seed, save); f.Autopilot = Idle; f.World.RehearseSphinx(); Frames(f, 2); Equal("sphinx", f.World.WildThing, "out of reach"); return f; }
+    static void AskRight(GameFlow f, int times) { for (int i = 0; i < times; i++) { Equal(4, f.TalkOptions.Count, "answers"); f.TalkOptions[f.World.RiddleSeat].Pick(); } }
+
+    static void SphinxAsks()
+    {
+        // She has a place of her own on dry cloud in every world, and the riddles are whole.
+        var spots = new HashSet<string>(); for (int n = 0; n < 24; n++) { World w = Started(seed: "map" + n).World; w.Place = Place.Sky; Vec2 at = w.SphinxAt; spots.Add(at.ToString()); Check(w.LandMap.Sky.Edge(at) < -0.8f && !w.LandMap.Ground.Solid.Exists(c => Vec2.Distance(c.Position, at) < c.Radius + 0.3f) && w.LandMap.Lairs.All(l => Vec2.Distance(l.at, at) > 3.5f), "badly placed in map" + n); }
+        Check(spots.Count > 20, "always the same island");
+        GameFlow f = AtSphinx(); World v = f.World; Equal(f.T("ui.sphinx.wakes"), f.Message, "it says nothing"); Check(v.Heard.Contains(World.SphinxMet) && f.FaunaMarks().Any(m => m.at.Equals(v.SphinxAt)), "not on the map");
+        for (int i = 0; i < v.Fauna.Riddles; i++) { string[] p = f.T("ui.riddle." + i).Split('|'); Check(p.Length == 5 && p.Distinct().Count() == 5 && p.All(x => x.Trim() == x && x.Length > 1), "riddle " + i); Whole(p[0]); } Check(f.T("ui.riddle." + v.Fauna.Riddles) == "ui.riddle." + v.Fauna.Riddles || f.T("ui.riddle." + v.Fauna.Riddles).StartsWith("["), "more riddles than it knows of");
+        // Wrong: closed until tomorrow. Tomorrow it asks other things.
+        f.Press(GameAction.Interact); Equal(GameScreen.Talk, f.Screen, "silent"); f.TalkOptions[0].Pick(); int first = v.RiddleNow; f.TalkOptions[(v.RiddleSeat + 1) % 4].Pick(); Equal(f.T("ui.sphinx.wrong"), f.TalkLine, "lets it pass"); CloseBoard(f); Frames(f, 2); f.Press(GameAction.Interact); Equal(f.T("ui.sphinx.shut"), f.TalkLine, "asks twice a day"); CloseBoard(f);
+        v.PassDays(1); Check(!v.SphinxSleeps && v.RiddleStep == 0, "still shut");
+        // Three right, one wish, and then nothing for a while.
+        var asked = new HashSet<int>(); f = AtSphinx("w2"); v = f.World; f.Press(GameAction.Interact); f.TalkOptions[0].Pick(); for (int i = 0; i < 3; i++) { asked.Add(v.RiddleNow); Whole(f.TalkLine); AskRight(f, 1); } Equal(3, asked.Count, "the same one again"); Equal(3, f.TalkOptions.Count, "wishes"); int had = v.Coins; f.TalkOptions[2].Pick(); Equal(had + v.Fauna.SphinxCoins, v.Coins, "coins"); Whole(f.TalkLine); CloseBoard(f); Frames(f, 2); f.Press(GameAction.Interact); Whole(f.TalkLine); Equal(0, f.TalkOptions.Count, "pays twice"); CloseBoard(f);
+        v.PassDays(v.SphinxRests); Equal(0, v.SphinxRests, "never again");
+    }
+
+    static void SphinxForesees()
+    {
+        for (int n = 0; n < 6; n++)
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "vandao-sphinx-" + Guid.NewGuid()); string save = Path.Combine(dir, "slot.json"); GameFlow f = AtSphinx("s" + n, save); World w = f.World; f.Press(GameAction.Interact); f.TalkOptions[0].Pick(); AskRight(f, 3); f.TalkOptions[0].Pick(); Whole(f.TalkLine); Check(w.Foretold.HasValue, "it saw nothing"); var (land, day, id) = w.Foretold.Value; Check(day > w.Day && day < w.Day + 40, "too far off: " + (day - w.Day)); Check(f.TalkLine.Contains(f.T("ui.beast.kind." + id)), "does not say who"); CloseBoard(f);
+            // It is so, whatever else has changed by then.
+            CompanionDef other = w.Beasts.Kinds.First(k => k.Rare && k.Land == land && k.Id != id); w.RehearseKin(other.Id, 1, 0); w.PassDays(day - w.Day); w.Place = land; Check(w.RareToday?.Id == id && !w.RareIsGrown, id + " did not come to " + land + " but " + w.RareToday?.Id); w.PassDays(1); Check(!w.Foretold.HasValue, "still coming");
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        }
+    }
 }

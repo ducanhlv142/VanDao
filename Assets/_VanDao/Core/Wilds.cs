@@ -413,7 +413,7 @@ namespace VanDao.Core
                     if (near == null) ReachForInsight(Try); // whatever else lies there comes first
                 }
                 if (InLand && !Hunted && !Chased) ReachForCritters(Try);
-                if (InLand && Greats != null && Beasts != null && !Hunted) ReachForFortune(Try);
+                if (InLand && Greats != null && Beasts != null && !Hunted) { ReachForFortune(Try); ReachForSphinx(Try); }
                 return near;
             }
         }

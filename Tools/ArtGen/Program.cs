@@ -45,6 +45,7 @@ static partial class ArtGen
         if (args.Length > 1 && args[0] == "kin") { KinSheet(args[1]); return 0; }
         if (args.Length > 1 && args[0] == "beasts") { BeastSheet(args[1], args.Length > 2); return 0; }
         if (args.Length > 0 && args[0] == "time") { TimeThem(); return 0; }
+        if (args.Length > 1 && args[0] == "apart") { ApartSheet(args[1]); return 0; }
         if (args.Length > 3 && args[0] == "seats") { SeatSheet(args[3], int.Parse(args[1]), args[2]); return 0; }
         if (args.Length > 1 && args[0] == "fortune") { FortuneSheet(args[1]); return 0; }
         if (args.Length > 2 && args[0] == "forms") { FormSheet(args[1], args[2].Split(',')); return 0; }

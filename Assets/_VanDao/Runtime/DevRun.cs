@@ -931,6 +931,22 @@ namespace VanDao
                 Check(World.Wild != null && World.Wild.Def == rare, "a cub is here: " + rare.Id);
                 yield return CloseBoards();
             }
+            if (World.SphinxHere)
+            {
+                yield return Safe();
+                World.RehearseSphinx();
+                yield return Frames(40);
+                yield return Tapped(Key.E);
+                yield return Frames(4);
+                Check(Flow.Screen == GameScreen.Talk && Flow.TalkOptions.Count == 2, "somebody asks: " + Flow.Message);
+                if (Flow.TalkOptions.Count == 2) Flow.TalkOptions[0].Pick();
+                for (int i = 0; i < World.Fauna.RiddlesAsked && Flow.TalkOptions.Count == 4; i++) { yield return Frames(20); Flow.TalkOptions[World.RiddleSeat].Pick(); }
+                Check(World.SphinxOwes && Flow.TalkOptions.Count == 3, "three right answers");
+                if (World.SphinxOwes) Flow.TalkOptions[0].Pick();
+                yield return Frames(20);
+                Debug.Log("[RUN] it said: " + Flow.TalkLine);
+                yield return CloseBoards();
+            }
             GreatState keeper = World.KeeperHere;
             if (keeper == null || keeper.Phase != GreatPhase.Abroad) yield break;
             string id = keeper.Def.Id;

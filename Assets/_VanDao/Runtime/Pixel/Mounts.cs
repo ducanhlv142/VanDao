@@ -10,7 +10,8 @@ namespace VanDao
         static readonly Dictionary<string, (int up, int ahead, bool stands)> seats = new Dictionary<string, (int, int, bool)>
         {
             ["ninetails"] = (30, 6, false), ["unicorn"] = (38, -2, false), ["whitetiger"] = (30, 0, false), ["moonwolf"] = (28, 0, false), ["pegasus"] = (38, 0, false), ["griffin"] = (32, 0, false), ["sleipnir"] = (38, 0, false),
-            ["phoenix"] = (46, -2, true), ["kunpeng"] = (56, 20, true), ["azuredragon"] = (50, 6, true), ["wyrm"] = (34, 0, false)
+            ["phoenix"] = (46, -2, true), ["kunpeng"] = (56, 20, true), ["azuredragon"] = (50, 6, true), ["wyrm"] = (34, 0, false),
+            ["xuanwu"] = (34, 0, false), ["ninetusk"] = (47, -4, false), ["ninemane"] = (42, -2, false), ["nghe"] = (34, -4, false), ["lacbird"] = (48, -2, true), ["ninedeer"] = (40, -2, false), ["quetzal"] = (50, 6, true)
         };
         static (int up, int ahead, bool stands)? On(string id) => seats.TryGetValue(id, out var s) ? s : id.EndsWith("fox", System.StringComparison.Ordinal) ? seats["ninetails"] : id == CompanionsDef.FrostWyrm ? seats["wyrm"] : id.EndsWith("dragon", System.StringComparison.Ordinal) || id == CompanionsDef.YingLong ? seats["azuredragon"] : ((int, int, bool)?)null;
         static float SizeOf(int stage) => stage == 0 ? 0.47f : stage == 1 ? 1 : stage == 2 ? 1.06f : 1.12f;
