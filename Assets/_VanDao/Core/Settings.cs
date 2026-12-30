@@ -9,7 +9,7 @@ namespace VanDao.Core
         MoveUp, MoveDown, MoveLeft, MoveRight, Dash, Interact,
         SlotLeft, SlotRight, Slot1, Slot2, Slot3, Slot4, Slot5, Slot6, Slot7, Slot8, Slot9, Slot10,
         Draw, Circuit, Core, Gaze, Ride, Soul, Beast, Steed,
-        Inventory, SwapOutfit, Skills, Map, Log, Help, Save, Load, Retry, Mute
+        Inventory, SwapOutfit, Skills, Map, Log, Help, Save, Load, Retry, Mute, Ledger
     }
 
     /// <summary>Which key does what. Keys are plain names, the ones the input system uses, plus the mouse buttons.</summary>
@@ -29,7 +29,7 @@ namespace VanDao.Core
             for (int i = 0; i < 10; i++) Set(Control.Slot1 + i, "Digit" + (i + 1) % 10);
             Set(Control.Draw, "F"); Set(Control.Circuit, "X"); Set(Control.Core, "C"); Set(Control.Gaze, "V"); Set(Control.Ride, "G"); Set(Control.Soul, "H"); Set(Control.Beast, "B"); Set(Control.Steed, "Z");
             Set(Control.Inventory, "I"); Set(Control.SwapOutfit, "Tab"); Set(Control.Skills, "K"); Set(Control.Map, "M"); Set(Control.Log, "L"); Set(Control.Help, "F1");
-            Set(Control.Save, "F5"); Set(Control.Load, "F9"); Set(Control.Retry, "R"); Set(Control.Mute, "N");
+            Set(Control.Save, "F5"); Set(Control.Load, "F9"); Set(Control.Retry, "R"); Set(Control.Mute, "N"); Set(Control.Ledger, "J");
         }
 
         readonly string[,] keys = (string[,])Usual.Clone();
@@ -266,7 +266,7 @@ namespace VanDao.Core
             ("move", new[] { Control.MoveUp, Control.MoveDown, Control.MoveLeft, Control.MoveRight, Control.Dash, Control.Interact }),
             ("slots", new[] { Control.SlotLeft, Control.SlotRight, Control.Slot1, Control.Slot2, Control.Slot3, Control.Slot4, Control.Slot5, Control.Slot6, Control.Slot7, Control.Slot8, Control.Slot9, Control.Slot10 }),
             ("arts", new[] { Control.Draw, Control.Circuit, Control.Core, Control.Gaze, Control.Ride, Control.Soul, Control.Beast, Control.Steed }),
-            ("boards", new[] { Control.Inventory, Control.SwapOutfit, Control.Skills, Control.Map, Control.Log, Control.Help }),
+            ("boards", new[] { Control.Inventory, Control.SwapOutfit, Control.Skills, Control.Map, Control.Ledger, Control.Log, Control.Help }),
             ("game", new[] { Control.Save, Control.Load, Control.Retry, Control.Mute })
         };
 

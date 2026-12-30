@@ -250,6 +250,7 @@ namespace VanDao.Core
             if (Way == null) return amount;
             if (HasCore && Charge >= Way.ChargeGuard) { Charge -= Way.ChargeGuard; Emit(EventKind.CoreGuarded, PlayerPos); return -1; }
             if (Storming && Watched && !lenderSpent) { lenderSpent = true; Emit(EventKind.LenderShielded, PlayerPos); return -1; }
+            if (Storming && !rifting && GraceTakesBolt()) return -1;
             if (Storming && pillWorking) amount -= amount * Way.PillPercent / 100;
             if (Shelled)
             {
@@ -284,7 +285,7 @@ namespace VanDao.Core
         public bool CanBreakThrough => QuietAtVein && ReadyToAscend;
         /// <summary>Before the qi is full. Every tenth that is missing comes back as one more bolt.</summary>
         public bool CanForce => QuietAtVein && !ReadyToAscend && Realm < Realm.Soul && KnowsWayOut && Pages >= FullPages && Progress >= FullProgress / 100 * Way.ForcePercent;
-        public int BoltsToCome => Trial.Bolts + (FullProgress - Progress + FullProgress / 10 - 1) / (FullProgress / 10);
+        public int BoltsToCome => Trial.Bolts + (FullProgress - Progress + FullProgress / 10 - 1) / (FullProgress / 10) + KarmaBolts;
         public bool CanSpar => QuietAtVein && HasCircuit || AtSeat;
         public bool CanMend => QuietAtVein && Array.IndexOf(Grades, Grade.Flawed) >= 0;
         public bool CanBuyPill => Free && Way != null && !HasPill && Realm < Realm.Soul && Progress >= FullProgress / 2 && Coins >= Way.PillCoins;
@@ -318,7 +319,7 @@ namespace VanDao.Core
             Bolts.Clear(); Sparks.Clear(); BurntWood.Clear();
             ClearArts();
             SparksTaken = TrialHits = Charge = 0;
-            lenderSpent = guardSpent = shadeBeaten = wardSpent = false;
+            lenderSpent = guardSpent = shadeBeaten = wardSpent = stormGraced = false;
             Shade = ShadePhase.None;
             beast = null;
             Hunted = false;
@@ -398,6 +399,7 @@ namespace VanDao.Core
             if (Sparring) { EndSpar("lost"); return; }
             if (OnRiver) { RiverDown(); return; }
             if (ArrayOn) { ArrayDown(); return; }
+            if (RoadDuelling) { if (!StoodUpFor()) RoadDuelLost(); return; }
             if (Hunted) { if (!StoodUpFor()) WildDown(); return; }
             if (GuardId != null && !guardSpent)
             {
@@ -659,7 +661,7 @@ namespace VanDao.Core
             var list = new List<TalkOption>();
             void Do(string text, Action act) => list.Add(new TalkOption { Text = text, Pick = () => { Open(GameScreen.Play); act(); } });
             bool storm = w.CanBreakThrough || w.CanForce;
-            string text = storm ? Fill(T(w.CanBreakThrough ? "ui.vein.ready" : "ui.vein.early"), w.BoltsToCome, RealmName(w.Realm + 1)) : T("ui.vein.calm");
+            string text = storm ? Fill(T(w.CanBreakThrough ? "ui.vein.ready" : "ui.vein.early"), w.BoltsToCome, RealmName(w.Realm + 1)) + (w.KarmaBolts > 0 ? " " + Fill(T("ui.road.storm"), w.Grudges, w.KarmaBolts) : "") : T("ui.vein.calm");
             if (storm)
             {
                 text += "\n" + T(w.Realm == Realm.Qi ? "ui.vein.first" : w.Realm == Realm.Foundation ? "ui.vein.second" : "ui.vein.third");

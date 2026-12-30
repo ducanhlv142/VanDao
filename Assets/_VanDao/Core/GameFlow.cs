@@ -7,7 +7,7 @@ namespace VanDao.Core
     public enum GameScreen { Help, Play, Pause, Wardrobe, Talk, Naming, Skills, Maker, Bag, Map, Title, Slots, Settings, Log, Trade, Fallen }
 
     /// <summary>Things a player can ask for, whatever key they are bound to.</summary>
-    public enum GameAction { SlotLeft, SlotRight, SlotSwift, Interact, Inventory, SwapOutfit, Retry, Save, Load, Help, Back, Quit, Choice1, Choice2, Choice3, Choice4, Choice5, Choice6, Choice7, Choice8, Choice9, Choice10, Circuit, Core, Skills, Up, Down, Prev, Next, Map, Gaze, Ride, Soul, Beast, Steed, Log, Mute, Erase }
+    public enum GameAction { SlotLeft, SlotRight, SlotSwift, Interact, Inventory, SwapOutfit, Retry, Save, Load, Help, Back, Quit, Choice1, Choice2, Choice3, Choice4, Choice5, Choice6, Choice7, Choice8, Choice9, Choice10, Circuit, Core, Skills, Up, Down, Prev, Next, Map, Gaze, Ride, Soul, Beast, Steed, Log, Mute, Erase, Ledger }
 
     /// <summary>Text of the data files, however the host loads them.</summary>
     public sealed class GameData
@@ -246,6 +246,7 @@ namespace VanDao.Core
                             else if (World.ThingInReach != RiverThing.None && !NearerToHer) TouchRiver();
                             else if (World.AtGrave) TouchGrave();
                             else if (World.CanTendLamp || World.LampInNeed >= 0) press = Command.Tend;
+                            else if (RoadInReach) TouchRoad();
                             else if (DropBefore) PickUpDropped();
                             else if (SpotBefore is SpotState near) OpenSpot(near);
                             else if (CrateBefore) TouchHaul(World.WildThing);
@@ -277,6 +278,7 @@ namespace VanDao.Core
                         case GameAction.Back: OpenMenu(GameScreen.Pause); break;
                         case GameAction.Help: Open(GameScreen.Help); break;
                         case GameAction.Log: OpenLog(); break;
+                        case GameAction.Ledger: if (!World.Dreaming) OpenRoadBook(); break;
                     }
                     break;
                 case GameScreen.Pause:
@@ -345,6 +347,7 @@ namespace VanDao.Core
             if (Screen == GameScreen.Play) TellMountNews();
             Bar.Meet(World);
             if (Guided) TypeOn(seconds);
+            RunRoad();
             if (Screen != GameScreen.Play) return;
             carryMs += seconds * 1000;
             while (carryMs >= VanDao.Core.World.TickMs && Screen == GameScreen.Play)
@@ -474,6 +477,7 @@ namespace VanDao.Core
             : World.AtGrave ? GravePrompt
             : World.CanTendLamp && World.Action == PlayerAction.None ? T("ui.prompt.lamp")
             : World.LampInNeed is int lamp && lamp >= 0 ? World.Action != PlayerAction.None ? null : T(World.TempleLamps[lamp].Lit ? "ui.prompt.steady" : "ui.prompt.relight")
+            : RoadInReach ? RoadPrompt
             : DropBefore ? DropPrompt
             : SpotBefore is SpotState near ? SpotPrompt(near)
             : CrateBefore ? HaulPrompt(World.WildThing)

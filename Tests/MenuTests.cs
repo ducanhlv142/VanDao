@@ -165,7 +165,7 @@ static partial class CoreTests
         Check(f.Move.X == 1 && f.Move.Y == 1 && f.HeldSlots == (1 << SkillBar.Right | 1 << 2), "held keys");
         Equal(GameAction.Choice10, f.ActionOf("Digit0"), "0 is the tenth");
         Equal(null, f.ActionOf("UpArrow"), "an arrow walks in play");
-        Equal(null, f.ActionOf("J"), "a key without a use");
+        Equal(null, f.ActionOf("P"), "a key without a use");
         f.PressKey("I"); Equal(GameScreen.Bag, f.Screen, "the bag"); Equal(GameAction.Up, f.ActionOf("UpArrow"), "an arrow chooses in a list"); Equal(GameAction.Up, f.ActionOf("W"), "so does what walks up");
         f.PressKey("I"); f.PressKey("K"); Equal(GameScreen.Skills, f.Screen, "the bar");
     }

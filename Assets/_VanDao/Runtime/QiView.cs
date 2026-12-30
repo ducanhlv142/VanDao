@@ -63,8 +63,8 @@ namespace VanDao
                 case EventKind.GuardStepped: Wave(at, 1.6f, JadeQi); shake = Mathf.Max(shake, 0.1f); break;
                 case EventKind.BoltStruck: Lightning(at); break;
                 case EventKind.SparkTaken: bits.Burst(Bit.Qi, 14, SelfAt(w) + Vector2.up * Body, 1.2f, 0.6f, 0.12f); Wave(SelfAt(w), 0.7f, Violet); break;
-                case EventKind.ShadeCame: case EventKind.ShadeGone: if (w.RivalId == null && !w.RaidOn) bits.Burst(Bit.Shade, 26, at + Vector2.up * Body, 1.6f, 0.9f, 0.4f); break;
-                case EventKind.ShadeHit: bits.Burst(w.RivalId == null && !w.RaidOn ? Bit.Shade : Bit.Spark, 10, at + Vector2.up * Body, 2, 0.45f, 0.26f); Hit(0.045f, 0.06f); break;
+                case EventKind.ShadeCame: case EventKind.ShadeGone: if (w.RivalId == null && !w.RaidOn && !w.RoadDuelling) bits.Burst(Bit.Shade, 26, at + Vector2.up * Body, 1.6f, 0.9f, 0.4f); break;
+                case EventKind.ShadeHit: bits.Burst(w.RivalId == null && !w.RaidOn && !w.RoadDuelling ? Bit.Shade : Bit.Spark, 10, at + Vector2.up * Body, 2, 0.45f, 0.26f); Hit(0.045f, 0.06f); break;
                 case EventKind.ShadeStruck: strikeAge = 0; strikeAngle = AngleOf(w.ShadeFacing); if (w.FightsGreat) GreatEvent(e, w); else PierEvent(e, w); break;
                 case EventKind.GreatNear: case EventKind.GreatWarns: case EventKind.GreatTricks: case EventKind.Rustle: GreatEvent(e, w); break;
                 case EventKind.ThreadCut: case EventKind.ChainWrapped: case EventKind.ChainBroke: case EventKind.GuideLampHit: case EventKind.SealLit: PierEvent(e, w); break;
@@ -91,6 +91,7 @@ namespace VanDao
                 case EventKind.NameRemembered: case EventKind.KidHeld: case EventKind.KidFreed: case EventKind.KidRan: case EventKind.EscortEnded: NetherEvent(e); break;
                 case EventKind.DreamGift: case EventKind.DreamRoomCleared: case EventKind.DreamRoomLost: case EventKind.DreamWoke: case EventKind.ShapeRose: case EventKind.ShapeStrikes: case EventKind.ShapeHit: case EventKind.ShapeFell: case EventKind.OrbCut: case EventKind.StarFell:
                 case EventKind.ShardCaught: case EventKind.ShardFaded: case EventKind.LampHurt: case EventKind.DoubleCut: case EventKind.RingCut: case EventKind.CrescentCut: case EventKind.EchoStruck: case EventKind.KnotTied: case EventKind.KnotLoosed: DreamEvent(e); break;
+                case EventKind.RoadStumbled: case EventKind.RoadCut: case EventKind.MoteCame: case EventKind.MoteCut: case EventKind.MoteStruck: case EventKind.BowlLifted: case EventKind.ThreadTied: case EventKind.ThreadLoosed: case EventKind.GraceShielded: RoadEvent(e, w); break;
                 case EventKind.TrialEnded:
                     if (e.Tag == "failed" || e.Tag == "great_down" || e.Tag.StartsWith("spar_")) break;
                     Wave(at, 5, w.Realm == Realm.Soul ? SoulQi : w.Realm == Realm.Core ? GoldQi : JadeQi);
@@ -277,10 +278,10 @@ namespace VanDao
 
         void ShowShade(World w, float dt)
         {
-            bool thief = w.Foe != null && w.Foe.Id == World.Bandit, rival = w.RivalId != null || thief, here = w.ShadeHere && (rival || w.Foe.Id == "shade" || w.Foe.Id == "mirror"), came = here && !shade.gameObject.activeSelf;
+            bool thief = w.Foe != null && w.Foe.Id == World.Bandit, met = w.Foe != null && w.Foe.Id.StartsWith(World.RoadFoe, System.StringComparison.Ordinal), rival = w.RivalId != null || thief || met, here = w.ShadeHere && (rival || w.Foe.Id == "shade" || w.Foe.Id == "mirror"), came = here && !shade.gameObject.activeSelf;
             if (shade.gameObject.activeSelf != here) shade.gameObject.SetActive(here);
             if (!here) return;
-            Look wears = thief ? Wardrobe.Bandit : rival ? Wardrobe.Person(w, w.RivalId) : default;
+            Look wears = met ? DressOf(w, w.RoadFighter) : thief ? Wardrobe.Bandit : rival ? Wardrobe.Person(w, w.RivalId) : default;
             shade.Dress(rival ? wears : w.ShadeOf == "duelist" ? Wardrobe.Duelist : w.ShadeOf == "lender" ? Wardrobe.Lender : Wardrobe.Player(flow.Catalog, flow.Session.Appearance, w));
             Vector2 at = w.ShadePos.ToUnity();
             if (came) lastShade = at;

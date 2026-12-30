@@ -215,6 +215,7 @@ namespace VanDao.Core
             Once(folk.Wilds.Dream.OwnItem, "folk.wilds.dream.sand.ownItem");
             foreach (GreatDef g in folk.Wilds.Greats.All) Once(g.PrizeId, "folk.wilds.greats");
             foreach (GreatDef g in folk.Wilds.Greats.Keepers) Once(g.PrizeId, "folk.wilds.greats.keepers");
+            foreach (string id in folk.Wilds.Karma.Gifts(cat)) Once(id, "folk.wilds.karma");
             AlchemyDef brew = folk.Wilds.Alchemy;
             foreach (HerbDef h in brew.Herbs) if (cat.Find(h.Id)?.Herb != true) throw new DataException("folk.wilds.alchemy.herbs: no such herb among the items: " + h.Id);
             foreach (PillDef p in brew.Pills) if (cat.Find(p.Id)?.Pill != true) throw new DataException("folk.wilds.alchemy.pills: no such pill among the items: " + p.Id);

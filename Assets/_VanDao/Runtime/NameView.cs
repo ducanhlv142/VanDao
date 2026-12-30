@@ -50,12 +50,13 @@ namespace VanDao
 
         const float TalkZoom = 0.60f;
         float closeUp;
-        bool Talking => (flow.Screen == GameScreen.Talk || flow.Screen == GameScreen.Trade || flow.Screen == GameScreen.Log) && flow.TalkingTo != null && !flow.World.SoulOut;
+        bool Talking => (flow.Screen == GameScreen.Talk || flow.Screen == GameScreen.Trade || flow.Screen == GameScreen.Log) && (flow.TalkingTo != null || OnRoadTalk(flow.World)) && !flow.World.SoulOut;
+        bool OnRoadTalk(World w) => flow.Screen == GameScreen.Talk && w.Road != null && w.Road.Land == w.Place && Vector2.Distance(w.Road.At.ToUnity(), SelfAt(w)) < 4;
 
         /// <summary>Between the two who talk, and higher than the middle, because the words take the lower part of the window.</summary>
         Vector2 TalkFocus(World w, float halfH)
         {
-            Vector2 me = SelfAt(w), them = flow.TalkingTo == World.DuelistId ? duelistAt : w.WhereIs(flow.TalkingTo).ToUnity();
+            Vector2 me = SelfAt(w), them = flow.TalkingTo == null ? w.Road.At.ToUnity() : flow.TalkingTo == World.DuelistId ? duelistAt : w.WhereIs(flow.TalkingTo).ToUnity();
             if (Vector2.Distance(me, them) > 5) them = me; // over a line, or already gone
             return (me + them) / 2 + new Vector2(0, 0.9f - halfH * 0.30f);
         }

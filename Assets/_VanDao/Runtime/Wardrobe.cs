@@ -102,6 +102,40 @@ namespace VanDao
             }
         }
 
+        /// <summary>Whoever is met on the road. The one who wears the player's clothes is dressed by whoever knows what those are.</summary>
+        public static Look Wayfarer(string look)
+        {
+            string id = look.Substring(5);
+            Look Of(float stance, float broad, float tall, Habit habit) => new Look { Body = "road_" + id, Hair = "road_" + id, Stance = stance, Broad = broad, Tall = tall, Habit = habit };
+            Look Armed(Look k, string weapon) { k.Weapon = weapon; k.Scabbard = weapon == "sword"; return k; }
+            Look Staff(Look k) { k.Pole = true; return k; }
+            switch (id)
+            {
+                case "disciple": return Of(6, 0.86f, 0.95f, Habit.Folded);
+                case "senior": return Armed(Of(7.5f, 0.98f, 1.06f, Habit.Scabbard), "sword");
+                case "trickster": return Of(8, 0.92f, 0.98f, Habit.Akimbo);
+                case "hermit": return Of(7, 0.94f, 1.02f, Habit.Folded);
+                case "granny": return Staff(Of(6, 0.9f, 0.85f, Habit.Pole));
+                case "bandit": return Armed(Of(9, 1, 1, Habit.Akimbo), "dao");
+                case "brute": return Of(11, 1.24f, 1.12f, Habit.Plain);
+                case "elder": return Staff(Of(8, 1.04f, 0.97f, Habit.Pole));
+                case "fruitman": return Of(7.5f, 0.96f, 1, Habit.Folded);
+                case "kid": return Of(5.5f, 0.8f, 0.76f, Habit.Plain);
+                case "widow": return Of(6, 0.88f, 0.96f, Habit.Folded);
+                case "girl": return Of(6, 0.8f, 0.78f, Habit.Strap);
+                case "master": return Armed(Of(7, 0.88f, 0.96f, Habit.Folded), "weapon.trainingsword");
+                case "plain": return Of(7, 0.96f, 0.99f, Habit.Plain);
+                case "talisman": return Of(7, 0.88f, 0.98f, Habit.Akimbo);
+                case "spear": return Staff(Of(8.5f, 0.98f, 1.04f, Habit.Pole));
+                case "umbrella": return Of(5.5f, 0.86f, 1, Habit.Folded);
+                case "courier": return Of(7, 0.94f, 1, Habit.Plain);
+                case "porter": return Of(10, 1.12f, 1, Habit.Strap);
+                case "monk": return Of(11, 1.24f, 1.08f, Habit.Akimbo);
+                case "runner": return Of(10.5f, 1.14f, 1.03f, Habit.Akimbo);
+                default: throw new DataException("Nobody has drawn " + look);
+            }
+        }
+
         /// <summary>A pupil holds a wooden sword in the yard, and nothing anywhere else.</summary>
         public static Look InTheYard(string trade) { Look k = Of(trade).Look; k.Weapon = "weapon.trainingsword"; return k; }
 

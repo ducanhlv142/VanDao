@@ -37,7 +37,7 @@ namespace VanDao
     {
         public Facing Facing;
         public float Stride, Time, BladeAngle, Lean, Fallen, Twist;
-        public bool Moving, HasBlade, Reaching, Tending, Flash;
+        public bool Moving, HasBlade, Reaching, Tending, Flash, Seated;
         public int Wounds;
     }
 
@@ -181,6 +181,7 @@ namespace VanDao
             float settle = side ? 0 : (front ? 1 : -1) * idle * (1.5f + 0.4f * drift);
             float lean = p.Lean + (side ? dir * (6 * m + 5 * twist + (looming ? 2 : 0)) : Cos(p.BladeAngle) * 4 * twist - settle * 0.9f + m * sin * 0.8f);
             var hip = new Vec2(settle + (side ? dir * 3 * twist : 0), -(k.Hips > 0 ? k.Hips : 56) * tall + 1.4f + idle * 0.3f * breath + m * (3.4f * sin * sin - 0.6f) + 2 * Math.Abs(twist));
+            if (p.Seated) { hip = new Vec2(hip.X * 0.3f, -13 * tall + 0.3f * breath); lean *= 0.4f; }
             var chest = new Vec2(hip.X + lean, hip.Y - (k.Back > 0 ? k.Back : 33) * tall + 0.4f - 0.7f * breath * (1 - m) + (looming ? 1.2f : 0) + (front ? 1.5f : 0) * Math.Max(0, twist));
             var head = new Vec2(chest.X + lean * 0.3f + (side ? dir * (2 + (looming ? 2 : 0)) : settle * 0.35f), chest.Y - 17 + (looming ? 1.4f : 0) + m * 0.8f * cos * cos);
             float nod = side ? -dir * (1.5f * m + 3 * twist) + idle * drift : settle * 1.5f + idle * 1.2f * drift;
@@ -226,6 +227,12 @@ namespace VanDao
                 }
             }
 
+            if (p.Seated && !p.Tending) // palms on the knees
+            {
+                handL = new Vec2(side ? dir * 17 : outL * 17 * broad, hip.Y - 3);
+                handR = new Vec2(side ? dir * 13 : outR * 17 * broad, hip.Y - 3);
+            }
+
             // Hands follow through instead of jumping from one pose to the next.
             handR -= chest;
             handL -= chest;
@@ -252,6 +259,14 @@ namespace VanDao
                 }
                 else foot = new Vec2(at * (k.Stance + 2 * Math.Max(0, twist)) * (1 - 0.35f * m) + settle * 0.25f, -4 - 9 * lift + (front ? 1 : -1) * ahead * 3 * m - (at * settle < 0 ? 0.6f : 0));
                 Slot leg = s > 0 ? Slot.LegR : Slot.LegL;
+                if (p.Seated) // crossed, one shin before the other
+                {
+                    foot = side ? new Vec2(dir * (s > 0 ? 9 : 15), -4) : new Vec2(-at * 7, s > 0 ? -3 : -5);
+                    Vec2 bent = side ? new Vec2(dir * 21, -9) : new Vec2(at * 23 * broad, -8);
+                    curves[(int)leg] = new Curve { A = top, E = bent, B = foot, L1 = Thigh, L2 = Shin, Widen = limbs };
+                    Put(s > 0 ? Slot.BootR : Slot.BootL, foot.X, foot.Y, side ? 0 : at * 60);
+                    continue;
+                }
                 if (side) foot = Limb(leg, top, foot, Thigh, Shin, k.Hips > 0 ? tall * k.Hips / 56 : tall, new Vec2(dir, 0));
                 else // seen end on, a raised leg looks shorter instead of bending sideways
                 {
@@ -283,7 +298,7 @@ namespace VanDao
             float hang = side ? -dir * 0.05f : 0;
             q = OnHead(side ? -7 * dir : 0, -2); Hang(Slot.HairLong, q, hang + hair.X * 0.35f, hang + hair.X * 1.3f, 58, 1, side ? 0.6f : 1);
             q = OnHead(side ? -6 * dir : 0, -14); Hang(Slot.Tail, q, hair.X * 0.3f, hair.X * 1.25f, 50);
-            Hang(Slot.Skirt, hip, cloth.X * 0.3f, cloth.X + (side ? 0.05f * m * Sin(2 * p.Stride) : 0), 40, tall * (1 - 0.03f * m * sin * sin), girth);
+            Hang(Slot.Skirt, hip, cloth.X * 0.3f, cloth.X + (side ? 0.05f * m * Sin(2 * p.Stride) : 0), 40, tall * (p.Seated ? 0.36f : 1 - 0.03f * m * sin * sin), p.Seated ? girth * 1.5f : girth);
             foreach (Slot arm in new[] { Slot.ArmL, Slot.ArmR })
             {
                 ref Curve c = ref curves[(int)arm];

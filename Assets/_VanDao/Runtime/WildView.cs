@@ -47,6 +47,7 @@ namespace VanDao
             MakeMount(people, fx);
             MakeNether(people, fx);
             MakeDream(people, fx);
+            MakeRoad(people);
         }
 
         /// <summary>Never stretched: a wide foot gets a picture of its own.</summary>
@@ -118,7 +119,7 @@ namespace VanDao
         /// <summary>A beast or the guardian. One's own reflection is drawn as a person, see ShowShade.</summary>
         void ShowFoe(World w)
         {
-            string body = w.ShadeHere && w.Foe.Id != "shade" && w.Foe.Id != "mirror" && w.Foe.Id != World.Bandit && w.RivalId == null ? "foe_" + w.Foe.Id : null;
+            string body = w.ShadeHere && w.Foe.Id != "shade" && w.Foe.Id != "mirror" && w.Foe.Id != World.Bandit && !w.RoadDuelling && w.RivalId == null ? "foe_" + w.Foe.Id : null;
             foeBody.enabled = body != null;
             if (body == null) return;
             if (w.FightsGreat) { ShowGreatBody(w); return; }

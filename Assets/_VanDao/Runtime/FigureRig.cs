@@ -20,7 +20,7 @@ namespace VanDao
         SpriteRenderer shadow, view;
         SortingGroup group;
         Look look;
-        bool dressed, flashing, stale = true, shutBefore, armedBefore;
+        bool dressed, flashing, stale = true, shutBefore, armedBefore, seatedBefore;
         int woundsBefore;
         Facing facingBefore;
         float next, timeBefore = -1, strideBefore, bladeBefore, fallenBefore;
@@ -82,12 +82,12 @@ namespace VanDao
             puppet.Solve(p, look, ground.x);
             float beat = Mathf.Repeat(p.Time, 7.3f), now = Time.unscaledTime;
             bool shut = p.Fallen > 0.5f || beat < 0.12f || beat > 3.1f && beat < 3.21f || beat > 3.4f && beat < 3.5f;
-            bool turned = stale || p.Facing != facingBefore || p.HasBlade != armedBefore || p.Wounds != woundsBefore || shut != shutBefore;
+            bool turned = stale || p.Facing != facingBefore || p.Seated != seatedBefore || p.HasBlade != armedBefore || p.Wounds != woundsBefore || shut != shutBefore;
             bool busy = p.Moving || p.Reaching || p.Stride != strideBefore || p.BladeAngle != bladeBefore || p.Fallen != fallenBefore;
             if (!turned && (now < next || !view.isVisible || p.Time == timeBefore && !busy)) return;
             next = now + (busy ? Busy : Calm);
             stale = false;
-            facingBefore = p.Facing; armedBefore = p.HasBlade; woundsBefore = p.Wounds; shutBefore = shut;
+            facingBefore = p.Facing; seatedBefore = p.Seated; armedBefore = p.HasBlade; woundsBefore = p.Wounds; shutBefore = shut;
             timeBefore = p.Time; strideBefore = p.Stride; bladeBefore = p.BladeAngle; fallenBefore = p.Fallen;
 
             painter.Paint(puppet, look, p, shut);

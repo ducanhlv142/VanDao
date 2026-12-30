@@ -33,6 +33,7 @@ namespace VanDao.Core
         public MountDef Mount;
         public NetherDef Nether;
         public DreamDef Dream;
+        public KarmaDef Karma;
         public VeinsDef Veins;
         public AlchemyDef Alchemy;
         public HaulDef Haul;
@@ -105,6 +106,7 @@ namespace VanDao.Core
             d.People.AddRange(d.Nether.Late);
             d.Dream = DreamDef.Parse(o.Object("dream"), person);
             d.People.Add(d.Dream.Seller);
+            d.Karma = KarmaDef.Parse(o.Object("karma"));
             foreach (DreamerDef x in d.Dream.Dreamers) if (x.Trade != "fisher" && x.Trade != "porter" && !d.People.Exists(v => v.Trade == x.Trade)) throw new DataException(o.Where + ".dream.dreamers: nobody is the " + x.Trade);
             string Who(string trade) => (d.People.Find(v => v.Trade == trade) ?? throw new DataException(o.Where + ".people: nobody is the " + trade)).Id;
             d.CollierId = Who("collier");
@@ -288,6 +290,7 @@ namespace VanDao.Core
             plainState = coastState = townState = skyState = mountState = netherState = shownLand = null;
             ResetMount();
             ResetNether();
+            ResetKarma();
             Dream = null; DreamSand = DreamRuns = DreamDeep = 0;
             if (Goods == null || Wilds == null) return;
             Deal(Goods.Bundles, new StableRandom(Seed, "wilds", "finds"), Place.Crossing);
@@ -355,6 +358,7 @@ namespace VanDao.Core
         void ComeTo(Place to)
         {
             LeaveHaul();
+            LeaveRoad();
             QuietArray();
             QuietMount();
             QuietNether();
@@ -470,6 +474,7 @@ namespace VanDao.Core
             bool trial = rifting;
             Hunted = rifting = false;
             beast = null;
+            if (RoadDuelling) { RoadFoeDown(); return; }
             if (RaidOn) { FighterDown(); return; }
             if (trial) { RiftWon(); return; }
             if (InLand) { LairDown(fallen); return; }

@@ -347,6 +347,13 @@ namespace VanDao
                     case EventKind.RingCut: Play("splash"); break;
                     case EventKind.EchoStruck: Play("slash"); break;
                     case EventKind.KnotTied: Play("locked"); break;
+                    case EventKind.RoadNoticed: case EventKind.RoadCalled: Play("alert"); break;
+                    case EventKind.RoadSettled: Play(e.Tag == "poor" ? "lost" : "won"); break;
+                    case EventKind.MoteCut: case EventKind.BowlsSwapped: Play("catch"); break;
+                    case EventKind.MoteStruck: Play("danger"); break;
+                    case EventKind.BowlLifted: Play("spark"); break;
+                    case EventKind.ThreadTied: case EventKind.ThreadLoosed: Play("peace"); break;
+                    case EventKind.GraceShielded: Play("ascend"); break;
                     case EventKind.KnotLoosed: Play("lit"); break;
                     case EventKind.NightBegan: Play("danger"); break;
                     case EventKind.ClimberCame: if (e.Tag == "first") Play("alert"); break;

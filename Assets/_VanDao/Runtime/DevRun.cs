@@ -515,6 +515,7 @@ namespace VanDao
                 if (to == Place.Plain) yield return OnTheMountain();
                 if (to == Place.Plain) yield return OnTheFarBank();
                 if (to == Place.Plain) yield return OnThePillows();
+                if (to == Place.Plain) yield return MetOnTheRoad();
                 yield return OutOfTheBody();
                 yield return WhereSomebodySat();
                 yield return WithTheYoung();
@@ -1408,6 +1409,57 @@ namespace VanDao
             Flow.Press(GameAction.Interact);
             yield return Frames(10);
             Check(World.AtPlain, "down on the plain again, not " + World.Place);
+        }
+
+        /// <summary>Everybody who can be met stands there once, and each thing that can be done for them is done to its end.</summary>
+        IEnumerator MetOnTheRoad()
+        {
+            if (World.Karma == null || !World.AtPlain) yield break;
+            yield return Safe();
+            Flow.RoadsAlive = true;
+            Flow.Autopilot = Still;
+            var held = new List<KarmaThread>(World.Ties);
+            Core.Vec2 field = World.PillowsAt + new Core.Vec2(-3, -3);
+            foreach (RoadStory s in World.Karma.Stories)
+                foreach (RoadAct a in s.Acts)
+                {
+                    World.RehearseHealth();
+                    World.RehearseStand(field);
+                    World.RehearseRoad(s.Id, a.Id);
+                    World.RehearseStand(World.Road.People[0].Position + new Core.Vec2(0, -1.1f));
+                    yield return Frames(6);
+                    Check(Flow.InteractPrompt != null, "somebody to talk to: " + a.Text);
+                    Flow.Press(GameAction.Interact);
+                    yield return Frames(2);
+                    Check(Flow.Screen == GameScreen.Talk && Flow.TalkOptions.Count > 0, "they say something: " + a.Text);
+                    if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
+                }
+            foreach (var (story, act, play) in new[] { ("granny", "2t", RoadPlay.Duel), ("fruit", "1", RoadPlay.Chase), ("sitter", "1", RoadPlay.Guard), ("granny", "1", RoadPlay.Escort), ("cups", "3", RoadPlay.Cups) })
+            {
+                World.RehearseHealth();
+                World.RehearseStand(field);
+                World.RehearseRoad(story, act);
+                World.RehearseStand(World.Road.People[0].Position + new Core.Vec2(0, -1.1f));
+                yield return Frames(4);
+                World.Answer(World.Road.Act.Options.Find(o => o.Play == play));
+                Check(World.RoadPlaying && World.Road.Doing.Play == play, "it is played: " + play);
+                for (int i = 0; i < 240 && World.RoadPlaying; i++) { World.RehearseHealth(); yield return null; }
+                Check(Flow.ErrandLine != null || !World.RoadPlaying, "what to do is said: " + play);
+                World.RehearseRoadEnd("good");
+                for (int i = 0; i < 400 && Flow.Screen == GameScreen.Play; i++) yield return null;
+                Check(Flow.Screen == GameScreen.Talk, "what came of it is told: " + play);
+                if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
+            }
+            Flow.Press(GameAction.Ledger);
+            yield return Frames(3);
+            Check(Flow.Screen == GameScreen.Talk && Flow.TalkLine.Length > 20, "the book of what is owed");
+            if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
+            World.Ties.Clear();
+            World.Ties.AddRange(held);
+            Flow.RoadsAlive = false;
+            World.RehearseStand(field);
+            for (int i = 0; i < 1200 && World.Road != null; i++) yield return null;
+            yield return Safe();
         }
 
         /// <summary>To sleep on a pillow: every kind of room, everything that walks there, every law, all three knots, one thing taken and one door gone through.</summary>

@@ -23,6 +23,7 @@ namespace VanDao.Core
             get
             {
                 if (World.Dreaming) return DreamGoal;
+                if (RoadTodo is string road) return road;
                 if (World.AtNether && NetherTodo is string far) return far; // nothing on this side can be done from there
                 if (!OnErrand) return StoryLine;
                 if (World.Place == Place.Reeds)

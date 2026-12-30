@@ -537,7 +537,7 @@ namespace VanDao.Core
         }
 
         /// <summary>A step on an open road is longer, as long as nothing is behind.</summary>
-        float Stride => !InLand ? DreamStride : Riding ? Land.Def.Stride * Veins.RideSpeed : Saddled ? Land.Def.Stride * SteedStride * Wading * (Rooted ? Feud.SlowFactor : 1) : (InTrial || RaidOn || Lesson != null ? 1 : Chased ? Town.RunStride : Land.Def.Stride) * Wading * Laden * (Rooted ? Feud.SlowFactor : 1) * NetherDrag;
+        float Stride => !InLand ? DreamStride : Riding ? Land.Def.Stride * Veins.RideSpeed : Saddled ? Land.Def.Stride * SteedStride * Wading * (Rooted ? Feud.SlowFactor : 1) : (InTrial || RaidOn || Lesson != null || RoadPlaying && Road.Doing.Play == RoadPlay.Guard ? 1 : Chased ? Town.RunStride : Land.Def.Stride) * Wading * Laden * (Rooted ? Feud.SlowFactor : 1) * NetherDrag;
 
         public bool IsLairEmpty(int i) => LairDays.TryGetValue(i, out int day) && Day - day < LairRest || KeptQuiet(i);
         /// <summary>The lair whose beast is awake or closest to waking, or -1.</summary>
@@ -545,7 +545,7 @@ namespace VanDao.Core
 
         void TickLairs()
         {
-            if (Way == null || RivalId != null || RaidOn || ArrayOn || NightOn || Lesson != null || Leading) return;
+            if (Way == null || RivalId != null || RoadHolds || RaidOn || ArrayOn || NightOn || Lesson != null || Leading) return;
             List<(Vec2 at, string foe)> lairs = LandMap.Lairs;
             LandDef def = Land.Def;
             if (Hunted)
@@ -600,6 +600,7 @@ namespace VanDao.Core
         {
             LandDef def = Land.Def;
             if (RaidOn) RaidLost();
+            LeaveRoad();
             NightLost();
             EndTrial();
             QuietSteed();
@@ -733,6 +734,7 @@ namespace VanDao.Core
             SayFromMount(e);
             SayFromNether(e);
             SayFromDream(e);
+            SayFromRoad(e);
             if (e.Kind == EventKind.PlaceFound) { Message = T("ui.plain.found") + " " + T("ui.mark." + e.Tag) + ". " + T("ui.mark." + e.Tag + ".first"); MessageLeft = 6; }
             else if (e.Kind == EventKind.ShadeLost) Say(e.Tag == VanDao.Core.World.Bandit ? "ui.haul.fighter_left" : "ui.plain.lost_it", 4);
         }
@@ -878,6 +880,7 @@ namespace VanDao.Core
         {
             World w = World;
             if (w.Plain == null || !w.KnowsLand) yield break;
+            if (w.RoadLeading) yield return ("road", T("ui.mark.road"), w.Road.Goal, true);
             foreach (LandmarkDef l in w.Land.Def.Landmarks)
                 if (w.HasSeen(l.Id) || w.HasHeardOf(l.Id)) yield return (l.Id, T("ui.mark." + l.Id), w.LandMap.Ground.Points[l.Id], w.HasSeen(l.Id));
             if (w.Land.Def.Place == Place.Plain && w.Sky != null && (w.HasSeen("updraft") || w.HasHeardOf("updraft"))) yield return ("updraft", T("ui.mark.updraft"), w.UpdraftAt, w.HasSeen("updraft"));
@@ -893,7 +896,7 @@ namespace VanDao.Core
                 World w = World;
                 if (w.Plain == null || !w.KnowsLand) return T("ui.map.none");
                 int seen = 0, cells = w.ExploreColumns * w.ExploreRows;
-                foreach (var m in Marks()) if (m.seen && m.id != "updraft" && m.id != "stair" && m.id != "ford" && m.id != "pillows") seen++;
+                foreach (var m in Marks()) if (m.seen && m.id != "updraft" && m.id != "stair" && m.id != "ford" && m.id != "pillows" && m.id != "road") seen++;
                 return T("ui.map.land." + w.Land.Def.Key) + Fill(T("ui.map.note"), w.ExploreCount * 100 / cells, seen, w.Land.Def.Landmarks.Count) + (w.InLand ? "" : "\n" + T("ui.map.away"));
             }
         }

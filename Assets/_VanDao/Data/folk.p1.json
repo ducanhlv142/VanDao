@@ -540,6 +540,240 @@
       ],
       "numbers": {"warmMs": 1000, "graspMs": 8000, "ripeGraspMs": 7000, "limitMs": 26000, "slipPercent": 40, "ripeSpeedPercent": 120, "reach": 0.6, "days": 1, "teaCoins": 2, "printsFrom": 3, "findAt": 4}
     },
+    "karma": {
+      "numbers": {"firstMs": 42000, "waitMs": 80000, "waitMoreMs": 60000, "lateYears": 25, "ripeMeetings": 2, "foeHpPercent": 35, "foeDamagePercent": 22, "boltsMost": 2, "near": 7.5, "far": 11, "leave": 26, "lastItem": "charm.ledger", "chaseMs": 22000, "chaseSpeed": 0.9, "chaseFar": 13, "guardMotes": 14, "guardEveryMs": 1700, "guardLastMs": 600, "guardGood": 1, "guardFair": 3, "moteSpeed": 1.9, "moteFrom": 6.5, "escortSpeed": 0.82, "escortFar": 24, "cupShowMs": 1500, "cupSwapMs": 700, "cupQuicker": 170, "cupSwaps": 6, "cupSwapsMore": 3},
+      "foes": [
+        {"id": "road.senior", "move": "cut", "hp": 105, "damage": 18, "speed": 2.9, "range": 2.1, "arcDegrees": 110, "sight": 8, "rush": 0, "telegraphMs": 520, "recoverMs": 720},
+        {"id": "road.sitter", "move": "burst", "hp": 120, "damage": 22, "speed": 2.5, "range": 1.6, "arcDegrees": 360, "sight": 8, "rush": 0, "telegraphMs": 740, "recoverMs": 780},
+        {"id": "road.bandit", "move": "cut", "hp": 80, "damage": 14, "speed": 2.7, "range": 2.3, "arcDegrees": 100, "sight": 8, "rush": 0, "telegraphMs": 600, "recoverMs": 850},
+        {"id": "road.brute", "move": "slam", "hp": 125, "damage": 24, "speed": 2.3, "range": 2.3, "arcDegrees": 360, "sight": 8, "rush": 0, "telegraphMs": 900, "recoverMs": 1350},
+        {"id": "road.mirror", "move": "cut", "hp": 115, "damage": 18, "speed": 3, "range": 2, "arcDegrees": 110, "sight": 8, "rush": 0, "telegraphMs": 500, "recoverMs": 680},
+        {"id": "road.master", "move": "cut", "hp": 150, "damage": 20, "speed": 3.2, "range": 2.2, "arcDegrees": 120, "sight": 8, "rush": 0, "telegraphMs": 460, "recoverMs": 640},
+        {"id": "road.spear", "move": "cut", "hp": 95, "damage": 17, "speed": 2.6, "range": 2.9, "arcDegrees": 60, "sight": 8, "rush": 0, "telegraphMs": 620, "recoverMs": 900},
+        {"id": "road.monk", "move": "slam", "hp": 140, "damage": 22, "speed": 2.2, "range": 2.4, "arcDegrees": 360, "sight": 8, "rush": 0, "telegraphMs": 920, "recoverMs": 1400},
+        {"id": "road.talisman", "move": "burst", "hp": 90, "damage": 20, "speed": 2.3, "range": 1.6, "arcDegrees": 360, "sight": 8, "rush": 0, "telegraphMs": 820, "recoverMs": 800},
+        {"id": "road.runner", "move": "charge", "hp": 100, "damage": 20, "speed": 2.5, "range": 6.5, "arcDegrees": 24, "sight": 8, "rush": 11, "telegraphMs": 680, "recoverMs": 1200}
+      ],
+      "stories": [
+        {"id": "chased", "late": "late", "acts": [
+          {"id": "1", "lands": ["Plain", "Mount"], "people": [{"look": "road.disciple", "x": -0.8, "y": 0.2, "pose": "hide"}, {"look": "road.senior", "x": 1.2, "y": 0.1}], "options": [
+            {"id": "stand", "play": "Duel", "who": 1, "foe": "road.senior", "good": {"kind": "Grace", "next": "2a", "gap": 6}, "poor": {"kind": "Debt", "next": "2b", "gap": 8}},
+            {"id": "aside", "end": {"kind": "Debt", "next": "2b", "gap": 8}},
+            {"id": "ask", "end": {"options": [{"id": "crush", "end": {"kind": "Bond", "next": "2c", "gap": 8}}, {"id": "back", "end": {"kind": "Debt", "next": "2b", "gap": 8}}]}}
+          ]},
+          {"id": "2a", "lands": ["Plain", "Coast", "Town"], "people": [{"look": "road.disciple", "x": 0, "y": 0}], "options": [
+            {"id": "take", "end": {"item": "pill.origin", "kind": "Grace"}},
+            {"id": "learn", "end": {"practice": 8, "kind": "Grace"}}
+          ]},
+          {"id": "2b", "lands": ["Plain", "Coast", "Mount"], "people": [{"look": "road.senior", "x": 0, "y": 0, "pose": "sit"}], "options": [
+            {"id": "yes", "end": {"practice": 3, "kind": "Grudge"}},
+            {"id": "no", "end": {"kind": "Debt"}},
+            {"id": "guard", "play": "Guard", "good": {"practice": 6, "kind": "Grace"}, "fair": {"practice": 3, "kind": "Grace"}, "poor": {"kind": "Debt"}}
+          ]},
+          {"id": "2c", "lands": ["Plain", "Coast", "Mount"], "people": [{"look": "road.disciple", "x": -0.7, "y": 0}, {"look": "road.senior", "x": 0.7, "y": 0.1}], "options": [
+            {"id": "lead", "play": "Escort", "who": 0, "good": {"item": "pill.mend", "practice": 5, "kind": "Grace"}, "poor": {"kind": "Debt"}},
+            {"id": "money", "needsCoins": 6, "end": {"coins": -6, "practice": 6, "kind": "Grace"}},
+            {"id": "point", "end": {"kind": "Bond"}}
+          ]},
+          {"id": "late", "lands": ["Plain", "Coast", "Town", "Mount"], "people": [{"look": "road.granny", "x": 0, "y": 0}], "options": [
+            {"id": "take", "end": {"item": "pill.origin", "kind": "Grace"}},
+            {"id": "sit", "end": {"practice": 8, "days": 1, "kind": "Grace"}}
+          ]}
+        ]},
+        {"id": "cups", "acts": [
+          {"id": "1", "lands": ["Plain", "Coast", "Town"], "people": [{"look": "road.trickster", "x": 0, "y": 0.3, "pose": "deal"}], "options": [
+            {"id": "play", "play": "Cups", "level": 1, "needsCoins": 3, "good": {"coins": 3, "kind": "Bond", "next": "2", "gap": 3}, "poor": {"coins": -3, "kind": "Bond", "next": "2", "gap": 3}},
+            {"id": "watch", "end": {"kind": "Bond", "next": "2", "gap": 3}}
+          ]},
+          {"id": "2", "lands": ["Plain", "Coast", "Town"], "ageless": true, "people": [{"look": "road.trickster", "x": 0, "y": 0.3, "pose": "deal"}], "options": [
+            {"id": "play", "play": "Cups", "level": 2, "needsCoins": 5, "good": {"coins": 5, "kind": "Bond", "next": "3", "gap": 5}, "poor": {"coins": -5, "kind": "Bond", "next": "3", "gap": 5}},
+            {"id": "eye", "end": {"kind": "Bond", "next": "3", "gap": 5}}
+          ]},
+          {"id": "3", "lands": ["Plain", "Coast", "Town"], "ageless": true, "people": [{"look": "road.trickster", "x": 0, "y": 0.3, "pose": "deal"}], "options": [
+            {"id": "play", "play": "Cups", "level": 3, "good": {"item": "charm.pebble", "kind": "Grace"}, "poor": {"practice": 4, "kind": "Bond"}}
+          ]}
+        ]},
+        {"id": "sitter", "acts": [
+          {"id": "1", "lands": ["Plain", "Coast", "Mount"], "people": [{"look": "road.hermit", "x": 0, "y": 0, "pose": "sit"}], "options": [
+            {"id": "guard", "play": "Guard", "good": {"practice": 4, "kind": "Grace", "next": "2g", "gap": 10}, "fair": {"practice": 3, "kind": "Bond", "next": "2f", "gap": 10}, "poor": {"kind": "Debt", "next": "2p", "gap": 10}},
+            {"id": "pass", "end": {"kind": "Debt", "next": "2l", "gap": 8}},
+            {"id": "rob", "end": {"coins": 10, "kind": "Grudge", "next": "2r", "gap": 10}}
+          ]},
+          {"id": "2g", "lands": ["Plain", "Coast", "Town", "Mount"], "ageless": true, "people": [{"look": "road.hermit", "x": 0, "y": 0}], "options": [
+            {"id": "gift", "end": {"item": "charm.incense", "kind": "Grace"}},
+            {"id": "teach", "end": {"practice": 14, "days": 1, "kind": "Grace"}}
+          ]},
+          {"id": "2f", "lands": ["Plain", "Coast", "Town", "Mount"], "ageless": true, "people": [{"look": "road.hermit", "x": 0, "y": 0}], "options": [
+            {"id": "laugh", "end": {"practice": 8, "kind": "Grace"}},
+            {"id": "sorry", "end": {"practice": 5, "kind": "Grace"}}
+          ]},
+          {"id": "2p", "lands": ["Plain", "Coast", "Town"], "ageless": true, "people": [{"look": "road.hermit", "x": 0, "y": 0, "pose": "deal"}], "options": [
+            {"id": "drink", "end": {"practice": 5, "kind": "Grace"}},
+            {"id": "pay", "needsCoins": 8, "end": {"coins": -1, "kind": "Debt"}}
+          ]},
+          {"id": "2r", "lands": ["Plain", "Coast", "Town", "Mount"], "ageless": true, "people": [{"look": "road.hermit", "x": 0, "y": 0}], "options": [
+            {"id": "fight", "play": "Duel", "foe": "road.sitter", "good": {"practice": 5, "kind": "Grudge"}, "poor": {"coins": -9, "kind": "Bond"}},
+            {"id": "pay", "needsCoins": 10, "end": {"coins": -10, "kind": "Bond"}}
+          ]},
+          {"id": "2l", "lands": ["Plain", "Coast", "Mount"], "ageless": true, "people": [{"look": "road.kid", "x": -0.9, "y": -0.3}, {"look": "road.hermit", "x": 0.4, "y": 0.1, "pose": "sit"}], "options": [
+            {"id": "guard", "play": "Guard", "who": 1, "good": {"item": "charm.incense", "practice": 6, "kind": "Grace"}, "fair": {"practice": 5, "kind": "Grace"}, "poor": {"kind": "Debt"}},
+            {"id": "rice", "needsCoins": 2, "end": {"coins": -2, "kind": "Debt"}}
+          ]}
+        ]},
+        {"id": "granny", "late": "late", "acts": [
+          {"id": "1", "lands": ["Plain", "Mount"], "people": [{"look": "road.granny", "x": 0, "y": 0}], "options": [
+            {"id": "walk", "play": "Escort", "good": {"item": "heal.rice", "kind": "Grace", "next": "2y", "gap": 5}, "poor": {"kind": "Debt", "next": "2t", "gap": 4}},
+            {"id": "no", "end": {"kind": "Debt", "next": "2x", "gap": 4}}
+          ]},
+          {"id": "2y", "lands": ["Plain", "Mount"], "people": [{"look": "road.bandit", "x": -0.7, "y": 0}, {"look": "road.brute", "x": 0.7, "y": 0.1}], "options": [
+            {"id": "ask", "end": {"item": "heal.powder", "kind": "Grace"}},
+            {"id": "job", "end": {"practice": 6, "kind": "Grace"}}
+          ]},
+          {"id": "2t", "lands": ["Plain", "Mount"], "people": [{"look": "road.bandit", "x": -0.7, "y": 0}, {"look": "road.brute", "x": 0.9, "y": 0.1}], "options": [
+            {"id": "fight", "play": "Duel", "foe": "road.bandit,road.brute", "good": {"coins": 4, "practice": 4, "kind": "Bond"}, "poor": {"coins": -5, "kind": "Bond"}},
+            {"id": "pay", "needsCoins": 5, "end": {"coins": -5, "kind": "Bond"}}
+          ]},
+          {"id": "2x", "lands": ["Plain", "Mount"], "people": [{"look": "road.brute", "x": 0, "y": 0}], "options": [
+            {"id": "back", "end": {"days": 1, "practice": 4, "kind": "Grace"}},
+            {"id": "fight", "play": "Duel", "foe": "road.brute", "good": {"practice": 4, "kind": "Grudge"}, "poor": {"coins": -6, "kind": "Bond"}},
+            {"id": "pay", "needsCoins": 6, "end": {"coins": -5, "kind": "Bond"}}
+          ]},
+          {"id": "late", "lands": ["Plain", "Mount"], "people": [{"look": "road.elder", "x": 0, "y": 0}], "options": [
+            {"id": "walk", "play": "Escort", "good": {"practice": 10, "kind": "Grace"}, "poor": {"kind": "Debt"}},
+            {"id": "stand", "end": {"practice": 4, "kind": "Grace"}}
+          ]}
+        ]},
+        {"id": "fruit", "late": "late", "acts": [
+          {"id": "1", "lands": ["Plain", "Coast", "Town"], "people": [{"look": "road.fruitman", "x": 0, "y": 0.1, "pose": "busy"}, {"look": "road.kid", "x": 1.1, "y": -0.3}], "options": [
+            {"id": "chase", "play": "Chase", "who": 1, "good": {"options": [{"id": "let", "end": {"kind": "Grace", "next": "2a", "gap": 10}}, {"id": "return", "end": {"item": "heal.powder", "kind": "Grudge", "next": "2b", "gap": 10}}]}, "fair": {"kind": "Grudge", "next": "2b", "gap": 10}, "poor": {"kind": "Debt", "next": "2c", "gap": 8}},
+            {"id": "pay", "needsCoins": 8, "end": {"coins": -8, "kind": "Bond", "next": "2a", "gap": 10}}
+          ]},
+          {"id": "2a", "lands": ["Plain", "Coast", "Town"], "people": [{"look": "road.widow", "x": 0, "y": 0}, {"look": "road.kid", "x": 0.9, "y": -0.2}], "options": [
+            {"id": "eat", "end": {"practice": 8, "item": "heal.rice", "kind": "Grace"}},
+            {"id": "year", "needsYears": 3, "end": {"years": -1, "practice": 12, "kind": "Grace"}}
+          ]},
+          {"id": "2b", "lands": ["Plain", "Coast", "Town"], "people": [{"look": "road.kid", "x": 0, "y": 0}], "options": [
+            {"id": "kneel", "end": {"practice": 5, "kind": "Grudge"}},
+            {"id": "money", "needsCoins": 10, "end": {"coins": -8, "kind": "Grudge"}},
+            {"id": "take", "end": {"days": 2, "practice": 8, "kind": "Debt"}}
+          ]},
+          {"id": "2c", "lands": ["Plain", "Coast", "Town"], "people": [{"look": "road.fruitman", "x": 0, "y": 0}], "options": [
+            {"id": "sit", "end": {"days": 1, "practice": 7, "kind": "Grace"}},
+            {"id": "basket", "needsCoins": 2, "end": {"coins": -2, "item": "heal.powder", "kind": "Bond"}}
+          ]},
+          {"id": "late", "lands": ["Plain", "Coast", "Town"], "people": [{"look": "road.elder", "x": 0, "y": 0, "pose": "deal"}], "options": [
+            {"id": "take", "end": {"years": 1, "practice": 6, "kind": "Grace"}},
+            {"id": "keep", "end": {"practice": 8, "kind": "Grace"}}
+          ]}
+        ]},
+        {"id": "kid", "late": "late", "acts": [
+          {"id": "1", "lands": ["Plain", "Coast", "Mount"], "people": [{"look": "road.girl", "x": 0, "y": 0}], "options": [
+            {"id": "teach", "end": {"days": 1, "practice": 3, "kind": "Bond", "next": "2s", "gap": 20}},
+            {"id": "home", "end": {"kind": "Debt", "next": "2w", "gap": 8}},
+            {"id": "mount", "end": {"kind": "Bond", "next": "2m", "gap": 14}}
+          ]},
+          {"id": "2s", "lands": ["Plain", "Coast", "Mount"], "people": [{"look": "road.girl", "x": -0.6, "y": 0.1}, {"look": "road.kid", "x": 0.6, "y": 0.1}], "options": [
+            {"id": "fix", "end": {"practice": 10, "kind": "Grace"}},
+            {"id": "leave", "end": {"practice": 6, "kind": "Grace"}}
+          ]},
+          {"id": "2w", "lands": ["Plain", "Coast"], "people": [{"look": "road.girl", "x": 0, "y": 0, "pose": "sit"}], "options": [
+            {"id": "lead", "play": "Escort", "good": {"practice": 5, "kind": "Grace"}, "poor": {"kind": "Debt"}},
+            {"id": "sit", "end": {"days": 1, "practice": 6, "kind": "Grace"}}
+          ]},
+          {"id": "2m", "lands": ["Mount", "Plain"], "people": [{"look": "road.girl", "x": 0, "y": 0}], "options": [
+            {"id": "ask", "end": {"practice": 7, "kind": "Grace"}},
+            {"id": "carry", "end": {"practice": 9, "kind": "Grace"}},
+            {"id": "home", "end": {"practice": 3, "kind": "Bond"}}
+          ]},
+          {"id": "late", "lands": ["Plain", "Coast", "Mount"], "people": [{"look": "road.master", "x": 0, "y": 0}], "options": [
+            {"id": "bout", "play": "Duel", "foe": "road.master", "good": {"practice": 14, "kind": "Grace"}, "poor": {"practice": 10, "kind": "Grace"}},
+            {"id": "stand", "end": {"days": 1, "practice": 12, "kind": "Grace"}}
+          ]}
+        ]},
+        {"id": "face", "late": "late", "after": 4, "acts": [
+          {"id": "1", "lands": ["Plain", "Coast", "Town"], "people": [{"look": "player", "x": 0, "y": 0}], "options": [
+            {"id": "fight", "play": "Duel", "foe": "road.mirror", "good": {"practice": 8, "kind": "Bond", "next": "2h", "gap": 10}, "poor": {"kind": "Debt", "next": "2h", "gap": 10}},
+            {"id": "why", "end": {"options": [{"id": "sell", "end": {"coins": 12, "kind": "Debt", "next": "2d", "gap": 8}}, {"id": "lend", "end": {"kind": "Bond", "next": "2h", "gap": 10}}]}}
+          ]},
+          {"id": "2h", "lands": ["Plain", "Coast", "Town"], "people": [{"look": "road.plain", "x": 0, "y": 0, "pose": "sit"}], "options": [
+            {"id": "name", "end": {"practice": 8, "kind": "Grace"}},
+            {"id": "mend", "needsCoins": 3, "end": {"coins": -3, "practice": 12, "kind": "Grace"}}
+          ]},
+          {"id": "2d", "lands": ["Plain", "Coast", "Town"], "people": [{"look": "road.talisman", "x": -0.8, "y": 0}, {"look": "road.spear", "x": 0.9, "y": 0.1}], "options": [
+            {"id": "fight", "play": "Duel", "foe": "road.talisman,road.spear", "good": {"practice": 6, "kind": "Grudge"}, "poor": {"coins": -12, "item": "heal.powder", "kind": "Bond"}},
+            {"id": "pay", "needsCoins": 20, "end": {"practice": 8, "days": 2, "kind": "Grace"}},
+            {"id": "hunt", "end": {"days": 3, "practice": 7, "kind": "Grace"}}
+          ]},
+          {"id": "late", "lands": ["Plain", "Coast", "Town"], "people": [{"look": "road.elder", "x": 0, "y": 0}], "options": [
+            {"id": "leave", "end": {"practice": 12, "kind": "Grace"}},
+            {"id": "tale", "end": {"practice": 9, "kind": "Grace"}}
+          ]}
+        ]},
+        {"id": "umbrella", "acts": [
+          {"id": "1", "lands": ["Plain", "Coast", "Town"], "people": [{"look": "road.umbrella", "x": 0, "y": 0}], "options": [
+            {"id": "take", "end": {"item": "charm.umbrella", "kind": "Debt", "next": "2", "gap": 6}},
+            {"id": "deny", "end": {"item": "charm.umbrella", "kind": "Debt", "next": "2", "gap": 6}}
+          ]},
+          {"id": "2", "lands": ["Plain", "Coast", "Town"], "ageless": true, "people": [{"look": "road.umbrella", "x": 0, "y": 0, "pose": "sit"}], "options": [
+            {"id": "truth", "end": {"practice": 6, "kind": "Debt", "next": "3", "gap": 6}},
+            {"id": "ask", "end": {"practice": 6, "kind": "Debt", "next": "3", "gap": 6}}
+          ]},
+          {"id": "3", "lands": ["Plain", "Coast", "Town"], "ageless": true, "people": [{"look": "road.umbrella", "x": 0, "y": 0}], "options": [
+            {"id": "lend", "needsItem": "charm.umbrella", "end": {"takes": "charm.umbrella", "practice": 16, "years": 1, "kind": "Grace"}},
+            {"id": "lost", "end": {"takes": "charm.umbrella", "kind": "Debt"}},
+            {"id": "stay", "end": {"practice": 10, "kind": "Grace"}}
+          ]}
+        ]},
+        {"id": "bag", "late": "late", "acts": [
+          {"id": "1", "lands": ["Plain", "Coast", "Mount"], "people": [{"look": "road.courier", "x": 0, "y": 0, "pose": "lie"}], "options": [
+            {"id": "carry", "end": {"kind": "Bond", "next": "2g", "gap": 6}},
+            {"id": "coins", "end": {"coins": 10, "kind": "Grudge", "next": "2t", "gap": 6}},
+            {"id": "bury", "end": {"days": 1, "practice": 4, "kind": "Bond", "next": "2l", "gap": 6}}
+          ]},
+          {"id": "2t", "lands": ["Plain", "Coast", "Town"], "people": [{"look": "road.widow", "x": 0, "y": 0}], "options": [
+            {"id": "tell", "needsCoins": 10, "end": {"coins": -8, "practice": 5, "kind": "Bond"}},
+            {"id": "place", "end": {"kind": "Grudge"}},
+            {"id": "lie", "end": {"kind": "Grudge"}}
+          ]},
+          {"id": "2g", "lands": ["Plain", "Coast", "Town", "Mount"], "people": [{"look": "road.widow", "x": 0, "y": 0}], "options": [
+            {"id": "sign", "end": {"item": "pill.mend", "practice": 8, "kind": "Grace"}},
+            {"id": "grave", "end": {"practice": 10, "kind": "Grace"}}
+          ]},
+          {"id": "2l", "lands": ["Plain", "Coast", "Mount"], "people": [{"look": "road.porter", "x": 0, "y": 0}], "options": [
+            {"id": "lead", "play": "Escort", "good": {"item": "pill.mend", "practice": 8, "kind": "Grace"}, "poor": {"kind": "Debt"}},
+            {"id": "take", "end": {"days": 1, "practice": 6, "kind": "Grace"}}
+          ]},
+          {"id": "late", "lands": ["Plain", "Coast", "Town", "Mount"], "people": [{"look": "road.disciple", "x": 0, "y": 0}], "options": [
+            {"id": "tell", "end": {"practice": 10, "kind": "Grace"}},
+            {"id": "blank", "end": {"practice": 8, "kind": "Grace"}}
+          ]}
+        ]},
+        {"id": "bout", "repeats": true, "acts": [
+          {"id": "spear", "lands": ["Plain", "Coast", "Mount", "Town"], "people": [{"look": "road.spear", "x": 0, "y": 0}], "options": [
+            {"id": "bout", "play": "Duel", "foe": "road.spear", "good": {"practice": 2, "coins": 1}, "poor": {"practice": 1}},
+            {"id": "talk", "end": {"practice": 1}}
+          ]},
+          {"id": "monk", "lands": ["Plain", "Coast", "Mount", "Town"], "people": [{"look": "road.monk", "x": 0, "y": 0}], "options": [
+            {"id": "bout", "play": "Duel", "foe": "road.monk", "good": {"practice": 2, "coins": 1}, "poor": {"practice": 1}},
+            {"id": "talk", "end": {"practice": 1}}
+          ]},
+          {"id": "talisman", "lands": ["Plain", "Coast", "Mount", "Town"], "people": [{"look": "road.talisman", "x": 0, "y": 0}], "options": [
+            {"id": "bout", "play": "Duel", "foe": "road.talisman", "good": {"practice": 2, "coins": 1}, "poor": {"practice": 1}},
+            {"id": "talk", "end": {"practice": 1}}
+          ]},
+          {"id": "runner", "lands": ["Plain", "Coast", "Mount", "Town"], "people": [{"look": "road.runner", "x": 0, "y": 0}], "options": [
+            {"id": "bout", "play": "Duel", "foe": "road.runner", "good": {"practice": 2, "coins": 1}, "poor": {"practice": 1}},
+            {"id": "talk", "end": {"practice": 1}}
+          ]}
+        ]},
+        {"id": "cupsagain", "repeats": true, "afterStory": "cups", "acts": [
+          {"id": "1", "lands": ["Plain", "Coast", "Town"], "people": [{"look": "road.trickster", "x": 0, "y": 0.3, "pose": "deal"}], "options": [
+            {"id": "play", "play": "Cups", "level": 2, "needsCoins": 4, "good": {"coins": 4}, "poor": {"coins": -4}},
+            {"id": "talk", "end": {}}
+          ]}
+        ]}
+      ]
+    },
     "dream": {
       "person": {"id": "npc.goi.seller", "trade": "pillowseller", "regionId": "region.ben_tro", "gender": "f", "work": {"x": 9, "y": 4}, "shelter": {"x": 9, "y": 4}, "sightRange": 8, "hearingRange": 20, "speed": 3, "keepsNameAfter": []},
       "boons": [

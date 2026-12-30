@@ -350,6 +350,7 @@ namespace VanDao
             ShowMount(w, dt);
             ShowNether(w);
             ShowDream(w, dt);
+            ShowRoad(w, dt);
             ShowSky(w, dt);
             ShowQi(w, dt);
             ShowArts(w, dt);

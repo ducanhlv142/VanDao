@@ -23,7 +23,7 @@ namespace VanDao.Core
 
     public static class SaveCodec
     {
-        public const int Schema = 34; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier, 14 added seclusion and the history of the world, 15 added the plain, 16 added the coast, 17 added the town, 18 added the veins, 19 added which gear is hidden, 20 added alchemy, 21 added the cart, 22 added the three great beasts, 23 added the islands, 24 added the two houses at the eyes, 25 added the soul, 26 added how far each spell has come, 27 added companions, 28 added the mountain with the old gate, 29 added the far bank, 30 belongs to the settings, 31 added what a companion thinks and gathers, 32 added what lies on the ground, 33 added those that keep something, 34 added the dreams
+        public const int Schema = 35; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier, 14 added seclusion and the history of the world, 15 added the plain, 16 added the coast, 17 added the town, 18 added the veins, 19 added which gear is hidden, 20 added alchemy, 21 added the cart, 22 added the three great beasts, 23 added the islands, 24 added the two houses at the eyes, 25 added the soul, 26 added how far each spell has come, 27 added companions, 28 added the mountain with the old gate, 29 added the far bank, 30 belongs to the settings, 31 added what a companion thinks and gathers, 32 added what lies on the ground, 33 added those that keep something, 34 added the dreams, 35 added what is tied on the road
         public const string Content = "p0";
         const long MaxTime = 1L << 50;
 
@@ -122,7 +122,39 @@ namespace VanDao.Core
             foreach (var kv in w.Slain) slain[kv.Key.ToString()] = kv.Value;
             return new Dictionary<string, object> { ["root"] = w.Root.ToString(), ["rootDay"] = w.RootDay, ["patient"] = w.Patient.ToString(), ["patientDay"] = w.PatientDay, ["slain"] = slain, ["people"] = folk,
                 ["pier"] = new Dictionary<string, object> { ["warden"] = w.Warden.ToString(), ["day"] = w.PierDay, ["lampBroken"] = w.GuideLampBroken, ["hasRing"] = w.WardenHasRing },
-                ["plain"] = PlainOf(w), ["coast"] = CoastOf(w), ["town"] = TownOf(w), ["veins"] = VeinsOf(w), ["alchemy"] = AlchemyOf(w), ["haul"] = HaulOf(w), ["greats"] = GreatsOf(w), ["sky"] = SkyOf(w), ["mount"] = MountOf(w), ["nether"] = NetherOf(w), ["dream"] = new Dictionary<string, object> { ["sand"] = w.DreamSand, ["runs"] = w.DreamRuns, ["deep"] = w.DreamDeep }, ["feud"] = FeudOf(w), ["soul"] = new Dictionary<string, object> { ["milli"] = w.SoulMilli, ["incense"] = w.Incense, ["castDay"] = w.CastDay }, ["spells"] = SpellsOf(w), ["beasts"] = BeastsOf(w) };
+                ["plain"] = PlainOf(w), ["coast"] = CoastOf(w), ["town"] = TownOf(w), ["veins"] = VeinsOf(w), ["alchemy"] = AlchemyOf(w), ["haul"] = HaulOf(w), ["greats"] = GreatsOf(w), ["sky"] = SkyOf(w), ["mount"] = MountOf(w), ["nether"] = NetherOf(w), ["karma"] = KarmaOf(w), ["dream"] = new Dictionary<string, object> { ["sand"] = w.DreamSand, ["runs"] = w.DreamRuns, ["deep"] = w.DreamDeep }, ["feud"] = FeudOf(w), ["soul"] = new Dictionary<string, object> { ["milli"] = w.SoulMilli, ["incense"] = w.Incense, ["castDay"] = w.CastDay }, ["spells"] = SpellsOf(w), ["beasts"] = BeastsOf(w) };
+        }
+
+        static Dictionary<string, object> KarmaOf(World w)
+        {
+            var open = new List<object>();
+            foreach (KarmaThread t in w.Ties) open.Add(new Dictionary<string, object> { ["story"] = t.Story, ["act"] = t.Act, ["kind"] = t.Kind.ToString(), ["day"] = t.Day, ["gap"] = t.Gap, ["meetings"] = t.Meetings });
+            var closed = new Dictionary<string, object>();
+            foreach (var kv in w.Closed) closed[kv.Key] = kv.Value.ToString();
+            return new Dictionary<string, object> { ["roadMs"] = w.RoadMs, ["count"] = w.RoadCount, ["graces"] = w.GracesSpent, ["open"] = open, ["closed"] = closed };
+        }
+
+        static void ReadKarma(JsonObject o, World w)
+        {
+            ThreadKind Kind(JsonObject at, string key) => Enum.TryParse(at.String(key), out ThreadKind k) && k.ToString() == at.String(key) ? k : throw new DataException(at.Where + "." + key + ": no such thread");
+            w.RoadMs = o.Int("roadMs", 0, 100000000) / World.TickMs * World.TickMs;
+            w.RoadCount = o.Int("count", 0, 1000000000);
+            JsonObject closed = o.Object("closed");
+            foreach (string id in closed.Keys)
+            {
+                if (!(w.Karma.Story(id) is RoadStory s) || s.Repeats) throw new DataException(closed.Where + ": no such story " + id);
+                w.Closed[id] = Kind(closed, id);
+            }
+            foreach (object raw in o.List("open"))
+            {
+                var p = new JsonObject(raw, o.Where + ".open[" + w.Ties.Count + "]");
+                var t = new KarmaThread { Story = p.String("story"), Act = p.String("act"), Kind = Kind(p, "kind"), Day = p.Int("day", 0, w.Day), Gap = p.Int("gap", 0, 1000), Meetings = p.Int("meetings", 0, w.RoadCount) };
+                p.Done();
+                if (!(w.Karma.Story(t.Story) is RoadStory s) || s.Repeats || s.Act(t.Act) == null || w.Closed.ContainsKey(t.Story) || w.Ties.Exists(x => x.Story == t.Story)) throw new DataException(p.Where + ": no such matter is open");
+                w.Ties.Add(t);
+            }
+            w.GracesSpent = o.Int("graces", 0, w.ClosedAs(ThreadKind.Grace));
+            o.Done();
         }
 
         static Dictionary<string, object> LandOf(LandState land)
@@ -423,6 +455,7 @@ namespace VanDao.Core
             if (schema >= 27) ReadBeasts(o.Object("beasts"), w, schema);
             if (schema >= 28) ReadMount(o.Object("mount"), w);
             if (schema >= 29) ReadNether(o.Object("nether"), w);
+            if (schema >= 35) ReadKarma(o.Object("karma"), w);
             if (schema >= 34)
             {
                 JsonObject d = o.Object("dream");

@@ -183,7 +183,11 @@
     {"id": "robe.lanternskin", "slot": "Robe", "price": 0, "effects": {"MaxQi": 22, "DashCooldownMs": -100, "MaxHp": -10}, "knownBy": []},
     {"id": "weapon.pillowneedle", "slot": "Weapon", "price": 0, "effects": {"SlashWindupMs": -30, "AfterDashDamage": 10, "SlashDamage": -3}, "knownBy": []},
     {"id": "feet.nightsocks", "slot": "Feet", "price": 0, "effects": {"DashCm": 35, "SoftStep": 25}, "knownBy": []},
-    {"id": "charm.threeknocks", "slot": "Charm", "price": 0, "effects": {"LastStand": 1, "EvadeFreesDash": 1, "MaxQi": 10}, "knownBy": []}
+    {"id": "charm.threeknocks", "slot": "Charm", "price": 0, "effects": {"LastStand": 1, "EvadeFreesDash": 1, "MaxQi": 10}, "knownBy": []},
+    {"id": "charm.pebble", "slot": "Charm", "price": 0, "effects": {"EvadeQi": 4, "SoftStep": 20}, "knownBy": []},
+    {"id": "charm.incense", "slot": "Charm", "price": 0, "effects": {"DrawQi": 9, "QiGuard": 3}, "knownBy": []},
+    {"id": "charm.umbrella", "slot": "Charm", "price": 0, "effects": {"BoltWard": 1, "MaxHp": 8}, "knownBy": []},
+    {"id": "charm.ledger", "slot": "Charm", "price": 0, "effects": {"LastStand": 1, "MaxHp": 12, "MaxQi": 12}, "knownBy": []}
   ],
   "start": ["weapon.plain", "robe.road", "feet.straw"],
   "spots": [
