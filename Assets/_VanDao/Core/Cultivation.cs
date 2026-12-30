@@ -31,7 +31,7 @@ namespace VanDao.Core
         }
     }
 
-    public sealed class RealmDef { public int HpBonus, QiBonus, YearsGiven, PracticePercent; }
+    public sealed class RealmDef { public int HpBonus, QiBonus, YearsGiven, PracticePercent, GiftPercent; }
 
     /// <summary>What a storm throws at someone who breaks through.</summary>
     public sealed class TrialDef
@@ -65,7 +65,7 @@ namespace VanDao.Core
             int n = 0;
             foreach (JsonObject p in All("realms", 5))
             {
-                d.Realms[n++] = new RealmDef { HpBonus = p.Int("hp", 0, 100000), QiBonus = p.Int("qi", 0, 100000), YearsGiven = p.Int("years", 0, 100000), PracticePercent = p.Int("practicePercent", 0, 1000) };
+                d.Realms[n++] = new RealmDef { HpBonus = p.Int("hp", 0, 100000), QiBonus = p.Int("qi", 0, 100000), YearsGiven = p.Int("years", 0, 100000), PracticePercent = p.Int("practicePercent", 0, 1000), GiftPercent = p.Int("giftPercent", 0, 100) };
                 p.Done();
             }
             n = 0;

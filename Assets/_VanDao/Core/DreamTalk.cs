@@ -219,7 +219,7 @@ namespace VanDao.Core
             void Buy(string text, bool can, Action act) { if (list.Count < MaxOptions - 1) list.Add(new TalkOption { Text = text, Pick = () => { if (!can) { Say("ui.sand.poor", 3); return; } act(); Bar.Meet(w); OpenSand(); } }); }
             foreach (string up in SandThings) { string what = up; if (!w.HasUpgrade(what)) Buy(Fill(T("ui.sand." + what), w.UpgradeCost(what)), w.CanUpgrade(what), () => w.BuyUpgrade(what)); }
             for (int i = 0; i < w.Dreams.Wares.Count; i++) { int at = i; if (!w.WareSold(at)) Buy(Fill(T("ui.sand.ware"), NameOf(w.Goods.Find(w.Dreams.Wares[at].item)), w.Dreams.Wares[at].sand), w.CanBuyWare(at), () => w.BuyWare(at)); }
-            if (w.CanGrow) Buy(Fill(T("ui.sand.burn"), w.Dreams.PracticeSand, w.Dreams.Practice), w.CanBurnSand, w.BurnSand);
+            if (w.CanGrow) Buy(Fill(T("ui.sand.burn"), w.Dreams.PracticeSand, Hundredths(w.GiftOf(w.Dreams.Practice))), w.CanBurnSand, w.BurnSand);
             list.Add(new TalkOption { Text = T("ui.wild.leave"), Pick = () => Open(GameScreen.Play) });
             Board("ui.sand", Fill(T("ui.sand.text"), w.DreamSand), list);
         }

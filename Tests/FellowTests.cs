@@ -23,10 +23,10 @@ static partial class CoreTests
     static void FellowsCome()
     {
         World w = Among().World; Equal(1, w.LandsWalked, "lands"); w.PassDays(60);
-        Check(w.Fellows.Count == w.FellowBook.All.Count(x => x.Lands <= 1) && w.Fellows.TrueForAll(x => x.Def.Stage < 100), "one land, and only beginners: " + w.Fellows.Count);
+        Check(w.Fellows.Count == w.FellowBook.All.Count(x => x.Lands <= 1 && x.Year == 0) && w.Fellows.TrueForAll(x => x.Def.Stage < 100), "one land, and only beginners: " + w.Fellows.Count);
         var sizes = new List<int> { w.Fellows.Count }; var tops = new List<int> { w.Fellows.Max(x => x.Def.Stage / 100) };
         foreach (Place p in new[] { Place.Coast, Place.Town, Place.Mount, Place.Sky, Place.Nether }) { w.StateOf(p).Explore(new Vec2(20, 20), 6); w.PassDays(20); sizes.Add(w.Fellows.Count); tops.Add(w.Fellows.Max(x => x.Def.Stage / 100)); }
-        Equal(6, w.LandsWalked, "all of them"); Equal(w.FellowBook.All.Count, w.Fellows.Count, "everybody"); Check(tops.SequenceEqual(tops.OrderBy(x => x)) && tops.Last() == 3 && sizes[2] > sizes[0], "higher ones later: " + string.Join(" ", sizes) + " / " + string.Join(" ", tops));
+        Equal(6, w.LandsWalked, "all of them"); Equal(w.FellowBook.All.Count(x => x.Year == 0), w.Fellows.Count, "everybody"); Check(tops.SequenceEqual(tops.OrderBy(x => x)) && tops.Last() == 3 && sizes[2] > sizes[0], "higher ones later: " + string.Join(" ", sizes) + " / " + string.Join(" ", tops));
         int[] by = new int[5]; foreach (FellowDef d in w.FellowBook.All) by[d.Stage / 100]++; Check(by[0] >= by[1] && by[1] >= by[2] && by[2] >= by[3], "fewer the higher"); Console.WriteLine("      (số người: " + string.Join(", ", sizes) + "; theo cảnh giới: " + string.Join(", ", by) + ")");
 
         // Nobody sits on anybody, everybody can be walked up to, and they do not stay for ever.
@@ -55,7 +55,7 @@ static partial class CoreTests
         Console.WriteLine("      (sau 800 ngày, 14 thế giới: " + string.Join(", ", ends.OrderBy(x => x.Key).Select(x => x.Key + " " + x.Value)) + ")");
         Check(ends.ContainsKey("through") && ends.ContainsKey("hurt") && ends.ContainsKey("dead") && higher > cairns / 2, "it always ends the same");
         // A century is no trouble, and nobody lives for ever.
-        World old = Among("w1").World; old.Years = 5000; old.PassDays(60 * World.YearDays); Check(old.Fellows.TrueForAll(f => f.Base >= 100 || f.Gone), "a beginner for sixty years");
+        World old = Among("w1").World; old.Years = 5000; old.PassDays(60 * World.YearDays); Check(old.Fellows.TrueForAll(f => f.Base >= 100 || f.Gone || f.Def.Year > 0), "a beginner for sixty years");
         // What is given beforehand counts for more than luck.
         int with = 0, without = 0, died = 0; for (int s = 0; s < 40; s++) foreach (bool warded in new[] { false, true })
         {

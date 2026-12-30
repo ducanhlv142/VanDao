@@ -236,7 +236,7 @@ namespace VanDao.Core
                 if (w.FellowOf(d.Person.Id) != null) throw new DataException(o.Where + ".who: twice " + who);
                 var f = new Fellow(d)
                 {
-                    Since = o.Int("since", 0, w.Day), Base = o.Int("base", 0, Math.Max(d.Top, d.Stage)), From = o.Int("from", 0, Far), TryDay = o.Int("tryDay", -1, Far), HurtUntil = o.Int("hurtUntil", 0, Far), Trust = o.Int("trust", 0, Far), TalkDay = o.Int("talkDay", -1, w.Day), Reached = o.Int("reached", 0, 4),
+                    Since = o.Int("since", 0, w.Day), Base = o.Int("base", 0, 499), From = o.Int("from", 0, Far), TryDay = o.Int("tryDay", -1, Far), HurtUntil = o.Int("hurtUntil", 0, Far), Trust = o.Int("trust", 0, Far), TalkDay = o.Int("talkDay", -1, w.Day), Reached = o.Int("reached", 0, 4),
                     Met = o.Bool("met"), Warded = o.Bool("warded"), Helped = o.Bool("helped"), Last = o.StringOrNull("last"), LastDay = o.Int("lastDay", -1, w.Day)
                 };
                 if (f.Last != null && Array.IndexOf(new[] { "through", "hurt", "dead", "old" }, f.Last) < 0) throw new DataException(o.Where + ".last: unknown value " + f.Last);

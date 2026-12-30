@@ -596,7 +596,7 @@ namespace VanDao.Core
             if (!(Night?.Stone is StoneCut s) || s.Sawn) return;
             s.Saw(Market.StonePercent);
             Coins += s.Coins;
-            if (s.Clean && CanGrow) Grow("deed", Market.Practice * 1000);
+            if (s.Clean && CanGrow) Take("deed", Market.Practice);
             Emit(EventKind.StoneSawn, CutterAt, s.Coins, s.Clean ? "clean" : s.Right > 0 ? "jade" : "dust");
         }
 

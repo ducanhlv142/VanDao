@@ -88,12 +88,12 @@ static partial class CoreTests
         {
             Fresh(); int cap = w.CapOf(way); Check(cap > 0 && cap < World.FullProgress, way + " goes all the way by itself");
             Equal(cap, w.Grow(way, cap), way); Check(w.IsSpent(way), "worn"); Equal(1000 * g.SlowPercent / 100, w.Grow(way, 1000), "then it trickles");
-            w.Grow(way, World.FullProgress * 9); Equal(World.FullProgress, w.Progress, "never more than full"); Equal(0, w.Grow(way, 1000), "full"); Equal(way == "pill" ? 0 : 1, w.RootLevel, way + " alone");
+            Check(!w.IsWornOut(way), "too soon"); w.Grow(way, w.EndOf(way) * 4); Check(w.IsWornOut(way), "dry"); Equal(1000 * g.CrawlPercent / 100, w.Grow(way, 1000), "then it crawls"); w.Grow(way, World.FullProgress * 99); Equal(World.FullProgress, w.Progress, "never more than full"); Equal(0, w.Grow(way, 1000), "full"); Equal(way == "pill" ? 0 : 1, w.RootLevel, way + " alone");
         }
         Fresh(); w.Grow("sit", 30000); w.Grow("fight", 30000); Equal(2, w.RootLevel, "two ways"); w.Grow("deed", 4999); Equal(2, w.RootLevel, "hardly tried"); w.Grow("deed", 1); Equal(3, w.RootLevel, "three ways");
         Check(w.RootBolts < 0 && AtGate(Realm.Foundation).World.RootBolts == 0, "deep ground shortens the storm");
         Fresh(); w.Grow("pill", 40000); w.Grow("sit", 10000); w.LetSettle(); Equal(20000, w.Progress, "breathed out"); Check(w.RootLevel > 0 && !w.CanLetSettle, "settled");
-        Fresh(); w.Realm = Realm.Qi; w.Grow("sit", World.FullProgress); Equal(World.FullProgress, w.Progress, "sitting alone still opens the first gate, only slower to stand firm");
+        Fresh(); w.Realm = Realm.Qi; w.Grow("sit", World.FullProgress); Check(w.Progress < World.FullProgress, "slower at the end"); w.Grow("sit", World.FullProgress); Equal(World.FullProgress, w.Progress, "sitting alone still opens the first gate, only slower to stand firm");
         // Every other place that makes tu vi says which way it was.
         w.Realm = Realm.Foundation; Fresh(); w.PlayerPos = w.Paths.Vein; w.SitAtVein(out _); Check(w.GrownBy("sit") > 0 && w.GrownBy("sit") == w.Progress, "sitting");
         Fresh(); w.Gain("pill.origin", "found", null); Equal(null, w.WhyNotSwallow(w.Bag.Find(i => i.Def.Id == "pill.origin")), "a pill"); w.Swallow(w.Bag.Find(i => i.Def.Id == "pill.origin")); Check(w.GrownBy("pill") > 0 && w.GrownBy("pill") == w.Progress, "pills");
@@ -172,11 +172,11 @@ static partial class CoreTests
     static void GateData()
     {
         string json = Data().Folk; void Bad(string from, string to, string what) { Check(json.Contains(from), "no " + from); Throws<DataException>(() => FolkCatalog.Parse(json.Replace(from, to), tuning, Words()), what); }
-        Bad("\"lines\": 3, \"knowing\": 5", "\"lines\": 6, \"knowing\": 5", "more than anybody knows"); Bad("\"seeds\": [\"pill\", \"sand\"", "\"seeds\": [\"pill\", \"gold\"", "no such seed"); Bad("\"sit\": [100, 50, 40, 35]", "\"sit\": [100, 50, 40]", "one short"); Bad("\"rashBolts\": 3", "\"rashBolts\": -3", "less than nothing"); Bad("\"slowPercent\": 25", "\"slowPercent\": 25, \"luck\": 1", "nobody reads it");
+        Bad("\"lines\": 3, \"knowing\": 5", "\"lines\": 6, \"knowing\": 5", "more than anybody knows"); Bad("\"seeds\": [\"pill\", \"sand\"", "\"seeds\": [\"pill\", \"gold\"", "no such seed"); Bad("\"sit\": [80, 50, 40, 35]", "\"sit\": [100, 50, 40]", "one short"); Bad("\"rashBolts\": 3", "\"rashBolts\": -3", "less than nothing"); Bad("\"slowPercent\": 25", "\"slowPercent\": 25, \"luck\": 1", "nobody reads it");
         GameFlow f = Started(); var need = new List<string>();
         foreach (string id in new[] { "progress", "pages", "lands", "lines", "seed.1", "seed.2", "spirit", "root", "ward", "guard", "whole", "years" }) need.AddRange(new[] { "ui.need." + id, "ui.need." + id + ".how" });
         for (int i = 0; i < 4; i++) { need.Add("ui.root." + i); GateDef g = f.World.Way.Gates.Gates[i]; foreach (string s in g.Seeds) need.AddRange(new[] { "ui.seed." + i + "." + s, "ui.seed." + i + "." + s + ".mark" }); foreach (string h in g.Holders) need.AddRange(new[] { "line." + i + "." + h, "talk." + h + ".gate_no" }); if (g.Lines > 0) need.Add("line." + i + ".letter"); }
-        foreach (string way in GatesDef.Ways) need.Add("ui.way." + way);
+        foreach (string way in GatesDef.Ways) need.Add("ui.way." + way); need.AddRange(new[] { "ui.way.none", "ui.way.some", "ui.way.worn", "ui.way.out", "ui.seclude.most", "ui.seclude.worn" });
         foreach (string r in new[] { "qi", "foundation", "core", "soul", "spirit" }) { need.Add("ui.gift." + r); if (r != "qi") need.Add("ui.gift." + r + ".rumour"); }
         foreach (string b in new[] { "floating", "root", "once", "rash", "heart" }) need.Add("ui.bolts." + b);
         foreach (string s in new[] { "early", "middle", "late", "full" }) need.Add("realm.stage." + s);

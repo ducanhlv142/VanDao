@@ -384,7 +384,7 @@ namespace VanDao.Core
             PillDef p = Alchemy.Pill(i.Def.Id);
             Toxin += PillToxin(i);
             if (p.Ward) HasPill = true;
-            if (p.Practice > 0) Grow("pill", PillPractice(p, i.Turns) * 1000);
+            if (p.Practice > 0) Take("pill", PillPractice(p, i.Turns));
             if (Scarred && i.Def.Id == "pill.mend") ScarUntil = Math.Max(Day, ScarUntil - 10 * i.Turns);
             Lose(i);
             if (p.LastMs > 0)
@@ -624,7 +624,7 @@ namespace VanDao.Core
             var scaled = new ItemDef { Id = d.Id, Heal = w.PillHeal(d, turns) };
             for (int e = 0; e < scaled.Effects.Length; e++) scaled.Effects[e] = w.PillEffect(d, turns, (Effect)e);
             var list = new List<string>();
-            if (p.Practice > 0) list.Add(Fill(T("fx.practice"), w.PillPractice(p, turns)));
+            if (p.Practice > 0) list.Add(Fill(T("fx.practice"), Hundredths(w.CanGrow ? w.GiftOf(w.PillPractice(p, turns)) : 0)));
             if (p.Ward) list.Add(T("fx.ward"));
             if (d.Id == VanDao.Core.World.SeedPill(Realm.Foundation)) list.Add(T("fx.seed.1"));
             if (d.Id == VanDao.Core.World.SeedPill(Realm.Core)) list.Add(T("fx.seed.2"));
