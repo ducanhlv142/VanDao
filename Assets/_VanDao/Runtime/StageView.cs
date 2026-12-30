@@ -341,6 +341,7 @@ namespace VanDao
             ShowStains(dt);
             ShowVeins(w, dt);
             ShowHerbs(w, dt);
+            ShowDropped(w);
             ShowHaul(w, dt);
             ShowGreats(w, dt);
             ShowFeud(w);
@@ -363,15 +364,18 @@ namespace VanDao
         void MoveCamera(World w, float dt)
         {
             zoom = snap ? zoomWanted : Mathf.Lerp(zoom, zoomWanted, 1 - Mathf.Exp(-12 * Time.unscaledDeltaTime));
-            float halfH = HalfHeight * zoom, halfW = halfH * Screen.width / Mathf.Max(1, Screen.height);
+            closeUp = snap && !Talking ? 0 : Mathf.MoveTowards(closeUp, Talking ? 1 : 0, Time.unscaledDeltaTime / 0.45f);
+            float near = Mathf.SmoothStep(0, 1, closeUp);
+            float halfH = HalfHeight * Mathf.Lerp(zoom, Mathf.Min(zoom, TalkZoom), near), halfW = halfH * Screen.width / Mathf.Max(1, Screen.height);
             Vector2 want = SelfAt(w) + (w.SoulOut ? w.SoulFacing : w.PlayerFacing).ToUnity() * 0.6f + new Vector2(0, 0.6f);
+            if (Talking) want = TalkFocus(w, halfH);
             float side = w.InLand ? PlainMargin : MarginX, wide = Wide(w);
             want.x = Within(want.x, halfW - side, wide + side - halfW);
             want.y = Within(want.y, halfH - 1, deep + 1.8f - halfH);
-            focus = snap ? want : Vector2.Lerp(focus, want, 1 - Mathf.Exp(-6 * dt));
+            focus = snap ? want : Vector2.Lerp(focus, want, 1 - Mathf.Exp(-6 * (closeUp > 0 ? Mathf.Max(dt, Mathf.Min(0.05f, Time.unscaledDeltaTime)) : dt)));
             shake = Mathf.Max(0, shake - Time.unscaledDeltaTime * 0.55f);
             float t = Time.unscaledTime * 38;
-            screen.Look(focus + new Vector2(Mathf.Sin(t), Mathf.Sin(t * 1.31f + 1)) * shake, halfH);
+            screen.Look(focus + new Vector2(Mathf.Sin(t), Mathf.Sin(t * 1.31f + 1)) * shake * flow.Settings.Shake / Settings.Full, halfH);
         }
 
         static float Within(float v, float lo, float hi) => lo > hi ? (lo + hi) / 2 : Mathf.Clamp(v, lo, hi);
@@ -384,7 +388,7 @@ namespace VanDao
             float aim = AngleOf(w.PlayerFacing);
             var p = new Pose
             {
-                Facing = FigureRig.FacingOf(w.PlayerFacing.ToUnity()), Stride = stridePlayer, Moving = w.PlayerMoving && w.PlayerAlive && !w.Riding, Time = time, Flash = playerFlash > 0, Wounds = w.Wounds.Count,
+                Facing = FigureRig.FacingOf(w.PlayerFacing.ToUnity()), Stride = stridePlayer, Moving = w.PlayerMoving && w.PlayerAlive && !w.Riding && flow.Screen == GameScreen.Play, Time = time, Flash = playerFlash > 0, Wounds = w.Wounds.Count,
                 Fallen = Ease(fallenPlayer), HasBlade = w.Sword == SwordLeg.None && w.PlayerAlive && w.Action != PlayerAction.TendLamp && w.Action != PlayerAction.RaiseLamp && !w.Drawing && flight <= 0, Tending = w.Drawing || w.Action == PlayerAction.TendLamp || w.Action == PlayerAction.RaiseLamp
             };
             Swing.Pose(ref p, aim, w.Action == PlayerAction.SlashWindup ? w.ActionElapsedMs / (float)w.SlashWindupMs : -1, w.Action == PlayerAction.SlashRecovery || w.Action == PlayerAction.ArtRecovery && w.Casting.Command == Command.HiddenEdge ? slashAge / 0.12f : -1);
@@ -484,7 +488,7 @@ namespace VanDao
                 bool working = turnedAway && !v.Moving || v.AtWork && v.Def.Id != w.StudentId && Core.Vec2.Distance(v.Position, w.PlayerPos) > tuning.TalkRange;
                 var pose = new Pose
                 {
-                    Facing = looksUp && !v.Moving ? Facing.Front : working ? one.Work.Facing : FigureRig.FacingOf(v.Facing.ToUnity()), Moving = v.Moving, Stride = one.Stride, Time = time + 0.9f * (i + 1), Tending = working && one.Work.HandsBusy
+                    Facing = looksUp && !v.Moving ? Facing.Front : working ? one.Work.Facing : FigureRig.FacingOf(v.Facing.ToUnity()), Moving = v.Moving && flow.Screen == GameScreen.Play, Stride = one.Stride, Time = time + 0.9f * (i + 1), Tending = working && one.Work.HandsBusy
                 };
                 ArmPupil(w, v, one, ref pose);
                 one.Rig.Show(at, OrderAt(at.y), pose);

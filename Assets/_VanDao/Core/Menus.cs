@@ -36,6 +36,8 @@ namespace VanDao.Core
         public int Day;
         public long PlayedMs;
         public DateTime Written;
+        /// <summary>How they look without their gear.</summary>
+        public AppearanceRecipe Look = new AppearanceRecipe();
         public bool IsAuto => Slot <= 0;
         /// <summary>One life is one person in one world.</summary>
         public string Life => Seed + "/" + Name;
@@ -238,13 +240,15 @@ namespace VanDao.Core
                         if (p is Dictionary<string, object> one && one.TryGetValue("id", out object id) && (id as string) == VanDao.Core.World.PlayerId && one.TryGetValue("names", out object names) && names is List<object> all)
                             foreach (object raw in all)
                                 if (raw is Dictionary<string, object> name && name.TryGetValue("text", out object written)) c.Name = written as string; // the last one is the one they go by
+                foreach (string slot in CosmeticCatalog.Slots) if (At("appearance", slot + "Id") is string part) c.Look[slot] = Catalog.ResolvePart(slot, part);
                 if (!(At("schema") is double)) c.Broken = true;
             }
             catch (Exception e) when (e is DataException || e is IOException || e is UnauthorizedAccessException) { c.Broken = true; }
             return c;
         }
 
-        SaveCard Latest
+        /// <summary>The save that going on would open, or null.</summary>
+        public SaveCard Latest
         {
             get
             {

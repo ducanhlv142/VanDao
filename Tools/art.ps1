@@ -12,7 +12,8 @@
 # With -Feud <fight, blade, cup, maker or map> and -Out <file.png> it shows five flags round an eye, a camp, the cart, or the map with them on it.
 # With -Mount <landmark, night, all or map>, -Hour night for the dark, and -Out <file.png> it shows the mountain.
 # With -Sky <landmark, entry, all or map> and -Out <file.png> it shows the islands over the clouds.
-param([string]$Sheet, [string]$Self, [string]$Moves, [string]$Gear, [string]$Scene, [string]$Plain, [string]$Coast, [string]$Tide = 'low', [string]$Town, [string]$Hour = 'day', [string]$Sky, [string]$Feud, [string]$Soul, [string]$Spells, [string]$Beasts, [string]$Mount, [string]$Out)
+# With -Title <file.png> it shows the picture behind the title.
+param([string]$Title, [string]$Sheet, [string]$Self, [string]$Moves, [string]$Gear, [string]$Scene, [string]$Plain, [string]$Coast, [string]$Tide = 'low', [string]$Town, [string]$Hour = 'day', [string]$Sky, [string]$Feud, [string]$Soul, [string]$Spells, [string]$Beasts, [string]$Mount, [string]$Out)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $csc = Get-ChildItem 'C:\Program Files*\Microsoft Visual Studio\*\*\MSBuild\Current\Bin\Roslyn\csc.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -32,6 +33,7 @@ if ($Feud) { if (-not $Out) { throw '-Feud can -Out <file.png>.' }; Push-Locatio
 if ($Soul) { Push-Location $root; & "$bin\ArtGen.exe" soul xem $Soul; $code = $LASTEXITCODE; Pop-Location; exit $code }
 if ($Spells) { Push-Location $root; & "$bin\ArtGen.exe" fight xem $Spells; $code = $LASTEXITCODE; Pop-Location; exit $code }
 if ($Beasts) { Push-Location $root; & "$bin\ArtGen.exe" walk xem $Beasts; $code = $LASTEXITCODE; Pop-Location; exit $code }
+if ($Title) { & "$bin\ArtGen.exe" title $Title; exit $LASTEXITCODE }
 if ($Gear) { if (-not $Out) { throw '-Gear can -Out <file.png>.' }; & "$bin\ArtGen.exe" gear $Gear $Out; exit $LASTEXITCODE }
 if ($Moves) { & "$bin\ArtGen.exe" moves $Moves; exit $LASTEXITCODE }
 if ($Self) { & "$bin\ArtGen.exe" self $Self; exit $LASTEXITCODE }

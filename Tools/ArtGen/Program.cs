@@ -44,6 +44,7 @@ static partial class ArtGen
         if (args.Length > 1 && args[0] == "beasts") { BeastSheet(args[1], args.Length > 2); return 0; }
         if (args.Length > 2 && args[0] == "walk") { BeastScene(args[1], args[2]); return 0; } // a seed, a file
         if (args.Length > 1 && args[0] == "souls") { SoulSheet(args[1]); return 0; }
+        if (args.Length > 1 && args[0] == "title") { TitleSheet(args[1], args.Length > 2 ? int.Parse(args[2]) : 800, 1.3f); return 0; } // a file, then how many dots wide
         if (args.Length > 1 && args[0] == "islands") { SkySheet(args[1]); return 0; }
         root = args[0];
         Directory.CreateDirectory(root);

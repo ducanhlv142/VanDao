@@ -64,6 +64,16 @@ namespace VanDao.Core
             PickedItem = Unworn.Find(x => x.Def == i.Def && x.Turns == i.Turns) ?? World.Worn(GearSlot.Weapon);
         }
 
+        /// <summary>From one of the player's own boards straight to another.</summary>
+        public void TurnBoard(GameScreen to)
+        {
+            if (Asking != null || Screen == to || Screen != GameScreen.Bag && Screen != GameScreen.Wardrobe && Screen != GameScreen.Skills && Screen != GameScreen.Map) return;
+            if (to == GameScreen.Bag) OpenBag();
+            else if (to == GameScreen.Wardrobe) { OpenBag(); if (Screen == GameScreen.Bag) Open(to); }
+            else if (to == GameScreen.Skills) OpenSkills();
+            else if (to == GameScreen.Map) Open(to);
+        }
+
         void PressBag(GameAction a)
         {
             if (ItemMenu != null) { PressItemMenu(a); return; }
@@ -78,8 +88,8 @@ namespace VanDao.Core
                 case GameAction.Down: MovePick(BagColumns); break;
                 case GameAction.SlotSwift: if (Guided) OpenItemMenu(PickedItem); break;
                 case GameAction.Retry: SortBag(); break;
-                case GameAction.Skills: if (Guided) OpenSkills(); break;
-                case GameAction.Map: if (Guided) Open(GameScreen.Map); break;
+                case GameAction.Skills: if (Guided) TurnBoard(GameScreen.Skills); break;
+                case GameAction.Map: if (Guided) TurnBoard(GameScreen.Map); break;
             }
         }
 

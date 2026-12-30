@@ -285,6 +285,8 @@ namespace VanDao.Core
                     else if (a == GameAction.Choice6 && PlayerName == null) OpenMaker();
                     else if (a == GameAction.SwapOutfit) OpenBag();
                     else if (a == GameAction.Inventory || a == GameAction.Back) Open(GameScreen.Play);
+                    else if (Guided && a == GameAction.Skills) TurnBoard(GameScreen.Skills);
+                    else if (Guided && a == GameAction.Map) TurnBoard(GameScreen.Map);
                     break;
                 case GameScreen.Talk:
                     PressTalk(a);
@@ -305,6 +307,8 @@ namespace VanDao.Core
                 case GameScreen.Trade: PressTrade(a); break;
                 case GameScreen.Map:
                     if (a == GameAction.Map || a == GameAction.Back || a == GameAction.Interact) Open(GameScreen.Play);
+                    else if (Guided && a == GameAction.Inventory) TurnBoard(GameScreen.Bag);
+                    else if (Guided && a == GameAction.Skills) TurnBoard(GameScreen.Skills);
                     break;
             }
         }
