@@ -73,6 +73,11 @@ static partial class CoreTests
 
         var tests = new (string, Action)[]
         {
+            ("Sổ tay: đường từ mọi nơi tới mọi nơi, đi theo mũi tên", BookWays),
+            ("Sổ tay: đi theo một việc, lưu, xong thì tự gạch", BookFollows),
+            ("Sổ tay: hỏi thăm, mỗi người mỗi ngày một chuyện", BookNews),
+            ("Sổ tay: trang điều đã hiểu, phím và thẻ", BookLessons),
+            ("Sổ tay: mọi dòng ở mọi vùng, mọi bản lưu cũ đều đủ chữ", BookEverywhere),
             ("Chợ Quỷ: xuống hầm, đeo mặt nạ, đi khắp chợ, lên lại", MarketWay),
             ("Chợ Quỷ: ba tiếng gọi, trả vọt, trả muộn, nét mặt khách", MarketSale),
             ("Chợ Quỷ: giá qua bốn mươi phiên", MarketFair),

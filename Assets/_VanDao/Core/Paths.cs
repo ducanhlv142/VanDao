@@ -198,7 +198,7 @@ namespace VanDao.Core
             return Grow(way, (int)Math.Min(FullProgress * 100L, (long)density * 1000 * days * (1 + Pages) / (1 + FullPages) * percent / 100));
         }
 
-        bool Free => Paths != null && PlayerAlive && IsSafePoint;
+        internal bool Free => Paths != null && PlayerAlive && IsSafePoint;
         public bool CanPractise => Free && CanGrow && Progress < FullProgress;
 
         public void LearnOfTemple() => KnowsTemple = true;

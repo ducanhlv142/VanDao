@@ -67,11 +67,12 @@ namespace VanDao.Core
         /// <summary>From one of the player's own boards straight to another.</summary>
         public void TurnBoard(GameScreen to)
         {
-            if (Asking != null || Screen == to || Screen != GameScreen.Bag && Screen != GameScreen.Wardrobe && Screen != GameScreen.Skills && Screen != GameScreen.Map) return;
+            if (Asking != null || Screen == to || Screen != GameScreen.Bag && Screen != GameScreen.Wardrobe && Screen != GameScreen.Skills && Screen != GameScreen.Map && Screen != GameScreen.Book) return;
             if (to == GameScreen.Bag) OpenBag();
             else if (to == GameScreen.Wardrobe) { OpenBag(); if (Screen == GameScreen.Bag) Open(to); }
             else if (to == GameScreen.Skills) OpenSkills();
             else if (to == GameScreen.Map) Open(to);
+            else if (to == GameScreen.Book) OpenBook();
         }
 
         void PressBag(GameAction a)
@@ -90,6 +91,7 @@ namespace VanDao.Core
                 case GameAction.Retry: SortBag(); break;
                 case GameAction.Skills: if (Guided) TurnBoard(GameScreen.Skills); break;
                 case GameAction.Map: if (Guided) TurnBoard(GameScreen.Map); break;
+                case GameAction.Book: if (Guided) TurnBoard(GameScreen.Book); break;
             }
         }
 

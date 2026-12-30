@@ -153,16 +153,17 @@ namespace VanDao.Core
             return s;
         }
 
-        string MountTodo
+        string MountTodo => MountTodoFrom(World.AtMount);
+        /// <summary>What waits on the mountain, told to somebody who stands there, or who only thinks of it.</summary>
+        string MountTodoFrom(bool there)
         {
-            get
             {
                 World w = World;
                 if (w.Mount == null) return null;
                 Pupil lost = w.Pupils.Find(p => p.State == PupilState.Stuck);
                 if (lost != null) return Fill(T("ui.mount.todo_stuck"), Capital(LabelOf(lost.Def.Id)), T("ui.mark." + lost.ErrandAt), T("ui.map.land." + PlaceKey(lost.ErrandTo)));
                 if (w.RaidDue) return Fill(T("ui.mount.todo_night"), Math.Max(0, w.NextRaidDay + w.Mount.RaidWaitDays - w.Day));
-                if (!w.AtMount) return null;
+                if (!there) return null;
                 if (!w.GateRaised) return w.HasSeen(MountDef.Hall) ? null : T("ui.mount.todo_hall");
                 if (w.AtGate != null) return T("ui.mount.todo_gate");
                 if (w.PupilsHome.Count > 0 && w.Rice < w.PupilsHome.Count * 2) return Fill(T("ui.mount.todo_rice"), w.Rice);

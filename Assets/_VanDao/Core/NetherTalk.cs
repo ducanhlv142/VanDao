@@ -135,19 +135,19 @@ namespace VanDao.Core
             });
         }
 
-        string NetherTodo
+        string NetherTodo => NetherTodoFrom(World.AtNether);
+        string NetherTodoFrom(bool there)
         {
-            get
             {
                 World w = World;
                 if (w.Nether == null) return null;
                 if (w.Leading) return T("ui.nether.todo_escort");
                 foreach (var m in VanDao.Core.World.Messages)
                 {
-                    if (w.MessageState(m.dead) == "asked" && !w.AtNether && w.LivingFor(m.dead) is string id) return Fill(T("ui.nether.todo_tell"), Capital(LabelOf(id)));
-                    if (w.MessageState(m.dead) == "told" && w.AtNether) return Fill(T("ui.nether.todo_reply"), Capital(T("role." + m.dead)));
+                    if (w.MessageState(m.dead) == "asked" && !there && w.LivingFor(m.dead) is string id) return Fill(T("ui.nether.todo_tell"), Capital(LabelOf(id)));
+                    if (w.MessageState(m.dead) == "told" && there) return Fill(T("ui.nether.todo_reply"), Capital(T("role." + m.dead)));
                 }
-                if (!w.AtNether) return null;
+                if (!there) return null;
                 if (w.NameReward >= 0) return T("ui.nether.todo_names");
                 if (w.NetherEnd == null)
                 {

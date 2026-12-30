@@ -140,6 +140,7 @@ namespace VanDao
             foeName = Write("", foePanel.transform, TopLeft, TopLeft, Vector2.zero, new Vector2(400, 24), 17, Paper);
             foe = MakeBar(foePanel.transform, TopLeft, TopLeft, new Vector2(-3, -26), new Vector2(400, 14), new Color(0.82f, 0.47f, 0.22f));
 
+            BuildGuide(play.transform);
             BuildBrew(play.transform);
             BuildSale(play.transform);
             errand = Write("", play.transform, TopLeft, TopLeft, new Vector2(25, -20), new Vector2(430, 80), 18, new Color(0.96f, 0.86f, 0.66f));
@@ -156,6 +157,8 @@ namespace VanDao
 
             BuildBag();
             BuildMap();
+            BuildMapGoal();
+            BuildBook();
             BuildStrip();
             BuildItemMenu();
             BuildTalk();
@@ -274,9 +277,11 @@ namespace VanDao
             if (hour != null) todo = hour + (todo == "" ? "" : "\n\n") + todo;
             if (flow.LandLine is string land) todo += (todo == "" ? "" : "\n\n") + land;
             if (flow.PillLine is string pill) todo = pill + (todo == "" ? "" : "\n\n") + todo;
+            if (flow.BookHint is string book) todo += (todo == "" ? "" : "\n\n") + "<size=15><color=#B9B2A4>" + book + "</color></size>";
             todo = flow.TrialLine ?? todo;
             RenderBrew();
             RenderSale(dt);
+            RenderGuide();
             if (errand.text != todo) errand.text = todo;
             // The row across is a moment of dark: one place goes, the other comes up out of it.
             if (placeShown != w.Place) { placeShown = w.Place; covered = 1; }
@@ -311,6 +316,8 @@ namespace VanDao
             Show(bagScreen, screen == GameScreen.Bag || screen == GameScreen.Wardrobe);
             Show(mapScreen, screen == GameScreen.Map);
             if (screen == GameScreen.Map) RenderMap();
+            Show(bookScreen, screen == GameScreen.Book);
+            if (screen == GameScreen.Book) RenderBook();
             Show(talk, screen == GameScreen.Talk);
             Show(naming, screen == GameScreen.Naming);
             Show(maker, screen == GameScreen.Maker);

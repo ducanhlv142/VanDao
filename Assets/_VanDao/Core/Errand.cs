@@ -27,7 +27,8 @@ namespace VanDao.Core
                 if (RoadTodo is string road) return road;
                 if (TailTodo is string tail) return tail;
                 if (World.AtNether && NetherTodo is string far) return far; // nothing on this side can be done from there
-                if (!OnErrand) return StoryLine;
+                if (!OnErrand) return PinLine ?? StoryLine;
+                if (PinLine is string pinned) return pinned;
                 if (World.Place == Place.Reeds)
                     return World.Sister < SisterState.Met ? T("ui.errand.search") : World.Sister == SisterState.Met && !SheIsAnswered ? T("ui.errand.talk") + LabelOf(Her) : T("ui.errand.back");
                 if (World.Sister >= SisterState.Home) return StoryLine;
@@ -110,6 +111,7 @@ namespace VanDao.Core
             BeastOptions(id, list);
             FeudOptions(id, list);
             if (!World.IsHeir(id)) SeclusionOptions(id, list);
+            NewsOptions(id, list);
             return list;
         }
 

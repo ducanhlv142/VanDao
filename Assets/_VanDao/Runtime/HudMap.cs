@@ -50,6 +50,7 @@ namespace VanDao
             int key = PlainPaper.Key(w);
             if (mapWorld != w || mapKey != key || mapTexture == null) { mapWorld = w; mapKey = key; DrawMap(w); }
             Show(mapDot.gameObject, w.InLand);
+            RenderMapGoal();
             mapDot.SetAsLastSibling();
             mapDot.anchoredPosition = (w.SoulOut ? w.SoulPos : w.PlayerPos).ToUnity() * MapScale;
             mapDot.localScale = Vector3.one * (time % 1 < 0.5f ? 1 : 0.75f);

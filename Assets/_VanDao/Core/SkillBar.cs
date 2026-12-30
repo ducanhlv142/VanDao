@@ -252,6 +252,7 @@ namespace VanDao.Core
             }
             else if (a == GameAction.Inventory && Guided) OpenBag();
             else if (a == GameAction.Map && Guided) Open(GameScreen.Map);
+            else if (a == GameAction.Book && Guided) OpenBook();
             else if ((a == GameAction.Prev || a == GameAction.Next) && HasPages) Picked = Array.Find(SkillBook.All, s => s.Known(World) && VanDao.Core.World.IsSpell(s.Command) != SpellPage);
         }
 

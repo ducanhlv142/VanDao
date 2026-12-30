@@ -545,6 +545,7 @@ namespace VanDao
                 yield return WhereSomebodySat();
                 yield return WithTheYoung();
                 yield return LookAtMap();
+                yield return LookInTheBook();
             }
             foreach (string thing in new[] { "stele", "seal_2" })
             {
@@ -779,6 +780,7 @@ namespace VanDao
                 if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
             }
             yield return LookAtMap();
+            yield return LookInTheBook();
             foreach (Side side in new[] { Side.Blade, Side.Cup })
             {
                 World.RehearseHealth();
@@ -1892,6 +1894,41 @@ namespace VanDao
             Flow.Press(GameAction.Map);
             yield return null;
             Check(Flow.Screen == GameScreen.Play, "the map closes");
+        }
+
+        /// <summary>Every page of the book, a line followed, and the arrow that comes of it.</summary>
+        IEnumerator LookInTheBook()
+        {
+            Flow.Press(GameAction.Book);
+            yield return null;
+            Check(Flow.Screen == GameScreen.Book, "the book opens, not " + Flow.Screen);
+            for (int page = 0; page < 4 && Flow.Screen == GameScreen.Book; page++)
+            {
+                Flow.TurnPage((BookPage)page);
+                for (int i = 0; i < Mathf.Max(1, Flow.BookLines.Count); i++)
+                {
+                    Flow.PointLine(i);
+                    yield return null;
+                    string wrong = hud.BookProblem();
+                    if (wrong != null) Check(false, "the book, page " + (BookPage)page + ": " + wrong);
+                }
+            }
+            Check(Flow.CountOf(BookPage.Learned) > 0, "something was learned by now");
+            Flow.TurnPage(BookPage.Open);
+            int far = -1;
+            for (int i = 0; i < Flow.BookLines.Count; i++) if (Flow.BookLines[i].Where != null) { far = i; break; }
+            if (far >= 0)
+            {
+                Flow.PointLine(far);
+                Flow.FollowLine();
+                yield return null;
+                Check(World.Pinned != null, "a line is followed");
+            }
+            Flow.Press(GameAction.Book);
+            yield return Frames(4);
+            Check(Flow.Screen == GameScreen.Play, "the book closes");
+            if (World.Pinned != null) World.FollowLine(null);
+            yield return null;
         }
 
         /// <summary>Whatever climbs aboard is fought; after that, to the bow.</summary>

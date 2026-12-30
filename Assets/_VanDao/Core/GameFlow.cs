@@ -4,10 +4,10 @@ using System.IO;
 
 namespace VanDao.Core
 {
-    public enum GameScreen { Help, Play, Pause, Wardrobe, Talk, Naming, Skills, Maker, Bag, Map, Title, Slots, Settings, Log, Trade, Fallen, Stone }
+    public enum GameScreen { Help, Play, Pause, Wardrobe, Talk, Naming, Skills, Maker, Bag, Map, Title, Slots, Settings, Log, Trade, Fallen, Stone, Book }
 
     /// <summary>Things a player can ask for, whatever key they are bound to.</summary>
-    public enum GameAction { SlotLeft, SlotRight, SlotSwift, Interact, Inventory, SwapOutfit, Retry, Save, Load, Help, Back, Quit, Choice1, Choice2, Choice3, Choice4, Choice5, Choice6, Choice7, Choice8, Choice9, Choice10, Circuit, Core, Skills, Up, Down, Prev, Next, Map, Gaze, Ride, Soul, Beast, Steed, Log, Mute, Erase, Ledger, Realm, Land }
+    public enum GameAction { SlotLeft, SlotRight, SlotSwift, Interact, Inventory, SwapOutfit, Retry, Save, Load, Help, Back, Quit, Choice1, Choice2, Choice3, Choice4, Choice5, Choice6, Choice7, Choice8, Choice9, Choice10, Circuit, Core, Skills, Up, Down, Prev, Next, Map, Gaze, Ride, Soul, Beast, Steed, Log, Mute, Erase, Ledger, Realm, Land, Book }
 
     /// <summary>Text of the data files, however the host loads them.</summary>
     public sealed class GameData
@@ -281,6 +281,7 @@ namespace VanDao.Core
                         case GameAction.Log: OpenLog(); break;
                         case GameAction.Land: PressLand(); break;
                         case GameAction.Ledger: if (!World.Dreaming) OpenRoadBook(); break;
+                        case GameAction.Book: OpenBook(); break;
                         case GameAction.Realm: if (!World.Dreaming) OpenRealm(); break;
                     }
                     break;
@@ -303,6 +304,7 @@ namespace VanDao.Core
                     else if (a == GameAction.Inventory || a == GameAction.Back) Open(GameScreen.Play);
                     else if (Guided && a == GameAction.Skills) TurnBoard(GameScreen.Skills);
                     else if (Guided && a == GameAction.Map) TurnBoard(GameScreen.Map);
+                    else if (Guided && a == GameAction.Book) TurnBoard(GameScreen.Book);
                     break;
                 case GameScreen.Talk:
                     PressTalk(a);
@@ -322,9 +324,11 @@ namespace VanDao.Core
                 case GameScreen.Log: PressLog(a); break;
                 case GameScreen.Trade: PressTrade(a); break;
                 case GameScreen.Stone: PressStone(a); break;
+                case GameScreen.Book: PressBook(a); break;
                 case GameScreen.Map:
                     if (a == GameAction.Map || a == GameAction.Back || a == GameAction.Interact) Open(GameScreen.Play);
                     else if (Guided && a == GameAction.Inventory) TurnBoard(GameScreen.Bag);
+                    else if (Guided && a == GameAction.Book) TurnBoard(GameScreen.Book);
                     else if (Guided && a == GameAction.Skills) TurnBoard(GameScreen.Skills);
                     break;
             }
@@ -352,6 +356,7 @@ namespace VanDao.Core
             Bar.Meet(World);
             if (Guided) TypeOn(seconds);
             RunRoad();
+            KeepBook(seconds);
             if (Screen != GameScreen.Play) return;
             carryMs += seconds * 1000;
             while (carryMs >= VanDao.Core.World.TickMs && Screen == GameScreen.Play)

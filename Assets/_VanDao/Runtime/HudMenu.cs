@@ -394,11 +394,12 @@ namespace VanDao
             if (flow.Screen == GameScreen.Settings) { setFirst -= by * 2; wheeled = true; }
             else if (flow.Screen == GameScreen.Log) flow.TurnLog(by);
             else if (flow.Screen == GameScreen.Bag && flow.ItemMenu == null) ScrollBag(-by);
+            else if (flow.Screen == GameScreen.Book) { bookFirst -= by; bookWheeled = true; }
             else if (flow.Screen == GameScreen.Trade) { tradeFirst -= by; tradeWheeled = true; }
             else if (flow.Screen == GameScreen.Talk && by > 0) flow.Press(Input.Log);
         }
         /// <summary>After any key the lists follow the lit row again.</summary>
-        public void KeyPressed() => wheeled = tradeWheeled = false;
+        public void KeyPressed() => wheeled = tradeWheeled = bookWheeled = false;
 
         bool SlideUnder()
         {
@@ -482,7 +483,7 @@ namespace VanDao
         GameObject strip;
         RectTransform[] stripTabs;
         Text[] stripTexts;
-        static readonly (string, GameScreen, Control)[] Boards = { ("bag", GameScreen.Bag, Control.Inventory), ("look", GameScreen.Wardrobe, Control.SwapOutfit), ("skills", GameScreen.Skills, Control.Skills), ("map", GameScreen.Map, Control.Map) };
+        static readonly (string, GameScreen, Control)[] Boards = { ("bag", GameScreen.Bag, Control.Inventory), ("look", GameScreen.Wardrobe, Control.SwapOutfit), ("skills", GameScreen.Skills, Control.Skills), ("map", GameScreen.Map, Control.Map), ("book", GameScreen.Book, Control.Book) };
 
         void BuildStrip()
         {
@@ -492,7 +493,7 @@ namespace VanDao
             for (int i = 0; i < Boards.Length; i++)
             {
                 GameScreen to = Boards[i].Item2;
-                stripTabs[i] = Box("Tab", strip.transform, TopMid, TopMid, new Vector2((i - 1.5f) * 176, -8), new Vector2(170, 36), Color.white);
+                stripTabs[i] = Box("Tab", strip.transform, TopMid, TopMid, new Vector2((i - (Boards.Length - 1) / 2f) * 176, -8), new Vector2(170, 36), Color.white);
                 stripTexts[i] = Write("", stripTabs[i], Centre, Centre, Vector2.zero, new Vector2(166, 34), 18, Paper, TextAnchor.MiddleCenter);
                 Answer(stripTabs[i], () => { sound("ui"); flow.TurnBoard(to); });
             }
@@ -500,7 +501,7 @@ namespace VanDao
 
         void RenderStrip()
         {
-            bool on = flow.Guided && (flow.Screen == GameScreen.Bag || flow.Screen == GameScreen.Wardrobe || flow.Screen == GameScreen.Skills || flow.Screen == GameScreen.Map);
+            bool on = flow.Guided && (flow.Screen == GameScreen.Bag || flow.Screen == GameScreen.Wardrobe || flow.Screen == GameScreen.Skills || flow.Screen == GameScreen.Map || flow.Screen == GameScreen.Book);
             Show(strip, on);
             if (!on) return;
             for (int i = 0; i < Boards.Length; i++)

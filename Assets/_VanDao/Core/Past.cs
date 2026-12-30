@@ -127,7 +127,10 @@ namespace VanDao.Core
     public sealed partial class GameFlow
     {
         /// <summary>One step at a time, and first whatever is close by.</summary>
-        string PastLine
+        string PastLine => PastStep is string step ? step == "sea_now" ? T("ui.past.todo_sea_now") : step == "sea" ? Fill(T("ui.past.todo_sea"), World.SpringIn) : T("ui.past.todo_" + step) : null;
+
+        /// <summary>Which step comes next: "abbot", "crate", "grave", "sea", "sea_now", "knock", "book", or null.</summary>
+        string PastStep
         {
             get
             {
@@ -136,16 +139,16 @@ namespace VanDao.Core
                 bool Knows(string s) => w.Heard.Contains(s);
                 if (w.PastEnded)
                 {
-                    if (Knows("past_lead")) return Knows("past_crate") || !w.CampFound ? null : T("ui.past.todo_crate");
-                    return w.KnowsTemple ? T("ui.past.todo_abbot") : null;
+                    if (Knows("past_lead")) return Knows("past_crate") || !w.CampFound ? null : "crate";
+                    return w.KnowsTemple ? "abbot" : null;
                 }
-                if (w.PastWaits) return T("ui.past.todo_grave");
+                if (w.PastWaits) return "grave";
                 bool book = !Knows("past.book"), knock = !Knows("past.knock"), sea = !Knows("past.sea");
                 if (!Knows("grave_took") && !Knows("grave_left") || !book && !knock && !sea) return null;
-                string Sea() => w.SpringIn == 0 ? T("ui.past.todo_sea_now") : Fill(T("ui.past.todo_sea"), w.SpringIn);
+                string Sea() => w.SpringIn == 0 ? "sea_now" : "sea";
                 if (sea && w.AtCoast) return Sea();
-                if (knock && w.Place == Place.Plain) return T("ui.past.todo_knock");
-                return book ? T("ui.past.todo_book") : knock ? T("ui.past.todo_knock") : Sea();
+                if (knock && w.Place == Place.Plain) return "knock";
+                return book ? "book" : knock ? "knock" : Sea();
             }
         }
 

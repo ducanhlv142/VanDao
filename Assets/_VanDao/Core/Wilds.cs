@@ -362,7 +362,7 @@ namespace VanDao.Core
         /// <summary>Running from a beast is allowed. Leaving in the middle of a trial is not.</summary>
         public bool CanWalk => Wilds != null && PlayerAlive && Action == PlayerAction.None && Sword == SwordLeg.None && (Hunted ? !rifting && Place != Place.Rift : Chased || IsSafePoint) && Duelist != DuelistState.Idle && Sister != SisterState.Following;
 
-        Dictionary<Place, Vec2> GatesHere => AtLanding ? landingGates ??= new Dictionary<Place, Vec2> { [Place.Forest] = Wilds.LandingGate, [Place.Pier] = Pier.LandingGate, [Place.Plain] = Plain.LandingGate } : Map(Place).Gates;
+        internal Dictionary<Place, Vec2> GatesHere => AtLanding ? landingGates ??= new Dictionary<Place, Vec2> { [Place.Forest] = Wilds.LandingGate, [Place.Pier] = Pier.LandingGate, [Place.Plain] = Plain.LandingGate } : Map(Place).Gates;
         Dictionary<Place, Vec2> landingGates;
         public bool CanWalkTo(Place to) => CanWalk && (AtLanding || InWilds) && GatesHere.ContainsKey(to) && (to != Place.Cave || CaveOpen) && (to != Place.Rift || RiftOpen);
 
@@ -402,6 +402,7 @@ namespace VanDao.Core
             if (to == Place.Plain && from == Place.Nether) PlayerPos = Resolve(FordAt + new Vec2(0.7f, -0.5f), Tuning.PlayerRadius);
             PlayerMoving = false;
             buffered = Command.None;
+            if (to < Place.Dream) Heard.Add("been." + to); // the wide lands remember by their maps
             if (to == Place.Forest) HearOfRoot();
             TickWildFolk(); // everybody is already where they belong
             MeetBeast();
