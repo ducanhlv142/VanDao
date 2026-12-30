@@ -1445,6 +1445,9 @@ namespace VanDao
                 Check(World.NamesCalled > called, kind + " remembers a name");
                 Flow.Autopilot = Still;
             }
+            World.RehearseWarmth();
+            yield return FaunaHere();
+            World.RehearseWarmth();
             World.CoverLamp();
             yield return Frames(30);
             Check(World.LampCovered, "a sleeve over the lamp");
