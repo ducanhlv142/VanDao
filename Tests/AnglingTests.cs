@@ -46,6 +46,13 @@ static partial class CoreTests
 
     static void PoolsFit()
     {
+        // Nobody camps in the water, and no water lies under the nose of whatever keeps a fortune.
+        for (int n = 0; n < 40; n++) foreach (Place land in new[] { Place.Plain, Place.Coast })
+        {
+            World w = Started(seed: "map" + n).World; w.Place = land; var (stand, side) = w.PoolIn(land); Vec2 end = stand + new Vec2(side * (World.PoolOff + World.PoolLong), 0); float Gap(Vec2 p) => Geometry.DistancePointSegment(p, stand, end);
+            for (int i = 0; i < World.CampsInLand; i++) Check(Gap(w.CampSpotIn(land, i)) >= 2.29f, "a camp in the water: map" + n + " " + land);
+            Check(Gap(w.SteleSpots(land).man) >= 2.29f && Gap(w.WardSpot(land)) >= 6.9f, "somebody else's ground: map" + n + " " + land);
+        }
         var worst = new List<string>();
         foreach (string seed in new[] { "road1", "w1", "w2", "w3", "w4", "w5", "w6", "w7" })
         {
@@ -59,6 +66,9 @@ static partial class CoreTests
                 foreach (var p in w.WildFolk.Where(v => w.IsHere(v))) Check(Vec2.Distance(p.Position, stand) > 1.2f && (land == Place.Sky || Math.Abs(p.Position.X - w.PoolMiddle(land).X) > World.PoolLong || Math.Abs(p.Position.Y - w.PoolMiddle(land).Y) > World.PoolWide), p.Def.Id + " in the way: " + at);
                 AtPool(f); Shut(f); Check(w.KnowsPool(land) && w.IsSafePoint, "not seen: " + at);
                 if (land == Place.Sky) continue;
+                // Whoever is led somewhere is led round the water, and everything can still be reached.
+                Vec2 wet = w.PoolMiddle(land);
+                foreach (Vec2 goal in g.Points.Values.Concat(g.Gates.Values)) { List<Vec2> way = w.Streets.Find(stand, goal); Check(way.Count > 0, "shut off by the water: " + at); Vec2 last = stand; foreach (Vec2 p in way) { for (int i = 1; i < 40; i++) { Vec2 off = last + (p - last) * (i / 40f) - wet; Check(off.X * off.X / (World.PoolLong * World.PoolLong) + off.Y * off.Y / (World.PoolWide * World.PoolWide) >= 1, "led into the water: " + at); } last = p; } }
                 // Nobody walks through it, from any side.
                 for (int i = 0; i < 8; i++) { double a = i * Math.PI / 4; Vec2 from = w.PoolMiddle(land) + new Vec2((float)Math.Cos(a) * 3.6f, (float)Math.Sin(a) * 2.2f); w.RehearseStand(from); f.Autopilot = x => new PlayerInput { Move = (x.PoolMiddle(land) - x.PlayerPos).NormalizedOr(new Vec2(1, 0)), AimPoint = x.PlayerPos }; for (int k = 0; k < 60; k++) { Frames(f, 2); if (w.Place != land) break; Vec2 off = w.PlayerPos - w.PoolMiddle(land); Check(Math.Sqrt(off.X * off.X / (World.PoolLong * World.PoolLong) + off.Y * off.Y / (World.PoolWide * World.PoolWide)) > 0.98, "wades in: " + at); } if (w.Place != land) break; }
             }
@@ -111,7 +121,13 @@ static partial class CoreTests
         AtPool(f); Says(f, "ui.fish.do.rice"); w.RehearseShadow(perch); bool held = false; int bites = 0; f.Autopilot = x => { Angling r = x.Rod; if (r == null) return Idle(x); held = r.Step == AnglingStep.Ready ? !held : r.Step == AnglingStep.Wind ? r.Power < 0.4f : r.Step == AnglingStep.Fight && r.Run == 0; return new PlayerInput { AimPoint = r.Stand, Draw = held, Move = new Vec2(0, r.Step == AnglingStep.Fight ? -r.Run : 0) }; };
         for (int i = 0; i < 30000 && f.Screen == GameScreen.Play; i++) { if (w.Rod == null) { AtPool(f, false); } if (w.Rod?.Step == AnglingStep.Bite) { bites++; Whole(f.InteractPrompt); f.Press(GameAction.Interact); } if (w.Rod != null) Whole(f.AnglingHint); Frames(f, 1); if (w.Rod == null) break; }
         Check(bites > 0, "nothing bites"); if (f.Screen != GameScreen.Talk) throw new Exception("no board, but: " + f.Message); Whole(f.TalkLine); int left = w.CatchesLeft(Place.Plain); Says(f, "ui.fish.do_keep_more"); Check(w.CatchesLeft(Place.Plain) == left - 1 && w.Rod != null, "and on"); w.PutDownRod(); Frames(f, 1);
-        // Walking off from the board loses only the fish.
+        // Turning away from the board loses nothing: the fish is in the bag, and the tag is off the old one.
+        w.PassDays(1); int kept = w.Bag.Count; Land(perch); Frames(f, 1); Equal(GameScreen.Talk, f.Screen, "no board"); Check(!w.IsSafePoint, "saved without the fish"); f.Press(GameAction.Back); Check(w.Landed == null && w.Bag.Count == kept + 1 && w.CatchesLeft(Place.Plain) == 3, "slipped away"); Equal(f.T("ui.fish.kept"), f.Message, "told so");
+        foreach (GameAction way in new[] { GameAction.Back, GameAction.Interact })
+        {
+            GameFlow g = OnLand(Place.Plain, Realm.Foundation, "w1"); g.Guided = true; AtPool(g, false); g.World.RehearseLanding(g.World.Angler.In(Place.Plain).Old, 120); Frames(g, 1); for (int i = 0; i < 40 && g.Screen == GameScreen.Talk; i++) g.Press(way);
+            Check(g.Screen == GameScreen.Play && g.World.Landed == null && g.World.HasTag(Place.Plain), "the tag swam off after " + way); Equal(g.T("ui.fish.tag_taken"), g.Message, "told so");
+        }
         Land(perch); Frames(f, 1); Shut(f); AtPool(f); Shut(f); w.BeginAngling("bare"); Check(w.Landed == null, "kept in the air"); w.PutDownRod();
         // Whatever comes for the player, the rod goes down.
         AtPool(f, false); w.BeginAngling("rice"); w.Tick(new PlayerInput { AimPoint = w.PlayerPos, Press = Command.Dash }); Check(w.Rod == null, "dash"); AtPool(f, false); w.BeginAngling("rice"); w.DamagePlayer(5, "test"); Check(w.Rod == null, "hit"); int qi = w.QiMilli; w.QiMilli = 7000; Check(!w.CanBait("drop"), "with what"); w.QiMilli = 8000; AtPool(f, false); w.QiMilli = 8000; Check(w.BeginAngling("drop") && w.QiMilli < 1000, "for nothing"); w.PutDownRod();
@@ -165,6 +181,9 @@ static partial class CoreTests
         GameFlow f = OnLand(Place.Coast, Realm.Foundation, "w1", store.MainPath); World w = f.World; KnowAll(w, Place.Plain, Place.Nether); AtPool(f, false); w.RehearseLanding(w.Angler.Find("goby"), 24); Frames(f, 1); w.KeepCatch(); w.TakePrize(); Shut(f); Settle(f); AtPool(f, false); string at = w.PoolIn(Place.Coast).stand.ToString();
         w.BeginAngling("rice"); f.Press(GameAction.Save); Check(f.Message != f.T("ui.save.done"), "saved with a rod in hand"); w.PutDownRod(); Frames(f, 2); w.GreatHere.At = Vec2.Zero; f.Press(GameAction.Save); Equal(f.T("ui.save.done"), f.Message, "saving");
         f = Started(store.MainPath, "another"); f.Press(GameAction.Load); Equal(f.T("ui.load.done"), f.Message, "loading"); World v = f.World; Check(v.KindsCaught == 18 && v.Tags == 2 && v.BestOf(v.Angler.Find("goby")) == 24 && v.CatchesLeft(Place.Coast) == 3 && v.PrizeDue == 2 && v.Bag.Any(i => i.Def.Id == "fish.goby" && i.How == "fished"), "forgotten"); Equal(at, v.PoolIn(Place.Coast).stand.ToString(), "moved");
+        // Asked to save while the catch is held up: it waits until the catch is somewhere.
+        f = OnLand(Place.Plain, Realm.Foundation, "w1", store.MainPath); AtPool(f, false); f.World.RehearseLanding(f.World.Angler.In(Place.Plain).Old, 120); Frames(f, 1); f.Press(GameAction.Save); Equal(f.T("ui.save.waiting"), f.Message, "saved with a fish in the air"); f.World.GreatHere.At = Vec2.Zero; if (f.World.KeeperHere is GreatState k) k.Day = 0; f.Press(GameAction.Back); Frames(f, 2); Equal(f.T("ui.save.done"), f.Message, "never saved");
+        f = Started(store.MainPath, "another"); f.Press(GameAction.Load); Check(f.World.HasTag(Place.Plain), "the tag is not in the save");
         File.Copy(Path.Combine(dataDir, "..", "..", "..", "Tests", "Fixtures", "save-v39.json"), store.MainPath, true); f = Started(store.MainPath, "another"); f.Press(GameAction.Load); Equal(f.T("ui.load.done"), f.Message, "the old save"); Check(f.World.KindsCaught == 0 && f.World.Tags == 0 && f.World.AnglerEnd == null && f.World.PersonOf(OldAngler) != null, "somebody else's book");
     });
 

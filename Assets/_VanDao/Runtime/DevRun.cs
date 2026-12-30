@@ -1430,7 +1430,7 @@ namespace VanDao
                 Climber slam = w.Climbing.Find(x => x.SlamAtMs >= 0 && x.SlamAtMs - w.TimeMs < 260 && Core.Vec2.Distance(x.Position, w.PlayerPos) < w.Mount.SlamReach + 0.2f);
                 if (slam != null) return new PlayerInput { AimPoint = goal, Move = (w.PlayerPos - slam.Position).NormalizedOr(new Core.Vec2(1, 0)), Press = Command.Dash };
                 Core.Vec2 step = to;
-                if (to.Length > 1.2f) { var way = w.LandMap.Ways(0.35f, w.Floor).Find(w.PlayerPos, goal); if (way.Count > 0) step = way[0] - w.PlayerPos; }
+                if (to.Length > 1.2f) { var way = w.Streets.Find(w.PlayerPos, goal); if (way.Count > 0) step = way[0] - w.PlayerPos; }
                 return new PlayerInput { AimPoint = goal, Move = to.Length > 1.2f ? step.NormalizedOr(Core.Vec2.Zero) : Core.Vec2.Zero, Press = c != null && to.Length < 1.7f ? Command.Slash : Command.None };
             };
             for (int i = 0; i < 12000 && World.NightOn; i++) { World.RehearseHealth(); seen = Mathf.Max(seen, World.Climbing.Count); yield return null; }
@@ -1726,8 +1726,8 @@ namespace VanDao
             World.RehearseLanding(World.Angler.In(World.Place).Fish[1], 30);
             yield return Frames(40);
             Check(Flow.Screen == GameScreen.Talk && World.Landed != null, "what came up in " + World.Place + ": " + Flow.Screen);
+            World.FreeCatch(); // before the board shuts, or it would go into the bag
             yield return CloseBoards();
-            World.FreeCatch();
             World.Heard.RemoveWhere(s => s.StartsWith("fish.", System.StringComparison.Ordinal));
             foreach (string s in kept) if (s.StartsWith("fish.", System.StringComparison.Ordinal)) World.Heard.Add(s);
             yield return Safe();

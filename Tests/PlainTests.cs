@@ -126,7 +126,7 @@ static partial class CoreTests
     static List<Vec2> Route(World w, Vec2 from, Vec2 to)
     {
         const float Cell = 0.5f;
-        List<Column> solid = w.Map(w.Place).Solid;
+        var solid = new List<Column>(w.Map(w.Place).Solid); if (w.InLand) solid.AddRange(w.PoolShut(w.Place));
         int cols = (int)(w.Floor.X / Cell), rows = (int)(w.Floor.Y / Cell);
         (int, int) Of(Vec2 p) => (Math.Min(cols - 1, (int)(p.X / Cell)), Math.Min(rows - 1, (int)(p.Y / Cell)));
         Vec2 At((int x, int y) c) => new Vec2((c.x + 0.5f) * Cell, (c.y + 0.5f) * Cell);

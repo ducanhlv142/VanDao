@@ -194,7 +194,7 @@ namespace VanDao.Core
         }
 
         /// <summary>For the window being closed from outside: writes what can be written and asks nothing.</summary>
-        public void Closing() { if (Guided && Settings.AutoSave && Screen != GameScreen.Title && Screen != GameScreen.Maker && !Kept && WhyNotSave == null) AutoSaveNow(); }
+        public void Closing() { SettleCatch(); if (Guided && Settings.AutoSave && Screen != GameScreen.Title && Screen != GameScreen.Maker && !Kept && WhyNotSave == null) AutoSaveNow(); }
 
         // ---- saves ----
 

@@ -47,6 +47,8 @@ static partial class CoreTests
         w.Coins = 10; Tell(f, porter, "talk.ask.home"); Equal(f.T("talk.porter.home"), f.TalkLine, "what he says"); Check(w.Owns("jar") && w.Coins == 8 && w.FirstPiece == "jar", "paid and carried"); Check(!SaysOffers(f, "talk.ask.home"), "twice"); CloseBoard(f);
         foreach (PieceDef p in w.Home.Pieces) { if (p.Id == "jar") continue; Equal(p.Id, w.OfferOf(p.From)?.Id, "who has it"); w.Coins = p.Coins; w.TakeHome(p); Equal(0, w.Coins, "the price"); }
         Equal(16, w.PiecesOwned, "all of them"); Check(w.Home.Pieces.Select(p => p.From).Distinct().All(t => w.OfferOf(t) == null), "no more to give"); Equal("jar", w.FirstPiece, "the first stays the first");
+        // Whoever comes to live there late still gets a garden: the next one at the trade was told of it.
+        GameFlow g = Inside("w1"); World x = g.World; Check(x.MoreToAskFor, "nobody has anything"); ShutDoor(g, 10, false); CloseBoard(g); Go(g, Place.Slope); Go(g, Place.Forest); Go(g, Place.Landing); string after = Trade(x, "herbalist"); Check(x.IsHeir(after), "the old one is still there"); x.Coins = 10; Tell(g, after, "talk.ask.home"); Check(x.Owns("bed1") && x.Coins == 8, "no garden for whoever comes late"); Equal(g.T("talk.heir.home"), g.TalkLine, "in whose words"); CloseBoard(g);
         // Nobody gives to a stranger without a cave.
         Check(Foot("w1").World.OfferOf("porter") == null, "for what cave");
     }
@@ -117,7 +119,7 @@ static partial class CoreTests
         Put(w, "lantern", Seat(w), 2); Check(w.LanternLit, "lit"); ToHome(f, "home.lantern"); Says(f, "ui.home.douse"); Check(!w.LanternLit, "out"); ToHome(f, "home.lantern"); Says(f, "ui.home.light"); Check(w.LanternLit, "lit again");
         Put(w, "books", Seat(w), 2); for (int i = 0; i < 5; i++) { ToHome(f, "home.books"); Says(f, "ui.home.read"); Shut(f); w.PassDays(1); }
         Put(w, "incense", Seat(w), 2); Check(!w.AnybodyGone, "who"); ToHome(f, "home.incense"); Says(f, "ui.home.burn"); Whole(f.Message); ToHome(f, "home.incense"); Check(!SaysOffers(f, "ui.home.burn"), "once a day");
-        Put(w, "swordrack", Seat(w), 2); w.Gain("weapon.oar", "found", null); ToHome(f, "home.swordrack"); Says(f, "ui.home.rack.up"); Equal("weapon.oar", w.OnRack?.Id, "on the rack"); ToHome(f, "home.swordrack"); Whole(f.TalkLine); Says(f, "ui.home.rack.down"); Check(w.OnRack == null, "off it"); w.HangUp(w.Goods.Find("weapon.oar")); w.Bag.RemoveAll(i => i.Def.Id == "weapon.oar"); Check(w.OnRack == null, "sold, and still there");
+        Put(w, "swordrack", Seat(w), 2); w.Gain("weapon.oar", "found", null); ToHome(f, "home.swordrack"); Says(f, "ui.home.rack.up"); Equal("weapon.oar", w.OnRack?.Id, "on the rack"); Item oar = w.Bag.Find(i => i.Def.Id == "weapon.oar"), worn = w.Worn(GearSlot.Weapon); w.PutOn(oar); Check(w.OnRack == null, "in the hand and on the rack at once"); w.PutOn(worn); Equal("weapon.oar", w.OnRack?.Id, "back on it"); ToHome(f, "home.swordrack"); Whole(f.TalkLine); Says(f, "ui.home.rack.down"); Check(w.OnRack == null, "off it"); w.HangUp(w.Goods.Find("weapon.oar")); w.Bag.RemoveAll(i => i.Def.Id == "weapon.oar"); Check(w.OnRack == null, "sold, and still there");
         foreach (string id in new[] { "table", "nest", "chimes", "rockery", "bamboo", "lotus" }) { if (w.PieceAt(id) == null) w.StorePiece("books"); Put(w, id, Seat(w), 1); ToHome(f, "home." + id); Shut(f); }
     }
 

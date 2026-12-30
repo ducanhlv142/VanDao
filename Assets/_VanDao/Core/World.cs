@@ -187,7 +187,7 @@ namespace VanDao.Core
         public bool PlayerInvulnerable => Action == PlayerAction.Dash && ActionElapsedMs >= Tuning.DashSafeFromMs && ActionElapsedMs < Tuning.DashSafeUntilMs || Dreaming && DreamVeiled || Lifted;
 
         /// <summary>No fight and no unfinished action, so a save holds everything that matters.</summary>
-        public bool IsSafePoint => Rod == null && HomeWatch == null && Tread == null && Reading == null && !RoadHolds && !SoulOut && !Dreaming && !SetApart && Trance == null && !Watching && !InTrial && !Chased && !Riding && Astride == null && !OnWild && KinStorm == null && !RaidOn && Lesson == null && !NightOn && !Leading && Batch == null && Action == PlayerAction.None && Sword == SwordLeg.None && (!DuelistAlive || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
+        public bool IsSafePoint => Rod == null && Landed == null && HomeWatch == null && Tread == null && Reading == null && !RoadHolds && !SoulOut && !Dreaming && !SetApart && Trance == null && !Watching && !InTrial && !Chased && !Riding && Astride == null && !OnWild && KinStorm == null && !RaidOn && Lesson == null && !NightOn && !Leading && Batch == null && Action == PlayerAction.None && Sword == SwordLeg.None && (!DuelistAlive || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
 
         public bool CanTendLamp => AtLanding && PlayerAlive && !LampLit && Vec2.Distance(PlayerPos, Tuning.Lamp) <= Tuning.LampReach;
 

@@ -487,6 +487,7 @@ Kolf tự chơi thử game thật. Claude chạy test logic, build, rồi đưa 
 
 ## Lỗi đã sửa
 
+- Rà lỗi động phủ và câu cá ngày 31/12/2026, trước khi hai phần này được dựng trong Unity lần nào. Đóng bảng cá bằng Esc hay "Thôi" thì mất con cá, và mất luôn thẻ đồng của con già; nay cá vào túi, thẻ được gỡ. Lưu lúc bảng cá còn mở thì chờ đóng bảng rồi mới lưu. Chỗ nước có thể nằm đè lên chỗ cắm trại hoặc sát hang kẻ giữ cơ duyên (tới 9% số thế giới ở vài vùng); nay tránh hẳn. Mở động sau khi bế quan lâu năm thì không còn ai cho luống thuốc; nay người nối nghề cũng cho. Kiếm đang cầm không còn nằm cùng lúc trên giá. Dòng nhắc lúc cầm món đồ chỉ kể ba mối nối, mối khắc trước. Lính canh trong trấn, đồng môn trên núi và linh thú tự tìm đường vòng qua chỗ nước, trước đó họ đi thẳng qua mặt nước. Có test giữ.
 - Hang và dấu chân của yêu thú lớn ở Đồng Ngoài Đê có thể dời chỗ khi nạp lại bản lưu vào chuyến xe bò khác, vì bản đồ hang né đúng con đường của chuyến đang chạy. Giờ né đường của mọi chuyến. Test: "Yêu thú lớn: hang không dời theo chuyến xe bò". Bản lưu cũ có thể thấy hang ở chỗ khác một lần.
 - Biển "Bến đã thông" kẹt lại khi trận đánh mở lại sau hòa ước, và biển thắng thật có thể không hiện. Kolf báo ngày 25/12/2026. Có test giữ.
 

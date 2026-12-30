@@ -197,7 +197,7 @@ namespace VanDao.Core
             return false;
         }
 
-        void Open(GameScreen s) { Screen = s; press = Command.None; drawSlot = -1; Dragged = null; draggedFrom = -1; ItemMenu = null; if (s == GameScreen.Play) behind.Clear(); }
+        void Open(GameScreen s) { if (s == GameScreen.Play) SettleCatch(); Screen = s; press = Command.None; drawSlot = -1; Dragged = null; draggedFrom = -1; ItemMenu = null; if (s == GameScreen.Play) behind.Clear(); }
 
         public void FocusLost()
         {
@@ -358,6 +358,7 @@ namespace VanDao.Core
             if (Guided) TypeOn(seconds);
             RunRoad();
             KeepBook(seconds);
+            if (Screen == GameScreen.Play && World.Landed != null) OpenCatch(); // something else had the word when it came ashore
             if (Screen != GameScreen.Play) return;
             carryMs += seconds * 1000;
             while (carryMs >= VanDao.Core.World.TickMs && Screen == GameScreen.Play)

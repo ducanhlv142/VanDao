@@ -15,7 +15,7 @@ namespace VanDao.Core
         void HomeOptions(string id, List<TalkOption> list)
         {
             World w = World;
-            if (topic != null || !w.HasHome || w.IsHeir(id) || list.Count >= MaxOptions || !(w.PersonOf(id)?.Def.Trade is string trade) || !(w.OfferOf(trade) is PieceDef p) || !w.Free) return;
+            if (topic != null || !w.HasHome || list.Count >= MaxOptions || !(w.PersonOf(id)?.Def.Trade is string trade) || !(w.OfferOf(trade) is PieceDef p) || !w.Free) return;
             list.Add(new TalkOption
             {
                 Text = Fill(T("talk.ask.home"), PieceName(p.Id), p.Coins),
@@ -23,7 +23,7 @@ namespace VanDao.Core
                 {
                     if (!w.CanTakeHome(p)) { SetLine(T("talk.home.short")); return; }
                     w.TakeHome(p);
-                    SetLine(T("talk." + trade + ".home"));
+                    SetLine(T(w.IsHeir(id) ? "talk.heir.home" : "talk." + trade + ".home")); // or a cave opened after ten years inside would never have a garden
                 }
             });
         }
@@ -77,9 +77,13 @@ namespace VanDao.Core
             {
                 if (!w.GhostFits) return Fill(T("ui.prompt.home.blocked"), PieceName(held.Id));
                 string links = "";
-                foreach (HomeLink l in w.HomeLinks())
+                int told = 0;
+                List<HomeLink> near = w.HomeLinks().FindAll(l => l.From.Def == held || l.To.Def == held);
+                foreach (HomeLink l in near.FindAll(x => !x.Feeds)) { near.Remove(l); near.Insert(told++, l); } // what is in the way comes first
+                told = 0;
+                foreach (HomeLink l in near)
                 {
-                    if (l.From.Def != held && l.To.Def != held) continue;
+                    if (told++ == 3) { links += "…"; break; } // the lines on the floor show the rest
                     links += (links == "" ? "" : ", ") + Fill(T(l.Feeds ? "ui.home.link.feeds" : "ui.home.link.hurts"), PieceName(l.From.Def.Id), PieceName(l.To.Def.Id));
                 }
                 return Fill(T("ui.prompt.home.put"), PieceName(held.Id)) + (links == "" ? "" : "   " + Capital(links));
@@ -305,7 +309,7 @@ namespace VanDao.Core
                     : w.AnyBedRipe ? T("ui.home.todo.ripe")
                     : w.PiecesOwned == 0 ? T("ui.home.todo.bare")
                     : w.PiecesStored.Count > 0 ? T("ui.home.todo.stored")
-                    : w.PiecesOwned < w.Home.Pieces.Count ? Fill(T("ui.home.todo.more"), w.PiecesOwned, w.Home.Pieces.Count)
+                    : w.MoreToAskFor ? Fill(T("ui.home.todo.more"), w.PiecesOwned, w.Home.Pieces.Count)
                     : T("ui.home.todo.done");
                 if (w.BreathCarried is ValueTuple<Element, int, int> b) text += "\n" + Fill(T("ui.home.todo.carry"), b.Item3) + " " + BreathWords(b.Item1, b.Item2);
                 return text;

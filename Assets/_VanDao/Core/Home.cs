@@ -184,6 +184,8 @@ namespace VanDao.Core
 
         /// <summary>What this trade would part with next, or null.</summary>
         public PieceDef OfferOf(string trade) => !HasHome ? null : Home.Pieces.Find(p => p.From == trade && !Owns(p.Id));
+        /// <summary>Is there still somebody somewhere with a thing to part with?</summary>
+        public bool MoreToAskFor => Home.Pieces.Exists(p => !Owns(p.Id) && PersonAt(p.From) is string id && !HasGone(id));
         public bool CanTakeHome(PieceDef p) => p != null && Free && OfferOf(p.From) == p && Coins >= p.Coins;
         public void TakeHome(PieceDef p)
         {
@@ -441,7 +443,7 @@ namespace VanDao.Core
         public bool LanternLit => PieceAt(HomeDef.Lantern) != null && !Heard.Contains("home.dark");
         public void TurnLantern() { if (!Heard.Remove("home.dark")) Heard.Add("home.dark"); }
         /// <summary>The weapon that lies on the rack for show, as long as it is still the player's.</summary>
-        public ItemDef OnRack { get { foreach (string s in Heard) if (s.StartsWith("home.rack.", StringComparison.Ordinal)) return Bag.Find(i => i.Def.Id == s.Substring(10))?.Def; return null; } }
+        public ItemDef OnRack { get { foreach (string s in Heard) if (s.StartsWith("home.rack.", StringComparison.Ordinal)) return Bag.Find(i => i.Def.Id == s.Substring(10) && !IsWorn(i))?.Def; return null; } }
         public void HangUp(ItemDef d) { Heard.RemoveWhere(s => s.StartsWith("home.rack.", StringComparison.Ordinal)); if (d != null) Heard.Add("home.rack." + d.Id); }
         public List<Companion> AtNest => PieceAt(HomeDef.Nest) == null ? new List<Companion>() : Companions.FindAll(c => c != Walking);
 
@@ -468,8 +470,8 @@ namespace VanDao.Core
         /// <summary>How the guest finds what they gave: "well", "poor" when something stands in its way, "stored" when it stands nowhere.</summary>
         public string FindsIt(string trade)
         {
-            PieceDef d = Home.Pieces.Find(p => p.From == trade && Owns(p.Id));
-            if (d == null || PieceAt(d.Id) == null) return "stored";
+            PieceDef d = Home.Pieces.Find(p => p.From == trade && Owns(p.Id) && PieceAt(p.Id) != null); // one of theirs in use is enough
+            if (d == null) return "stored";
             return HomeLinks().Exists(l => !l.Feeds && (l.From.Def == d || l.To.Def == d)) ? "poor" : "well";
         }
         public bool CanPourTea => GuestToday != null && !DoneToday("tea");

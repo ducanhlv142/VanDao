@@ -86,7 +86,7 @@ namespace VanDao.Core
             {
                 bool had = w.HasTag(c.Land);
                 text += "\n\n" + T("ui.fish.old." + c.Def.Id + ".story") + "\n\n" + (had ? T(w.AnglerEnd == "again" ? "ui.fish.old_new_tag" : "ui.fish.old_bare") : T("ui.fish.tag." + WaterKey(c.Land)));
-                list.Add(new TalkOption { Text = T(had ? "ui.fish.do_free_old" : "ui.fish.do_tag"), Pick = () => { if (had) w.FreeCatch(); else w.TakeTag(); Open(GameScreen.Play); Say(had ? "ui.fish.freed" : w.Tags == 6 ? "ui.fish.tag_last" : "ui.fish.tag_taken", 6); } });
+                list.Add(new TalkOption { Text = T(had ? "ui.fish.do_free_old" : "ui.fish.do_tag"), Meant = true, Pick = () => Open(GameScreen.Play) });
                 Board("ui.fish.caught", text, list);
                 return;
             }
@@ -108,6 +108,23 @@ namespace VanDao.Core
             Then("ui.fish.do_keep", true, false);
             Then("ui.fish.do_free", false, false);
             Board("ui.fish.caught", text, list);
+        }
+
+        /// <summary>Whoever turns away from the board has not thrown anything away: the fish goes into the bag, and the tag comes off the old one.</summary>
+        void SettleCatch()
+        {
+            World w = Session?.World;
+            if (!(w?.Landed is Catch c)) return;
+            if (c.Def.Old)
+            {
+                bool had = w.HasTag(c.Land);
+                if (had) w.FreeCatch(); else w.TakeTag();
+                Say(had ? "ui.fish.freed" : w.Tags == 6 ? "ui.fish.tag_last" : "ui.fish.tag_taken", 6);
+                return;
+            }
+            bool keep = w.CatchesLeft(c.Land) > 0;
+            if (keep) w.KeepCatch(); else w.FreeCatch();
+            Say(keep ? "ui.fish.kept" : "ui.fish.freed", 4);
         }
 
         // ---- with the rod in hand ----

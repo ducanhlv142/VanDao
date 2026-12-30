@@ -178,11 +178,11 @@ namespace VanDao.Core
             List<List<Vec2>> carts = CartsIn(land);
             for (int n = 0; ; n++)
             {
-                float slack = (float)Math.Pow(0.997, Math.Max(0, n - 900)); // whatever is asked for, it ends
+                float slack = (float)Math.Pow(0.9992, Math.Max(0, n - 6000)); // whatever is asked for, it ends, but nobody should end up standing in the water
                 var stand = new Vec2(2 + r.Cm(floor.X - 4), 3 + r.Cm(floor.Y - 6));
                 int side = r.Next(2) * 2 - 1;
                 Vec2 end = stand + new Vec2(side * (land == Place.Sky ? 1 : PoolOff + PoolLong), 0);
-                if (end.X < 1 || end.X > floor.X - 1 || busy.Exists(b => Geometry.DistancePointSegment(b.at, stand, end) < Math.Max(2.6f, b.far * 0.8f) * slack)) continue;
+                if (end.X < 1 || end.X > floor.X - 1 || busy.Exists(b => Geometry.DistancePointSegment(b.at, stand, end) < Math.Max(Math.Max(2.6f, b.far * 0.8f) * slack, n < 12000 ? b.far >= 9 ? 7 : 2.3f : 0))) continue;
                 if (!IsRoomAt(m, floor, stand, 0.6f)) continue;
                 if (land == Place.Sky)
                 {
@@ -212,6 +212,16 @@ namespace VanDao.Core
         Vec2 AnglerSpot { get { var (stand, side) = PoolIn(Place.Coast); return stand + BesidePool(side); } }
         /// <summary>The middle of the water. There is none over the clouds.</summary>
         public Vec2 PoolMiddle(Place land) { var (stand, side) = PoolIn(land); return stand + new Vec2(side * PoolOff, 0); }
+
+        /// <summary>The water as something to walk round. It is not part of the ground's own things, because those are drawn as rocks and trees.</summary>
+        public List<Column> PoolShut(Place land)
+        {
+            var shut = new List<Column>();
+            if (Angler == null || Angler.In(land) == null || land == Place.Sky) return shut;
+            Vec2 middle = PoolMiddle(land);
+            foreach (float x in new[] { -1.4f, -0.7f, 0, 0.7f, 1.4f }) shut.Add(new Column { Position = middle + new Vec2(x, 0), Radius = Math.Abs(x) > 1 ? PoolLong - 1.4f : PoolWide + 0.05f });
+            return shut;
+        }
 
         /// <summary>Nobody walks across it. Whoever ends up in it stands on the nearest bank.</summary>
         void KeepOutOfPool()
