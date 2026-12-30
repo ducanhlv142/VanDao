@@ -86,7 +86,7 @@ namespace VanDao.Core
     }
 
     /// <summary>Something a cultivator threw. Born later than now: it is still gathering where it stands.</summary>
-    public sealed class FoeShot { public Vec2 Position, Direction; public float Speed, Radius, Left; public int Damage; public long BornMs; public Element Element; }
+    public sealed class FoeShot { public Vec2 Position, Direction; public float Speed, Radius, Left; public int Damage, Volley; public long BornMs; public Element Element; }
     /// <summary>Ground that something is about to come down on.</summary>
     public sealed class FoeMark { public Vec2 Position; public float Radius; public int Damage, WarnMs; public long StrikeMs; public Element Element; }
 
@@ -222,6 +222,7 @@ namespace VanDao.Core
             Vec2 Turned(float a) => new Vec2((float)Math.Cos(a), (float)Math.Sin(a));
             if (m.Flies)
             {
+                foeVolley++;
                 float half = m.Shape == "fan" ? m.Arc * (float)Math.PI / 360 : 0;
                 bool round = m.Arc >= 360;
                 for (int i = 0; i < m.Count; i++) Throw(m, foe.Damage, ShadePos, Turned(m.Count == 1 ? aim : aim - half + 2 * half * i / (round ? m.Count : m.Count - 1)), 0);
@@ -240,9 +241,10 @@ namespace VanDao.Core
         /// <summary>Whatever one of the two does, the other has something to add.</summary>
         void DoubleStrikes(FoeDef foe)
         {
-            if (FoeDoubled) Throw(new AdeptMove { Element = adept.Element, Speed = 6.5f, Radius = 0.35f, Range = 9 }, Math.Max(1, foe.Damage * 2 / 3), FoeDouble, (PlayerPos - FoeDouble).NormalizedOr(ShadeFacing), Adepts.DoubleMs);
+            if (FoeDoubled && ++foeVolley > 0) Throw(new AdeptMove { Element = adept.Element, Speed = 6.5f, Radius = 0.35f, Range = 9 }, Math.Max(1, foe.Damage * 2 / 3), FoeDouble, (PlayerPos - FoeDouble).NormalizedOr(ShadeFacing), Adepts.DoubleMs);
         }
-        void Throw(AdeptMove m, int damage, Vec2 from, Vec2 way, int later) => FoeShots.Add(new FoeShot { Position = from + way * 0.5f, Direction = way, Speed = m.Speed, Radius = m.Radius, Left = m.Range, Damage = damage, BornMs = TimeMs + later, Element = m.Element });
+        int foeVolley;
+        void Throw(AdeptMove m, int damage, Vec2 from, Vec2 way, int later) => FoeShots.Add(new FoeShot { Position = from + way * 0.5f, Direction = way, Speed = m.Speed, Radius = m.Radius, Left = m.Range, Damage = damage, Volley = foeVolley, BornMs = TimeMs + later, Element = m.Element });
         void Mark(AdeptMove m, int damage, Vec2 at, int warnMs) => FoeMarks.Add(new FoeMark { Position = new Vec2(Math.Max(0, Math.Min(Floor.X, at.X)), Math.Max(0, Math.Min(Floor.Y, at.Y))), Radius = m.Radius, Damage = damage, WarnMs = warnMs, StrikeMs = TimeMs + warnMs, Element = m.Element });
 
         /// <summary>What is on its way or about to come down. Pillars stop what flies, and stepping aside in the last moment counts as it always does.</summary>
@@ -262,6 +264,8 @@ namespace VanDao.Core
                 if (!hits) continue;
                 if (PlayerInvulnerable) Evaded(); else DamagePlayer(s.Damage, "shade");
                 if (!InTrial) return;
+                FoeShots.RemoveAll(x => x.Volley == s.Volley); // one throw hurts once, however close one stood
+                i = Math.Min(i, FoeShots.Count);
             }
             for (int i = 0; i < FoeMarks.Count; i++)
             {

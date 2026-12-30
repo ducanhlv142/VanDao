@@ -562,7 +562,7 @@
       "numbers": {"warmMs": 1000, "graspMs": 8000, "ripeGraspMs": 7000, "limitMs": 26000, "slipPercent": 40, "ripeSpeedPercent": 120, "reach": 0.6, "days": 1, "teaCoins": 2, "printsFrom": 3, "findAt": 4}
     },
     "adepts": {
-      "shield": [0, 25, 45, 70, 90], "awe": [0, 0, 30, 60, 90], "breakMs": 900, "doubleMs": 420, "damagePercent": 60, "tempoPercent": 9, "slipEvery": 4,
+      "shield": [0, 25, 45, 70, 90], "awe": [0, 0, 30, 60, 90], "breakMs": 900, "doubleMs": 420, "damagePercent": 80, "tempoPercent": 9, "slipEvery": 4,
       "moves": [
         {"id": "vinelash", "element": "Wood", "from": "Qi", "shape": "cut", "percent": 90, "telegraphMs": 620, "recoverMs": 800, "range": 3.4, "arcDegrees": 46},
         {"id": "leaffan", "element": "Wood", "from": "Foundation", "shape": "fan", "percent": 55, "telegraphMs": 680, "recoverMs": 900, "range": 7.5, "arcDegrees": 70, "count": 5, "speed": 6, "radius": 0.24},

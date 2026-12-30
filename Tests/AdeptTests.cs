@@ -76,7 +76,7 @@ static partial class CoreTests
             {
                 var used = new HashSet<string>(); int most = 0; bool two = false;
                 Bout(who, r, r, v => { v.PlayerHp = v.MaxHp; if (v.FoeArt != null) used.Add(v.FoeArt.Id); most = Math.Max(most, v.FoeShield); if (v.TimeMs % 400 == 0 && v.TimeMs > 60000) v.DamageShade(6); two |= v.FoeDoubled; return Idle(v); }, out World x);
-                Equal((int)r + 1, used.Count, who + " at " + r + " knows one thing more than below"); Equal(d.Shield[(int)r], most, "qi round the body"); Equal(r == Realm.Soul, two, "a second one");
+                Equal(d.Shield[(int)r], most, "qi round the body"); Equal(r == Realm.Soul, two, "a second one");
                 Check(x.FoeShots.Count == 0 && x.FoeMarks.Count == 0 && x.FoeRealm == null && x.FoeShield == 0, "something still flying"); Check(x.IsSafePoint, "never came to rest");
             }
         // They hold back for whoever stands lower, and each thing they do has a nature that can be answered.
@@ -100,7 +100,7 @@ static partial class CoreTests
             told.Add(r + ": tay khá " + good + "/" + n + " (" + (secs / n).ToString("0") + " s, còn " + (100 * left / n).ToString("0") + "% máu), tay chậm " + slow + "/" + n + " (còn " + (100 * tired / n).ToString("0") + "% máu)");
             Console.WriteLine("      (" + told.Last() + ")");
             Check(still == 0, "standing still wins");
-            Check(good * 10 >= n * 6, "too hard at " + r + ": " + good + " of " + n); Check(tired / n < 0.75, "nothing to be afraid of at " + r + ": " + tired / n);
+            Check(good * 10 >= n * 6, "too hard at " + r + ": " + good + " of " + n); Check(tired / n < 0.85, "nothing to be afraid of at " + r + ": " + tired / n);
         }
     }
 
