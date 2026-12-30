@@ -379,6 +379,7 @@ namespace VanDao
             Check(!World.InTrial, "the second sparring ends");
             Flow.Autopilot = Still;
             for (int i = 0; i < 20; i++) yield return null; // nobody steps on a sword in the middle of a blow
+            yield return TheLaterStorms();
             World.Rehearse(true);
             World.FlyTo(Place.Landing);
             for (int i = 0; i < 40; i++) yield return null;
@@ -503,6 +504,7 @@ namespace VanDao
                 {
                     // No beasts there. One look at the night with the watch out, from under the eaves where nobody asks.
                     yield return WhereTheGroundListens();
+                    yield return UnderTheCellar();
                     World.RehearseStand(World.LandMap.Ground.Points[TownDef.Inn]);
                     World.WaitHour(TownHour.Night);
                     for (int i = 0; i < 60; i++) yield return null;
@@ -539,7 +541,6 @@ namespace VanDao
                 if (to == Place.Plain) yield return OnThePillows();
                 if (to == Place.Plain) yield return MetOnTheRoad();
                 if (to == Place.Plain) yield return OthersOnTheWay();
-                if (to == Place.Town) yield return UnderTheCellar();
                 yield return WhereTheGroundListens();
                 yield return OutOfTheBody();
                 yield return WhereSomebodySat();
@@ -1506,7 +1507,7 @@ namespace VanDao
                 yield return Frames(20);
                 Check(World.AtMarket && World.Night.Guests.Count == World.Market.Seats && Flow.MarketLine != null, "under the cellar behind " + mask);
                 if (!World.AtMarket) yield break;
-                World.Coins = 400;
+                World.RehearseCoins(400);
                 foreach (string thing in new[] { "goods", "box", "bell", "stone" })
                 {
                     World.RehearseStand(World.Map(Place.Market).Points[thing]);
@@ -1540,7 +1541,7 @@ namespace VanDao
                 yield return Frames(20);
                 Check(World.InTown && World.Hour == TownHour.Day, "up again at dawn");
             }
-            World.Coins = coins;
+            World.RehearseCoins(coins);
         }
 
         IEnumerator OthersOnTheWay()
@@ -1591,6 +1592,63 @@ namespace VanDao
                 Check(!World.InTrial && World.FoeShots.Count == 0 && World.FoeMarks.Count == 0, "nothing is left flying after " + who);
             }
             yield return Safe();
+        }
+
+        /// <summary>The third and the fourth storm, with the soul outside, the great bolts and the last one. Kept before and loaded after: the rest of the run belongs to the third realm.</summary>
+        IEnumerator TheLaterStorms()
+        {
+            yield return Safe();
+            World.RehearseStand(World.Paths.Vein);
+            Flow.Press(GameAction.Save);
+            yield return Frames(5);
+            Check(File.Exists(SavePath), "kept before the later storms: " + Flow.Message);
+            Realm kept = World.Realm;
+            int great = 0, last = 0, struck = 0, caught = 0, outside = 0;
+            void Count() { foreach (GameEvent e in World.Events) { if (e.Kind == EventKind.BoltMarked && e.Amount == 1) great++; if (e.Kind == EventKind.BoltMarked && e.Amount == 2) last++; if (e.Kind == EventKind.BoltStruck) struck++; if (e.Kind == EventKind.LandCaught) caught++; } }
+            Flow.AfterTick += Count;
+            foreach (Realm to in new[] { Realm.Soul, Realm.Spirit })
+            {
+                great = last = struck = caught = outside = 0;
+                World.Rehearse(false);
+                if (to == Realm.Spirit)
+                {
+                    World.RehearseBorrowing(); // nobody the ground trusts has never borrowed
+                    World.Hear("way_told");
+                    World.Hear("ground_breathed");
+                    World.LandsOwed.Clear();
+                    foreach (Place land in new[] { Place.Plain, Place.Coast, Place.Mount, Place.Nether }) World.RehearseTrust(land, World.Terrain.TrustedAt);
+                }
+                yield return Safe();
+                Flow.Press(GameAction.Interact);
+                Check(Flow.Screen == GameScreen.Talk && World.CanBreakThrough, "the board at the vein before " + to + ", missing: " + string.Join(", ", World.GateNeeds.FindAll(n => n.Must && !n.Met).ConvertAll(n => n.Id)));
+                Flow.Press(GameAction.Choice1);
+                for (int i = 0; i < 20 && Flow.Screen == GameScreen.Talk; i++) { yield return null; if (Flow.Screen == GameScreen.Talk) Flow.Press(GameAction.Choice1); }
+                Check(World.Storming, "the storm before " + to);
+                if (!World.Storming) break;
+                Flow.Autopilot = w =>
+                {
+                    if (w.SoulOut) { Core.Vec2 home = w.PlayerPos - w.SoulPos; return new PlayerInput { AimPoint = w.PlayerPos, Move = home.Length > 0.5f ? home.NormalizedOr(Core.Vec2.Zero) : Core.Vec2.Zero }; }
+                    Bolt big = w.Bolts.Find(b => b.Size != BoltSize.Plain && b.Locked);
+                    if (big != null && w.StormAids > 0 && (big.Size == BoltSize.Last || w.StormAids > 1)) w.LooseLands(); // one land is kept for the last
+                    return Dodge(w);
+                };
+                for (int i = 0; i < 12000 && World.InTrial; i++) { World.RehearseHealth(); if (World.SoulOut) outside++; yield return null; }
+                yield return Frames(3);
+                Check(World.Realm == to && Flow.Screen == GameScreen.Talk, "reached " + to + ", now " + World.Realm + ", " + struck + " bolts");
+                if (to == Realm.Soul) Check(outside > 0, "the soul was outside in the third storm");
+                else Check(great > 0 && last == 1 && caught > 0, "great bolts " + great + ", last " + last + ", caught by the ground " + caught);
+                Flow.Autopilot = Still;
+                yield return CloseBoards();
+                yield return Frames(60); // what the ascent leaves in the air
+            }
+            Flow.AfterTick -= Count;
+            Flow.Autopilot = Still;
+            if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
+            World before = World;
+            Flow.Press(GameAction.Load);
+            yield return Frames(10);
+            Check(World != before && World.Realm == kept, "back before the later storms: " + World.Realm + ", " + Flow.Message);
+            Flow.Autopilot = Still;
         }
 
         /// <summary>The ground of this land is asked for its force, it is let go at something, given back, and whoever collects is sent away.</summary>

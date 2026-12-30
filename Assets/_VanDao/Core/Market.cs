@@ -265,6 +265,7 @@ namespace VanDao.Core
         }
 
         /// <summary>For automatic runs and tests.</summary>
+        public void RehearseCoins(int coins) => Coins = coins;
         public void RehearseMarket(MarketMask mask) { if (InTown && Market != null) Descend(mask); }
 
         WildMap DrawMarket()
