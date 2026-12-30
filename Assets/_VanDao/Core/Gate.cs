@@ -181,6 +181,32 @@ namespace VanDao.Core
         }
         string BlankKey(string trade) => "blank." + (int)Realm + "." + trade;
 
+        /// <summary>How many people have to be heard. Whoever has gone, or can no longer be won over, is not asked for: a life lived another way never shuts a gate for good.</summary>
+        public int LinesNeeded
+        {
+            get
+            {
+                if (Gate == null || Gate.Lines == 0) return 0;
+                int can = 0;
+                foreach (string trade in Gate.Holders) if (HasLine(Realm, trade) || ReallyKnows(Realm, trade) && StillTells(trade)) can++;
+                return Math.Min(Gate.Lines, Math.Max(LinesHeard(Realm).Count, can));
+            }
+        }
+        bool StillTells(string trade)
+        {
+            Villager v = TempleFolk.Find(x => x.Def.Trade == trade) ?? WildFolk.Find(x => x.Def.Trade == trade) ?? Villagers.Find(x => x.Def.Trade == trade);
+            if (v == null || HasGone(v.Def.Id)) return false;
+            if (WouldShare(trade)) return true;
+            switch (trade)
+            {
+                case "abbot": return false;
+                case "swordsman": case "talismanist": case "tinker": return !IsHeir(v.Def.Id);
+                case "swordelder": case "pillelder": return !FeudOver || FeudEnd == "joined" && trade == "pillelder";
+                case "beastkeeper": return KeeperEnd != "come";
+                default: return true;
+            }
+        }
+
         /// <summary>What each of them wants to see first. Nobody gives this away to a stranger.</summary>
         public bool WouldShare(string trade)
         {
@@ -267,7 +293,7 @@ namespace VanDao.Core
                 Add("progress", Progress >= FullProgress, true, Progress / 1000);
                 Add("pages", Pages >= FullPages, true, Pages, FullPages);
                 if (Realm == Realm.Core && Souls != null) Add("lands", LandsOpened >= Souls.Lands, true, LandsOpened, Souls.Lands);
-                if (Gate.Lines > 0) Add("lines", LinesHeard(Realm).Count >= Gate.Lines, true, Math.Min(Gate.Lines, LinesHeard(Realm).Count), Gate.Lines);
+                if (LinesNeeded > 0) Add("lines", LinesHeard(Realm).Count >= LinesNeeded, true, Math.Min(LinesNeeded, LinesHeard(Realm).Count), LinesNeeded);
                 if (SeedsAsked) Add("seed." + (int)Realm, SeedsHeld.Count > 0, true);
                 if (Realm == Realm.Soul) NeedsOfSpirit(all);
                 Add("root", RootLevel >= 2, false);
@@ -405,7 +431,7 @@ namespace VanDao.Core
             list.Add(new TalkOption { Text = Fill(T("talk.ask.gate"), RealmName(w.Realm + 1)), Pick = () =>
             {
                 string how = w.AskTheWay(id);
-                string reply = how == "line" ? T("line." + gate + "." + trade) + "\n\n" + Fill(T("ui.gate.heard"), RealmName(w.Realm + 1), w.LinesHeard(w.Realm).Count, w.Gate.Lines) : how == "blank" ? T("talk.gate.blank") : Fill(T("talk." + trade + ".gate_no"), VanDao.Core.World.ShareCoins);
+                string reply = how == "line" ? T("line." + gate + "." + trade) + "\n\n" + Fill(T("ui.gate.heard"), RealmName(w.Realm + 1), w.LinesHeard(w.Realm).Count, w.LinesNeeded) : how == "blank" ? T("talk.gate.blank") : Fill(T("talk." + trade + ".gate_no"), VanDao.Core.World.ShareCoins);
                 SetLine(reply);
             } });
         }

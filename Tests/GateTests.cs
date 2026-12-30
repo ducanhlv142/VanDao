@@ -49,6 +49,14 @@ static partial class CoreTests
             }
         }
         Equal(12, who.Count, "everybody knows in some world");
+        // Whatever a life has already used up, enough is left to ask, or less is asked for.
+        for (int i = 0; i < 40; i++)
+            foreach (Realm r in new[] { Realm.Foundation, Realm.Core })
+            {
+                World x = AtGate(r).World; x.Seed = "s" + i; Equal(x.Gate.Lines, x.LinesNeeded + (x.LinesNeeded < x.Gate.Lines ? x.Gate.Lines - x.LinesNeeded : 0), "never more");
+                x.Heard.Add("feud_end.blade"); foreach (Villager v in x.WildFolk) if (x.Gate.Holders.Contains(v.Def.Trade)) x.Heard.Add("gone." + v.Def.Id);
+                Check(x.LinesNeeded <= 1, "asks for words nobody is left to say: " + x.LinesNeeded); if (x.LinesNeeded == 0) Check(!Lacks(x, "lines"), "shut for good");
+            }
     }
 
     static void GateLines()
@@ -120,7 +128,7 @@ static partial class CoreTests
             else if (seed == "sand") w.DreamSand = w.Way.Gates.SandCost + 3;
             else if (seed == "iron") { w.Heard.Add("nail.plain"); w.Heard.Add("open." + World.EyeId(Place.Plain, 0)); }
             else if (realm == Realm.Foundation) { w.GreatOf(w.Greats.All[0].Id).Phase = GreatPhase.Friend; w.GreatOf(w.Greats.All[0].Id).Day = w.Day; }
-            else { CompanionDef dog = w.Beasts.Kinds.Find(x => x.Id == CompanionsDef.Dog); w.Companions.Add(new Companion { Def = dog, Growth = w.Beasts.Need(dog, 1), Trust = World.TrustFull }); }
+            else { CompanionDef dog = w.Beasts.Kinds.Find(x => x.Id == CompanionsDef.Weasel); w.Companions.Add(new Companion { Def = dog, Growth = w.Beasts.Need(dog, 1), Trust = World.TrustFull }); }
             Check(w.CanBreakThrough && w.SeedsHeld.SequenceEqual(new[] { seed }), "holds " + seed + ": " + string.Join(",", w.SeedsHeld) + "; lacks " + string.Join(",", w.GateNeeds.Where(n => n.Must && !n.Met).Select(n => n.Id)));
             World plain = AtGate(realm).World; plain.Realm = w.Realm + 1;
             w.PlayerHp = w.MaxHp; string how = WeatherWith(w, seed); Check(how != "failed", realm + " " + seed + ": hits " + w.TrialHits + ", bolts left " + w.BoltsLeft + ", shade " + w.ShadeHere + ", at " + w.PlayerPos); Equal(realm + 1, w.Realm, "through");
