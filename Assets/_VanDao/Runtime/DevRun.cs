@@ -515,6 +515,7 @@ namespace VanDao
                     yield return WhereSomebodySat();
                     yield return WithTheYoung();
                     yield return LookAtMap();
+                    yield return LookInTheBook();
                     continue;
                 }
                 if (to == Place.Coast) World.WaitTide(TidePhase.High); // every sheet of water once
@@ -1967,7 +1968,7 @@ namespace VanDao
                 {
                     Flow.PointLine(i);
                     yield return null;
-                    string wrong = hud.BookProblem();
+                    string wrong = root.hud.BookProblem();
                     if (wrong != null) Check(false, "the book, page " + (BookPage)page + ": " + wrong);
                 }
             }
