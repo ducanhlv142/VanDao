@@ -8,7 +8,7 @@ $mono = "C:\Program Files\Unity\Hub\Editor\$version\Editor\Data\MonoBleedingEdge
 $logs = Join-Path $root 'Build\Logs'
 $csc = (Get-ChildItem 'C:\Program Files*\Microsoft Visual Studio\*\*\MSBuild\Current\Bin\Roslyn\csc.exe' | Select-Object -First 1).FullName
 New-Item -ItemType Directory -Force 'Build\Tests', $logs | Out-Null
-& $csc -nologo -langversion:9 -optimize+ -warnaserror+ -debug:embedded -utf8output -codepage:65001 -target:exe '-out:Build\Tests\Both.exe' (Get-ChildItem 'Assets\_VanDao\Core\*.cs' | ForEach-Object FullName) 'Assets\_VanDao\Runtime\Puppet.cs' 'Assets\_VanDao\Runtime\Wardrobe.cs' 'Assets\_VanDao\Runtime\Pixel\*.cs' 'Tests\*.cs'
+& $csc -nologo -langversion:9 -optimize+ -warnaserror+ -nowarn:0649 -debug:embedded -utf8output -codepage:65001 -target:exe '-out:Build\Tests\Both.exe' (Get-ChildItem 'Assets\_VanDao\Core\*.cs' | ForEach-Object FullName) 'Assets\_VanDao\Runtime\Puppet.cs' 'Assets\_VanDao\Runtime\Wardrobe.cs' 'Assets\_VanDao\Runtime\Pixel\*.cs' 'Tests\*.cs'
 if ($LASTEXITCODE) { throw 'Bien dich that bai.' }
 function Start-Side([string]$runtime, [string]$what, [string]$log) {
     $words = "Assets\_VanDao\Data $what"
