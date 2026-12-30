@@ -1,5 +1,18 @@
 {
   "sprites": [
+    {"name": "adept_bead", "pivotX": 0.5, "pivotY": 0.5, "ppu": 42, "kind": "unlit"},
+    {"name": "adept_child", "pivotX": 0.5, "pivotY": 0.3125, "ppu": 42, "kind": "unlit"},
+    {"name": "adept_child_1", "pivotX": 0.5, "pivotY": 0.3125, "ppu": 42, "kind": "unlit"},
+    {"name": "adept_fall_earth", "pivotX": 0.5, "pivotY": 0.19355, "ppu": 42, "kind": "lit"},
+    {"name": "adept_fall_fire", "pivotX": 0.5, "pivotY": 0.15385, "ppu": 42, "kind": "unlit"},
+    {"name": "adept_fall_metal", "pivotX": 0.5, "pivotY": 0.10465, "ppu": 42, "kind": "unlit"},
+    {"name": "adept_fall_water", "pivotX": 0.5, "pivotY": 0.17647, "ppu": 42, "kind": "unlit"},
+    {"name": "adept_fall_wood", "pivotX": 0.5, "pivotY": 0.18182, "ppu": 42, "kind": "lit"},
+    {"name": "adept_shot_earth", "pivotX": 0.48485, "pivotY": 0.5, "ppu": 42, "kind": "lit"},
+    {"name": "adept_shot_fire", "pivotX": 0.5814, "pivotY": 0.5, "ppu": 42, "kind": "unlit"},
+    {"name": "adept_shot_metal", "pivotX": 0.47917, "pivotY": 0.5, "ppu": 42, "kind": "unlit"},
+    {"name": "adept_shot_water", "pivotX": 0.48571, "pivotY": 0.5, "ppu": 42, "kind": "unlit"},
+    {"name": "adept_shot_wood", "pivotX": 0.5, "pivotY": 0.5, "ppu": 42, "kind": "unlit"},
     {"name": "banner", "pivotX": 0.46512, "pivotY": 0.07216, "ppu": 42, "kind": "lit"},
     {"name": "beast_bowl", "pivotX": 0.5, "pivotY": 0.47059, "ppu": 42, "kind": "lit"},
     {"name": "beast_cloudcarp_0_act", "pivotX": 0.5, "pivotY": 0.09589, "ppu": 42, "kind": "lit"},

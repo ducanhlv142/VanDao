@@ -281,6 +281,10 @@ namespace VanDao
                     case EventKind.ArtLearned: Play("ascend"); break;
                     case EventKind.StarsClosed: Play("guard"); break;
                     case EventKind.SpellFed: Play("spark"); break;
+                    case EventKind.FoeMarkStruck: Play(e.Amount == 1 ? "burst" : e.Amount == 4 ? "splash" : e.Amount == 0 ? "rustle" : "strike"); break;
+                    case EventKind.FoeShieldHit: Play("block"); break;
+                    case EventKind.FoeShieldBroke: Play("guard"); break;
+                    case EventKind.FoeDoubled: Play("ascend"); break;
                     case EventKind.WheelTurned: Play("ascend"); break;
                     case EventKind.ElementMet: Play(e.Amount > 0 ? "block" : "refuse"); break;
                     case EventKind.SpellRipe: case EventKind.InsightFound: Play("lit"); break;

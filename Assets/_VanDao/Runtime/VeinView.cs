@@ -62,6 +62,7 @@ namespace VanDao
             HideFeud();
             HideSoul();
             HideSpells();
+            HideAdepts();
             HideBeasts();
             gaze = 0;
             passing = false;

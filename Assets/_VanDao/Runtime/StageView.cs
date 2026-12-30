@@ -351,6 +351,7 @@ namespace VanDao
             ShowNether(w);
             ShowDream(w, dt);
             ShowRoad(w, dt);
+            ShowAdepts(w, dt);
             ShowTerrain(w, dt);
             ShowSky(w, dt);
             ShowQi(w, dt);
@@ -622,7 +623,7 @@ namespace VanDao
         void ShowBlades(World w, float alpha, float dt)
         {
             Crescent(slash, slashAge, 0.2f, playerAt, slashAngle, slashRange, slashArc, new Color(0.45f, 0.72f, 0.80f), new Color(0.94f, 1, 1));
-            Crescent(strike, w.ShadeHere && (w.Foe.Move == "charge" || w.Foe.Move == "burst" || w.FightsGreat && (w.GreatBlow == null || w.GreatBlow.Shape != GreatShape.Fan) || w.FightsWarden && w.Move != WardenMove.Fist) ? 9 : strikeAge, 0.22f, w.ShadeHere ? w.ShadePos.ToUnity() : duelistAt, strikeAngle, w.FightsWarden && w.Move == WardenMove.Fist ? w.Blow.Range : w.FightsGreat && w.GreatBlow != null ? w.GreatBlow.Range : w.ShadeHere ? w.Foe.Range : tuning.DuelistRange, w.FightsWarden && w.Move == WardenMove.Fist ? w.Blow.Arc : w.FightsGreat && w.GreatBlow != null ? w.GreatBlow.Arc : w.ShadeHere ? w.Foe.Arc : tuning.DuelistArc, new Color(0.75f, 0.20f, 0.10f), new Color(1, 0.80f, 0.56f));
+            Crescent(strike, w.ShadeHere && (w.FoeArt != null && w.FoeArt.Shape != "cut" && w.FoeArt.Shape != "slam" || w.Foe.Move == "charge" || w.Foe.Move == "burst" || w.FightsGreat && (w.GreatBlow == null || w.GreatBlow.Shape != GreatShape.Fan) || w.FightsWarden && w.Move != WardenMove.Fist) ? 9 : strikeAge, 0.22f, w.ShadeHere ? w.ShadePos.ToUnity() : duelistAt, strikeAngle, w.FightsWarden && w.Move == WardenMove.Fist ? w.Blow.Range : w.FightsGreat && w.GreatBlow != null ? w.GreatBlow.Range : w.ShadeHere ? w.Foe.Range : tuning.DuelistRange, w.FightsWarden && w.Move == WardenMove.Fist ? w.Blow.Arc : w.FightsGreat && w.GreatBlow != null ? w.GreatBlow.Arc : w.ShadeHere ? w.Foe.Arc : tuning.DuelistArc, new Color(0.75f, 0.20f, 0.10f), new Color(1, 0.80f, 0.56f));
 
             if (w.Action == PlayerAction.CastWindup)
             {

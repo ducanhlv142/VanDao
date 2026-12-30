@@ -109,6 +109,7 @@ namespace VanDao.Core
         }
         AdeptDef AdeptOf(string id) => Adepts != null && id != null && PersonOf(id) is Villager v && Adepts.People.TryGetValue(v.Def.Trade, out AdeptDef a) ? a : null;
         public bool IsVeiled(string id) => AdeptOf(id)?.Veiled ?? false;
+        public Element ElementOfPerson(string id) => AdeptOf(id)?.Element ?? Element.Water;
         public Realm RealmOfPerson(string id) => (Realm)Math.Max(0, StageOfPerson(id) / 100);
 
         /// <summary>What the player makes of somebody at a glance: null without the sense for it or for ordinary people, "veiled", "deep", or "read".</summary>
