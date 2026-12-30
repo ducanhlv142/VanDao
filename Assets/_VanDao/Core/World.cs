@@ -55,7 +55,8 @@ namespace VanDao.Core
         LieFound, TreadBegan, TreadStep, TreadFault, TreadBroken, TreadBell, TreadRing, TreadRockFell, LandLent, LandRepaid, LandLoosed, LandStruck, LandsMixed, LandCaught, GroundStirs, GroundBreathed, CreditorSettled,
         SteleBegan, SteleCalled, SteleChipped, SteleAnswered, SteleFreed, SteleLost, SteleLeft,
         MarketEntered, MarketLeft, MarketBegan, MarketLot, MarketBid, MarketCall, MarketSold, MarketEnded, StoneChipped, StoneSawn,
-        ArenaEntered, ArenaLeft, ArenaDrum, ArenaBlow, ArenaHit, ArenaOut, ArenaTouch, ArenaGust, ArenaOpened, ArenaStands, ArenaDecided, ArenaPaid, ArenaOver
+        ArenaEntered, ArenaLeft, ArenaDrum, ArenaBlow, ArenaHit, ArenaOut, ArenaTouch, ArenaGust, ArenaOpened, ArenaStands, ArenaDecided, ArenaPaid, ArenaOver,
+        HomePlaced, HomeCut, HomeStirred, HomeWatched, HomeKept, HomeHeard, HomeWound
     }
 
     public readonly struct GameEvent
@@ -185,7 +186,7 @@ namespace VanDao.Core
         public bool PlayerInvulnerable => Action == PlayerAction.Dash && ActionElapsedMs >= Tuning.DashSafeFromMs && ActionElapsedMs < Tuning.DashSafeUntilMs || Dreaming && DreamVeiled || Lifted;
 
         /// <summary>No fight and no unfinished action, so a save holds everything that matters.</summary>
-        public bool IsSafePoint => Tread == null && Reading == null && !RoadHolds && !SoulOut && !Dreaming && !SetApart && Trance == null && !Watching && !InTrial && !Chased && !Riding && Astride == null && !OnWild && KinStorm == null && !RaidOn && Lesson == null && !NightOn && !Leading && Batch == null && Action == PlayerAction.None && Sword == SwordLeg.None && (!DuelistAlive || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
+        public bool IsSafePoint => HomeWatch == null && Tread == null && Reading == null && !RoadHolds && !SoulOut && !Dreaming && !SetApart && Trance == null && !Watching && !InTrial && !Chased && !Riding && Astride == null && !OnWild && KinStorm == null && !RaidOn && Lesson == null && !NightOn && !Leading && Batch == null && Action == PlayerAction.None && Sword == SwordLeg.None && (!DuelistAlive || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
 
         public bool CanTendLamp => AtLanding && PlayerAlive && !LampLit && Vec2.Distance(PlayerPos, Tuning.Lamp) <= Tuning.LampReach;
 
@@ -236,6 +237,7 @@ namespace VanDao.Core
             TickReading(ref input);
             if (AtMarket) { if (input.Press != Command.Dash || SaleOn) input.Press = Command.None; input.Draw = false; } // no hand goes to a blade down there
             HoldBackArena(ref input);
+            HoldBackHome(ref input);
             TickTaming(ref input);
             TickBreath(PlayerAlive && input.Draw);
             TickGear();
@@ -270,6 +272,7 @@ namespace VanDao.Core
             TickDream();
             TickMarket();
             TickArena();
+            TickHome();
             TickKarma();
             TickTerrain();
             SeeStonecutter();

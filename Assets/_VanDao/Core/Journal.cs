@@ -217,6 +217,7 @@ namespace VanDao.Core
             if (w.Terrain != null && w.LandsOwed.Count > 0) Add("debt", Fill(T("ui.path.way_up_debt"), LandList(w.LandsOwed.Keys)));
             if (SteleTodo is string stone) Add("stele", stone, w.StonecutterLand, Spot(() => w.SteleWaits && w.SteleShownDay >= 0 ? w.SteleSpots(Place.Mount).stone : w.SteleSpots(w.StonecutterLand ?? Place.Plain).man));
             if (ArenaTodo is string stage) Add("arena", stage, Place.Plain, Spot(() => w.ArenaAt));
+            if (HomeTodo is string home) Add("home", home, Place.Cave, Spot(() => w.PuppetHere ? w.PuppetAt : w.CornerAt));
             if (w.KnowsTemple || w.Day > 0) Add("way", PathHint);
             return list;
         }
@@ -269,15 +270,17 @@ namespace VanDao.Core
             list.Add(new TalkOption
             {
                 Text = T("talk.ask.rumour"),
-                Pick = () =>
-                {
-                    World.Hear("rumour." + r.Id);
-                    if (r.Mark != null && !World.HasSeen(r.Mark)) World.Hear("told." + r.Mark);
-                    askedToday.Add(id);
-                    SetLine(T("talk.rumour." + r.Id));
-                    Say("ui.book.noted", 4);
-                }
+                Pick = () => SetLine(TakeNews(id, r))
             });
+        }
+        /// <summary>It is written down, and this person has told enough for one day.</summary>
+        string TakeNews(string id, Rumour r)
+        {
+            World.Hear("rumour." + r.Id);
+            if (r.Mark != null && !World.HasSeen(r.Mark)) World.Hear("told." + r.Mark);
+            askedToday.Add(id);
+            Say("ui.book.noted", 4);
+            return T("talk.rumour." + r.Id);
         }
 
         List<BookEntry> ToldLines()
@@ -405,6 +408,7 @@ namespace VanDao.Core
             ("dreams", w => w.HasSeen("pillows")),
             ("market", w => w.Heard.Contains("seen.market")),
             ("arena", w => w.Heard.Contains("been.Arena")),
+            ("home", w => w.HasHome),
             ("ride", w => w.HasCircuit),
             ("sky", w => w.Sky != null && w.HasBeen(Place.Sky)),
             ("mount", w => w.Mount != null && w.HasBeen(Place.Mount)),

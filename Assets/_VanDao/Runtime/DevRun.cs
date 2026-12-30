@@ -424,6 +424,7 @@ namespace VanDao
                 Flow.Press(GameAction.Interact);
                 for (int i = 0; i < 10; i++) yield return null;
                 Check(World.Place == to, "on foot to " + to);
+                if (to == Place.Cave) yield return LivedIn();
                 foreach (string thing in new System.Collections.Generic.List<string>(World.Map(to).Points.Keys))
                 {
                     World.RehearseStand(World.Map(to).Points[thing]);
@@ -1690,6 +1691,47 @@ namespace VanDao
             World.Heard.RemoveWhere(s => s.StartsWith("arena", System.StringComparison.Ordinal));
             foreach (string s in kept) if (s.StartsWith("arena", System.StringComparison.Ordinal)) World.Heard.Add(s);
             World.RehearseCoins(coins);
+            yield return Safe();
+        }
+
+        /// <summary>The cave with everything in it: laid out, looked at, carried about, and one night in the corner. Put back as it was.</summary>
+        IEnumerator LivedIn()
+        {
+            if (World.Home == null) yield break;
+            yield return Safe();
+            Flow.Autopilot = Still;
+            var kept = new List<string>(World.Heard);
+            World.Heard.Add("cave_open");
+            Core.Vec2 floor = World.Floor;
+            foreach (PieceDef p in World.Home.Pieces)
+                for (float y = 1; y < floor.Y - 0.8f && World.PieceAt(p.Id) == null; y += 0.4f)
+                    for (float x = 1; x < floor.X - 1 && World.PieceAt(p.Id) == null; x += 0.4f)
+                        World.RehearsePiece(p.Id, new Core.Vec2(x, y));
+            Check(World.HomePieces.Count == World.Home.Pieces.Count, "everything finds a place: " + World.HomePieces.Count);
+            yield return Frames(40);
+            World.RehearseStand(World.CornerAt);
+            yield return Frames(6);
+            Check(World.WildThing == Core.World.HomeCorner, "the corner is in reach: " + World.WildThing);
+            Flow.Press(GameAction.Interact);
+            yield return Frames(6);
+            Check(Flow.Screen == GameScreen.Talk, "the board of the corner");
+            yield return CloseBoards();
+            World.LiftPiece(HomeDef.Lantern);
+            Check(World.HomeHeld != null, "something is in the hands");
+            yield return Frames(40);
+            World.DropHeld();
+            World.RehearseTraces(2);
+            World.SeeOffGuest(); // nobody hides while there is a guest
+            World.WatchHome();
+            Check(World.HomeWatch != null, "hidden in the corner");
+            for (int i = 0; i < 6000 && World.HomeWatch != null; i++) yield return null;
+            Check(World.HomeWatch == null, "the night is over");
+            World.RehearsePuppet("stay");
+            yield return Frames(30);
+            World.Heard.RemoveWhere(s => s.StartsWith("home.", System.StringComparison.Ordinal));
+            foreach (string s in kept) if (s.StartsWith("home.", System.StringComparison.Ordinal)) World.Heard.Add(s);
+            if (!kept.Contains("cave_open")) World.Heard.Remove("cave_open");
+            World.ForgetHomeLayout();
             yield return Safe();
         }
 

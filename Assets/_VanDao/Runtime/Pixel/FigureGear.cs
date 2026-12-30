@@ -430,6 +430,7 @@ namespace VanDao
             switch (id)
             {
                 case "charm.drumstick": c.Stroke(2, 1.6f, 0, 2, 0.8f, 15).Fill(0xFFB08458); c.Oval(0, 2, 3, 3).Shade(Ramp.Of(0xC2443C), 0.7f, close); break;
+                case "charm.windkey": c.Stroke(1.6f, 1.6f, 0, 4, 0, 12).Shade(Ramp.Of(0xD9A648), 0.4f, close); foreach (int m in new[] { -1, 1 }) c.Oval(m * 2.2f, 3, 2.2f, 2).Shade(Ramp.Of(0xD9A648), 0.5f, close); c.Stroke(1.2f, 1.2f, 0, 11, 2.4f, 11).Fill(0xFFB07A30); break;
                 case "charm.bamboowhistle": c.Stroke(4, 4, -1.4f, 1, 1.4f, 11).Shade(Ramp.Of(0xB8BC68), 0.4f, close); c.Dot(-0.4f, 4, 0xFF3E3A22); c.Stroke(1, 1, 1.4f, 11, 3, 14).Fill(0xFFC8503C); break;
                 case "charm.burnt": c.Poly(-2.4f, 0, 2.6f, 1, 1.8f, 10, -2, 9).Shade(Ramp.Of(0x3A3038), 0.2f, close); c.Stroke(1, 1, 0.6f, 2, -0.6f, 5, 0.8f, 8).Fill(0xFFA8D8FF); break;
                 case "charm.scale": c.Blob(-3.6f, 0, 3.6f, 0, 4, 5, 0, 9, -4, 5).Shade(Ramp.Of(0x5FC0B4), 0.6f, close); c.Dot(-1, 3, 0xFFE8C8FF); break;

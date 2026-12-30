@@ -39,6 +39,7 @@ namespace VanDao.Core
         public TerrainDef Terrain;
         public SteleDef Stele;
         public ArenaDef Arena;
+        public HomeDef Home;
         public FellowsDef Fellows;
         public VeinsDef Veins;
         public AlchemyDef Alchemy;
@@ -122,6 +123,7 @@ namespace VanDao.Core
             d.Stele = SteleDef.Parse(o.Object("stele"), person);
             d.People.Add(d.Stele.Person);
             d.Arena = ArenaDef.Parse(o.Object("arena"));
+            d.Home = HomeDef.Parse(o.Object("home"), d.Alchemy, trade => World.LandingGivers.Contains(trade) || d.People.Exists(v => v.Trade == trade));
             d.Fellows = FellowsDef.Parse(o.Object("fellows"), person, p => { FoeDef x = FoeDef.Read(p); p.Done(); return x; });
             foreach (FellowDef f in d.Fellows.All)
             {
@@ -316,6 +318,7 @@ namespace VanDao.Core
             ResetStele();
             ResetMarket();
             ResetArena();
+            ResetHome();
             ResetFellows();
             Dream = null; DreamSand = DreamRuns = DreamDeep = 0;
             if (Goods == null || Wilds == null) return;
@@ -383,6 +386,7 @@ namespace VanDao.Core
 
         void ComeTo(Place to)
         {
+            LeaveHome();
             LeaveHaul();
             LeaveRoad();
             LeaveTerrain();
@@ -412,6 +416,7 @@ namespace VanDao.Core
             buffered = Command.None;
             if (to < Place.Dream) Heard.Add("been." + to); // the wide lands remember by their maps
             if (to == Place.Forest) HearOfRoot();
+            if (to == Place.Cave) ComeHome();
             TickWildFolk(); // everybody is already where they belong
             MeetBeast();
         }
@@ -435,6 +440,7 @@ namespace VanDao.Core
                     foreach (var p in Map(Place).Points)
                         if (p.Key == "lair" || p.Key == "root" && Root != RootState.Growing && (Heard.Contains("root_trace") || Root != RootState.Herbalist && Root != RootState.Seeker) || p.Key == "event" && EventDone || p.Key == "heart" && Heard.Contains("rift_done") && !RiftGiftWaits) continue;
                         else Try(p.Key, p.Value);
+                ReachForHome(Try);
                 if (AtPlain && Sky != null && Way != null && !Hunted) Try("updraft", UpdraftAt);
                 if (AtPlain && Mount != null && Way != null && !Hunted) Try("stair", StairAt);
                 if (AtPlain && Nether != null && Way != null && !Hunted) Try("ford", FordAt);
@@ -737,6 +743,7 @@ namespace VanDao.Core
             if (IsTerrainThing(thing)) return TerrainPrompt(thing);
             if (IsSteleThing(thing)) return StelePrompt(thing);
             if (thing == VanDao.Core.World.ArenaSpot) return ArenaSpotPrompt;
+            if (IsHomeThing(thing)) return HomePrompt(thing);
             if (IsCairn(thing)) return T("ui.prompt.cairn");
             if (IsOldThing(thing)) return T("ui.prompt.beast." + thing.Substring(9));
             if (thing == "furnace" || thing.StartsWith("herb.", StringComparison.Ordinal)) return AlchemyPrompt(thing);
@@ -764,6 +771,7 @@ namespace VanDao.Core
             if (IsTerrainThing(thing)) { TouchTerrain(thing); return; }
             if (IsSteleThing(thing)) { TouchStele(thing); return; }
             if (thing == VanDao.Core.World.ArenaSpot) { TouchArenaSpot(); return; }
+            if (IsHomeThing(thing)) { TouchHome(thing); return; }
             if (IsCairn(thing)) { TouchCairn(thing); return; }
             if (IsOldThing(thing)) { TouchOldThing(thing.Substring(9)); return; }
             if (thing == "furnace" || thing.StartsWith("herb.", StringComparison.Ordinal)) { TouchAlchemy(thing); return; }
@@ -821,9 +829,11 @@ namespace VanDao.Core
             }
             if (to == Place.Rift && !w.RiftOpen) { Board("ui.rift", Fill(T("ui.rift.shut"), w.RiftOpensIn), list); return; }
             bool fled = w.Hunted || w.Chased, fromPier = w.AtPier, fromSky = w.AtSky, fromMount = w.AtMount, fromNether = w.AtNether;
+            Place from = w.Place;
             w.WalkTo(to);
             if (w.Place != to) return;
             Say(fromSky ? "ui.sky.down_again" : fromMount ? "ui.mount.down_again" : fromNether ? "ui.nether.back_again" : fled ? fromPier ? "ui.wild.fled_pier" : "ui.wild.fled" : "ui.wild.enter." + PlaceKey(to), 4);
+            SayHome(from);
         }
 
         void OpenSeat()

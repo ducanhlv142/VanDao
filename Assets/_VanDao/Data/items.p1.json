@@ -199,6 +199,8 @@
     {"id": "charm.drumstick", "slot": "Charm", "price": 0, "effects": {"SlashWindupMs": -20, "EvadeQi": 6, "Poise": 1}, "knownBy": []},
     {"id": "ring.secondplace", "slot": "Ring", "price": 0, "effects": {"LastStand": 1, "RiposteDamage": 10}, "knownBy": []},
     {"id": "charm.bamboowhistle", "slot": "Charm", "price": 0, "effects": {"DashCooldownMs": -120, "EvadeQi": 3}, "knownBy": []},
+    {"id": "charm.windkey", "slot": "Charm", "price": 0, "effects": {"SlowHeal": 40, "DashCm": 20}, "knownBy": []},
+    {"id": "ring.cogring", "slot": "Ring", "price": 0, "effects": {"SlashRecoveryMs": -30, "MaxHp": 12}, "knownBy": []},
     {"id": "charm.leftchisel", "slot": "Charm", "price": 0, "effects": {"Poise": 1, "SkillBackDamage": 7}, "knownBy": []},
     {"id": "ring.halfstone", "slot": "Ring", "price": 0, "effects": {"SlowHeal": 40, "MaxHp": 16}, "knownBy": []},
     {"id": "charm.blankstone", "slot": "Charm", "price": 0, "effects": {"Unseen": 30, "SoftStep": 25}, "knownBy": []},

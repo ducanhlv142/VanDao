@@ -95,13 +95,13 @@ namespace VanDao
         {
             ["ring.copper"] = 0xFFD98A4E, ["ring.brother"] = 0xFFE6EDF4, ["ring.nail"] = 0xFF8E9AB4, ["ring.stone"] = 0xFFA8A49C, ["ring.straw"] = 0xFFE8D078,
             ["ring.buffalo"] = 0xFF4A3C46, ["ring.knot"] = 0xFFC8B078, ["ring.coral"] = 0xFFF0705E, ["ring.seal"] = 0xFFD83A3A, ["ring.ink"] = 0xFF2C2C54, ["ring.spoon"] = 0xFFC8E4F0, ["ring.mutebell"] = 0xFFF0C860, ["ring.stake"] = 0xFFA8784A, ["ring.calledname"] = 0xFF86B060, ["ring.sittinggrass"] = 0xFFC4B44A, ["ring.shortleash"] = 0xFFD2B884,
-            ["ring.secondplace"] = 0xFFB8C0CC, ["ring.lamphook"] = 0xFFF0A048, ["ring.fare"] = 0xFFC8D0B0, ["ring.namecord"] = 0xFFE4DCF4, ["ring.lastbowl"] = 0xFFF8F0E0, ["ring.halfstone"] = 0xFFA8A0A0, ["ring.cateye"] = 0xFFB8E048, ["ring.bellcord"] = 0xFFB05038
+            ["ring.secondplace"] = 0xFFB8C0CC, ["ring.cogring"] = 0xFFD2A878, ["ring.lamphook"] = 0xFFF0A048, ["ring.fare"] = 0xFFC8D0B0, ["ring.namecord"] = 0xFFE4DCF4, ["ring.lastbowl"] = 0xFFF8F0E0, ["ring.halfstone"] = 0xFFA8A0A0, ["ring.cateye"] = 0xFFB8E048, ["ring.bellcord"] = 0xFFB05038
         };
 
         /// <summary>Hangs from the sash on the side away from the scabbard. The painter knows each shape.</summary>
         public static readonly HashSet<string> Charms = new HashSet<string>
         {
-            "charm.drumstick", "charm.bamboowhistle", "charm.burnt", "charm.scale", "charm.coin", "charm.cup", "charm.vein", "charm.bell", "charm.rift", "charm.heron", "charm.toad", "charm.sluice", "charm.kite",
+            "charm.drumstick", "charm.bamboowhistle", "charm.windkey", "charm.burnt", "charm.scale", "charm.coin", "charm.cup", "charm.vein", "charm.bell", "charm.rift", "charm.heron", "charm.toad", "charm.sluice", "charm.kite",
             "charm.saltbag", "charm.conch", "charm.compass", "charm.sealamp", "charm.dice", "charm.redlamp", "charm.nightpass", "charm.puppet", "charm.cauldron", "charm.chalk", "charm.foxfire",
             "charm.raindrop", "charm.vane", "charm.letterash", "charm.lastpage", "charm.fiveflag", "charm.doublethread", "charm.teacup", "charm.dogbowl", "charm.inkstone", "charm.papercoin", "charm.handlamp",
             "charm.bronzemaw", "charm.lernapearl", "charm.tyrhand", "charm.stonelyre", "charm.darkhour", "charm.threeknocks", "charm.pebble", "charm.incense", "charm.umbrella", "charm.ledger", "charm.secondbowl", "charm.candleend", "charm.wholetally", "charm.ownmask", "charm.leftchisel", "charm.blankstone", "charm.redseal"

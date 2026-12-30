@@ -103,6 +103,7 @@ namespace VanDao.Core
             SoilOptions(id, list);
             SteleOptions(id, list);
             ArenaOptions(id, list);
+            HomeOptions(id, list);
             AlchemyOptions(id, list);
             VeinOptions(id, list);
             PierOptions(id, list);

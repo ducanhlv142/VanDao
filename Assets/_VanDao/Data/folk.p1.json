@@ -931,6 +931,34 @@
       "reading": {"strokes": 28, "clueStrokes": 2, "cutMs": 600, "calls": 15, "helpCalls": 2, "warnMs": 1300, "openMs": 900, "gapMs": 400, "graceMs": 150, "stunMs": 500, "ownPercent": 33, "slipStrokes": 4, "hurtPercent": 12, "lostYears": 1, "reach": 1.1, "leave": 5},
       "ends": {"swapItem": "charm.leftchisel", "shareItem": "ring.halfstone", "namelessItem": "charm.blankstone", "crossedItem": "charm.redseal"}
     },
+    "home": {
+      "numbers": {"linkReach": 2.4, "apart": 0.95, "puppetSpeed": 1.5, "breathDays": 3, "growDays": 6, "wetDays": 4, "dryDays": 9, "guestPercent": 45, "tendedPercent": 60, "tracesFrom": 3, "springDays": 360, "roadEvery": 12, "roadStays": 2, "thinkDays": 3, "workMs": 2200, "lastWorkMs": 2600, "hushMs": 450, "listenMs": 1300, "graceMs": 150, "graceMoreMs": 260, "roadItem": "charm.windkey", "stayItem": "ring.cogring"},
+      "breaths": {
+        "Wood": {"effect": "SlowHeal", "levels": [25, 35, 45, 60, 75]},
+        "Fire": {"effect": "SlashDamage", "levels": [1, 2, 3, 4, 6]},
+        "Earth": {"effect": "MaxHp", "levels": [5, 10, 15, 20, 30]},
+        "Metal": {"effect": "SlashRangeCm", "levels": [4, 8, 12, 16, 24]},
+        "Water": {"effect": "MaxQi", "levels": [4, 8, 12, 16, 24]}
+      },
+      "pieces": [
+        {"id": "bamboo", "element": "Wood", "from": "thatcher", "coins": 3, "radius": 0.3},
+        {"id": "books", "element": "Wood", "from": "scribe", "coins": 6, "radius": 0.36},
+        {"id": "hearth", "element": "Fire", "from": "noodle", "coins": 4, "radius": 0.36},
+        {"id": "lantern", "element": "Fire", "from": "lanternsmith", "coins": 6, "radius": 0.28},
+        {"id": "incense", "element": "Fire", "from": "shrinekeeper", "coins": 3, "radius": 0.28},
+        {"id": "jar", "element": "Earth", "from": "porter", "coins": 2, "radius": 0.32},
+        {"id": "rockery", "element": "Earth", "from": "dikekeeper", "coins": 3, "radius": 0.38},
+        {"id": "chimes", "element": "Metal", "from": "tinker", "coins": 4, "radius": 0.28},
+        {"id": "swordrack", "element": "Metal", "from": "swordsman", "coins": 5, "radius": 0.34},
+        {"id": "cistern", "element": "Water", "from": "fisher", "coins": 3, "radius": 0.38},
+        {"id": "lotus", "element": "Water", "from": "healer", "coins": 4, "radius": 0.34},
+        {"id": "table", "element": null, "from": "teaseller", "coins": 5, "radius": 0.36},
+        {"id": "nest", "element": null, "from": "beastkeeper", "coins": 3, "radius": 0},
+        {"id": "bed1", "element": "Earth", "from": "herbalist", "coins": 2, "radius": 0},
+        {"id": "bed2", "element": "Earth", "from": "herbalist", "coins": 2, "radius": 0},
+        {"id": "bed3", "element": "Earth", "from": "herbalist", "coins": 2, "radius": 0}
+      ]
+    },
     "arena": {
       "numbers": {"everyDays": 12, "openDays": 4, "waitCoins": 2, "restPercent": 40, "watchPercent": 10, "roundPercent": 10, "readPercent": 25, "achePercent": 62, "outs": 2, "outMs": 700, "touches": 5, "touchMs": 600, "holdMs": 40000, "shrinkMs": 30000, "gustEveryMs": 7000, "gustWarnMs": 1500, "gustMs": 500, "openMs": 2600, "openPercent": 60, "trials": 30, "housePercent": 10, "oldYears": 25, "radius": 3.95, "narrowRadius": 3.0, "leastRadius": 2.4, "gustSpeed": 3.2, "stakes": [5, 10, 20], "purses": [3, 8, 20], "toughPercent": [230, 280, 340], "hardPercent": [130, 155, 180], "boyItem": "charm.bamboowhistle", "toldItem": "charm.drumstick", "keptItem": "ring.secondplace"},
       "prizes": ["belt.champion", "hands.wrapped", "feet.chalked", "head.sweatband"],

@@ -96,6 +96,7 @@ namespace VanDao
                 case EventKind.LandsMixed: case EventKind.LandCaught: case EventKind.GroundStirs: case EventKind.GroundBreathed: case EventKind.CreditorSettled: LandEvent(e, w); break;
                 case EventKind.SteleBegan: case EventKind.SteleChipped: case EventKind.SteleAnswered: case EventKind.SteleFreed: case EventKind.SteleLost: SteleEvent(e, w); break;
                 case EventKind.ArenaBlow: case EventKind.ArenaHit: case EventKind.ArenaOut: case EventKind.ArenaTouch: case EventKind.ArenaGust: case EventKind.ArenaDecided: case EventKind.ArenaDrum: case EventKind.ArenaOver: ArenaEvent(e, w); break;
+                case EventKind.HomePlaced: case EventKind.HomeCut: case EventKind.HomeStirred: case EventKind.HomeHeard: case EventKind.HomeWound: HomeEvent(e); break;
                 case EventKind.FoeArt: case EventKind.FoeShotEnded: case EventKind.FoeMarkStruck: case EventKind.FoeShieldHit: case EventKind.FoeShieldBroke: case EventKind.FoeDoubled: AdeptEvent(e, w); break;
                 case EventKind.TrialEnded:
                     if (e.Tag == "failed" || e.Tag == "great_down" || e.Tag.StartsWith("spar_")) break;

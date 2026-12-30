@@ -187,6 +187,7 @@ namespace VanDao.Core
             DaysOfBeasts(days);
             DaysOfFellows(Day - days, Day);
             DaysOfStele();
+            DaysOfHome();
             PlayerHp = Math.Min(MaxHp, PlayerHp + days * Paths.RestHp);
             QiMilli = MaxQi * 1000;
         }
