@@ -314,18 +314,21 @@ namespace VanDao.Core
 
 #if VANDAO_DEV
         (List<Item> bag, Item[] worn) packed;
+        List<string[]> lying;
         /// <summary>For the automatic runs: one of everything in the bag but crates, which no sword carries, then the bag as it was.</summary>
         public void RehearseBag(bool all)
         {
             if (all)
             {
                 packed = (new List<Item>(Bag), (Item[])worn.Clone());
+                lying = Spots.ConvertAll(s => s.Items.ToArray());
                 foreach (ItemDef d in Goods.Items) if (!d.Cargo && !Bag.Exists(i => i.Def == d)) Gain(d.Id, "found", null);
                 return;
             }
             Bag.Clear();
             Bag.AddRange(packed.bag);
             packed.worn.CopyTo(worn, 0);
+            for (int i = 0; i < Spots.Count; i++) { Spots[i].Items.Clear(); Spots[i].Items.AddRange(lying[i]); } // and what was sold meanwhile was never there
             Refresh();
         }
 #endif

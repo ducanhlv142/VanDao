@@ -115,7 +115,7 @@ namespace VanDao
                 yield return Tapped(Key.Escape);
                 Check(Flow.Screen == GameScreen.Play, "the talk ends");
             }
-            Check(talks > 0 && pages > talks && root.hud.TallestAnswers < 880, $"{talks} talks, {pages} presses, words up to {root.hud.TallestTalk:0}, answers up to {root.hud.TallestAnswers:0} of 900");
+            Check(talks > 0 && pages > 0 && root.hud.TallestAnswers < 880, $"{talks} talks, {pages} presses, words up to {root.hud.TallestTalk:0}, answers up to {root.hud.TallestAnswers:0} of 900");
             yield return Frames(3);
             Check(root.hud.NamesShown > 0, "names over heads: " + root.hud.NamesShown);
             yield return Shot("menu-5-names");

@@ -1847,6 +1847,7 @@ namespace VanDao
             if (Flow.Screen == GameScreen.Help) { Flow.Press(GameAction.Back); yield return null; } // the few keys of the first minutes
             Check(Flow.Screen == GameScreen.Play && Flow.PlayerName == "Lâm Dạ", "somebody new, " + Flow.Screen);
             Flow.Guided = false;
+            FixedStep = 0.05f;
             yield return ComeAshore(null);
             for (int i = 0; i < 6 && Flow.Screen == GameScreen.Talk; i++) { Flow.Press(GameAction.Back); yield return null; }
             yield return Safe();
