@@ -61,6 +61,7 @@ namespace VanDao
             string save = Path.Combine(Application.persistentDataPath, "slot1.json");
 #if VANDAO_DEV
             save = DevRun.SavePath ?? save; // checks never touch the player's own save
+            if (DevRun.Wanted) AudioListener.volume = 0; // nor are they heard: somebody may be at the machine
 #endif
 #if VANDAO_DEV
             if (!DevRun.Wanted)
@@ -134,6 +135,9 @@ namespace VanDao
         {
             Settings s = Flow.Settings;
             AudioListener.volume = s.Master / (float)Settings.Full;
+#if VANDAO_DEV
+            if (DevRun.Wanted) AudioListener.volume = 0;
+#endif
             QualitySettings.vSyncCount = s.VSync ? 1 : 0;
             Application.targetFrameRate = s.VSync || Settings.Caps[s.FpsCap] == 0 ? -1 : Settings.Caps[s.FpsCap];
             if (s.Heavy != wasHeavy || s.Heavy != stage.Heavy) { wasHeavy = s.Heavy; stage.SetHeavy(s.Heavy); Meter.Reset(); }

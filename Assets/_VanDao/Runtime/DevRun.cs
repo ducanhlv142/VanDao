@@ -1,6 +1,7 @@
 #if VANDAO_DEV
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
@@ -62,6 +63,7 @@ namespace VanDao
                 if (step is IEnumerator inner && !(step is CustomYieldInstruction)) { steps.Push(inner); continue; }
                 yield return step;
             }
+            Check(AudioListener.volume == 0, "nobody heard this run");
             report.AppendLine(failed == 0 ? "\nTất cả đạt" : "\nKhông đạt: " + failed);
             File.WriteAllText(Path.Combine(Folder, Mode.Substring(3) + ".txt"), report.ToString(), new UTF8Encoding(false));
             Application.Quit(failed == 0 ? 0 : 1);
