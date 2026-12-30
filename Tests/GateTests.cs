@@ -127,7 +127,7 @@ static partial class CoreTests
             Equal(seed, w.Seeds[(int)realm], "built round"); Check(!w.Bag.Exists(i => i.Def.Id == World.SeedPill(realm)) && (seed != "sand" || w.DreamSand == 3), "spent"); Check(w.Growth.Count == 0 && w.Progress == 0 && w.FellHere == 0, "a new beginning");
             plain.Grades[(int)realm] = w.Grades[(int)realm];
             if (seed == "pill" && realm == Realm.Foundation || seed == "sand") Check(w.MaxQi > plain.MaxQi, "more qi");
-            if (seed == "breath") Check(w.BurstPerCharge > plain.BurstPerCharge, "tears harder");
+            if (seed == "breath" && realm == Realm.Foundation) Check(w.BurstPerCharge > plain.BurstPerCharge, "tears harder"); if (seed == "breath" && realm == Realm.Core) Check(w.MaxHp > plain.MaxHp, "more blood");
             if (seed == "pill" && realm == Realm.Core) Check(w.SoulMost > plain.SoulMost, "goes further");
             string text = SaveCodec.Write(f.Session); Equal(text, SaveCodec.Write(SaveCodec.Read(text, tuning, wind, WithArts(), Words())), "kept");
         }
