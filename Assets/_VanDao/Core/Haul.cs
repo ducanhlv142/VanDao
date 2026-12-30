@@ -102,7 +102,7 @@ namespace VanDao.Core
         /// <summary>What this person asks for a thing today.</summary>
         public int PriceOf(string from, ItemDef d)
         {
-            if (Carting == null || d.Price == 0) return d.Price;
+            if (Carting == null || d.Price == 0) return Worth(d);
             string trade = PersonOf(from)?.Def.Trade;
             GoodDef g = Carting.Goods.Find(x => x.Buyer == trade && x.Moves.Contains(d.Id));
             return g == null ? d.Price : Share(d.Price, PercentOf(g));

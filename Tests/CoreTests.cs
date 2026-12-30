@@ -70,6 +70,19 @@ static partial class CoreTests
 
         var tests = new (string, Action)[]
         {
+            ("Màn hình đầu: chơi tiếp bản mới nhất, chơi mới không đè bản cũ", MenuTitle),
+            ("Bản lưu cũ vẫn mở được từ màn hình đầu", MenuOldSave),
+            ("Nhiều ô lưu: ghi, hỏi trước khi đè, xóa", MenuSlots),
+            ("Tự lưu không đụng ô của người chơi", MenuAutoSave),
+            ("Gục rồi có đường quay lại", MenuFallen),
+            ("Mỗi phím một việc, chữ trong game gọi đúng phím", KeysMean),
+            ("Đổi phím, trùng phím, bỏ trống, nhớ qua lần mở sau", KeysChange),
+            ("Mọi mục cài đặt đều chỉnh được và được nhớ", SettingsTurn),
+            ("Lời thoại chia trang vừa mắt, không mất chữ", TalkPagesFit),
+            ("Nói chuyện theo trang, tên hiện sau khi biết", TalkByPages),
+            ("Mua, bán, mua lại", TradeBothWays),
+            ("Vứt đồ, nhặt lại, lưu và nạp", DropAndPickUp),
+            ("Lắp, đổi chỗ, bỏ chiêu trong ô", SkillsArranged),
             ("Tay chân, tóc, áo liền một mạch ở mọi thế", LimbsStayWhole),
             ("Tóc bay về sau khi chạy", ClothFollowsTheRun),
             ("Đòn vung từ trên xuống ở cả hai phía", SwingComesFromAbove),

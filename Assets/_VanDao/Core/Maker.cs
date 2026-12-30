@@ -91,6 +91,8 @@ namespace VanDao.Core
                         GameSession s = NewSession(Draft, Bar, name);
                         s.World.Embark();
                         Replace(s);
+                        keptAtMs = -1;
+                        if (Guided) Open(GameScreen.Help); // the few keys of the first minutes, then the boat
                         break;
                     }
                     CopyLook(Draft, Session.Appearance);

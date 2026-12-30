@@ -66,6 +66,7 @@ namespace VanDao.Core
 
         void PressBag(GameAction a)
         {
+            if (ItemMenu != null) { PressItemMenu(a); return; }
             switch (a)
             {
                 case GameAction.Inventory: case GameAction.Back: Open(GameScreen.Play); break;
@@ -75,6 +76,10 @@ namespace VanDao.Core
                 case GameAction.Next: MovePick(1); break;
                 case GameAction.Up: MovePick(-BagColumns); break;
                 case GameAction.Down: MovePick(BagColumns); break;
+                case GameAction.SlotSwift: if (Guided) OpenItemMenu(PickedItem); break;
+                case GameAction.Retry: SortBag(); break;
+                case GameAction.Skills: if (Guided) OpenSkills(); break;
+                case GameAction.Map: if (Guided) Open(GameScreen.Map); break;
             }
         }
 
@@ -110,7 +115,7 @@ namespace VanDao.Core
             if (World.IsWorn(i)) s += "   " + T("ui.bag.worn");
             s += "\n\n" + string.Join("\n", EffectsOf(i)) + "\n\n" + T("item." + i.Def.Id + ".story") + "\n\n" + Fill(T("item.how." + i.How), i.FromId == null ? "" : PersonLabel(i.FromId));
             if (i.Turns > 0) s += "\n" + ToxinLine;
-            if (i.Def.Price > 0) s += "\n" + Fill(T("ui.bag.price"), i.Def.Price);
+            if (!i.Def.Herb) s += "\n" + Fill(T("ui.bag.price"), World.Worth(i.Def));
             if (i.Def.Slot is GearSlot place && !World.IsWorn(i) && World.Worn(place) is Item now) s += "\n\n" + T("ui.bag.compare") + NameOf(now.Def) + "\n" + string.Join("\n", EffectsOf(now.Def));
             return s;
         }
@@ -154,19 +159,19 @@ namespace VanDao.Core
                 MessageLeft = 4;
             }
             if (s.Def.OwnerId == null && s.Items.Count + (s.Coins > 0 ? 1 : 0) > 1)
-                list.Add(new TalkOption { Text = T("ui.loot.all"), Pick = () =>
+                list.Add(new TalkOption { Text = T("ui.loot.all"), Meant = true, Pick = () =>
                 {
                     var names = new List<string>();
                     if (s.Coins > 0) { names.Add(Fill(T("ui.loot.coins"), s.Coins)); w.TakeCoins(s); }
                     foreach (string id in new List<string>(s.Items)) { names.Add(NameOf(w.Goods.Find(id))); w.Take(s, id); }
                     Taken(string.Join(", ", names), new List<string>());
                 } });
-            if (s.Coins > 0) { string coins = Fill(T("ui.loot.coins"), s.Coins); list.Add(new TalkOption { Text = coins, Pick = () => Taken(coins, w.TakeCoins(s)) }); }
+            if (s.Coins > 0) { string coins = Fill(T("ui.loot.coins"), s.Coins); list.Add(new TalkOption { Text = coins, Meant = s.Def.OwnerId == null, Pick = () => Taken(coins, w.TakeCoins(s)) }); }
             foreach (string id in s.Items)
             {
                 if (list.Count == MaxOptions) break;
                 ItemDef d = w.Goods.Find(id);
-                list.Add(new TalkOption { Text = NameOf(d) + "   (" + string.Join(", ", EffectsOf(d)) + ")", Pick = () => Taken(NameOf(d), w.Take(s, d.Id)) });
+                list.Add(new TalkOption { Text = NameOf(d) + "   (" + string.Join(", ", EffectsOf(d)) + ")", Meant = s.Def.OwnerId == null, Pick = () => Taken(NameOf(d), w.Take(s, d.Id)) });
             }
             string text = told == null ? "" : told + "\n";
             if (s.Def.OwnerId == null) text += T("ui.loot.text");
@@ -233,7 +238,8 @@ namespace VanDao.Core
             if (w.CanGiveBack(id)) Do(T("talk.ask.give_back"), () => T(w.GiveBack(id) ? "talk.theft.returned" : "talk.theft.partly"));
             if (w.CanPayBack(id)) Do(Fill(T("talk.ask.pay_back"), w.OwedTo(id)), () => { w.PayBack(id); return T("talk.theft.paid"); });
             if (w.GiftFrom(id) is GiftDef g) Do(T("talk.ask.gift"), () => { w.AcceptGift(g); return T("talk.gift." + g.ItemId); });
-            if (w.WaresOf(id).Count > 0) Do(T("talk.ask.wares"), () => T("talk.wares"), "wares");
+            if (Guided) { if (w.CanTrade(id) && list.Count < MaxOptions) list.Add(new TalkOption { Text = T("talk.ask.wares"), Pick = () => OpenTrade(id) }); }
+            else if (w.WaresOf(id).Count > 0) Do(T("talk.ask.wares"), () => T("talk.wares"), "wares");
         }
     }
 }

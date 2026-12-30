@@ -23,7 +23,7 @@ namespace VanDao.Core
 
     public static class SaveCodec
     {
-        public const int Schema = 28; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier, 14 added seclusion and the history of the world, 15 added the plain, 16 added the coast, 17 added the town, 18 added the veins, 19 added which gear is hidden, 20 added alchemy, 21 added the cart, 22 added the three great beasts, 23 added the islands, 24 added the two houses at the eyes, 25 added the soul, 26 added how far each spell has come, 27 added companions, 28 added the mountain with the old gate
+        public const int Schema = 29; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier, 14 added seclusion and the history of the world, 15 added the plain, 16 added the coast, 17 added the town, 18 added the veins, 19 added which gear is hidden, 20 added alchemy, 21 added the cart, 22 added the three great beasts, 23 added the islands, 24 added the two houses at the eyes, 25 added the soul, 26 added how far each spell has come, 27 added companions, 28 added the mountain with the old gate, 29 added what lies on the ground
         public const string Content = "p0";
         const long MaxTime = 1L << 50;
 
@@ -609,11 +609,13 @@ namespace VanDao.Core
         static Dictionary<string, object> ItemsOf(World w)
         {
             if (w.Goods == null) return null;
-            List<object> bag = new List<object>(), spots = new List<object>(), owed = new List<object>();
-            foreach (Item i in w.Bag) bag.Add(new Dictionary<string, object> { ["id"] = i.Id, ["defId"] = i.Def.Id, ["how"] = i.How, ["fromId"] = i.FromId, ["day"] = i.Day, ["turns"] = i.Turns, ["worn"] = w.IsWorn(i) });
+            List<object> bag = new List<object>(), spots = new List<object>(), owed = new List<object>(), dropped = new List<object>();
+            Dictionary<string, object> One(Item i) => new Dictionary<string, object> { ["id"] = i.Id, ["defId"] = i.Def.Id, ["how"] = i.How, ["fromId"] = i.FromId, ["day"] = i.Day, ["turns"] = i.Turns };
+            foreach (Item i in w.Bag) { Dictionary<string, object> o = One(i); o["worn"] = w.IsWorn(i); bag.Add(o); }
+            foreach (DroppedThing d in w.Dropped) { Dictionary<string, object> o = One(d.Item); o["place"] = d.Place.ToString(); o["position"] = Point(d.Position); dropped.Add(o); }
             foreach (SpotState s in w.Spots) spots.Add(new Dictionary<string, object> { ["id"] = s.Def.Id, ["coins"] = s.Coins, ["items"] = new List<object>(s.Items) });
             foreach (var kv in w.Owed) owed.Add(new Dictionary<string, object> { ["ownerId"] = kv.Key, ["coins"] = kv.Value });
-            return new Dictionary<string, object> { ["made"] = w.ItemsMade, ["hauls"] = w.Hauls, ["stoodDay"] = w.StoodDay, ["bag"] = bag, ["spots"] = spots, ["owed"] = owed, ["given"] = new List<object>(w.Given) };
+            return new Dictionary<string, object> { ["made"] = w.ItemsMade, ["hauls"] = w.Hauls, ["stoodDay"] = w.StoodDay, ["bag"] = bag, ["spots"] = spots, ["owed"] = owed, ["given"] = new List<object>(w.Given), ["dropped"] = dropped };
         }
 
         /// <summary>Places the save has never heard of keep what they start with. A thing there is one of can only be in one place.</summary>
@@ -626,6 +628,14 @@ namespace VanDao.Core
                 ItemDef d = w.Goods.Find(id) ?? throw new DataException(where + ": no such item " + id);
                 return d.Slot == null && d.Teaches == null || seen.Add(id) ? d : throw new DataException(where + ": " + id + " is in two places");
             }
+            Item One(JsonObject p)
+            {
+                var i = new Item { Id = p.String("id"), Def = Known(p.String("defId"), p.Where), How = p.String("how"), FromId = p.StringOrNull("fromId"), Day = p.Int("day", 0, w.Day), Turns = schema >= 20 ? p.Int("turns", 0, 3) : 0 };
+                if (i.Turns > 0 != i.Def.Pill) throw new DataException(p.Where + ".turns: only a pill has them");
+                if (!ids.Add(i.Id)) throw new DataException(p.Where + ".id: duplicate " + i.Id);
+                if (Array.IndexOf(World.WaysToGet, i.How) < 0) throw new DataException(p.Where + ".how: unknown value " + i.How);
+                return i;
+            }
             w.ForgetItems();
             w.ItemsMade = o.Int("made", 0, Many);
             w.Hauls = o.Int("hauls", 0, Many);
@@ -634,10 +644,7 @@ namespace VanDao.Core
             foreach (object raw in o.List("bag"))
             {
                 var p = new JsonObject(raw, o.Where + ".bag[" + n++ + "]");
-                var i = new Item { Id = p.String("id"), Def = Known(p.String("defId"), p.Where), How = p.String("how"), FromId = p.StringOrNull("fromId"), Day = p.Int("day", 0, w.Day), Turns = schema >= 20 ? p.Int("turns", 0, 3) : 0 };
-                if (i.Turns > 0 != i.Def.Pill) throw new DataException(p.Where + ".turns: only a pill has them");
-                if (!ids.Add(i.Id)) throw new DataException(p.Where + ".id: duplicate " + i.Id);
-                if (Array.IndexOf(World.WaysToGet, i.How) < 0) throw new DataException(p.Where + ".how: unknown value " + i.How);
+                Item i = One(p);
                 w.Bag.Add(i);
                 if (p.Bool("worn"))
                 {
@@ -668,6 +675,15 @@ namespace VanDao.Core
                 p.Done();
             }
             foreach (object raw in o.List("given")) w.Given.Add(raw as string ?? throw new DataException(o.Where + ".given: must hold text"));
+            n = 0;
+            if (schema >= 29)
+                foreach (object raw in o.List("dropped"))
+                {
+                    var p = new JsonObject(raw, o.Where + ".dropped[" + n++ + "]");
+                    string place = p.String("place");
+                    w.Dropped.Add(new DroppedThing { Item = One(p), Place = Enum.TryParse(place, out Place at) && at.ToString() == place ? at : throw new DataException(p.Where + ".place: no place " + place), Position = ReadPoint(p, "position", 0, 1000) });
+                    p.Done();
+                }
             o.Done();
         }
 
@@ -963,11 +979,13 @@ namespace VanDao.Core
 
         GameSession ReadFile(string path) => SaveCodec.Read(File.ReadAllText(path, Encoding.UTF8), tuning, skill, people, words);
 
-        public void Save(GameSession session)
+        /// <summary>A save the player asks for is read back before it takes the old one's place. One the game writes by itself skips that, so that nothing stutters.</summary>
+        public void Save(GameSession session, bool careful = true)
         {
             string text = SaveCodec.Write(session);
             bool mainIsGood = false;
-            if (File.Exists(MainPath))
+            if (File.Exists(MainPath) && !careful) mainIsGood = true;
+            else if (File.Exists(MainPath))
             {
                 try { ReadFile(MainPath); mainIsGood = true; }
                 catch (DataException) { /* damaged main file: do not let it replace the good backup */ }
@@ -980,7 +998,7 @@ namespace VanDao.Core
                 fs.Write(bytes, 0, bytes.Length);
                 fs.Flush(true);
             }
-            if (SaveCodec.Write(ReadFile(TempPath)) != text) throw new IOException("The new save did not read back the same");
+            if (careful && SaveCodec.Write(ReadFile(TempPath)) != text) throw new IOException("The new save did not read back the same");
 
             if (!File.Exists(MainPath)) File.Move(TempPath, MainPath);
             else File.Replace(TempPath, MainPath, mainIsGood ? BackupPath : null);

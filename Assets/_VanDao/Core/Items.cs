@@ -291,6 +291,7 @@ namespace VanDao.Core
         internal void ForgetItems()
         {
             Bag.Clear();
+            Dropped.Clear();
             Array.Clear(worn, 0, worn.Length);
             Refresh();
         }
@@ -530,7 +531,7 @@ namespace VanDao.Core
             List<string> saw = s.Def.OwnerId == null ? new List<string>() : Watchers();
             s.Items.Remove(defId);
             Gain(defId, s.Def.OwnerId == null ? s.Def.Id == ItemCatalog.Body ? "body" : "found" : "stolen", s.Def.OwnerId);
-            if (s.Def.OwnerId != null) Robbed(s.Def.OwnerId, Goods.Find(defId).Price, saw);
+            if (s.Def.OwnerId != null) Robbed(s.Def.OwnerId, Worth(Goods.Find(defId)), saw);
             return saw;
         }
 
@@ -617,7 +618,7 @@ namespace VanDao.Core
                 Lose(i);
                 if (SpotOf(owner) is SpotState shelf) shelf.Items.Add(i.Def.Id);
                 else if (CartHere && i.Def.Cargo && i.Def.Id == Cargo.Id) Aboard = Math.Min(Carting.Crates, Aboard + 1);
-                Owed[owner] -= Math.Max(1, i.Def.Price);
+                Owed[owner] -= Math.Max(1, Worth(i.Def));
             }
             if (OwedTo(owner) > 0) return false;
             MadeGood(owner);
@@ -647,13 +648,13 @@ namespace VanDao.Core
 
         // ---- buying and being given ----
 
-        /// <summary>What somebody has for sale is what lies in their own basket. Things without a price are not for sale.</summary>
+        /// <summary>What somebody has for sale is what lies in their own basket, and that may be something the player sold them.</summary>
         public List<ItemDef> WaresOf(string id)
         {
             var list = new List<ItemDef>();
             SpotState s = Goods == null || Shuns(id) ? null : SpotOf(id);
             if (s != null && IsWithOwner(s))
-                foreach (string item in s.Items) { ItemDef d = Goods.Find(item); if (d.Price > 0 && !list.Contains(d)) list.Add(d); }
+                foreach (string item in s.Items) { ItemDef d = Goods.Find(item); if (!list.Contains(d)) list.Add(d); }
             return list;
         }
 

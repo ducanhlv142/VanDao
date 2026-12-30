@@ -84,6 +84,14 @@ namespace VanDao.Core
             }
         }
 
+        /// <summary>Back to how a skill lies where it is first learned, in the order of the book.</summary>
+        public void Usual(World w)
+        {
+            Array.Clear(slots, 0, slots.Length);
+            met.Clear();
+            Meet(w);
+        }
+
         internal Dictionary<string, object> Write() => new Dictionary<string, object> { ["slots"] = new List<object>(slots), ["met"] = new List<object>(met) };
 
         internal static SkillBar Read(JsonObject o)
@@ -221,7 +229,7 @@ namespace VanDao.Core
         void OpenSkills()
         {
             Open(GameScreen.Skills);
-            if (Picked == null || !Picked.Known(World)) Picked = SkillBook.All[0];
+            if (Picked == null || !Array.Exists(SkillBook.All, s => s == Picked) || !Picked.Known(World)) Picked = SkillBook.All[0];
         }
 
         void PutPicked(int slot) => Bar.Put(Picked.Id, slot);
@@ -237,12 +245,25 @@ namespace VanDao.Core
                 do i = (i + 1) % SkillBook.All.Length; while (!SkillBook.All[i].Known(World));
                 Picked = SkillBook.All[i];
             }
+            else if (a == GameAction.Up || a == GameAction.Down)
+            {
+                List<BarSkill> page = PageSkills;
+                Picked = page[(page.IndexOf(Picked) + (a == GameAction.Up ? page.Count - 1 : 1)) % page.Count];
+            }
+            else if (a == GameAction.Inventory && Guided) OpenBag();
+            else if (a == GameAction.Map && Guided) Open(GameScreen.Map);
             else if ((a == GameAction.Prev || a == GameAction.Next) && HasPages) Picked = Array.Find(SkillBook.All, s => s.Known(World) && VanDao.Core.World.IsSpell(s.Command) != SpellPage);
         }
 
         /// <summary>The spells have a page of their own: whichever skill is chosen says which page is open.</summary>
         public bool SpellPage => Picked != null && VanDao.Core.World.IsSpell(Picked.Command);
         public bool HasPages => Array.Exists(SkillBook.All, s => VanDao.Core.World.IsSpell(s.Command) && s.Known(World));
+        /// <summary>The known skills of the open page, as they are listed.</summary>
+        public List<BarSkill> PageSkills => new List<BarSkill>(Array.FindAll(SkillBook.All, s => s.Known(World) && OnPage(s)));
+        public void TurnSkills(bool spells) { if (Screen == GameScreen.Skills && HasPages && SpellPage != spells) PressSkills(GameAction.Next); }
+        public void UsualBar() { if (Screen == GameScreen.Skills) { Bar.Usual(World); Say("ui.skills.usual.done", 2); } }
+        /// <summary>The key of a slot as it is printed on the bar.</summary>
+        public string SlotKey(int slot) => KeyOf(ControlOf(slot), true);
         public bool OnPage(BarSkill s) => VanDao.Core.World.IsSpell(s.Command) == SpellPage;
 
         /// <summary>Mouse down on the board: on a skill in the list, on a slot (-1 for none), or on neither.</summary>
@@ -267,33 +288,5 @@ namespace VanDao.Core
         }
 
         public void Empty(int slot) { if (Screen == GameScreen.Skills && slot >= 0) Bar.Clear(slot); }
-
-        // ---- the setting: names of the keys on the bar ----
-
-        /// <summary>Belongs to the player at this machine, not to a character, so it sits beside the save and not inside it.</summary>
-        public bool ShowKeys { get; private set; } = true;
-        public string PauseKeys => Fill(T("ui.pause.keys"), T(ShowKeys ? "ui.on" : "ui.off"));
-        string settingsPath;
-
-        void ReadSettings(string savePath)
-        {
-            settingsPath = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(savePath)), "settings.json");
-            try
-            {
-                if (System.IO.File.Exists(settingsPath)) ShowKeys = new JsonObject(Json.Parse(System.IO.File.ReadAllText(settingsPath)), "settings").Bool("showKeys");
-            }
-            catch (Exception e) when (e is DataException || e is System.IO.IOException || e is UnauthorizedAccessException) { } // a broken settings file is not worth stopping for
-        }
-
-        void ToggleKeys()
-        {
-            ShowKeys = !ShowKeys;
-            try
-            {
-                System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(settingsPath));
-                System.IO.File.WriteAllText(settingsPath, Json.Write(new Dictionary<string, object> { ["showKeys"] = ShowKeys }));
-            }
-            catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException) { Say("ui.settings.failed", 5, " " + e.Message); }
-        }
     }
 }

@@ -4,10 +4,10 @@ using System.IO;
 
 namespace VanDao.Core
 {
-    public enum GameScreen { Help, Play, Pause, Wardrobe, Talk, Naming, Skills, Maker, Bag, Map }
+    public enum GameScreen { Help, Play, Pause, Wardrobe, Talk, Naming, Skills, Maker, Bag, Map, Title, Slots, Settings, Log, Trade, Fallen }
 
     /// <summary>Things a player can ask for, whatever key they are bound to.</summary>
-    public enum GameAction { SlotLeft, SlotRight, SlotSwift, Interact, Inventory, SwapOutfit, Retry, Save, Load, Help, Back, Quit, Choice1, Choice2, Choice3, Choice4, Choice5, Choice6, Choice7, Choice8, Choice9, Choice10, Circuit, Core, Skills, Up, Down, Prev, Next, Map, Gaze, Ride, Soul, Beast }
+    public enum GameAction { SlotLeft, SlotRight, SlotSwift, Interact, Inventory, SwapOutfit, Retry, Save, Load, Help, Back, Quit, Choice1, Choice2, Choice3, Choice4, Choice5, Choice6, Choice7, Choice8, Choice9, Choice10, Circuit, Core, Skills, Up, Down, Prev, Next, Map, Gaze, Ride, Soul, Beast, Log, Mute, Erase }
 
     /// <summary>Text of the data files, however the host loads them.</summary>
     public sealed class GameData
@@ -20,6 +20,8 @@ namespace VanDao.Core
     {
         public string Text;
         public Action Pick;
+        /// <summary>What most people come for, so it is the one that is lit.</summary>
+        public bool Meant;
     }
 
     /// <summary>Screens, input gating, retry and saving around one session. Has no idea how anything is drawn.</summary>
@@ -70,12 +72,17 @@ namespace VanDao.Core
             if (!abilities.TryGetValue("sword.returning_wind", out Skill)) throw new DataException("abilities: sword.returning_wind is missing");
             Catalog = CosmeticCatalog.Parse(data.Cosmetics, abilities);
             foreach (var kv in Json.Parse(data.Text) as Dictionary<string, object> ?? throw new DataException("text: expected an object"))
-                text[kv.Key] = kv.Value as string ?? throw new DataException("text." + kv.Key + ": expected text");
+            {
+                string line = kv.Value as string ?? throw new DataException("text." + kv.Key + ": expected text");
+                text[kv.Key] = line;
+                if (line.Contains("[[")) marked[kv.Key] = line;
+            }
             words = NameCatalog.Parse(data.Names);
             people = FolkCatalog.Parse(data.Folk, Tuning, words);
             people.Goods = ItemCatalog.Parse(data.Items, Tuning, people);
             people.Arts = ArtCatalog.Parse(data.Abilities, people);
             store = new SaveStore(savePath, Tuning, Skill, people, words);
+            firstPath = savePath;
             Session = NewSession(new AppearanceRecipe(), new SkillBar());
             Bar.Meet(World);
             ReadSettings(savePath);
@@ -122,7 +129,10 @@ namespace VanDao.Core
             carryMs = 0;
             saveWaiting = false;
             EndedFor = 0;
+            Asking = null;
             Screen = GameScreen.Play;
+            autoAtMs = World.TimeMs;
+            autoPlace = World.Place;
             SessionReplaced?.Invoke();
         }
 
@@ -130,30 +140,57 @@ namespace VanDao.Core
         {
             if (!World.PlayerAlive) { Say("ui.save.dead"); return; }
             if (World.OnRiver) { Say("ui.save.river"); return; }
+            if (Guided && slot == 0)
+            {
+                cards = null;
+                foreach (SaveCard c in Cards) if (!c.IsAuto && !c.Exists && !File.Exists(c.Path + ".bak")) { slot = c.Slot; break; }
+                if (slot == 0) { OpenSlots(true); Say("ui.slot.full", 6); return; } // nothing of the player's is written over without asking
+            }
             if (!World.IsSafePoint) { saveWaiting = true; Say("ui.save.waiting", 60); return; }
             saveWaiting = false;
             Bar.Meet(World); // something may have been learned on this very tick
-            try { store.Save(Session); Say("ui.save.done"); }
+            try
+            {
+                if (!Guided) { store.Save(Session); Say("ui.save.done"); return; }
+                StoreOf(slot).Save(Session);
+                cards = null;
+                WasKept();
+                Say("ui.save.done_in", 3, Fill(T("ui.slot"), slot) + ".");
+            }
             catch (NewerSaveException) { Say("ui.save.newer", 6); }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { Say("ui.save.failed", 8, " " + e.Message); }
         }
 
+        /// <summary>The quick key: the save this life is kept in, or the newest.</summary>
         void Load()
+        {
+            if (!Guided) { LoadFrom(store); return; }
+            cards = null;
+            SaveCard c = null;
+            foreach (SaveCard own in Cards) if (own.Slot == slot && slot > 0 && own.Exists) c = own;
+            c = c ?? Latest;
+            if (c == null) { Say("ui.load.none"); return; }
+            if (Kept) LoadCard(c); else Question(T("ui.ask.load"), T("ui.ask.load.yes"), () => LoadCard(c), true);
+        }
+
+        bool LoadFrom(SaveStore from)
         {
             try
             {
-                LoadResult r = store.Load();
-                if (r == null) { Say("ui.load.none"); return; }
+                LoadResult r = from.Load();
+                if (r == null) { Say("ui.load.none"); return false; }
                 if (r.Session.Names == null) { r.Session.Names = NewNames(); r.Session.World.Seed = worldSeed; } // saved before anyone here had a name
                 worldSeed = r.Session.World.Seed; // a retry stays in the world that was loaded
                 Replace(r.Session);
                 if (r.FromBackup) Say("ui.load.backup", 8); else Say("ui.load.done");
+                return true;
             }
             catch (NewerSaveException) { Say("ui.load.newer", 6); }
             catch (Exception e) when (e is DataException || e is IOException || e is UnauthorizedAccessException) { Say("ui.load.failed", 8, " " + e.Message); }
+            return false;
         }
 
-        void Open(GameScreen s) { Screen = s; press = Command.None; drawSlot = -1; Dragged = null; draggedFrom = -1; }
+        void Open(GameScreen s) { Screen = s; press = Command.None; drawSlot = -1; Dragged = null; draggedFrom = -1; ItemMenu = null; if (s == GameScreen.Play) behind.Clear(); }
 
         public void FocusLost()
         {
@@ -161,26 +198,29 @@ namespace VanDao.Core
             Move = Vec2.Zero;
             Draw = false;
             HeldSlots = 0;
-            if (Screen == GameScreen.Play && Autopilot == null) Open(GameScreen.Pause);
+            if (Screen == GameScreen.Play && Autopilot == null) OpenMenu(GameScreen.Pause);
         }
 
         /// <summary>One key press. Gameplay commands only get through while the fight is on screen.</summary>
         public void Press(GameAction a)
         {
-            if (a == GameAction.Save) { RequestSave(); return; }
-            if (a == GameAction.Load) { Load(); return; }
+            if (Asking != null) { PressQuestion(a); return; }
+            bool lives = Screen != GameScreen.Title && Screen != GameScreen.Maker && Screen != GameScreen.Slots && Screen != GameScreen.Settings && Screen != GameScreen.Fallen && !behind.Contains(GameScreen.Title);
+            if (a == GameAction.Save) { if (lives || !Guided) RequestSave(); return; }
+            if (a == GameAction.Load) { if (lives || !Guided) Load(); return; }
             AppearanceRecipe look = Session.Appearance;
             switch (Screen)
             {
                 case GameScreen.Help:
-                    if (asksWho && World.OnRiver && PlayerName == null) OpenMaker(); else Open(GameScreen.Play);
+                    if (behind.Count > 0) CloseOver();
+                    else if (asksWho && World.OnRiver && PlayerName == null) OpenMaker(); else Open(GameScreen.Play);
                     break;
                 case GameScreen.Maker:
                     PressMaker(a);
                     break;
                 case GameScreen.Play:
                     if (World.SoulOut) { PressAsSoul(a); break; }
-                    if (World.Trance != null) { if (a == GameAction.Interact) World.RiseUp(); else if (a == GameAction.Back) Open(GameScreen.Pause); else if (a == GameAction.SlotSwift) press = Command.Dash; break; }
+                    if (World.Trance != null) { if (a == GameAction.Interact) World.RiseUp(); else if (a == GameAction.Back) OpenMenu(GameScreen.Pause); else if (a == GameAction.SlotSwift) press = Command.Dash; break; }
                     if (a >= GameAction.Choice1 && a <= GameAction.Choice10) { UseSlot(a - GameAction.Choice1); break; }
                     switch (a)
                     {
@@ -196,6 +236,7 @@ namespace VanDao.Core
                             else if (World.ThingInReach != RiverThing.None && !NearerToHer) TouchRiver();
                             else if (World.AtGrave) TouchGrave();
                             else if (World.CanTendLamp || World.LampInNeed >= 0) press = Command.Tend;
+                            else if (DropBefore) PickUpDropped();
                             else if (SpotBefore is SpotState near) OpenSpot(near);
                             else if (CrateBefore) TouchHaul(World.WildThing);
                             else if (World.TalkPartner is string who) TalkTo(who);
@@ -222,12 +263,14 @@ namespace VanDao.Core
                         case GameAction.Soul: PressSoulKey(); break;
                         case GameAction.Beast: PressBeast(); break;
                         case GameAction.Map: Open(GameScreen.Map); break;
-                        case GameAction.Back: Open(GameScreen.Pause); break;
+                        case GameAction.Back: OpenMenu(GameScreen.Pause); break;
                         case GameAction.Help: Open(GameScreen.Help); break;
+                        case GameAction.Log: OpenLog(); break;
                     }
                     break;
                 case GameScreen.Pause:
-                    if (a == GameAction.Back) Open(GameScreen.Play);
+                    if (Guided) PressMenu(a);
+                    else if (a == GameAction.Back) Open(GameScreen.Play);
                     else if (a == GameAction.Retry) { if (asksWho) OpenMaker(); else if (storyMode) BeginStory(); else Restart(); }
                     else if (a == GameAction.Help) Open(GameScreen.Help);
                     else if (a == GameAction.Quit) QuitRequested = true;
@@ -244,8 +287,7 @@ namespace VanDao.Core
                     else if (a == GameAction.Inventory || a == GameAction.Back) Open(GameScreen.Play);
                     break;
                 case GameScreen.Talk:
-                    if (a == GameAction.Interact || a == GameAction.Back) Open(GameScreen.Play);
-                    else if (a >= GameAction.Choice1 && a <= GameAction.Choice6 && a - GameAction.Choice1 < TalkOptions.Count) TalkOptions[a - GameAction.Choice1].Pick();
+                    PressTalk(a);
                     break;
                 case GameScreen.Naming:
                     PressNaming(a);
@@ -256,6 +298,11 @@ namespace VanDao.Core
                 case GameScreen.Bag:
                     PressBag(a);
                     break;
+                case GameScreen.Title: case GameScreen.Fallen: PressMenu(a); break;
+                case GameScreen.Slots: PressSlots(a); break;
+                case GameScreen.Settings: PressSettings(a); break;
+                case GameScreen.Log: PressLog(a); break;
+                case GameScreen.Trade: PressTrade(a); break;
                 case GameScreen.Map:
                     if (a == GameAction.Map || a == GameAction.Back || a == GameAction.Interact) Open(GameScreen.Play);
                     break;
@@ -282,6 +329,7 @@ namespace VanDao.Core
             MessageLeft -= (float)seconds;
             if (Screen == GameScreen.Play) TellMountNews();
             Bar.Meet(World);
+            if (Guided) TypeOn(seconds);
             if (Screen != GameScreen.Play) return;
             carryMs += seconds * 1000;
             while (carryMs >= VanDao.Core.World.TickMs && Screen == GameScreen.Play)
@@ -292,9 +340,12 @@ namespace VanDao.Core
                 press = Command.None;
                 World.Tick(input);
                 foreach (GameEvent e in World.Events)
+                {
+                    NoteBark(e);
                     if (e.Kind == EventKind.CommandRefused) Say("ui.refused." + e.Tag, 1.2f);
                     else if (e.Kind == EventKind.WatchEnded) Say("ui.path.watch_" + e.Tag, 6, " " + Fill(T("ui.path.lamps"), e.Amount, World.TempleLamps.Count));
                     else SayFromReeds(e);
+                }
                 AfterTick?.Invoke();
             }
             TickFraction = (float)(carryMs / VanDao.Core.World.TickMs);
@@ -304,12 +355,13 @@ namespace VanDao.Core
             ending = World.LastFight;
             if (saveWaiting && !World.PlayerAlive) { saveWaiting = false; Say("ui.save.cancelled"); }
             if (saveWaiting && World.IsSafePoint) RequestSave();
+            if (Guided && Autopilot == null && Screen == GameScreen.Play && !World.PlayerAlive && !Settled && EndedFor > 1.8f) OpenMenu(GameScreen.Fallen);
+            if (Screen == GameScreen.Play) WatchAutoSave();
         }
 
         // ---- talking ----
 
         public string TalkingTo { get; private set; }
-        public string TalkLine { get; private set; } = "";
         /// <summary>For the talk screen: "Lục Nghi, chủ đò", or only the trade while the name is not known.</summary>
         public string TalkTitle => TalkingTo == null ? narration : TitleOf(TalkingTo);
 
@@ -405,6 +457,7 @@ namespace VanDao.Core
             : World.AtGrave ? GravePrompt
             : World.CanTendLamp && World.Action == PlayerAction.None ? T("ui.prompt.lamp")
             : World.LampInNeed is int lamp && lamp >= 0 ? World.Action != PlayerAction.None ? null : T(World.TempleLamps[lamp].Lit ? "ui.prompt.steady" : "ui.prompt.relight")
+            : DropBefore ? DropPrompt
             : SpotBefore is SpotState near ? SpotPrompt(near)
             : CrateBefore ? HaulPrompt(World.WildThing)
             : World.TalkPartner is string who ? T("ui.prompt.talk") + LabelOf(who)
