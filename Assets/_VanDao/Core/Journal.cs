@@ -489,6 +489,7 @@ namespace VanDao.Core
             if (!CanFollow(BookEntry)) return;
             World.FollowLine(World.Pinned == BookEntry.Id ? null : BookEntry.Id);
             following = null;
+            followedTitle = null;
             Say(World.Pinned == null ? "ui.book.unpinned" : "ui.book.pinned", 3);
         }
 
@@ -513,6 +514,8 @@ namespace VanDao.Core
         // ---- following a line ----
 
         BookEntry following;
+        /// <summary>What it was called when it was last seen, for the stroke through it.</summary>
+        string followedTitle;
         long missingFromMs = -1;
 
         /// <summary>The line being followed, as it stands now, or null.</summary>
@@ -590,7 +593,7 @@ namespace VanDao.Core
         {
             World w = World;
             if (!Guided || Screen != GameScreen.Play || w.Wilds == null) return;
-            if (bookOf != w) { bookOf = w; freshPages.Clear(); following = null; missingFromMs = -1; askedToday.Clear(); bookIn = 0; }
+            if (bookOf != w) { bookOf = w; freshPages.Clear(); following = null; followedTitle = null; missingFromMs = -1; askedToday.Clear(); bookIn = 0; }
             if ((bookIn -= seconds) > 0) return;
             bookIn = 0.5;
             bool first = w.Heard.Add("book"); // a life begun before there was a book knows what it knows
@@ -607,13 +610,15 @@ namespace VanDao.Core
             if (w.Pinned == null || w.Dreaming || w.SetApart || w.OnRiver) return;
             BookEntry was = following;
             if (was != null && was.Id.StartsWith("who.", StringComparison.Ordinal) && was.Where == w.Place && was.At() is Vec2 at && Vec2.Distance(at, w.PlayerPos) <= Tuning.TalkRange) { w.FollowLine(null); return; }
-            if (was != null && was.Id.StartsWith("rumour.", StringComparison.Ordinal)) following = null; // look it up again
+            if (was != null) followedTitle = was.Title;
+            if (was != null && (was.Id.StartsWith("rumour.", StringComparison.Ordinal) || was.Id.StartsWith("who.", StringComparison.Ordinal))) following = null; // look it up again: a rumour is settled, and people move
             if (Followed != null || !w.Free) { missingFromMs = -1; return; }
             if (missingFromMs < 0) { missingFromMs = w.TimeMs; return; }
             if (w.TimeMs - missingFromMs < 1500) return;
             missingFromMs = -1;
             w.FollowLine(null);
-            if (was != null) { Message = Fill(T("ui.book.struck"), was.Title); MessageLeft = 5; }
+            if (followedTitle != null) { Message = Fill(T("ui.book.struck"), followedTitle); MessageLeft = 5; }
+            followedTitle = null;
         }
     }
 }

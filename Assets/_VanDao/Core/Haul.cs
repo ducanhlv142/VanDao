@@ -439,6 +439,8 @@ namespace VanDao.Core
         Item Returnable => Aboard >= Carting.Crates ? null : Bag.Find(i => i.Def.Id == Cargo.Id && i.How == "found");
         public bool CanPutBack => AtCart && Returnable != null;
         public void PutBack() { if (!CanPutBack) return; Lose(Returnable); Aboard++; }
+        /// <summary>Whoever drives a cart keeps no shelf, and still can be owed for what was on it.</summary>
+        internal bool CanBeRobbedOnTheRoad(string id) => Carting != null && Plain != null && id == CarterId;
         public bool CanTakeOff => AtCart && Aboard > 0 && !HandsFull;
         /// <summary>Takes one off the cart. Returns who saw it.</summary>
         public List<string> TakeOffCart()

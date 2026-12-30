@@ -236,6 +236,22 @@ namespace VanDao.Core
             if (land == Place.Mount) foreach (Vec2 p in StoneAt) busy.Add((p, 4));
             return busy;
         }
+        /// <summary>The same, and what bites besides: for whatever came to a land after its great ones. Those who were there before them stay where older worlds know them.</summary>
+        List<(Vec2 at, float far)> LateGround(Place land)
+        {
+            List<(Vec2 at, float far)> busy = TakenGround(land);
+            foreach (string lie in LieNames(land)) busy.Add((LieSpot(land, lie), 5));
+            if (KeeperIn(land) != null) busy.Add((WardSpot(land), 13)); // out of its sight, with room to step back
+            if (GreatIn(land) != null)
+            {
+                GreatMap g = GreatMapOf(land);
+                foreach (Vec2 den in g.Dens) busy.Add((den, 12));
+                foreach (List<Vec2> way in g.Traces) foreach (Vec2 p in way) busy.Add((p, 3));
+            }
+            if (land < Place.Sky) for (int i = 0; i < VeinOf(land).Eyes.Count; i++) foreach (Vec2 flag in FlagSpots(land, i)) busy.Add((flag, 3.5f));
+            foreach (CompanionDef k in Beasts.Kinds) if (k.Land == land && !k.Roams && k.Bond != BondKind.Story) busy.Add((BeastSpot(land, k.Id), 7));
+            return busy;
+        }
         /// <summary>Whoever stands where a cart goes by gets in the way of its driver.</summary>
         List<List<Vec2>> CartsIn(Place land) => land == Place.Plain && Carting != null ? new List<List<Vec2>>(CartRoutes) : new List<List<Vec2>>();
 

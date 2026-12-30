@@ -28,6 +28,7 @@ namespace VanDao.Core
                 if (RoadTodo is string road) return road;
                 if (TailTodo is string tail) return tail;
                 if (World.AtNether && NetherTodo is string far) return far; // nothing on this side can be done from there
+                if (World.Escorting && HaulTodo is string load) return load; // it is going on now, whatever else is being followed
                 if (!OnErrand) return PinLine ?? StoryLine;
                 if (PinLine is string pinned) return pinned;
                 if (World.Place == Place.Reeds)

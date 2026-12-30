@@ -342,6 +342,12 @@ namespace VanDao
                     case EventKind.ArenaDecided: Play(e.Tag == "lost" || e.Tag == "given" ? "lost" : "won"); break;
                     case EventKind.ArenaPaid: Play(e.Tag == "won" ? "catch" : "refuse"); break;
                     case EventKind.ArenaOver: Play("ascend"); break;
+                    case EventKind.SteleBegan: Play("alert"); break;
+                    case EventKind.SteleChipped: Play("block"); break;
+                    case EventKind.SteleCalled: Play("guard"); break; // whoever's it is: the ear must not know before the eye
+                    case EventKind.SteleAnswered: Play("hurt"); break;
+                    case EventKind.SteleFreed: Play("won"); break;
+                    case EventKind.SteleLost: Play("lost"); break;
                     case EventKind.MarketEntered: case EventKind.MarketLeft: Play("out"); break;
                     case EventKind.MarketBegan: case EventKind.MarketEnded: Play("alert"); break;
                     case EventKind.MarketLot: Play("lit"); break;

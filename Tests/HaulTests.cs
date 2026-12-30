@@ -172,6 +172,16 @@ static partial class CoreTests
         Throws<DataException>(() => ItemCatalog.Parse(goods.Replace("\"id\": \"cargo.salt\"", "\"id\": \"cargo.silk\""), tuning, Folk()), "a crate nobody carries"); Throws<DataException>(() => ItemCatalog.Parse(goods, tuning, FolkCatalog.Parse(json.Replace("\"moves\": [\"heal.powder\"]", "\"moves\": [\"heal.gold\"]"), tuning, Words())), "moves the price of nothing");
     }
 
+    /// <summary>Whoever took a crate off a cart could never save again: he keeps no shelf, and the reader would not hear of him.</summary>
+    static void HaulTheftSaved() => WithStore(store =>
+    {
+        GameFlow f = Road("cargo.salt", "w1", store.MainPath); World w = f.World; string carter = w.CarterId;
+        AtCartOf(f); f.Press(GameAction.Interact); Choose(f, "ui.haul.do_take"); CloseBoard(f); int owed = w.OwedTo(carter); Check(owed > 0, "nothing taken"); w.RehearseStand(w.LandMap.Ground.Gates[Place.Landing]); Settle(f); w.GreatHere.At = Vec2.Zero;
+        f.Press(GameAction.Save); Equal(f.T("ui.save.done"), f.Message, "saving with a crate on the back"); f = Started(store.MainPath, "another"); f.Press(GameAction.Load); Equal(f.T("ui.load.done"), f.Message, "loading");
+        Check(f.World.OwedTo(carter) == owed && f.World.CratesHeld == 1, "what is owed");
+        string text = File.ReadAllText(store.MainPath); Check(text.Contains(carter), "he is in it"); Throws<DataException>(() => SaveCodec.Read(text.Replace("\"ownerId\": \"" + carter, "\"ownerId\": \"npc.nobody"), tuning, wind, WithArts(), Words()), "owed to nobody");
+    });
+
     static void HaulSaved() => WithStore(store =>
     {
         // Written by the version before the cart, not made up here.

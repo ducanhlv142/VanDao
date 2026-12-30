@@ -207,8 +207,7 @@ namespace VanDao.Core
                 LandDef def = StateOf(Place.Plain).Def;
                 var floor = new Vec2(def.Width, def.Height);
                 var r = new StableRandom(Seed, "arena", "spot");
-                List<(Vec2 at, float far)> busy = TakenGround(Place.Plain);
-                foreach (string lie in LieNames(Place.Plain)) busy.Add((LieSpot(Place.Plain, lie), 5));
+                List<(Vec2 at, float far)> busy = LateGround(Place.Plain);
                 for (int i = 0; i < CampsInLand; i++) busy.Add((CampSpotIn(Place.Plain, i), 4.5f));
                 if (Stele != null) { var (man, stone) = SteleSpots(Place.Plain); busy.Add((man, 5)); busy.Add((stone, 5)); }
                 List<List<Vec2>> carts = CartsIn(Place.Plain);

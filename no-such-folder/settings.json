@@ -1,0 +1,17 @@
+{
+  "showKeys": true,
+  "showNames": true,
+  "autoSave": true,
+  "master": 10,
+  "effects": 10,
+  "ambient": 10,
+  "fullScreen": null,
+  "vSync": true,
+  "heavy": true,
+  "shake": 10,
+  "fpsCap": 0,
+  "textSpeed": 1,
+  "textSize": 1,
+  "panel": 6,
+  "keys": {}
+}

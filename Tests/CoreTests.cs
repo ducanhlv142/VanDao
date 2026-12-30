@@ -76,6 +76,8 @@ static partial class CoreTests
         {
             ("Sổ tay: đường từ mọi nơi tới mọi nơi, đi theo mũi tên", BookWays),
             ("Sổ tay: đi theo một việc, lưu, xong thì tự gạch", BookFollows),
+            ("Sổ tay: gạch dòng thì báo, người dời chỗ thì chỉ theo", BookKeepsUp),
+            ("Người và đài tới sau không đứng trong hang thú", LateOnesKeepAway),
             ("Sổ tay: hỏi thăm, mỗi người mỗi ngày một chuyện", BookNews),
             ("Sổ tay: trang điều đã hiểu, phím và thẻ", BookLessons),
             ("Sổ tay: mọi dòng ở mọi vùng, mọi bản lưu cũ đều đủ chữ", BookEverywhere),
@@ -383,6 +385,7 @@ static partial class CoreTests
             ("Chuyến hàng: chuyện sau nét phấn, mọi ngả", HaulStory),
             ("Chuyến hàng: sau 1, 10 và 100 năm vẫn đủ người và đủ chữ", HaulYears),
             ("Chuyến hàng: mọi câu có chữ, mọi hình đã vẽ, dữ liệu sai bị báo", HaulWords),
+            ("Chuyến hàng: lấy trộm thùng rồi vẫn lưu được", HaulTheftSaved),
             ("Chuyến hàng: lưu và nạp, bản lưu thật của phiên bản trước vẫn mở", HaulSaved),
             ("Yêu thú lớn: 60 thế giới, chỗ nằm và dấu vết tới được, không chồng lên thứ khác", GreatMaps),
             ("Yêu thú lớn: hỏi người, lần từng dấu, dấu nguội thì hỏi lại", GreatTrail),

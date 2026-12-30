@@ -54,6 +54,8 @@ static partial class CoreTests
         Shut(f); f.Press(GameAction.Log); f.TurnPage(BookPage.Open); Check(f.BookLines.Any(l => l.Id == "arena"), "not in the book: " + string.Join(",", f.BookLines.Select(l => l.Id))); f.TurnPage(BookPage.Learned); Check(f.BookLines.Any(l => l.Id == "page.arena"), "no lesson");
     }
 
+    /// <summary>The compiler on the PC builds these tests for .NET Framework, which has no GetValueOrDefault.</summary>
+    static int Got(Dictionary<string, int> from, string key) => from.TryGetValue(key, out int n) ? n : 0;
     static void ArenaBouts()
     {
         var how = new Dictionary<string, int>(); var wins = new Dictionary<string, int>(); var fights = new Dictionary<string, int>(); double secs = 0, longest = 0; int n = 0; var cast = new HashSet<string>(); int even = 0;
@@ -66,14 +68,14 @@ static partial class CoreTests
             {
                 if (w.CanStepUp) { w.GiveIn(); continue; }
                 ArenaMatch m = c.Now; if (Math.Abs(m.PayA - m.PayB) < 150) even++; w.WatchBout(); StageBout b = c.Show; int blows = 0; for (int i = 0; i < 20000 && c.Show != null; i++) { w.Tick(default); blows += w.Events.Count(e => e.Kind == EventKind.ArenaHit); }
-                Check(c.Show == null && m.Winner != null, "it never ends"); Check(m.A.Read && m.B.Read, "watched"); double s = b.TimeMs / 1000.0; secs += s; longest = Math.Max(longest, s); n++; how[b.How] = how.GetValueOrDefault(b.How) + 1; wins[m.Winner.Id] = wins.GetValueOrDefault(m.Winner.Id) + 1; fights[m.A.Id] = fights.GetValueOrDefault(m.A.Id) + 1; fights[m.B.Id] = fights.GetValueOrDefault(m.B.Id) + 1;
+                Check(c.Show == null && m.Winner != null, "it never ends"); Check(m.A.Read && m.B.Read, "watched"); double s = b.TimeMs / 1000.0; secs += s; longest = Math.Max(longest, s); n++; how[b.How] = Got(how, b.How) + 1; wins[m.Winner.Id] = Got(wins, m.Winner.Id) + 1; fights[m.A.Id] = Got(fights, m.A.Id) + 1; fights[m.B.Id] = Got(fights, m.B.Id) + 1;
             }
             Check(c.Rounds[2][0].Loser.Is(ArenaDef.Second), "second again: " + c.Rounds[2][0].A.Id + " " + c.Rounds[2][0].B.Id + " " + c.Champion.Id + " " + k); Check(c.Champion != null && w.ArenaRoll[0].who == c.Champion.Id, "somebody is last");
         }
         clock.Stop();
         Console.WriteLine("      (" + n + " trận, trung bình " + (secs / n).ToString("0") + " s, dài nhất " + longest.ToString("0") + " s; xong vì " + string.Join(", ", how.Select(x => x.Key + " " + x.Value)) + "; cân sức " + even + ")");
-        Console.WriteLine("      (thắng: " + string.Join(", ", fights.OrderByDescending(x => wins.GetValueOrDefault(x.Key) * 100 / x.Value).Select(x => x.Key.Replace("hand.", "") + " " + wins.GetValueOrDefault(x.Key) + "/" + x.Value)) + ")");
-        Check(secs / n > 8 && secs / n < 45, "dull: " + secs / n); Check(how.GetValueOrDefault("time") * 10 < n, "nobody wins"); Check(cast.Count(x => x.StartsWith("hand.")) == 9, "somebody never comes");
+        Console.WriteLine("      (thắng: " + string.Join(", ", fights.OrderByDescending(x => Got(wins, x.Key) * 100 / x.Value).Select(x => x.Key.Replace("hand.", "") + " " + Got(wins, x.Key) + "/" + x.Value)) + ")");
+        Check(secs / n > 8 && secs / n < 45, "dull: " + secs / n); Check(Got(how, "time") * 10 < n, "nobody wins"); Check(cast.Count(x => x.StartsWith("hand.")) == 9, "somebody never comes");
         // Watched or slept through, it ends the same way.
         foreach (string seed in new[] { "b1", "b2" }) { World a = OnStage(ArenaRule.Plain, seed).World, b = OnStage(ArenaRule.Plain, seed).World; ArenaMatch ma = a.Contest.Now, mb = b.Contest.Now; a.RestThrough(); b.WatchBout(); while (b.Contest.Show != null) b.Tick(default); Equal(ma.Winner.Id, mb.Winner.Id, "another end"); Equal(ma.Winner.Fit, mb.Winner.Fit, "another wound"); }
         var t = System.Diagnostics.Stopwatch.StartNew(); GameFlow g = AtSteps("speed"); t.Restart(); g.World.RehearseArena(); double ms = t.Elapsed.TotalMilliseconds; Console.WriteLine("      (vào đài tính " + ms.ToString("0") + " ms)"); Check(ms < 400, "a long wait at the door: " + ms);
@@ -90,7 +92,7 @@ static partial class CoreTests
                 while (c.Phase != ArenaPhase.Over && !c.Me.Out)
                 {
                     if (watch) while (w.CanWatchBout) { w.WatchBout(); w.LookAway(); }
-                    long from = w.TimeMs; bool? won = OwnBout(w, x => x.FoeOpen ? hands(x) : hands(x)); Check(won != null, "it never ends"); secs += (w.TimeMs - from) / 1000.0; bouts++; string e = (won == true ? "+" : "-") + c.Rounds.SelectMany(x => x).Last(m => m.Mine && m.Winner != null).How; ends[e] = ends.GetValueOrDefault(e) + 1; left += w.PlayerHp / (double)w.MaxHp;
+                    long from = w.TimeMs; bool? won = OwnBout(w, x => x.FoeOpen ? hands(x) : hands(x)); Check(won != null, "it never ends"); secs += (w.TimeMs - from) / 1000.0; bouts++; string e = (won == true ? "+" : "-") + c.Rounds.SelectMany(x => x).Last(m => m.Mine && m.Winner != null).How; ends[e] = Got(ends, e) + 1; left += w.PlayerHp / (double)w.MaxHp;
                 }
                 return c.Me.Wins;
             }

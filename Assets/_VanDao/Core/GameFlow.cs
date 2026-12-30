@@ -165,7 +165,7 @@ namespace VanDao.Core
                 Say("ui.save.done_in", 3, Fill(T("ui.slot"), slot) + ".");
             }
             catch (NewerSaveException) { Say("ui.save.newer", 6); }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { Say("ui.save.failed", 8, " " + e.Message); }
+            catch (Exception e) when (e is DataException || e is IOException || e is UnauthorizedAccessException) { Say("ui.save.failed", 8, " " + e.Message); }
         }
 
         /// <summary>The quick key: the save this life is kept in, or the newest.</summary>
