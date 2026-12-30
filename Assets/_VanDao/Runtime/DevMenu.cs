@@ -79,6 +79,7 @@ namespace VanDao
             Flow.Type("Lâm Dạ");
             Flow.Press(GameAction.Interact);
             yield return Frames(3);
+            if (Flow.Screen == GameScreen.Help) { Flow.Press(GameAction.Back); yield return null; } // the few keys of the first minutes
             Check(Flow.Screen == GameScreen.Play && Flow.PlayerName == "Lâm Dạ", "on the boat, " + Flow.Screen);
             Flow.Guided = false; // the old steps know only talks without pages
             yield return ComeAshore(null);
@@ -86,6 +87,13 @@ namespace VanDao
             for (int i = 0; i < 6 && Flow.Screen == GameScreen.Talk; i++) { Flow.Press(GameAction.Back); yield return null; }
             yield return Safe();
             Flow.Guided = true;
+
+            // A key counts while another one is held, as it is by everybody who walks.
+            InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(Key.W)); yield return Frames(3);
+            InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(Key.W, Key.P)); yield return Frames(3);
+            Check(Flow.Screen == GameScreen.Bag, "a key pressed while walking: " + Flow.Screen);
+            InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState()); yield return Frames(3);
+            yield return Tapped(Key.Escape);
 
             // A talk, a page at a time, with every word in its place; and the name over a head once it is known.
             int talks = 0, pages = 0;

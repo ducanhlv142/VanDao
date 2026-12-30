@@ -200,7 +200,7 @@ namespace VanDao
                 if (k.f3Key.wasPressedThisFrame) hud.ShowStats = !hud.ShowStats;
                 if (k.f4Key.wasPressedThisFrame && !alt) Flow.ToggleHeavy();
                 if (k.f11Key.wasPressedThisFrame) ToggleFullScreen();
-                if (!alt && k.anyKey.wasPressedThisFrame)
+                if (!alt) // anyKey is no help here: it stays down while somebody walks, and every other key would be lost
                     foreach (UnityEngine.InputSystem.Controls.KeyControl key in k.allKeys)
                     {
                         if (key == null || !key.wasPressedThisFrame || OwnKey(key.keyCode)) continue;

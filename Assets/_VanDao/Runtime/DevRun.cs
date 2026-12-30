@@ -1562,6 +1562,7 @@ namespace VanDao
 
         IEnumerator Shot(string name)
         {
+            if (Application.isBatchMode) yield break; // without a window no frame ever ends
             yield return new WaitForEndOfFrame();
             Texture2D t = ScreenCapture.CaptureScreenshotAsTexture();
             File.WriteAllBytes(Path.Combine(Folder, name + ".png"), t.EncodeToPNG());
@@ -1820,8 +1821,48 @@ namespace VanDao
 
         // ---- second process ----
 
+        /// <summary>From the title: going on opens the old save, and somebody new finds a place of their own and leaves the old save alone.</summary>
+        IEnumerator FromTheTitle(byte[] old)
+        {
+            foreach (string f in Directory.GetFiles(Path.GetDirectoryName(SavePath))) File.Delete(f);
+            File.WriteAllBytes(SavePath, old);
+            bool Same() { byte[] now = File.ReadAllBytes(SavePath); return Convert.ToBase64String(now) == Convert.ToBase64String(old); }
+            void Choose(string key) { int row = Flow.Menu.FindIndex(e => e.Text == Flow.T("ui.menu." + key)); Check(row >= 0 && Flow.Menu[row].Open, "the title offers " + key); if (row >= 0) Flow.PickMenu(row); }
+            Flow.Autopilot = null;
+            Flow.Guided = true;
+            Flow.GoTitle();
+            yield return Frames(3);
+            World before = World;
+            Choose("continue");
+            yield return Frames(5);
+            Check(World != before && Flow.Screen == GameScreen.Play, "gone on with: " + World.Place + ", day " + World.Day + ", " + Flow.PlayerName + ", " + Flow.Message);
+            Check(Same(), "opening it changed nothing in it");
+            Flow.GoTitle();
+            yield return Frames(3);
+            Choose("new");
+            for (int i = 0; i < 6 && Flow.Screen != GameScreen.Maker; i++) { Flow.Press(GameAction.Interact); yield return null; }
+            Flow.Type("Lâm Dạ");
+            Flow.Press(GameAction.Interact);
+            yield return Frames(3);
+            if (Flow.Screen == GameScreen.Help) { Flow.Press(GameAction.Back); yield return null; } // the few keys of the first minutes
+            Check(Flow.Screen == GameScreen.Play && Flow.PlayerName == "Lâm Dạ", "somebody new, " + Flow.Screen);
+            Flow.Guided = false;
+            yield return ComeAshore(null);
+            for (int i = 0; i < 6 && Flow.Screen == GameScreen.Talk; i++) { Flow.Press(GameAction.Back); yield return null; }
+            yield return Safe();
+            Flow.Autopilot = null;
+            Flow.Guided = true;
+            Tap(GameAction.Save);
+            yield return Frames(60);
+            Flow.Closing();
+            string[] kept = Array.ConvertAll(Directory.GetFiles(Path.GetDirectoryName(SavePath), "*.json"), Path.GetFileName);
+            Check(kept.Length > 1 && Array.Exists(kept, f => f != "slot1.json" && f != "settings.json"), "the new one is kept in a place of its own: " + string.Join(", ", kept) + ", " + Flow.Message);
+            Check(Same(), "the old save is as it was");
+        }
+
         IEnumerator LoadRun()
         {
+            byte[] old = File.ReadAllBytes(SavePath);
             yield return null;
             Tap(GameAction.Back);
             Flow.Autopilot = Still;
@@ -1843,6 +1884,7 @@ namespace VanDao
                 for (int i = 0; i < 600 && !File.ReadAllText(SavePath).Contains(now); i++) yield return null;
                 Check(File.ReadAllText(SavePath).Contains(now), "saved as schema " + SaveCodec.Schema + ", " + Flow.Screen + ", " + Flow.Message);
             }
+            yield return FromTheTitle(old);
         }
 
         IEnumerator ResumeRun()

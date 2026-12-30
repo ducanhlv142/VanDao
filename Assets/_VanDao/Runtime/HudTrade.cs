@@ -56,6 +56,8 @@ namespace VanDao
                 Put(v.Why, e.Open ? "" : e.Why);
                 float tall = Mathf.Max(24, v.Words.preferredHeight) + (e.Open ? 0 : v.Why.preferredHeight) + 9;
                 v.Why.rectTransform.anchoredPosition = new Vector2(10, -5 - Mathf.Max(22, v.Words.preferredHeight));
+                v.Words.rectTransform.sizeDelta = new Vector2(EntryWide - 20, Mathf.Max(24, v.Words.preferredHeight));
+                if (!e.Open) v.Why.rectTransform.sizeDelta = new Vector2(EntryWide - 20, v.Why.preferredHeight);
                 v.Box.anchoredPosition = new Vector2(8, -y);
                 v.Box.sizeDelta = new Vector2(EntryWide, tall);
                 v.Back.color = i == m.Row ? new Color(Bronze.r, Bronze.g, Bronze.b, 0.42f) : new Color(1, 1, 1, 0.05f);
