@@ -25,7 +25,7 @@ namespace VanDao.Core
                 World w = World;
                 if (w.Paths == null || !w.KnowsTemple && w.Day == 0) return null;
                 if (w.Watching) return Fill(T("ui.path.watch"), (w.WatchLeftMs + 999) / 1000, w.LampsLit, w.TempleLamps.Count);
-                string s = RealmName(w.Realm) + (w.Realm > Realm.Qi ? ", " + T("grade." + w.Grades[(int)w.Realm - 1].ToString().ToLowerInvariant()) : "") + "\n" + Fill(T("ui.path.standing"), w.Day + 1, w.Coins, w.Years, w.Progress / 1000, w.Pages, VanDao.Core.World.FullPages);
+                string s = RealmAndStage + (w.Realm > Realm.Qi ? ", " + T("grade." + w.Grades[(int)w.Realm - 1].ToString().ToLowerInvariant()) : "") + "\n" + Fill(T("ui.path.standing"), w.Day + 1, w.Coins, w.Years, w.Progress / 1000, w.Pages, VanDao.Core.World.FullPages);
                 if (w.Disciple) s += "\n" + Fill(T("ui.path.disciple"), w.TempleName, w.Merit);
                 if (w.Sect != null) s += "\n" + Fill(T(w.LeadsSect ? "ui.path.sect" : "ui.path.founder"), w.Sect.Name, w.Sect.Treasury, w.Sect.Trust);
                 string hint = PathHint;
@@ -44,6 +44,7 @@ namespace VanDao.Core
                 if (w.ReadyToAscend) return T(w.KnowsVein ? "ui.path.ready" : "ui.path.ready_where");
                 if (w.StudentId != null && w.Sect == null) return Fill(T("ui.path.found"), w.Paths.FoundCoins);
                 if (w.Disciple) return T("ui.path.serve");
+                if (w.Pages >= VanDao.Core.World.FullPages && w.Progress >= VanDao.Core.World.FullProgress / 2 && GateHint is string gate) return gate;
                 if (w.Pages < VanDao.Core.World.FullPages) return w.KnowsVein || w.RulesRead ? T("ui.path.pages") : T("ui.path.go");
                 return T("ui.path.sit");
             }

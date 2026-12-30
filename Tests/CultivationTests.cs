@@ -16,7 +16,23 @@ static partial class CoreTests
         w.Pages = World.FullPages;
         w.Progress = progress;
         Grow(w, realm);
+        Prepare(w);
         return w;
+    }
+
+    /// <summary>What others had to say about the next gate, something to build round, and ground that holds: neither a longer storm nor a shorter one.</summary>
+    static void Prepare(World w)
+    {
+        if (w.Gate == null) return;
+        foreach (string who in w.Gate.Holders) if (w.LinesHeard(w.Realm).Count < w.Gate.Lines) w.HearLine(w.Realm, who);
+        if (w.Goods != null && World.SeedPill(w.Realm) is string pill && w.SeedsHeld.Count == 0) w.Gain(pill, "found", null);
+        w.Growth["sit"] = w.Progress;
+    }
+
+    /// <summary>Answers everything that is asked before a storm, truly or not.</summary>
+    static void Answers(World w, bool truly = true)
+    {
+        while (w.HeartAsk is string ask) w.AnswerHeart(ask, w.IsTrueOfPlayer(ask) == truly);
     }
 
     static void Grow(World w, Realm realm)
@@ -34,8 +50,15 @@ static partial class CoreTests
         Bolt near = w.Bolts.Find(b => b.Locked && Vec2.Distance(b.Position, w.PlayerPos) < w.Way.BoltRadius + 0.25f);
         if (near != null)
         {
-            Vec2 middle = new Vec2(10, 3) - near.Position; // never into a corner
-            input.Move = (middle.Length > 1.6f ? middle : w.PlayerPos - near.Position).NormalizedOr(new Vec2(1, 0));
+            // The side with the most room, away from every mark, and never into a corner.
+            float best = float.MinValue;
+            for (int i = 0; i < 16; i++)
+            {
+                double a = i * Math.PI / 8;
+                Vec2 way = new Vec2((float)Math.Cos(a), (float)Math.Sin(a)), to = w.PlayerPos + way * 1.5f;
+                float room = Math.Min(3, w.Bolts.Where(b => b.Locked).Min(b => Vec2.Distance(b.Position, to))) * 4 - Vec2.Distance(new Vec2(10, 3), to) * 0.3f;
+                if (room > best) { best = room; input.Move = way; }
+            }
             return input;
         }
         if (w.ShadeHere)
@@ -142,8 +165,8 @@ static partial class CoreTests
             Console.WriteLine("      (lôi kiếp " + r + ": người biết né: " + won + ", trúng " + good.TrialHits + ", hút " + good.SparksTaken + "; đứng yên: " + lost + ")");
             Check(won != "failed" && good.Realm == r + 1 && good.Progress == 0 && good.PlayerHp == good.MaxHp && good.IsSafePoint, "did not make it");
             Equal(won, good.Grades[(int)r].ToString().ToLowerInvariant(), "grade");
-            Check(lost == "failed" && still.Realm == r && still.PlayerAlive && still.Day == still.Way.FailDays && still.FailedTrials == 1, "standing still");
-            Equal(World.FullProgress / 100 * (100 - still.Way.FailPercent), still.Progress, "what was lost");
+            Check(lost == "failed" && still.Realm == r && still.PlayerAlive && still.Day == still.Way.Gates.Gates[(int)r].FailDays && still.FailedTrials == 1, "standing still");
+            Equal(World.FullProgress / 100 * (100 - still.Way.Gates.Gates[(int)r].FailPercent), still.Progress, "what was lost");
             Check(still.Wounds.Count == 0 && still.IsSafePoint, "left hanging");
         }
         Equal(Weather(AtVein(), Stormwise), Weather(AtVein(), Stormwise), "the same storm twice");
@@ -205,12 +228,14 @@ static partial class CoreTests
             {
                 w.PlayerPos = w.Paths.Vein;
                 f.Autopilot = Idle;
+                Prepare(w);
                 Whole(f.InteractPrompt);
                 f.Press(GameAction.Interact);
                 Equal(GameScreen.Talk, f.Screen, "the board");
                 Whole(f.TalkLine);
                 foreach (TalkOption o in f.TalkOptions) Whole(o.Text);
                 f.Press(GameAction.Choice1);
+                while (f.Screen == GameScreen.Talk) { Whole(f.TalkLine); f.Press(w.HeartAsk == null || f.TalkOptions.Count == 2 || w.IsTrueOfPlayer(w.HeartAsk) ? GameAction.Choice1 : GameAction.Choice2); }
                 Check(w.Storming && f.Screen == GameScreen.Play, "no storm");
                 Whole(f.TrialLine);
                 f.Press(GameAction.Save);

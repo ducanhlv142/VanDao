@@ -136,7 +136,7 @@ namespace VanDao.Core
         public string StudentId { get; internal set; }
         public Sect Sect { get; internal set; }
 
-        public bool ReadyToAscend => CanGrow && KnowsWayOut && Progress >= FullProgress && Pages >= FullPages;
+        public bool ReadyToAscend => CanGrow && HasNeeds(null);
         public bool LeadsSect => Sect != null && Sect.LeaderId == PlayerId;
 
         void SettlePaths(PathsDef def)
@@ -190,13 +190,11 @@ namespace VanDao.Core
         }
 
         /// <summary>The one formula, whoever sits and wherever: how thick the qi is, and how much of the method they hold.</summary>
-        int Practise(int density, int days, int percent = 100)
+        int Practise(int density, int days, int percent = 100, string way = "sit")
         {
-            int before = Progress;
             percent = percent * LearnPercent / 100;
             if (Way != null) percent = percent * Way.Realms[(int)Realm].PracticePercent / 100;
-            Progress = (int)Math.Min(FullProgress, Progress + (long)density * 1000 * days * (1 + Pages) / (1 + FullPages) * percent / 100);
-            return Progress - before;
+            return Grow(way, (int)Math.Min(FullProgress * 100L, (long)density * 1000 * days * (1 + Pages) / (1 + FullPages) * percent / 100));
         }
 
         bool Free => Paths != null && PlayerAlive && IsSafePoint;
@@ -455,7 +453,7 @@ namespace VanDao.Core
         bool Runs => Free && LeadsSect && StudentId != null;
 
         public bool CanTeach => Runs && !Sect.Taught;
-        public void Teach() { if (CanTeach) { PassDays(1); Sect.Taught = true; Sect.Trust = Math.Min(100, Sect.Trust + Paths.TaughtTrust); } }
+        public void Teach() { if (CanTeach) { PassDays(1); Sect.Taught = true; Learn("teach", Gates?.SectGain ?? 0); Sect.Trust = Math.Min(100, Sect.Trust + Paths.TaughtTrust); } }
 
         public bool CanDeposit => Runs && Coins >= Paths.DepositCoins;
         public void Deposit() { if (CanDeposit) { Coins -= Paths.DepositCoins; Book("deposit", Paths.DepositCoins); } }

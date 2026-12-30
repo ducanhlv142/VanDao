@@ -99,7 +99,7 @@ namespace VanDao.Core
         public bool SoulMoving { get; private set; }
         /// <summary>How much of it holds together, in thousandths. It mends inside the body.</summary>
         public int SoulMilli { get; internal set; }
-        public int SoulMost => Souls == null ? 0 : Souls.Most + Souls.PerHelped * SoulsHelped + Souls.PerGrade * Math.Max(0, (int)Grades[(int)Realm.Core] - 1);
+        public int SoulMost => Souls == null ? 0 : Souls.Most + Souls.PerHelped * SoulsHelped + Souls.PerGrade * Math.Max(0, (int)Grades[(int)Realm.Core] - 1) + SeedSoul;
         public int SoulsHelped { get { int n = 0; foreach (LostDef l in Souls.Lost) if (IsHelped(l)) n++; return n; } }
         public bool IsHelped(LostDef l) => Heard.Contains("soul.home." + l.Id);
         public bool HasMet(LostDef l) => Heard.Contains("soul.met." + l.Id);
@@ -443,6 +443,7 @@ namespace VanDao.Core
             Years++;
             Coins += Souls.HelpCoins;
             SoulMilli = Math.Min(SoulMost * 1000, SoulMilli + Souls.HelpGift * 1000);
+            Learn("deed", Gates?.HelpGain ?? 0);
             Emit(EventKind.LostHome, l.Position, SoulsHelped, l.Def.Id);
             if (SoulsHelped == Souls.Lost.Count && Goods != null) Gain(NineCloth, "given", null);
         }

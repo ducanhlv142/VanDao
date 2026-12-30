@@ -341,6 +341,11 @@ namespace VanDao.Core
             bool first = kept && Heard.Add("recipe." + b.Pill.Id);
             if (kept) { Gain(b.Pill.Id, "brewed", null).Turns = b.Turns; Brewed = Bag[Bag.Count - 1]; }
             if (how != "chased" && Paths != null) PassDays(Alchemy.Days);
+            if (kept)
+            {
+                if (b.Turns == 3) Heard.Add("three_turns");
+                if (Gates != null && Heard.Add("craft." + (int)Realm + "." + b.Pill.Id + "." + b.Turns)) Learn("craft", Gates.CraftGain + Gates.CraftTurnGain * b.Turns);
+            }
             Emit(EventKind.BrewEnded, PlayerPos, kept ? b.Turns : 0, kept ? first ? "first" : "done" : how);
         }
         /// <summary>The latest thing that came out of a furnace.</summary>
@@ -369,6 +374,7 @@ namespace VanDao.Core
             if (!CanChangeGear || !Bag.Contains(i) || i.Turns == 0) return "busy";
             PillDef p = Alchemy.Pill(i.Def.Id);
             if (p.Ward && (HasPill || Way == null || !CanGrow)) return HasPill ? "ward" : "ward_late";
+            if (Array.IndexOf(SeedPills, p.Id) >= 0) return "seed";
             if (p.Practice > 0 && !CanPractise) return "full";
             return Toxin + PillToxin(i) > ToxinLimit ? "toxin" : null;
         }
@@ -378,7 +384,8 @@ namespace VanDao.Core
             PillDef p = Alchemy.Pill(i.Def.Id);
             Toxin += PillToxin(i);
             if (p.Ward) HasPill = true;
-            if (p.Practice > 0) Progress = Math.Min(FullProgress, Progress + PillPractice(p, i.Turns) * 1000);
+            if (p.Practice > 0) Grow("pill", PillPractice(p, i.Turns) * 1000);
+            if (Scarred && i.Def.Id == "pill.mend") ScarUntil = Math.Max(Day, ScarUntil - 10 * i.Turns);
             Lose(i);
             if (p.LastMs > 0)
             {
@@ -619,6 +626,8 @@ namespace VanDao.Core
             var list = new List<string>();
             if (p.Practice > 0) list.Add(Fill(T("fx.practice"), w.PillPractice(p, turns)));
             if (p.Ward) list.Add(T("fx.ward"));
+            if (d.Id == VanDao.Core.World.SeedPill(Realm.Foundation)) list.Add(T("fx.seed.1"));
+            if (d.Id == VanDao.Core.World.SeedPill(Realm.Core)) list.Add(T("fx.seed.2"));
             bool plain = scaled.Heal == 0 && Array.TrueForAll(scaled.Effects, v => v == 0);
             if (!plain) list.AddRange(StatsOf(scaled));
             if (p.LastMs > 0) list.Add(Fill(T("fx.lasts"), w.PillLast(p) / 1000));

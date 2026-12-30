@@ -138,7 +138,7 @@ static partial class CoreTests
                 else if (p.Id == AlchemyDef.FormPill) { Equal(f.T("ui.brew.waits"), f.Message, "the last one"); Check(w.Batch == null, "made before anybody knew how"); made++; }
                 else { made++; Equal(p, w.Batch?.Pill, "what is over the fire"); Burn(f, Idle); }
             }
-        Equal(3, slag, "slag"); Equal(7, made, "recipes");
+        Equal(1, slag, "slag"); Equal(9, made, "recipes");
         // What was tried shows the next time, and in the book.
         w.Hear("recipe.pill.mend"); w.Hear("slag.herb.dike+herb.lantern"); foreach (HerbDef h in herbs) Give(f, h.Id); AtFire(f, Place.Plain); f.Press(GameAction.Interact); Choose(f, "ui.furnace.book"); Check(f.TalkLine.Contains(f.T("item.pill.mend")) && f.TalkLine.Contains(f.T("item.herb.brine")) && !f.TalkLine.Contains(f.T("item.pill.tide")), "the book"); CloseBoard(f);
         f.Press(GameAction.Interact); Choose(f, "ui.furnace.brew"); f.Press(GameAction.Choice1); string all = string.Join("/", f.TalkOptions.Select(o => o.Text)); Check(all.Contains(f.T("item.pill.mend")) && all.Contains(f.T("ui.brew.pair_slag")) && f.TalkOptions.Count <= 6, all); CloseBoard(f);

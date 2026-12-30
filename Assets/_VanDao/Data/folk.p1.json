@@ -43,10 +43,10 @@
       {"hp": 150, "qi": 150, "years": 700, "practicePercent": 0}
     ],
     "trials": [
-      {"bolts": 9, "firstGapMs": 2600, "lastGapMs": 1600, "damage": 24, "shadeAtBolt": 0, "perfectHits": 1, "perfectSparks": 5, "soundSparks": 2, "soulAtBolt": 0},
-      {"bolts": 14, "firstGapMs": 2600, "lastGapMs": 1500, "damage": 32, "shadeAtBolt": 4, "perfectHits": 2, "perfectSparks": 3, "soundSparks": 0, "soulAtBolt": 0},
-      {"bolts": 16, "firstGapMs": 2400, "lastGapMs": 1100, "damage": 38, "shadeAtBolt": 0, "perfectHits": 2, "perfectSparks": 8, "soundSparks": 4, "soulAtBolt": 5},
-      {"bolts": 20, "firstGapMs": 2300, "lastGapMs": 1100, "damage": 44, "shadeAtBolt": 0, "perfectHits": 2, "perfectSparks": 10, "soundSparks": 5, "soulAtBolt": 0}
+      {"bolts": 9, "firstGapMs": 2600, "lastGapMs": 1600, "damage": 24, "shadeAtBolt": 0, "perfectHits": 1, "perfectSparks": 5, "soundSparks": 2, "soulAtBolt": 0, "twinsFrom": 0},
+      {"bolts": 14, "firstGapMs": 2600, "lastGapMs": 1500, "damage": 32, "shadeAtBolt": 4, "perfectHits": 2, "perfectSparks": 3, "soundSparks": 0, "soulAtBolt": 0, "twinsFrom": 9},
+      {"bolts": 16, "firstGapMs": 2400, "lastGapMs": 1100, "damage": 38, "shadeAtBolt": 0, "perfectHits": 2, "perfectSparks": 8, "soundSparks": 4, "soulAtBolt": 5, "twinsFrom": 10},
+      {"bolts": 20, "firstGapMs": 2300, "lastGapMs": 1100, "damage": 44, "shadeAtBolt": 0, "perfectHits": 2, "perfectSparks": 10, "soundSparks": 5, "soulAtBolt": 0, "twinsFrom": 11}
     ],
     "currents": {
       "landing": [{"x": 5.6, "y": 1.6}, {"x": 15.2, "y": 2.2}],
@@ -58,9 +58,26 @@
     "core": {"maxCharge": 6, "guardCost": 3, "fadeMs": 5000, "burstDamage": 9, "burstRadius": 2.8},
     "storm": {
       "markMs": 1200, "lockMs": 500, "radius": 1.05, "woodReach": 1.7, "sparkMs": 3600, "sparkTakeMs": 600, "sparkReach": 1.3, "sparkQi": 14,
-      "forcePercent": 60, "rescueHp": 35, "pillPercent": 30, "pillCoins": 10, "failPercent": 30, "failDays": 5, "failYears": 1, "mendDays": 9, "gradeQi": 10
+      "forcePercent": 60, "rescueHp": 35, "pillPercent": 30, "pillCoins": 10, "mendDays": 9, "gradeQi": 10
     },
-    "shade": {"hp": 90, "damage": 20, "speed": 2.5, "range": 1.9, "arcDegrees": 110, "telegraphMs": 600, "recoverMs": 900}
+    "shade": {"hp": 90, "damage": 20, "speed": 2.5, "range": 1.9, "arcDegrees": 110, "telegraphMs": 600, "recoverMs": 900},
+    "gates": {
+      "list": [
+        {"lines": 0, "knowing": 0, "questions": 1, "failPercent": 30, "failYears": 1, "failDays": 5, "scarDays": 0, "seeds": [], "holders": []},
+        {"lines": 2, "knowing": 4, "questions": 2, "failPercent": 40, "failYears": 6, "failDays": 12, "scarDays": 30, "seeds": ["pill", "breath", "iron"], "holders": ["abbot", "wanderer", "swordsman", "talismanist", "tinker", "pillelder"]},
+        {"lines": 3, "knowing": 5, "questions": 3, "failPercent": 50, "failYears": 20, "failDays": 30, "scarDays": 60, "seeds": ["pill", "sand", "breath"], "holders": ["swordelder", "pillelder", "beastkeeper", "pillowseller", "cranekeeper", "wanderer"]},
+        {"lines": 0, "knowing": 0, "questions": 3, "failPercent": 50, "failYears": 40, "failDays": 40, "scarDays": 120, "seeds": [], "holders": []}
+      ],
+      "caps": {
+        "sit": [100, 50, 40, 35], "pill": [30, 40, 35, 30], "craft": [20, 25, 25, 25], "fight": [40, 35, 35, 35],
+        "insight": [40, 35, 35, 40], "deed": [40, 35, 35, 40], "teach": [20, 25, 25, 25], "talk": [20, 25, 25, 25]
+      },
+      "numbers": {
+        "rootFloating": 3, "rootFirm": 1, "rootDeep": 2, "slowPercent": 25, "countsFrom": 5, "rashBolts": 3, "heartGood": 1, "heartBad": 2, "onceMost": 2, "leastBolts": 6, "scarPercent": 15,
+        "sandCost": 60, "pillQi": 20, "breathBurst": 3, "ironFadeMs": 3000, "infantSoul": 20, "sandQi": 25, "breathHp": 25,
+        "craftGain": 3, "craftTurnGain": 2, "boutGain": 12, "insightGain": 10, "ripeGain": 5, "helpGain": 8, "lessonGain": 6, "sectGain": 8, "talkGain": 9
+      }
+    }
   },
   "opening": {
     "deckMin": {"x": 2.6, "y": 3.0}, "deckMax": {"x": 15.4, "y": 6.2},
@@ -488,7 +505,9 @@
         {"id": "pill.hush", "first": "herb.lantern", "second": "herb.hidden", "lastMs": 180000, "swing": 130, "periodMs": 8000, "practice": 0, "ward": false},
         {"id": "pill.origin", "first": "herb.ember", "second": "herb.hidden", "lastMs": 0, "swing": 200, "periodMs": 8400, "practice": 4, "ward": false},
         {"id": "pill.barrier", "first": "herb.dike", "second": "herb.hidden", "lastMs": 0, "swing": 150, "periodMs": 7600, "practice": 0, "ward": true},
-        {"id": "pill.form", "first": "herb.ember", "second": "herb.lantern", "lastMs": 300000, "swing": 210, "periodMs": 8800, "practice": 0, "ward": false}
+        {"id": "pill.form", "first": "herb.ember", "second": "herb.lantern", "lastMs": 300000, "swing": 210, "periodMs": 8800, "practice": 0, "ward": false},
+        {"id": "pill.core", "first": "herb.ember", "second": "herb.brine", "lastMs": 0, "swing": 205, "periodMs": 8600, "practice": 0, "ward": false},
+        {"id": "pill.infant", "first": "herb.brine", "second": "herb.hidden", "lastMs": 0, "swing": 210, "periodMs": 8400, "practice": 0, "ward": false}
       ],
       "buyers": [
         {"trade": "healer", "pillId": "pill.mend", "coins": 5},

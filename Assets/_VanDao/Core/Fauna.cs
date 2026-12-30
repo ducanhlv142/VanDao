@@ -429,7 +429,7 @@ namespace VanDao.Core
             k.Phase = GreatPhase.Slain;
             k.Day = Day;
             Coins += Fauna.KeeperCoins;
-            if (CanGrow && Progress < FullProgress) Practise(Fauna.KeeperDensity, Fauna.KeeperDensityDays);
+            if (CanGrow && Progress < FullProgress) Practise(Fauna.KeeperDensity, Fauna.KeeperDensityDays, 100, "fight");
             QiMilli = MaxQi * 1000;
             PlayerHp = MaxHp;
             if (Heard.Add("keeper_won." + k.Def.Id)) { Gain(k.Def.PrizeId, "found", null); return k.Def.PrizeId; }
