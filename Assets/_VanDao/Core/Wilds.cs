@@ -597,7 +597,7 @@ namespace VanDao.Core
             if (!CanEatRoot) return;
             Root = RootState.Own;
             HasPill = true;
-            Grow("pill", Wilds.RootProgress * 1000);
+            Take("pill", Wilds.RootProgress);
             PassDays(1);
         }
 
@@ -709,7 +709,7 @@ namespace VanDao.Core
             Heard.Add("rift_gift");
             if (what == "charm") Gain(ItemCatalog.RiftCharm, "found", null);
             else if (what == "years") Years += Wilds.RiftYears;
-            else Grow("deed", Wilds.RiftProgress * 1000);
+            else Take("deed", Wilds.RiftProgress);
         }
     }
 
@@ -837,7 +837,7 @@ namespace VanDao.Core
             World w = World;
             var list = new List<TalkOption>();
             foreach (string what in new[] { "charm", "years", "qi" })
-                list.Add(new TalkOption { Text = Fill(T("ui.rift.gift." + what), w.Wilds.RiftYears, w.Wilds.RiftProgress), Pick = () => { w.TakeRiftGift(what); Open(GameScreen.Play); Say("ui.rift.took." + what, 6); } });
+                list.Add(new TalkOption { Text = Fill(T("ui.rift.gift." + what), w.Wilds.RiftYears, Hundredths(w.GiftOf(w.Wilds.RiftProgress))), Pick = () => { w.TakeRiftGift(what); Open(GameScreen.Play); Say("ui.rift.took." + what, 6); } });
             Board("ui.rift", T("ui.rift.saw_" + w.RiftKind) + "\n\n" + T("ui.rift.choose"), list);
         }
 

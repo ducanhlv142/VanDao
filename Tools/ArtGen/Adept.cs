@@ -60,9 +60,9 @@ static partial class ArtGen
     static void FellowSheet(string file)
     {
         Everything();
-        string[] all = { "youngsword", "umbrellagirl", "mapseller", "bellgirl", "stovebearer", "gourdmonk", "fluteplayer", "saltwalker", "chessold", "blindsword", "starcounter", "cloudwalker" };
-        int[] realm = { 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 3 }, element = { 3, 4, 2, 1, 1, 2, 0, 4, 0, 3, 1, 4 };
-        const int wide = 100, high = 128; PixelCanvas p = Paper(6 * wide, 2 * high + 90, 0xFF6E8A62);
+        string[] all = { "youngsword", "umbrellagirl", "mapseller", "bellgirl", "stovebearer", "gourdmonk", "fluteplayer", "saltwalker", "chessold", "blindsword", "starcounter", "cloudwalker", "riceplanter", "letterrunner", "operasinger", "carver", "polewidow", "failedscholar" };
+        int[] realm = { 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 3, 0, 1, 0, 0, 1, 0 }, element = { 3, 4, 2, 1, 1, 2, 0, 4, 0, 3, 1, 4, 0, 4, 1, 2, 3, 0 };
+        const int wide = 100, high = 128; PixelCanvas p = Paper(6 * wide, 3 * high + 90, 0xFF6E8A62);
         void Put(string n, int x, int y) { Art a = made[n]; Lay(p, a.C, (int)(x - a.X), (int)(y - a.Y)); }
         for (int i = 0; i < all.Length; i++)
         {
@@ -71,7 +71,7 @@ static partial class ArtGen
             if (realm[i] >= 2) Put("adept_bead", x + 46, y + 74);
             if (realm[i] >= 3) Put("adept_child", x + 26, y + 26);
         }
-        for (int i = 0; i < 5; i++) { Put("adept_shot_" + ElementNames[i], 40 + i * 62, 2 * high + 50); Put("adept_fall_" + ElementNames[i], 350 + i * 52, 2 * high + 78); }
+        for (int i = 0; i < 5; i++) { Put("adept_shot_" + ElementNames[i], 40 + i * 62, 3 * high + 50); Put("adept_fall_" + ElementNames[i], 350 + i * 52, 3 * high + 78); }
         Png(file, p.Px, p.W, p.H, 2);
     }
 }

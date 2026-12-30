@@ -37,7 +37,8 @@ namespace VanDao.Core
         /// <summary>Hundredths of a realm one way carries before it slows down, by way and realm.</summary>
         public readonly Dictionary<string, int[]> Caps = new Dictionary<string, int[]>();
         public readonly int[] RootBolts = new int[4];
-        public int SlowPercent, CountsFrom, RashBolts, HeartGood, HeartBad, OnceMost, LeastBolts, ScarPercent, SandCost, PillQi, BreathBurst, IronFadeMs, InfantSoul, SandQi, BreathHp;
+        /// <summary>Past its cap a way goes on at SlowPercent for another WornPercent of that cap, and after that it all but stands still.</summary>
+        public int SlowPercent, WornPercent, CrawlPercent, CountsFrom, RashBolts, HeartGood, HeartBad, OnceMost, LeastBolts, ScarPercent, SandCost, PillQi, BreathBurst, IronFadeMs, InfantSoul, SandQi, BreathHp;
         public int CraftGain, CraftTurnGain, BoutGain, InsightGain, RipeGain, HelpGain, LessonGain, SectGain, TalkGain;
 
         public static GatesDef Parse(JsonObject o)
@@ -70,7 +71,7 @@ namespace VanDao.Core
             JsonObject t = o.Object("numbers");
             int N(string key, int min = 0) => t.Int(key, min, 100000);
             d.RootBolts[0] = N("rootFloating"); d.RootBolts[2] = -N("rootFirm"); d.RootBolts[3] = -N("rootDeep");
-            d.SlowPercent = N("slowPercent", 1); d.CountsFrom = N("countsFrom", 1); d.RashBolts = N("rashBolts"); d.HeartGood = N("heartGood"); d.HeartBad = N("heartBad"); d.OnceMost = N("onceMost"); d.LeastBolts = N("leastBolts", 1); d.ScarPercent = t.Int("scarPercent", 0, 90);
+            d.SlowPercent = N("slowPercent", 1); d.WornPercent = N("wornPercent"); d.CrawlPercent = t.Int("crawlPercent", 1, d.SlowPercent); d.CountsFrom = N("countsFrom", 1); d.RashBolts = N("rashBolts"); d.HeartGood = N("heartGood"); d.HeartBad = N("heartBad"); d.OnceMost = N("onceMost"); d.LeastBolts = N("leastBolts", 1); d.ScarPercent = t.Int("scarPercent", 0, 90);
             d.SandCost = N("sandCost", 1); d.PillQi = N("pillQi"); d.BreathBurst = N("breathBurst"); d.IronFadeMs = N("ironFadeMs"); d.InfantSoul = N("infantSoul"); d.SandQi = N("sandQi"); d.BreathHp = N("breathHp");
             if (d.IronFadeMs % World.TickMs != 0) throw new DataException(t.Where + ".ironFadeMs: must be a multiple of " + World.TickMs + " ms");
             d.CraftGain = N("craftGain"); d.CraftTurnGain = N("craftTurnGain"); d.BoutGain = N("boutGain"); d.InsightGain = N("insightGain"); d.RipeGain = N("ripeGain"); d.HelpGain = N("helpGain"); d.LessonGain = N("lessonGain"); d.SectGain = N("sectGain"); d.TalkGain = N("talkGain");
@@ -97,8 +98,11 @@ namespace VanDao.Core
         public int GrownBy(string way) => Growth.TryGetValue(way, out int n) ? n : 0;
         public int CapOf(string way) => Gate == null ? 0 : Gates.Caps[way][(int)Realm] * 1000;
         public bool IsSpent(string way) => Gate != null && GrownBy(way) >= CapOf(way);
+        /// <summary>As far as one way can sensibly be taken in this realm. Beyond it there is only crawling.</summary>
+        public int EndOf(string way) => CapOf(way) + (int)((long)CapOf(way) * (Gates?.WornPercent ?? 0) / 100);
+        public bool IsWornOut(string way) => Gate != null && GrownBy(way) >= EndOf(way);
 
-        /// <summary>Everything that makes tu vi goes through here. Past what one way can carry it only trickles.</summary>
+        /// <summary>Everything that makes tu vi goes through here. Past what one way can carry it only trickles, and then it crawls.</summary>
         internal int Grow(string way, int milli)
         {
             if (!CanGrow || milli <= 0) return 0;
@@ -106,7 +110,9 @@ namespace VanDao.Core
             if (Gate != null)
             {
                 int quick = Math.Min(milli, Math.Max(0, CapOf(way) - had));
-                got = quick + (int)((long)(milli - quick) * Gates.SlowPercent / 100);
+                long rest = milli - quick;
+                int slow = (int)Math.Min(rest * Gates.SlowPercent / 100, Math.Max(0, EndOf(way) - had - quick));
+                got = quick + slow + (sitting ? 0 : (int)(Math.Max(0, rest - slow * 100L / Gates.SlowPercent) * Gates.CrawlPercent / 100)); // behind a shut door nobody gets further than sitting goes
             }
             got = Math.Min(got, FullProgress - Progress);
             Progress += got;
@@ -116,6 +122,10 @@ namespace VanDao.Core
 
         /// <summary>For things that teach the same to everybody: the higher one stands, the less of the way it is.</summary>
         int Learn(string way, int hundredths) => Way == null ? 0 : Grow(way, hundredths * 10 * Way.Realms[(int)Realm].PracticePercent);
+
+        /// <summary>Things that hand over so many hundredths of a realm at once: a pill, sand, a night by the road. The same thing is worth less to whoever stands higher.</summary>
+        public int GiftOf(int hundredths) => Way == null ? 0 : hundredths * 10 * Way.Realms[(int)Realm].GiftPercent;
+        int Take(string way, int hundredths) => Grow(way, GiftOf(hundredths));
 
         /// <summary>How many ways have really carried something in this realm.</summary>
         public int WaysWalked { get { int n = 0; if (Gates != null) foreach (var kv in Growth) if (kv.Value >= Gates.CountsFrom * 1000) n++; return n; } }
@@ -471,6 +481,9 @@ namespace VanDao.Core
             Board("ui.realm", body, list);
         }
 
+        /// <summary>Thousandths as the player reads them: 8, or 3,6.</summary>
+        static string Hundredths(int milli) => (milli / 100 / 10m).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',');
+
         string WaysText()
         {
             World w = World;
@@ -478,7 +491,7 @@ namespace VanDao.Core
             foreach (string way in GatesDef.Ways)
             {
                 int grown = w.GrownBy(way);
-                lines.Add(T("ui.way." + way) + ": " + (grown == 0 ? T("ui.way.none") : Fill(T(w.IsSpent(way) ? "ui.way.worn" : "ui.way.some"), Math.Max(1, grown / 1000))));
+                lines.Add(T("ui.way." + way) + ": " + (grown == 0 ? T("ui.way.none") : Fill(T(w.IsWornOut(way) ? "ui.way.out" : w.IsSpent(way) ? "ui.way.worn" : "ui.way.some"), Math.Max(1, grown / 1000))));
             }
             return T("ui.way.rule") + "\n\n" + string.Join("\n", lines);
         }

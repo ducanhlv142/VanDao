@@ -70,6 +70,7 @@ static partial class CoreTests
 
         if (args.Length > 1 && args[1] == "maps") { MapSample(); return 0; }
         if (args.Length > 1 && args[1] == "dreams") { DreamSample(); return 0; }
+        if (args.Length > 1 && args[1] == "pace") { PaceSample(); return 0; }
 
         var tests = new (string, Action)[]
         {
@@ -232,6 +233,9 @@ static partial class CoreTests
             ("Cảnh giới: đạp kiếm qua sông, người bến nhìn thấy", RealmsFlight),
             ("Cảnh giới: đi hết hai lần đột phá, lưu và nạp", RealmsPlayed),
             ("Người tu hành: mỗi cảnh thêm một chiêu, khí hộ thân, hóa hai", AdeptKits),
+            ("Nhịp tu luyện: một đường không đi hết, đóng cửa lâu cũng vậy", PaceOneWay),
+            ("Nhịp tu luyện: đi đủ đường thì mỗi cảnh một nhiều việc hơn", PaceAllWays),
+            ("Nhịp tu luyện: người cùng tu càng cao càng ít, năm nào cũng có người mới", PaceOthers),
             ("Đồng đạo: mở thêm vùng thì gặp thêm người, và người cao hơn", FellowsCome),
             ("Đồng đạo: tự đột phá, có người qua, có người gục, có người không về", FellowsTry),
             ("Đồng đạo: luận đạo, tỷ thí, trao thuốc, hỏi đường, đứng canh", FellowsTalk),

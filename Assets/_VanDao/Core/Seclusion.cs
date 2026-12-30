@@ -451,6 +451,7 @@ namespace VanDao.Core
             World w = World;
             var list = new List<TalkOption>();
             string text = Fill(T("ui.seclude.text"), w.Years) + "\n" + (w.DoorKeeper == null ? T("ui.seclude.alone") : Fill(T("ui.seclude.kept"), LabelOf(w.DoorKeeper)));
+            if (w.CanGrow) text += "\n" + (w.IsWornOut("sit") ? T("ui.seclude.worn") : Fill(T("ui.seclude.most"), w.EndOf("sit") / 1000));
             foreach (string s in Unfinished) text += "\n" + s;
             foreach (int years in VanDao.Core.World.Spans)
             {

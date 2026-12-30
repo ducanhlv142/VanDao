@@ -12,6 +12,8 @@ namespace VanDao.Core
         public Element Element;
         /// <summary>How many wide lands the player has to have set foot in before they turn up.</summary>
         public int Lands;
+        /// <summary>Above 0: somebody who only sets out after so many years, and only when fewer are left in their realm than there were at first. That way the lower realms never stand empty.</summary>
+        public int Year;
         /// <summary>Whether they know how things are cooked together.</summary>
         public bool Cooks;
         public readonly List<Place> Roams = new List<Place>();
@@ -35,7 +37,7 @@ namespace VanDao.Core
             foreach (object raw in o.List("list"))
             {
                 var p = new JsonObject(raw, o.Where + ".list[" + d.All.Count + "]");
-                var f = new FellowDef { Person = person(p.Object("person")), Stage = p.Int("stage", 0, 499), Pace = p.Int("pace", 1, 1000), Element = Word<Element>(p.String("element"), p.Where + ".element"), Lands = p.Int("lands", 1, 6), Cooks = p.Has("cooks") && p.Bool("cooks"), Foe = foe(p.Object("foe")) };
+                var f = new FellowDef { Person = person(p.Object("person")), Stage = p.Int("stage", 0, 499), Pace = p.Int("pace", 1, 1000), Element = Word<Element>(p.String("element"), p.Where + ".element"), Lands = p.Int("lands", 1, 6), Year = p.Has("year") ? p.Int("year", 1, 1000) : 0, Cooks = p.Has("cooks") && p.Bool("cooks"), Foe = foe(p.Object("foe")) };
                 f.Top = p.Int("top", f.Stage, 499);
                 foreach (object s in p.List("roams")) f.Roams.Add(Word<Place>(s as string ?? "", p.Where + ".roams"));
                 if (f.Roams.Count == 0 || f.Roams.Exists(x => x == Place.Nether || !World.IsWide(x))) throw new DataException(p.Where + ".roams: nobody walks there");
@@ -94,9 +96,9 @@ namespace VanDao.Core
 
         // ---- how far they are ----
 
-        int FellowStage(Fellow f, int day) => Math.Min(Math.Min(f.Base / 100 * 100 + 99, f.Def.Top), f.Base + Math.Max(0, day - f.From) * PaceOf(f) / 100);
-        /// <summary>Every realm takes twice as long as the one before.</summary>
-        static int PaceOf(Fellow f) => Math.Max(1, f.Def.Pace >> f.Reached);
+        int FellowStage(Fellow f, int day) => Math.Max(f.Base, Math.Min(Math.Min(f.Base / 100 * 100 + 99, f.Def.Top), f.Base + Math.Max(0, day - f.From) * PaceOf(f) / 100)); // nobody falls back, whatever the book said of them once
+        /// <summary>Every realm takes four times as long as the one before, so that there are fewer the higher one looks.</summary>
+        static int PaceOf(Fellow f) => Math.Max(1, f.Def.Pace >> 2 * f.Reached);
         public bool IsHurt(Fellow f) => !f.Gone && Day < f.HurtUntil;
         /// <summary>The day is close, and there is nothing else on their mind.</summary>
         public bool IsPreparing(Fellow f) => !f.Gone && f.TryDay >= 0 && f.TryDay - Day <= FellowBook.PrepDays;
@@ -117,7 +119,7 @@ namespace VanDao.Core
             for (int day = from + 1; day <= to; day++)
             {
                 if (Fellows.Count < FellowBook.All.Count && (Fellows.Count == 0 || day - Fellows[Fellows.Count - 1].Since >= FellowBook.ArriveDays))
-                    if (FellowBook.All.Find(x => x.Lands <= lands && FellowOf(x.Person.Id) == null && x.Roams.Exists(HasWalked)) is FellowDef next)
+                    if (FellowBook.All.Find(x => x.Lands <= lands && FellowOf(x.Person.Id) == null && x.Roams.Exists(HasWalked) && (x.Year == 0 || day >= x.Year * YearDays && IsThin(x.Stage / 100, lands, day))) is FellowDef next)
                     {
                         var f = new Fellow(next) { Since = day, Base = next.Stage, From = day };
                         SetTryDay(f, day);
@@ -132,6 +134,10 @@ namespace VanDao.Core
                 }
             }
         }
+
+        /// <summary>Fewer in one realm now than the lands the player has seen had to begin with.</summary>
+        bool IsThin(int realm, int lands, int day) =>
+            Fellows.FindAll(f => !f.Gone && FellowStage(f, day) / 100 == realm).Count < FellowBook.All.FindAll(x => x.Year == 0 && x.Lands <= lands && x.Stage / 100 == realm).Count;
 
         /// <summary>Their storm, somewhere the player is not looking. What was given to them beforehand is worth more than luck.</summary>
         void FaceStorm(Fellow f, int day)
