@@ -471,7 +471,7 @@ namespace VanDao.Core
         public long ShadePhaseMs { get; private set; }
         public long ShadeElapsedMs => TimeMs - ShadePhaseMs;
         /// <summary>Whose shape it wears: the man the player killed, the one whose name they did not write, or their own.</summary>
-        public string ShadeOf => RivalId != null ? "rival." + PersonOf(RivalId).Def.Trade : DuelistKilled ? "duelist" : Heard.Contains("named_self") ? "lender" : "self";
+        public string ShadeOf => RivalId != null ? "rival." + PersonOf(RivalId).Def.Trade : DuelistKilled && !Heard.Contains("nduel_done") ? "duelist" : Heard.Contains("named_self") ? "lender" : "self";
 
         /// <summary>What stands in the shade's place right now, and all its numbers.</summary>
         public FoeDef Foe => beast ?? rivalFoe ?? Way.Shade;

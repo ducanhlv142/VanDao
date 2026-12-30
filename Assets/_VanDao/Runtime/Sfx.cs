@@ -303,6 +303,16 @@ namespace VanDao
                     case EventKind.ThrustLocked: Play("locked"); break;
                     case EventKind.ThrustLanded: Play(e.Tag == "hit" ? "block" : e.Tag == "far" ? "refuse" : "evade"); break;
                     case EventKind.LessonEnded: Play(e.Tag == "none" ? "lost" : e.Tag == "stage" ? "ascend" : "won"); break;
+                    case EventKind.LampShaded: case EventKind.LampBared: Play("rustle"); break;
+                    case EventKind.PostLit: Play("lit"); break;
+                    case EventKind.ColdNear: Play("danger"); break;
+                    case EventKind.NamelessNear: Play("alert"); break;
+                    case EventKind.NamelessClings: case EventKind.KidHeld: Play("locked"); break;
+                    case EventKind.NamelessShaken: case EventKind.KidFreed: Play("evade"); break;
+                    case EventKind.NamelessCut: Play("cut"); break;
+                    case EventKind.NameRemembered: Play("won"); break;
+                    case EventKind.KidRan: case EventKind.NetherFaint: Play("lost"); break;
+                    case EventKind.EscortEnded: Play("ascend"); break;
                     case EventKind.NightBegan: Play("danger"); break;
                     case EventKind.ClimberCame: if (e.Tag == "first") Play("alert"); break;
                     case EventKind.ClimberHit: Play("cut"); break;

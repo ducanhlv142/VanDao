@@ -347,6 +347,7 @@ namespace VanDao
             ShowSpells(w, dt);
             ShowBeasts(w, dt);
             ShowMount(w, dt);
+            ShowNether(w);
             ShowSky(w, dt);
             ShowQi(w, dt);
             ShowArts(w, dt);

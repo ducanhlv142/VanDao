@@ -513,6 +513,7 @@ namespace VanDao
                 yield return HuntTheGreat(to == Place.Plain);
                 if (to == Place.Plain) yield return AmongTheIslands();
                 if (to == Place.Plain) yield return OnTheMountain();
+                if (to == Place.Plain) yield return OnTheFarBank();
                 yield return OutOfTheBody();
                 yield return WhereSomebodySat();
                 yield return WithTheYoung();
@@ -1248,6 +1249,73 @@ namespace VanDao
             Flow.Press(GameAction.Interact);
             yield return Frames(10);
             Check(World.AtPlain, "down on the plain again, not " + World.Place);
+        }
+
+        /// <summary>Over in the red boat: every place, every lamp, one of each kind that has no name, and the road with those who follow a light.</summary>
+        IEnumerator OnTheFarBank()
+        {
+            if (World.Nether == null || !World.AtPlain) yield break;
+            yield return Safe();
+            World.RehearseHealth();
+            World.RehearseStand(World.FordAt);
+            yield return Frames(10);
+            Flow.Press(GameAction.Interact);
+            yield return null;
+            Check(World.WildThing == "ford" && Flow.Screen == GameScreen.Talk, "the red boat: " + World.WildThing + ", " + Flow.Screen);
+            yield return CloseBoards();
+            World.RehearseNether();
+            float last = Time.realtimeSinceStartup, longest = 0;
+            for (int i = 0; i < 40; i++) { yield return null; float now = Time.realtimeSinceStartup; longest = Mathf.Max(longest, now - last); last = now; }
+            report.AppendLine($"      going over, the longest frame took {longest * 1000:0} ms");
+            Check(World.AtNether, "on the far bank, not " + World.Place);
+            if (!World.AtNether) yield break;
+            foreach (LandmarkDef l in World.Nether.Landmarks)
+            {
+                yield return Safe();
+                World.RehearseWarmth();
+                World.RehearseStand(World.LandMap.Ground.Points[l.Id]);
+                yield return Frames(10);
+                Check(World.HasSeen(l.Id), "found " + l.Id);
+                Flow.Press(GameAction.Interact);
+                yield return null;
+                if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
+            }
+            for (int i = 0; i < World.Nether.Posts; i++)
+            {
+                yield return Safe();
+                World.RehearseStand(World.PostAt[i]);
+                yield return Frames(6);
+                Flow.Press(GameAction.Interact);
+                yield return Frames(6);
+                Check(World.IsPostLit(i), "lamp " + i + " by the path: " + World.WildThing);
+                if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
+            }
+            Core.Vec2 dark = World.LandMap.Ground.Points[NetherDef.Bridge];
+            foreach (NamelessKind kind in new[] { NamelessKind.Drifter, NamelessKind.Mourner, NamelessKind.Runner })
+            {
+                yield return Safe();
+                World.RehearseWarmth();
+                World.RehearseStand(dark);
+                Nameless x = World.RehearseNameless(kind, World.PlayerPos + new Core.Vec2(2.3f, 0));
+                int called = World.NamesCalled;
+                Flow.Autopilot = w => new PlayerInput { AimPoint = x.Position, Press = w.ClingingNow > 0 ? Command.Dash : Command.None };
+                for (int i = 0; i < 1500 && World.NamesCalled == called && World.AtNether; i++) { World.RehearseHealth(); yield return null; }
+                Check(World.NamesCalled > called, kind + " remembers a name");
+                Flow.Autopilot = Still;
+            }
+            World.CoverLamp();
+            yield return Frames(30);
+            Check(World.LampCovered, "a sleeve over the lamp");
+            World.CoverLamp();
+            yield return LookAtMap();
+            yield return Safe();
+            World.Crowd.Clear();
+            World.RehearseWarmth();
+            World.RehearseStand(World.LandMap.Ground.Gates[Place.Plain]);
+            yield return Frames(10);
+            Flow.Press(GameAction.Interact);
+            yield return Frames(10);
+            Check(World.AtPlain, "back over the water, not " + World.Place);
         }
 
         /// <summary>Up out of the plain, over the edge on the sword, one of everything that is met up there, and down again.</summary>

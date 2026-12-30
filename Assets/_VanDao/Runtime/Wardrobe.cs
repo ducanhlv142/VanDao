@@ -81,6 +81,11 @@ namespace VanDao
         public static Look Climber(ClimberKind kind, int who) => kind == ClimberKind.Brute ? new Look { Body = "nightbrute", Hair = "nightbrute", Stance = 11, Broad = 1.22f, Tall = 1.1f, Habit = Habit.Akimbo }
             : kind == ClimberKind.Torch ? new Look { Body = "torchman", Hair = "torchman", Pole = true, Stance = 8, Broad = 1, Tall = 1 - who % 2 * 0.05f, Habit = Habit.Pole } : new Look { Body = "nightthief", Hair = "nightthief", Stance = 7, Broad = 0.9f - who % 2 * 0.04f, Tall = 0.95f + who % 3 * 0.03f, Habit = Habit.Plain };
 
+        /// <summary>Five of them, from the tallest to the smallest.</summary>
+        public static Look LampKid(int which) => new Look { Body = "lampkid_" + which, Hair = "lampkid_" + which, Stance = 5, Broad = which == 2 ? 0.86f : 0.78f, Tall = 0.78f - which * 0.035f, Habit = Habit.Plain };
+        /// <summary>Whoever has no name looks a little like everybody.</summary>
+        public static Look Nameless(NamelessKind kind, int look) => new Look { Body = "nameless_" + (int)kind, Hair = "nameless_" + (int)kind, Stance = 6.5f, Broad = kind == NamelessKind.Runner ? 0.8f : 0.88f + look % 3 * 0.05f, Tall = kind == NamelessKind.Runner ? 0.86f : 0.94f + look % 4 * 0.03f, Habit = kind == NamelessKind.Mourner ? Habit.Folded : Habit.Plain };
+
         /// <summary>A pupil holds a wooden sword in the yard, and nothing anywhere else.</summary>
         public static Look InTheYard(string trade) { Look k = Of(trade).Look; k.Weapon = "weapon.trainingsword"; return k; }
 
@@ -127,6 +132,13 @@ namespace VanDao
                 case "cranekeeper": return new Workplace { Look = new Look { Body = "cranekeeper", Hair = "cranekeeper", Stance = 6.5f, Broad = 0.86f, Tall = 1.02f, Habit = Habit.Folded }, Facing = Facing.Right };
                 case "gatechild": return new Workplace { Look = new Look { Body = "gatechild", Hair = "gatechild", Stance = 5.5f, Broad = 0.8f, Tall = 0.8f, Habit = Habit.Plain }, Facing = Facing.Front };
                 case "sweeper": return new Workplace { Look = new Look { Body = "sweeper", Hair = "sweeper", Pole = true, Stance = 6.5f, Broad = 0.94f, Tall = 1.0f, Habit = Habit.Pole }, Facing = Facing.Left };
+                case "rower": return new Workplace { Look = new Look { Body = "rower", Hair = "rower", Pole = true, Stance = 7f, Broad = 0.9f, Tall = 0.98f, Habit = Habit.Pole }, Facing = Facing.Front };
+                case "lanternmother": return new Workplace { Look = new Look { Body = "lanternmother", Hair = "lanternmother", Stance = 6.5f, Broad = 0.94f, Tall = 0.9f, Habit = Habit.Plain }, Facing = Facing.Front, HandsBusy = true };
+                case "dikeson": return new Workplace { Look = new Look { Body = "dikeson", Hair = "dikeson", Stance = 8.5f, Broad = 1.04f, Tall = 0.98f, Habit = Habit.Akimbo }, Facing = Facing.Left };
+                case "netmaker": return new Workplace { Look = new Look { Body = "netmaker", Hair = "netmaker", Stance = 6f, Broad = 0.86f, Tall = 0.94f, Habit = Habit.Plain }, Facing = Facing.Right, HandsBusy = true };
+                case "nameclerk": return new Workplace { Look = new Look { Body = "nameclerk", Hair = "nameclerk", Stance = 6.5f, Broad = 0.9f, Tall = 1.04f, Habit = Habit.Folded }, Facing = Facing.Front };
+                case "lategrown": return new Workplace { Look = new Look { Body = "lategrown", Hair = "lategrown", Stance = 6.5f, Broad = 0.88f, Tall = 0.95f, Habit = Habit.Folded }, Facing = Facing.Front };
+                case "latechild": { Workplace late = new Workplace { Look = LampKid(1), Facing = Facing.Front }; return late; }
                 case "stepmender": return new Workplace { Look = new Look { Body = "stepmender", Hair = "stepmender", Pole = true, Stance = 7, Broad = 0.98f, Tall = 0.93f, Habit = Habit.Pole }, Facing = Facing.Left };
                 case "mountaincook": return new Workplace { Look = new Look { Body = "mountaincook", Hair = "mountaincook", Stance = 7.5f, Broad = 1.02f, Tall = 0.88f, Habit = Habit.Folded }, Facing = Facing.Front };
                 case "pupil_ox": return new Workplace { Look = new Look { Body = "pupil_ox", Hair = "pupil_ox", Stance = 8, Broad = 0.94f, Tall = 0.9f, Habit = Habit.Akimbo }, Facing = Facing.Front };

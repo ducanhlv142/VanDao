@@ -144,6 +144,19 @@
     {"id": "feet.thirtysix", "slot": "Feet", "price": 0, "effects": {"DashCm": 30, "EvadeQi": 8}, "knownBy": []},
     {"id": "belt.oldmaster", "slot": "Belt", "price": 0, "effects": {"RiposteDamage": 12, "SlashRecoveryMs": -30}, "knownBy": []},
     {"id": "weapon.pestle", "slot": "Weapon", "price": 0, "effects": {"SlashDamage": 13, "SlashArc": -20, "SlashWindupMs": 60, "SlashRecoveryMs": 40}, "knownBy": []},
+    {"id": "weapon.halfoar", "slot": "Weapon", "price": 0, "effects": {"SlashDamage": 6, "SlashArc": 25, "SlashRangeCm": -10, "WaterQi": 3}, "knownBy": []},
+    {"id": "feet.noprint", "slot": "Feet", "price": 0, "effects": {"SoftStep": 35, "DashCooldownMs": -60}, "knownBy": []},
+    {"id": "head.untied", "slot": "Head", "price": 0, "effects": {"MaxHp": 10, "LastStand": 1}, "knownBy": []},
+    {"id": "charm.papercoin", "slot": "Charm", "price": 0, "effects": {"EvadeQi": 5, "MaxHp": -5, "MaxQi": 10}, "knownBy": []},
+    {"id": "belt.linen", "slot": "Belt", "price": 0, "effects": {"SlowHeal": 25, "MaxHp": 6}, "knownBy": []},
+    {"id": "hands.rower", "slot": "Hands", "price": 0, "effects": {"SlashRecoveryMs": -30, "SkillRangeCm": 30}, "knownBy": []},
+    {"id": "ring.fare", "slot": "Ring", "price": 14, "effects": {"MaxQi": 10, "DashCm": 10}, "knownBy": []},
+    {"id": "charm.handlamp", "slot": "Charm", "price": 0, "effects": {"DrawQi": 4, "MaxQi": 12, "TendPercent": 30}, "knownBy": []},
+    {"id": "ring.namecord", "slot": "Ring", "price": 0, "effects": {"QiGuard": 6, "MaxQi": 6}, "knownBy": []},
+    {"id": "robe.namecloth", "slot": "Robe", "price": 0, "effects": {"MaxHp": 20, "Unseen": 25, "EvadeQi": 4}, "knownBy": []},
+    {"id": "feet.fiveprints", "slot": "Feet", "price": 0, "effects": {"DashCooldownMs": -120, "DashCm": 15}, "knownBy": []},
+    {"id": "belt.fiveknots", "slot": "Belt", "price": 0, "effects": {"MaxHp": 18, "Poise": 1, "LoadEase": 10}, "knownBy": []},
+    {"id": "head.chalkpin", "slot": "Head", "price": 0, "effects": {"SkillQi": -3, "MaxQi": 14}, "knownBy": []},
     {"id": "weapon.oathblade", "slot": "Weapon", "price": 0, "effects": {"SlashWindupMs": -30, "SlashRecoveryMs": -40, "RiposteDamage": 8, "SlashRangeCm": -10}, "knownBy": []},
     {"id": "belt.cinder", "slot": "Belt", "price": 0, "effects": {"ToxinRoom": 2, "MaxHp": 20, "PillTime": 25}, "knownBy": []},
     {"id": "charm.fiveflag", "slot": "Charm", "price": 0, "effects": {"MaxQi": 20, "QiGuard": 4, "DrawQi": 8}, "knownBy": []},
@@ -356,6 +369,33 @@
     ],
     "wares": [
       {"id": "mount.shelf", "ownerId": "npc.son_mon.cook", "prop": "loot_basket", "coins": 2, "items": ["heal.rice", "belt.ricebag"]}
+    ]
+  },
+  "nether": {
+    "spots": [
+      {"id": "nether.chest", "prop": "loot_chest"},
+      {"id": "nether.basket", "prop": "loot_basket"},
+      {"id": "nether.jar", "prop": "loot_jar"},
+      {"id": "nether.altar", "prop": "loot_shrine"},
+      {"id": "nether.bundle", "prop": "loot_bundle"},
+      {"id": "nether.crate", "prop": "loot_crate"},
+      {"id": "nether.locker", "prop": "loot_chest"},
+      {"id": "nether.pot", "prop": "loot_jar"}
+    ],
+    "bundles": [
+      {"coins": 0, "items": ["weapon.halfoar"]},
+      {"coins": 0, "items": ["feet.noprint"]},
+      {"coins": 0, "items": ["head.untied"]},
+      {"coins": 0, "items": ["charm.papercoin"]},
+      {"coins": 0, "items": ["belt.linen"]},
+      {"coins": 1, "items": ["hands.rower"]},
+      {"coins": 9, "items": []},
+      {"coins": 0, "items": ["heal.powder", "heal.rice"]},
+      {"coins": 3, "items": ["heal.powder"]},
+      {"coins": 6, "items": ["heal.rice"]}
+    ],
+    "wares": [
+      {"id": "nether.stall", "ownerId": "npc.minh_gioi.lanternmother", "prop": "loot_basket", "coins": 2, "items": ["heal.rice", "heal.powder", "ring.fare"]}
     ]
   },
   "theft": {"reach": 1.2, "sight": 7, "near": 1.3},

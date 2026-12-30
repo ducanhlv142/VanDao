@@ -83,6 +83,8 @@ namespace VanDao
                 case EventKind.LessonBegan: case EventKind.LessonEnded: case EventKind.ThrustRaised: case EventKind.ThrustFeigned: case EventKind.ThrustLocked: case EventKind.ThrustLanded:
                 case EventKind.NightBegan: case EventKind.NightEnded: case EventKind.ClimberCame: case EventKind.ClimberHit: case EventKind.ClimberSlams: case EventKind.ClimberThrough:
                 case EventKind.StoneWoke: case EventKind.PupilStruck: case EventKind.MountBell: MountEvent(e, w); break;
+                case EventKind.LampShaded: case EventKind.LampBared: case EventKind.PostLit: case EventKind.ColdNear: case EventKind.NetherFaint: case EventKind.NamelessClings: case EventKind.NamelessShaken: case EventKind.NamelessCut:
+                case EventKind.NameRemembered: case EventKind.KidHeld: case EventKind.KidFreed: case EventKind.KidRan: case EventKind.EscortEnded: NetherEvent(e); break;
                 case EventKind.TrialEnded:
                     if (e.Tag == "failed" || e.Tag == "great_down" || e.Tag.StartsWith("spar_")) break;
                     Wave(at, 5, w.Realm == Realm.Soul ? SoulQi : w.Realm == Realm.Core ? GoldQi : JadeQi);

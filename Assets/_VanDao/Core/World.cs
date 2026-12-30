@@ -45,7 +45,8 @@ namespace VanDao.Core
         InsightFound, TranceBegan, TranceLost, InsightWon,
         BeastFound, BeastPerks, BeastStartled, BeastPlays, PebbleThrown, PebbleCaught, PebbleMissed, BeastFled, BeastJoined, BeastSmells, BeastShadow, BeastOrdered, BeastStruck, BeastPoints,
         LessonBegan, LessonEnded, ThrustRaised, ThrustFeigned, ThrustLocked, ThrustLanded,
-        NightBegan, NightEnded, ClimberCame, ClimberHit, ClimberSlams, ClimberThrough, StoneWoke, PupilStruck, MountBell
+        NightBegan, NightEnded, ClimberCame, ClimberHit, ClimberSlams, ClimberThrough, StoneWoke, PupilStruck, MountBell,
+        LampShaded, LampBared, PostLit, ColdNear, NetherFaint, NamelessNear, NamelessClings, NamelessShaken, NamelessCut, NameRemembered, EscortBegan, EscortEnded, KidHeld, KidFreed, KidRan, KidBack, KidsMissing
     }
 
     public readonly struct GameEvent
@@ -175,7 +176,7 @@ namespace VanDao.Core
         public bool PlayerInvulnerable => Action == PlayerAction.Dash && ActionElapsedMs >= Tuning.DashSafeFromMs && ActionElapsedMs < Tuning.DashSafeUntilMs;
 
         /// <summary>No fight and no unfinished action, so a save holds everything that matters.</summary>
-        public bool IsSafePoint => !SoulOut && Trance == null && !Watching && !InTrial && !Chased && !Riding && !RaidOn && Lesson == null && !NightOn && Batch == null && Action == PlayerAction.None && Sword == SwordLeg.None && (!DuelistAlive || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
+        public bool IsSafePoint => !SoulOut && Trance == null && !Watching && !InTrial && !Chased && !Riding && !RaidOn && Lesson == null && !NightOn && !Leading && Batch == null && Action == PlayerAction.None && Sword == SwordLeg.None && (!DuelistAlive || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
 
         public bool CanTendLamp => AtLanding && PlayerAlive && !LampLit && Vec2.Distance(PlayerPos, Tuning.Lamp) <= Tuning.LampReach;
 
@@ -252,6 +253,7 @@ namespace VanDao.Core
             TickInsight();
             TickCompanions();
             TickMount();
+            TickNether();
             TickWatch();
             TickRiver();
             TickTrial();

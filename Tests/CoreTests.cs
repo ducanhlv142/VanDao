@@ -32,7 +32,7 @@ static partial class CoreTests
         {
             World w = Started("no-such-folder/slot.json", "map" + i).World;
             var all = new StringBuilder();
-            foreach (Place p in new[] { Place.Forest, Place.Slope, Place.Cave, Place.Rift, Place.Plain, Place.Coast, Place.Town, Place.Sky, Place.Mount })
+            foreach (Place p in new[] { Place.Forest, Place.Slope, Place.Cave, Place.Rift, Place.Plain, Place.Coast, Place.Town, Place.Sky, Place.Mount, Place.Nether })
             {
                 WildMap m = w.Map(p);
                 var said = new StringBuilder();
@@ -42,6 +42,7 @@ static partial class CoreTests
                 foreach (Vec2 v in m.Points.Values) Add(v);
                 foreach (Vec2 v in m.Nooks) Add(v);
                 if (p >= Place.Plain && p < Place.Sky) { foreach (Vec2 v in w.VeinOf(p).Eyes) Add(v); foreach (InsightPlace at in w.Insight.Places) if (at.Land == p) Add(w.SpotOf(at)); foreach (string at in p == Place.Plain ? new[] { "hut", "weasel", "bowl" } : p == Place.Coast ? new[] { "otter", "leash" } : new[] { "lampcat" }) Add(w.BeastSpot(p, at)); }
+                if (p == Place.Nether) { Add(w.FordAt); foreach (Vec2 v in w.PostAt) Add(v); }
                 if (p == Place.Mount) { Add(w.StairAt); foreach (Vec2 v in w.StoneAt) Add(v); }
                 if (p == Place.Sky) { Add(w.UpdraftAt); foreach (Isle isle in w.MapOf(w.StateOf(p)).Sky.Isles) Add(isle.At + new Vec2(isle.Radius, isle.Reach(new Vec2(1, 2)))); }
                 uint hash = 2166136261;
@@ -353,6 +354,16 @@ static partial class CoreTests
             ("Sơn môn: sau một, mười, trăm năm", MountYears),
             ("Sơn môn: mọi câu có chữ, mọi hình đã vẽ, dữ liệu sai bị báo", MountWords),
             ("Sơn môn: lưu và nạp, bản lưu thật của phiên bản trước vẫn mở", MountSaved),
+            ("Minh giới: 40 bờ bên kia, trụ đèn tới được, lạch cạn trên đồng", NetherMaps),
+            ("Minh giới: đường sang, đường về, tiền đò, ngã thì tỉnh ở chợ", NetherWay),
+            ("Minh giới: đèn cầm tay, hơi ấm, trụ đèn", NetherLamp),
+            ("Minh giới: kẻ quên tên, soi, che, lướt, chém, phần thưởng", NamelessMet),
+            ("Minh giới: lời nhắn hai bờ, người trên đồi", NetherMessages),
+            ("Minh giới: chuyện dài, đi hết mọi nhánh", NetherStory),
+            ("Minh giới: dẫn đường qua chỗ tối, bốn kiểu tay", NetherEscort),
+            ("Minh giới: sau một, mười, trăm năm", NetherYears),
+            ("Minh giới: mọi câu có chữ, mọi hình đã vẽ, dữ liệu sai bị báo", NetherWords),
+            ("Minh giới: lưu và nạp, bản lưu thật của phiên bản trước vẫn mở", NetherSaved),
             ("Thanh chiêu: lưu và nạp, bản lưu cũ vẫn mở, tên nút nhớ riêng", BarSaved),
             ("Tên thế lực: 10 seed, mỗi seed 30 nhà, không trùng, không lặp chữ", FactionNames),
             ("Tên: cùng seed cùng tên, đổi thứ tự tạo không đổi tên", NamesStable),

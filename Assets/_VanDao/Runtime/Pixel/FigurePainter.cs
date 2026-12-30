@@ -422,6 +422,13 @@ namespace VanDao
                 foreach (float y in new[] { -20f, -12, -4 }) Canvas.Stroke(1.2f, 1.2f, -7, y, 7, y - 3).Within().Fill(Ramp.Of(0xB4A68C).Dark);
                 return;
             }
+            if (look.Body == "rower") // an oar, red where it meets the water
+            {
+                Canvas.Stroke(3.8f, 3.8f, 0, -30, 0, -118).Shade(wood, 0, close, 0.3f, 0.6f);
+                Canvas.Blob(-3, -34, 3, -34, 6.4f, -20, 5.6f, 4, 0, 7, -5.6f, 4, -6.4f, -20).Shade(Ramp.Of(0xB0443E), 0.5f, close);
+                Canvas.Stroke(1.2f, 1.2f, 0, -30, 0, 3).Within().Fill(Ramp.Of(0xB0443E).Line);
+                return;
+            }
             if (look.Body == "torchman")
             {
                 Canvas.Stroke(3.6f, 3.4f, 0, -20, 0, -86).Shade(wood, 0, close, 0.3f, 0.6f);
