@@ -568,7 +568,7 @@ namespace VanDao.Core
         }
         public void RestInCave() { if (AtSeat) PassDays(1); }
 
-        public bool CanEatRoot => AtSeat && Root == RootState.Carried && Realm < Realm.Soul;
+        public bool CanEatRoot => AtSeat && Root == RootState.Carried && CanGrow;
         public void EatRoot()
         {
             if (!CanEatRoot) return;

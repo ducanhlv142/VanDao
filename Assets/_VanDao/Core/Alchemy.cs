@@ -368,7 +368,7 @@ namespace VanDao.Core
         {
             if (!CanChangeGear || !Bag.Contains(i) || i.Turns == 0) return "busy";
             PillDef p = Alchemy.Pill(i.Def.Id);
-            if (p.Ward && (HasPill || Way == null || Realm == Realm.Soul)) return HasPill ? "ward" : "ward_late";
+            if (p.Ward && (HasPill || Way == null || !CanGrow)) return HasPill ? "ward" : "ward_late";
             if (p.Practice > 0 && !CanPractise) return "full";
             return Toxin + PillToxin(i) > ToxinLimit ? "toxin" : null;
         }

@@ -94,7 +94,7 @@ namespace VanDao
                 case EventKind.RoadStumbled: case EventKind.RoadCut: case EventKind.MoteCame: case EventKind.MoteCut: case EventKind.MoteStruck: case EventKind.BowlLifted: case EventKind.ThreadTied: case EventKind.ThreadLoosed: case EventKind.GraceShielded: RoadEvent(e, w); break;
                 case EventKind.TrialEnded:
                     if (e.Tag == "failed" || e.Tag == "great_down" || e.Tag.StartsWith("spar_")) break;
-                    Wave(at, 5, w.Realm == Realm.Soul ? SoulQi : w.Realm == Realm.Core ? GoldQi : JadeQi);
+                    Wave(at, 5, w.Realm >= Realm.Soul ? SoulQi : w.Realm == Realm.Core ? GoldQi : JadeQi);
                     bits.Burst(w.Realm >= Realm.Core ? Bit.Gold : Bit.Qi, 60, at + Vector2.up * Body, 4, 1.4f, 0.14f);
                     boltFlash = 1;
                     break;

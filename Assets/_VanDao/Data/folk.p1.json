@@ -39,12 +39,14 @@
       {"hp": 0, "qi": 0, "years": 0, "practicePercent": 100},
       {"hp": 30, "qi": 30, "years": 60, "practicePercent": 55},
       {"hp": 60, "qi": 60, "years": 150, "practicePercent": 40},
-      {"hp": 90, "qi": 90, "years": 300, "practicePercent": 0}
+      {"hp": 90, "qi": 90, "years": 300, "practicePercent": 28},
+      {"hp": 150, "qi": 150, "years": 700, "practicePercent": 0}
     ],
     "trials": [
       {"bolts": 9, "firstGapMs": 2600, "lastGapMs": 1600, "damage": 24, "shadeAtBolt": 0, "perfectHits": 1, "perfectSparks": 5, "soundSparks": 2, "soulAtBolt": 0},
       {"bolts": 14, "firstGapMs": 2600, "lastGapMs": 1500, "damage": 32, "shadeAtBolt": 4, "perfectHits": 2, "perfectSparks": 3, "soundSparks": 0, "soulAtBolt": 0},
-      {"bolts": 16, "firstGapMs": 2400, "lastGapMs": 1100, "damage": 38, "shadeAtBolt": 0, "perfectHits": 2, "perfectSparks": 8, "soundSparks": 4, "soulAtBolt": 5}
+      {"bolts": 16, "firstGapMs": 2400, "lastGapMs": 1100, "damage": 38, "shadeAtBolt": 0, "perfectHits": 2, "perfectSparks": 8, "soundSparks": 4, "soulAtBolt": 5},
+      {"bolts": 20, "firstGapMs": 2300, "lastGapMs": 1100, "damage": 44, "shadeAtBolt": 0, "perfectHits": 2, "perfectSparks": 10, "soundSparks": 5, "soulAtBolt": 0}
     ],
     "currents": {
       "landing": [{"x": 5.6, "y": 1.6}, {"x": 15.2, "y": 2.2}],
