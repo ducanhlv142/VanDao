@@ -120,6 +120,7 @@ namespace VanDao.Core
             int end = Day + years * YearDays;
             var said = new HashSet<string>();
             Record("in." + years, PlayerId);
+            sitting = true;
             while (r.Woken == null)
             {
                 Due next = null;
@@ -130,6 +131,8 @@ namespace VanDao.Core
                 next.Act?.Invoke();
                 if (wake) r.Woken = next.Trouble;
             }
+            sitting = false;
+            MountAlone(r.From, Day);
             r.Until = Day;
             Retreats++;
             LongestRetreat = Math.Max(LongestRetreat, (r.Until - r.From) / YearDays);
@@ -156,6 +159,8 @@ namespace VanDao.Core
             WakeBeast();
         }
 
+        /// <summary>Behind the door. Whoever keeps house outside is on their own.</summary>
+        bool sitting;
         void Record(string kind, string person = null, string other = null) => Chronicle.Add(new Happening { Day = Day, Kind = kind, PersonId = person, OtherId = other });
 
         /// <summary>Days in which nothing is decided. What the season decides by itself is written down with its own day.</summary>

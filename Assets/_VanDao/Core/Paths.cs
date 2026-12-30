@@ -182,6 +182,8 @@ namespace VanDao.Core
             DaysOfHaul(Day - days, Day);
             DaysOfGreats(Day - days, Day);
             DaysOfFeud(Day - days, Day);
+            DaysOfMount(Day - days, Day);
+            DaysOfMountShelf(Day - days, Day);
             PlayerHp = Math.Min(MaxHp, PlayerHp + days * Paths.RestHp);
             QiMilli = MaxQi * 1000;
         }

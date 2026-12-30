@@ -184,6 +184,7 @@ namespace VanDao.Core
                 foreach (LandmarkDef l in def.Landmarks)
                     foreach (PlainBody b in l.Bodies) { g.Solid.Add(new Column { Position = g.Points[l.Id] + b.Offset, Radius = b.Radius }); m.Props.Add(b.Prop); }
                 m.LayRoads(r);
+                if (def is MountDef rock) m.LayWalls(r, rock);
                 var shore = def as CoastDef;
 
                 bool Free(Vec2 at, float room)
@@ -201,7 +202,7 @@ namespace VanDao.Core
                     for (int i = 0; i < 300 && !put; i++)
                     {
                         Vec2 at = Any(Edge);
-                        if (!Free(at, 4.5f * slack) || m.Lairs.Exists(x => Vec2.Distance(x.at, at) < 18 * slack) || m.FromRoad(at) < 3.2f * slack || shore != null && at.Y > shore.Height * shore.LairTop) continue;
+                        if (!Free(at, 4.5f * slack) || m.Lairs.Exists(x => Vec2.Distance(x.at, at) < 18 * slack) || m.FromRoad(at) < 3.2f * slack || def.Place == Place.Mount && m.NearSolid(at, 2.2f) || shore != null && at.Y > shore.Height * shore.LairTop) continue;
                         m.Lairs.Add((at, foe));
                         put = true;
                     }
@@ -213,7 +214,7 @@ namespace VanDao.Core
                     for (int i = 0; i < 300 && !put; i++)
                     {
                         Vec2 at = Any(1.6f);
-                        if (!Free(at, 1.2f) || g.Nooks.Exists(x => Vec2.Distance(x, at) < 8 * slack) || m.Lairs.Exists(x => Vec2.Distance(x.at, at) < 2) || m.FromRoad(at) < 2.4f * slack) continue;
+                        if (!Free(at, 1.2f) || g.Nooks.Exists(x => Vec2.Distance(x, at) < 8 * slack) || m.Lairs.Exists(x => Vec2.Distance(x.at, at) < 2) || m.FromRoad(at) < 2.4f * slack || def.Place == Place.Mount && m.NearSolid(at, 0.8f)) continue;
                         g.Nooks.Add(at);
                         put = true;
                     }
@@ -238,6 +239,24 @@ namespace VanDao.Core
                 all.AddRange(g.Nooks);
                 foreach (var l in m.Lairs) all.Add(l.at);
                 if (g.AllReached(all, floor, tuning.PlayerRadius)) return m;
+            }
+        }
+
+        bool NearSolid(Vec2 at, float room) => Ground.Solid.Exists(c => Vec2.Distance(c.Position, at) < c.Radius + room);
+
+        /// <summary>The mountain goes up in steps: each wall of rock runs from edge to edge, and only opens where a road goes through it.</summary>
+        void LayWalls(StableRandom r, MountDef def)
+        {
+            foreach (float at in def.Walls)
+            {
+                double turn = r.Next(628) / 100.0;
+                for (float x = def.WallApart * 0.3f; x < def.Width; x += def.WallApart)
+                {
+                    var p = new Vec2(x, def.Height * at + def.WallWave * (float)Math.Sin(x * 0.17 + turn) + def.WallWave * 0.5f * (float)Math.Sin(x * 0.41 + turn * 2));
+                    if (FromRoad(p) < def.WallGap || def.Landmarks.Exists(l => Vec2.Distance(Ground.Points[l.Id], p) < l.Clear)) continue;
+                    Ground.Solid.Add(new Column { Position = p, Radius = def.WallRadius });
+                    Props.Add("mount_cliff");
+                }
             }
         }
 
@@ -431,11 +450,11 @@ namespace VanDao.Core
         public bool AtPlain => Place == Place.Plain;
         /// <summary>In one of the wide lands.</summary>
         public bool InLand => Place >= Place.Plain;
-        LandState plainState, coastState, townState, skyState, shownLand;
+        LandState plainState, coastState, townState, skyState, mountState, shownLand;
         /// <summary>The wide land the player is in, or was in last. This is what the map shows.</summary>
         public LandState Land => InLand ? StateOf(Place) : shownLand ?? StateOf(Place.Plain);
-        internal LandState StateOf(Place p) => p == Place.Coast ? coastState ??= new LandState(Coast) : p == Place.Town ? townState ??= new LandState(Town) : p == Place.Sky ? skyState ??= new LandState(Sky) : plainState ??= new LandState(Plain);
-        LandDef LandOf(string person) => Plain == null ? null : Plain.People.Exists(v => v.Id == person) || IsFeudFolk(person) || IsBorrower(person) || IsTeaFolk(person) || IsKeeper(person) ? Plain : Coast.People.Exists(v => v.Id == person) ? Coast : Town.People.Exists(v => v.Id == person) ? Town : Sky.People.Exists(v => v.Id == person) ? Sky : Veins.Rival(person) is RivalDef r ? StateOf(r.Land).Def : null;
+        internal LandState StateOf(Place p) => p == Place.Coast ? coastState ??= new LandState(Coast) : p == Place.Town ? townState ??= new LandState(Town) : p == Place.Sky ? skyState ??= new LandState(Sky) : p == Place.Mount ? mountState ??= new LandState(Mount) : plainState ??= new LandState(Plain);
+        LandDef LandOf(string person) => Plain == null ? null : PupilOf(person) is Pupil pupil ? pupil.State == PupilState.Stuck ? StateOf(pupil.ErrandTo).Def : Mount : Mount.People.Exists(v => v.Id == person) ? Mount : Plain.People.Exists(v => v.Id == person) || IsFeudFolk(person) || IsBorrower(person) || IsTeaFolk(person) || IsKeeper(person) ? Plain : Coast.People.Exists(v => v.Id == person) ? Coast : Town.People.Exists(v => v.Id == person) ? Town : Sky.People.Exists(v => v.Id == person) ? Sky : Veins.Rival(person) is RivalDef r ? StateOf(r.Land).Def : null;
 
         public PlainMap MapOf(LandState land)
         {
@@ -493,7 +512,7 @@ namespace VanDao.Core
             }
         }
 
-        Vec2 LandSpotOf(VillagerDef v) => IsCarter(v.Id) ? CarterAt : IsFeudFolk(v.Id) ? FeudCamp(v.Trade) + CampSpot : IsTeaFolk(v.Id) ? TeaSpotOf(v.Id) : IsKeeper(v.Id) ? KeeperSpot : IsBorrower(v.Id) ? CampAt + new Vec2(0.55f, -0.45f) : Veins.Rival(v.Id) is RivalDef r ? VeinOf(r.Land).Eyes[SeatOf(r)] + BesideEye : LandMap.Ground.Points[AtPlain ? Plain.Homes.TryGetValue(v.Id, out string home) ? home : PeddlerAt : AtCoast ? CoastHomeOf(v) : AtSky ? SkyHeld && v.Trade == "sweeper" ? SkyDef.Root : Sky.Homes[v.Id] : Town.Homes[v.Id]] + v.Work - new Vec2(Tuning.Width / 2, Tuning.WaterEdgeY / 2);
+        Vec2 LandSpotOf(VillagerDef v) => PupilOf(v.Id) is Pupil pupil ? pupil.Position : IsCarter(v.Id) ? CarterAt : IsFeudFolk(v.Id) ? FeudCamp(v.Trade) + CampSpot : IsTeaFolk(v.Id) ? TeaSpotOf(v.Id) : IsKeeper(v.Id) ? KeeperSpot : IsBorrower(v.Id) ? CampAt + new Vec2(0.55f, -0.45f) : Veins.Rival(v.Id) is RivalDef r ? VeinOf(r.Land).Eyes[SeatOf(r)] + BesideEye : LandMap.Ground.Points[AtPlain ? Plain.Homes.TryGetValue(v.Id, out string home) ? home : PeddlerAt : AtCoast ? CoastHomeOf(v) : AtSky ? SkyHeld && v.Trade == "sweeper" ? SkyDef.Root : Sky.Homes[v.Id] : AtMount ? Mount.Homes[v.Id] : Town.Homes[v.Id]] + v.Work - new Vec2(Tuning.Width / 2, Tuning.WaterEdgeY / 2);
         /// <summary>Goods stand next to whoever sells them.</summary>
         Vec2 WaresAt(SpotDef s) => PersonOf(s.OwnerId).Position + new Vec2(1.15f, 0.25f);
 
@@ -518,7 +537,7 @@ namespace VanDao.Core
         }
 
         /// <summary>A step on an open road is longer, as long as nothing is behind.</summary>
-        float Stride => !InLand ? 1 : Riding ? Land.Def.Stride * Veins.RideSpeed : (InTrial || RaidOn ? 1 : Chased ? Town.RunStride : Land.Def.Stride) * Wading * Laden * (Rooted ? Feud.SlowFactor : 1);
+        float Stride => !InLand ? 1 : Riding ? Land.Def.Stride * Veins.RideSpeed : (InTrial || RaidOn || Lesson != null ? 1 : Chased ? Town.RunStride : Land.Def.Stride) * Wading * Laden * (Rooted ? Feud.SlowFactor : 1);
 
         public bool IsLairEmpty(int i) => LairDays.TryGetValue(i, out int day) && Day - day < LairRest || KeptQuiet(i);
         /// <summary>The lair whose beast is awake or closest to waking, or -1.</summary>
@@ -526,7 +545,7 @@ namespace VanDao.Core
 
         void TickLairs()
         {
-            if (Way == null || RivalId != null || RaidOn || ArrayOn) return;
+            if (Way == null || RivalId != null || RaidOn || ArrayOn || NightOn || Lesson != null) return;
             List<(Vec2 at, string foe)> lairs = LandMap.Lairs;
             LandDef def = Land.Def;
             if (Hunted)
@@ -580,6 +599,7 @@ namespace VanDao.Core
         {
             LandDef def = Land.Def;
             if (RaidOn) RaidLost();
+            NightLost();
             EndTrial();
             Riding = false;
             lair = -1;
@@ -704,6 +724,7 @@ namespace VanDao.Core
             SayFromCoast(e);
             SayFromTown(e);
             SayFromSky(e);
+            SayFromMount(e);
             if (e.Kind == EventKind.PlaceFound) { Message = T("ui.plain.found") + " " + T("ui.mark." + e.Tag) + ". " + T("ui.mark." + e.Tag + ".first"); MessageLeft = 6; }
             else if (e.Kind == EventKind.ShadeLost) Say(e.Tag == VanDao.Core.World.Bandit ? "ui.haul.fighter_left" : "ui.plain.lost_it", 4);
         }
@@ -776,7 +797,7 @@ namespace VanDao.Core
             Board(title, text, list);
         }
 
-        string PlainTodo => HaulTodo is string haul ? haul : GreatTodo is string hunt ? hunt : CoastTodo is string sea ? sea : TownTodo is string town ? town : SkyTodo is string air ? air : FeudTodo is string feud ? feud : SoulTodo is string soul ? soul : InsightTodo is string sit ? sit : BeastTodo is string pet ? pet : VeinTodo is string vein ? vein : AlchemyTodo is string brew ? brew : !World.CountOpen ? HaulStoryTodo : World.Clues3 == 0 ? T("ui.plain.todo") : World.Clues3 < 3 ? Fill(T("ui.plain.todo_clues"), World.Clues3) : T("ui.plain.todo_all");
+        string PlainTodo => HaulTodo is string haul ? haul : MountTodo is string house ? house : GreatTodo is string hunt ? hunt : CoastTodo is string sea ? sea : TownTodo is string town ? town : SkyTodo is string air ? air : FeudTodo is string feud ? feud : SoulTodo is string soul ? soul : InsightTodo is string sit ? sit : BeastTodo is string pet ? pet : VeinTodo is string vein ? vein : AlchemyTodo is string brew ? brew : !World.CountOpen ? HaulStoryTodo : World.Clues3 == 0 ? T("ui.plain.todo") : World.Clues3 < 3 ? Fill(T("ui.plain.todo_clues"), World.Clues3) : T("ui.plain.todo_all");
 
         string PlainLine(string id)
         {
@@ -852,6 +873,7 @@ namespace VanDao.Core
             foreach (LandmarkDef l in w.Land.Def.Landmarks)
                 if (w.HasSeen(l.Id) || w.HasHeardOf(l.Id)) yield return (l.Id, T("ui.mark." + l.Id), w.LandMap.Ground.Points[l.Id], w.HasSeen(l.Id));
             if (w.Land.Def.Place == Place.Plain && w.Sky != null && (w.HasSeen("updraft") || w.HasHeardOf("updraft"))) yield return ("updraft", T("ui.mark.updraft"), w.UpdraftAt, w.HasSeen("updraft"));
+            if (w.Land.Def.Place == Place.Plain && w.Mount != null && (w.HasSeen("stair") || w.HasHeardOf("stair"))) yield return ("stair", T("ui.mark.stair"), w.StairAt, w.HasSeen("stair"));
         }
 
         public string MapNote
@@ -861,7 +883,7 @@ namespace VanDao.Core
                 World w = World;
                 if (w.Plain == null || !w.KnowsLand) return T("ui.map.none");
                 int seen = 0, cells = w.ExploreColumns * w.ExploreRows;
-                foreach (var m in Marks()) if (m.seen && m.id != "updraft") seen++;
+                foreach (var m in Marks()) if (m.seen && m.id != "updraft" && m.id != "stair") seen++;
                 return T("ui.map.land." + w.Land.Def.Key) + Fill(T("ui.map.note"), w.ExploreCount * 100 / cells, seen, w.Land.Def.Landmarks.Count) + (w.InLand ? "" : "\n" + T("ui.map.away"));
             }
         }

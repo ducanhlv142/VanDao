@@ -29,6 +29,7 @@ namespace VanDao
             ResetCoast(w);
             ResetTown(w);
             ResetSky(w);
+            ResetMount(w);
             foreach (SpriteRenderer r in lairBodies) r.enabled = false;
             if (!w.InLand) return;
             while (lairBodies.Count < w.LandMap.Lairs.Count) lairBodies.Add(bank.Make("foe_boar", wilds, 0));

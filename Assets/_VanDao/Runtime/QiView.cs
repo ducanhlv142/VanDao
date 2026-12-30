@@ -80,6 +80,9 @@ namespace VanDao
                 case EventKind.SpellFed: case EventKind.WheelTurned: case EventKind.ElementMet: case EventKind.SpellRipe: case EventKind.SnareSprung: case EventKind.SnareBurned: case EventKind.SaplingBreathed: case EventKind.LotusQuenched: case EventKind.BirdStruck:
                 case EventKind.PillarRose: case EventKind.PillarFell: case EventKind.BellRang: case EventKind.MoonBroke: case EventKind.InsightFound: case EventKind.InsightWon: case EventKind.TranceLost: SpellEvent(e, w); break;
                 case EventKind.BeastFound: case EventKind.BeastStartled: case EventKind.PebbleCaught: case EventKind.PebbleMissed: case EventKind.BeastFled: case EventKind.BeastJoined: case EventKind.BeastSmells: case EventKind.BeastOrdered: case EventKind.BeastStruck: BeastEvent(e, w); break;
+                case EventKind.LessonBegan: case EventKind.LessonEnded: case EventKind.ThrustRaised: case EventKind.ThrustFeigned: case EventKind.ThrustLocked: case EventKind.ThrustLanded:
+                case EventKind.NightBegan: case EventKind.NightEnded: case EventKind.ClimberCame: case EventKind.ClimberHit: case EventKind.ClimberSlams: case EventKind.ClimberThrough:
+                case EventKind.StoneWoke: case EventKind.PupilStruck: case EventKind.MountBell: MountEvent(e, w); break;
                 case EventKind.TrialEnded:
                     if (e.Tag == "failed" || e.Tag == "great_down" || e.Tag.StartsWith("spar_")) break;
                     Wave(at, 5, w.Realm == Realm.Soul ? SoulQi : w.Realm == Realm.Core ? GoldQi : JadeQi);

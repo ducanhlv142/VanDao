@@ -43,7 +43,9 @@ namespace VanDao.Core
         BorrowerStands, BorrowerTurns, BorrowerWinds, BorrowerStrikes, SeamsOpen, ThreadSevered, ThreadHeld, BorrowerKneels,
         SpellFed, WheelTurned, ElementMet, SpellRipe, SnareSprung, SnareBurned, SaplingBreathed, LotusQuenched, BirdFlew, BirdStruck, PillarRose, PillarFell, BellRang, MoonBroke,
         InsightFound, TranceBegan, TranceLost, InsightWon,
-        BeastFound, BeastPerks, BeastStartled, BeastPlays, PebbleThrown, PebbleCaught, PebbleMissed, BeastFled, BeastJoined, BeastSmells, BeastShadow, BeastOrdered, BeastStruck, BeastPoints
+        BeastFound, BeastPerks, BeastStartled, BeastPlays, PebbleThrown, PebbleCaught, PebbleMissed, BeastFled, BeastJoined, BeastSmells, BeastShadow, BeastOrdered, BeastStruck, BeastPoints,
+        LessonBegan, LessonEnded, ThrustRaised, ThrustFeigned, ThrustLocked, ThrustLanded,
+        NightBegan, NightEnded, ClimberCame, ClimberHit, ClimberSlams, ClimberThrough, StoneWoke, PupilStruck, MountBell
     }
 
     public readonly struct GameEvent
@@ -173,7 +175,7 @@ namespace VanDao.Core
         public bool PlayerInvulnerable => Action == PlayerAction.Dash && ActionElapsedMs >= Tuning.DashSafeFromMs && ActionElapsedMs < Tuning.DashSafeUntilMs;
 
         /// <summary>No fight and no unfinished action, so a save holds everything that matters.</summary>
-        public bool IsSafePoint => !SoulOut && Trance == null && !Watching && !InTrial && !Chased && !Riding && !RaidOn && Batch == null && Action == PlayerAction.None && Sword == SwordLeg.None && (!DuelistAlive || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
+        public bool IsSafePoint => !SoulOut && Trance == null && !Watching && !InTrial && !Chased && !Riding && !RaidOn && Lesson == null && !NightOn && Batch == null && Action == PlayerAction.None && Sword == SwordLeg.None && (!DuelistAlive || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
 
         public bool CanTendLamp => AtLanding && PlayerAlive && !LampLit && Vec2.Distance(PlayerPos, Tuning.Lamp) <= Tuning.LampReach;
 
@@ -220,6 +222,7 @@ namespace VanDao.Core
 
             TickSoul(ref input);
             TickTrance(ref input);
+            HoldBack(ref input);
             TickBreath(PlayerAlive && input.Draw);
             TickGear();
             if (Batch != null) { TickBrew(input); input = new PlayerInput { AimPoint = InLand ? HerbsOf(Place).Furnace : PlayerPos + PlayerFacing }; } // both hands are busy
@@ -236,6 +239,7 @@ namespace VanDao.Core
             }
             TickSister();
             TickTempleFolk();
+            TickPupils();
             TickWildFolk();
             TickTide();
             TickTown();
@@ -247,6 +251,7 @@ namespace VanDao.Core
             TickFeud();
             TickInsight();
             TickCompanions();
+            TickMount();
             TickWatch();
             TickRiver();
             TickTrial();
@@ -460,6 +465,7 @@ namespace VanDao.Core
         void FallDown()
         {
             if (InTrial) { TrialDown(); return; }
+            if (NightOn) { LandDown(); return; }
             Begin(PlayerAction.Dead);
             ClearArts();
             PlayerMoving = false;

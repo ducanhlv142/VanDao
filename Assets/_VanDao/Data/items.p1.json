@@ -131,6 +131,19 @@
     {"id": "charm.letterash", "slot": "Charm", "price": 0, "effects": {"MaxQi": 30, "SlashDamage": 3, "MaxHp": -15}, "knownBy": []},
     {"id": "robe.skein", "slot": "Robe", "price": 0, "effects": {"MaxQi": 20, "DrawQi": 8, "SlowHeal": 20}, "knownBy": []},
     {"id": "charm.lastpage", "slot": "Charm", "price": 0, "effects": {"SkillBackDamage": 10, "SkillQi": -3}, "knownBy": []},
+    {"id": "weapon.trainingsword", "slot": "Weapon", "price": 0, "effects": {"SlashDamage": -8, "SlashRecoveryMs": -80, "SlashQi": 5}, "knownBy": []},
+    {"id": "weapon.carrypole", "slot": "Weapon", "price": 0, "effects": {"SlashRangeCm": 35, "SlashArc": 20, "SlashDamage": -3, "SlashWindupMs": 20}, "knownBy": []},
+    {"id": "head.novicecap", "slot": "Head", "price": 0, "effects": {"MaxQi": 12, "DrawQi": 4}, "knownBy": []},
+    {"id": "robe.hundredpatch", "slot": "Robe", "price": 0, "effects": {"MaxHp": 18, "SlowHeal": 15, "SoftStep": 1}, "knownBy": []},
+    {"id": "hands.bellrope", "slot": "Hands", "price": 0, "effects": {"SkillRangeCm": 60, "SkillBackDamage": 5}, "knownBy": []},
+    {"id": "ring.lamphook", "slot": "Ring", "price": 0, "effects": {"TendPercent": -20, "MaxQi": 8}, "knownBy": []},
+    {"id": "charm.inkstone", "slot": "Charm", "price": 0, "effects": {"EvadeQi": 6, "DashCooldownMs": 40}, "knownBy": []},
+    {"id": "belt.ricebag", "slot": "Belt", "price": 16, "effects": {"MaxHp": 12, "LoadEase": 10}, "knownBy": []},
+    {"id": "head.nightwatch", "slot": "Head", "price": 0, "effects": {"DashCooldownMs": -80, "RiposteDamage": 6}, "knownBy": []},
+    {"id": "robe.sonmon", "slot": "Robe", "price": 0, "effects": {"MaxHp": 15, "MaxQi": 15, "Poise": 1}, "knownBy": []},
+    {"id": "feet.thirtysix", "slot": "Feet", "price": 0, "effects": {"DashCm": 30, "EvadeQi": 8}, "knownBy": []},
+    {"id": "belt.oldmaster", "slot": "Belt", "price": 0, "effects": {"RiposteDamage": 12, "SlashRecoveryMs": -30}, "knownBy": []},
+    {"id": "weapon.pestle", "slot": "Weapon", "price": 0, "effects": {"SlashDamage": 13, "SlashArc": -20, "SlashWindupMs": 60, "SlashRecoveryMs": 40}, "knownBy": []},
     {"id": "weapon.oathblade", "slot": "Weapon", "price": 0, "effects": {"SlashWindupMs": -30, "SlashRecoveryMs": -40, "RiposteDamage": 8, "SlashRangeCm": -10}, "knownBy": []},
     {"id": "belt.cinder", "slot": "Belt", "price": 0, "effects": {"ToxinRoom": 2, "MaxHp": 20, "PillTime": 25}, "knownBy": []},
     {"id": "charm.fiveflag", "slot": "Charm", "price": 0, "effects": {"MaxQi": 20, "QiGuard": 4, "DrawQi": 8}, "knownBy": []},
@@ -316,6 +329,33 @@
     ],
     "wares": [
       {"id": "sky.shelf", "ownerId": "npc.vo_can.anchorer", "prop": "sky_shelf", "coins": 3, "items": ["heal.rice", "heal.powder", "feet.cloudsole", "charm.vane"]}
+    ]
+  },
+  "mount": {
+    "spots": [
+      {"id": "mount.chest", "prop": "loot_chest"},
+      {"id": "mount.basket", "prop": "loot_basket"},
+      {"id": "mount.jar", "prop": "loot_jar"},
+      {"id": "mount.altar", "prop": "loot_shrine"},
+      {"id": "mount.bundle", "prop": "loot_bundle"},
+      {"id": "mount.crate", "prop": "loot_crate"},
+      {"id": "mount.locker", "prop": "loot_chest"},
+      {"id": "mount.pot", "prop": "loot_jar"}
+    ],
+    "bundles": [
+      {"coins": 0, "items": ["weapon.trainingsword"]},
+      {"coins": 0, "items": ["weapon.carrypole"]},
+      {"coins": 0, "items": ["head.novicecap"]},
+      {"coins": 0, "items": ["robe.hundredpatch"]},
+      {"coins": 0, "items": ["hands.bellrope"]},
+      {"coins": 2, "items": ["ring.lamphook"]},
+      {"coins": 0, "items": ["charm.inkstone"]},
+      {"coins": 11, "items": []},
+      {"coins": 0, "items": ["heal.powder", "heal.rice"]},
+      {"coins": 4, "items": ["heal.powder"]}
+    ],
+    "wares": [
+      {"id": "mount.shelf", "ownerId": "npc.son_mon.cook", "prop": "loot_basket", "coins": 2, "items": ["heal.rice", "belt.ricebag"]}
     ]
   },
   "theft": {"reach": 1.2, "sight": 7, "near": 1.3},

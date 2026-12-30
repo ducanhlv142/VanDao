@@ -37,7 +37,7 @@
   ],
   "elements": {
     "feedMs": 6000, "fedCostPercent": 50, "fedPowerPercent": 150, "wheelMs": 6000, "overcomePercent": 150, "feedsPercent": 70, "ripe": 12,
-    "natures": {"boar": "Earth", "wisp": "Fire", "stone": "Earth", "mirror": "Water", "buffalo": "Earth", "scarecrow": "Wood", "crab": "Metal", "drowned": "Water", "windling": "Wood", "husk": "Fire", "tiger": "Metal", "serpent": "Water", "fox": "Fire"}
+    "natures": {"boar": "Earth", "wisp": "Fire", "stone": "Earth", "mirror": "Water", "buffalo": "Earth", "scarecrow": "Wood", "crab": "Metal", "drowned": "Water", "windling": "Wood", "husk": "Fire", "tiger": "Metal", "serpent": "Water", "fox": "Fire", "gibbon": "Wood"}
   },
   "lessons": [
     {"artId": "sword.hidden_edge", "fromId": "npc.ben_tro.duelist", "need": null, "coins": 0, "merit": 0, "days": 1},

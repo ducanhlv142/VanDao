@@ -145,7 +145,7 @@ namespace VanDao.Core
         List<Vec2> EyesBreathing()
         {
             List<Vec2> breathing = null;
-            if (Veins != null && !AtSky) for (int i = 0; i < Veins.Eyes; i++) if (HasFound(Place, i) && StateOfEye(Place, i) == EyeState.Open) (breathing ??= new List<Vec2>()).Add(VeinOf(Place).Eyes[i]);
+            if (Veins != null && OverVein) for (int i = 0; i < Veins.Eyes; i++) if (HasFound(Place, i) && StateOfEye(Place, i) == EyeState.Open) (breathing ??= new List<Vec2>()).Add(VeinOf(Place).Eyes[i]);
             return breathing ?? NoSpots;
         }
         List<Vec2> pierSpring;

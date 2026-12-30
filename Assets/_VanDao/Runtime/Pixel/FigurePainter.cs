@@ -415,6 +415,22 @@ namespace VanDao
                 Canvas.Box(-3.4f, -18, 6.8f, 3).Fill(0xFFB93A3E);
                 return;
             }
+            if (look.Body == "stepmender") // a rammer, wrapped where it meets the stone
+            {
+                Canvas.Stroke(3.6f, 3.6f, 0, -10, 0, -112).Shade(wood, 0, close, 0.3f, 0.6f);
+                Canvas.Blob(-5, -26, 5, -26, 8, -6, 6, 3, -6, 3, -8, -6).Shade(Ramp.Of(0xB4A68C), 0.5f, close);
+                foreach (float y in new[] { -20f, -12, -4 }) Canvas.Stroke(1.2f, 1.2f, -7, y, 7, y - 3).Within().Fill(Ramp.Of(0xB4A68C).Dark);
+                return;
+            }
+            if (look.Body == "torchman")
+            {
+                Canvas.Stroke(3.6f, 3.4f, 0, -20, 0, -86).Shade(wood, 0, close, 0.3f, 0.6f);
+                Canvas.Blob(-5, -84, 5, -84, 6, -96, 0, -102, -6, -96).Shade(Ramp.Of(0x4A3A3A), 0.3f, close);
+                float f = sway * 0.6f;
+                Canvas.Blob(-6, -94, 6, -94, 5 + f, -108, 1 + f * 2, -122, -4 + f, -108).Fill(0xFFF08A34);
+                Canvas.Blob(-3, -95, 3, -95, 2 + f, -104, 0.6f + f, -112, -2.4f + f, -104).Fill(0xFFFFE08A);
+                return;
+            }
             Canvas.Stroke(3.6f, 3.6f, 0, 3, 0, -146).Shade(wood, 0, close, 0.3f, 0.6f);
             Canvas.Stroke(3.6f, 3.2f, 0, -146, 2, -152, 7, -155, 12, -152, 13, -145).Shade(wood, 0.3f, close);
             Canvas.Box(-2.4f, -62, 4.8f, 9).Shade(Ramp.Of(0xCFAE66), 0, close);

@@ -408,6 +408,7 @@ namespace VanDao.Core
         void StrikeRunners(Func<Vec2, bool> reaches)
         {
             StrikeFlags(reaches);
+            StrikeClimbers(reaches);
             if (!RaidOn) return;
             foreach (Runner r in Runners)
             {

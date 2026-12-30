@@ -60,7 +60,7 @@ namespace VanDao.Core
         public const string DisciplesRobe = "robe.disciple", RiftCharm = "charm.rift", Body = "landing.body";
         public readonly List<ItemDef> Items = new List<ItemDef>();
         public readonly List<SpotDef> Spots = new List<SpotDef>();
-        public readonly List<Bundle> Bundles = new List<Bundle>(), PlainBundles = new List<Bundle>(), CoastBundles = new List<Bundle>(), TownBundles = new List<Bundle>(), SkyBundles = new List<Bundle>();
+        public readonly List<Bundle> Bundles = new List<Bundle>(), PlainBundles = new List<Bundle>(), CoastBundles = new List<Bundle>(), TownBundles = new List<Bundle>(), SkyBundles = new List<Bundle>(), MountBundles = new List<Bundle>();
         public readonly List<GiftDef> Gifts = new List<GiftDef>();
         public readonly List<string> Start = new List<string>();
         public float Reach, TheftSight, TheftNear;
@@ -169,6 +169,7 @@ namespace VanDao.Core
             ReadLand(folk.Wilds.Coast, cat.CoastBundles);
             ReadLand(folk.Wilds.Town, cat.TownBundles);
             ReadLand(folk.Wilds.Sky, cat.SkyBundles);
+            ReadLand(folk.Wilds.Mount, cat.MountBundles);
             // What lies in the hollows of a wide land, and what its people have for sale.
             void ReadLand(LandDef land, List<Bundle> bundles)
             {
@@ -207,7 +208,7 @@ namespace VanDao.Core
                 if (bundles.Count < land.Nooks) throw new DataException(open.Where + ".bundles: not enough to go round");
                 open.Done();
             }
-            foreach (string id in new[] { World.SluiceKey, World.BoatKnot, World.PaperKite, World.Compass, World.SedgeShoes, World.SeaLamp, World.NightPass, World.InkRing, World.Clapper, World.Puppet, World.NailRing, World.HammerBelt, World.VeinSeed, World.MedicineBelt, World.CauldronCharm, World.SpoonRing, World.ChalkCharm, World.CarryStrap, World.CraneShoes, World.AnchorBelt, World.AshCharm, World.SkeinRobe, World.LastPage, World.OathBlade, World.CinderBelt, World.FiveFlag, World.StakeRing, World.DoubleThread, World.CalledRing, World.SoulNeedle, World.NineCloth, World.TeaCup, World.GrassRing, World.TeaCloth, World.DogBowl, World.ShortLeash, World.OldCollar }) Once(id, "items: what is given out there"); // see Plain.cs, Coast.cs, Town.cs, Veins.cs and Alchemy.cs
+            foreach (string id in new[] { World.SluiceKey, World.BoatKnot, World.PaperKite, World.Compass, World.SedgeShoes, World.SeaLamp, World.NightPass, World.InkRing, World.Clapper, World.Puppet, World.NailRing, World.HammerBelt, World.VeinSeed, World.MedicineBelt, World.CauldronCharm, World.SpoonRing, World.ChalkCharm, World.CarryStrap, World.NightBand, World.HouseRobe, World.ReturnShoes, World.MasterBelt, World.StonePestle, World.CraneShoes, World.AnchorBelt, World.AshCharm, World.SkeinRobe, World.LastPage, World.OathBlade, World.CinderBelt, World.FiveFlag, World.StakeRing, World.DoubleThread, World.CalledRing, World.SoulNeedle, World.NineCloth, World.TeaCup, World.GrassRing, World.TeaCloth, World.DogBowl, World.ShortLeash, World.OldCollar }) Once(id, "items: what is given out there"); // see Plain.cs, Coast.cs, Town.cs, Veins.cs and Alchemy.cs
             foreach (GreatDef g in folk.Wilds.Greats.All) Once(g.PrizeId, "folk.wilds.greats");
             AlchemyDef brew = folk.Wilds.Alchemy;
             foreach (HerbDef h in brew.Herbs) if (cat.Find(h.Id)?.Herb != true) throw new DataException("folk.wilds.alchemy.herbs: no such herb among the items: " + h.Id);

@@ -678,7 +678,7 @@ namespace VanDao.Core
         public IEnumerable<(string name, Vec2 at, Side side)> FeudMarks()
         {
             World w = World;
-            if (w.Feud == null || !w.FeudBegun || !w.InLand || w.AtSky) yield break;
+            if (w.Feud == null || !w.FeudBegun || !w.OverVein) yield break;
             for (int i = 1; i < w.Veins.Eyes; i++)
                 if (w.HasFound(w.Place, i) && w.FlagsAt(w.Place, i) is Side s && s != Side.None) yield return (Fill(T("ui.feud.map_" + s.ToString().ToLowerInvariant()), HouseName(s)), w.VeinOf(w.Place).Eyes[i] + new Vec2(0, 2), s);
             if (!w.AtPlain) yield break;

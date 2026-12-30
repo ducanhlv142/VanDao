@@ -152,7 +152,7 @@ namespace VanDao.Core
 
         void TickInsight()
         {
-            if (Insight == null || Arts == null || !InLand || AtSky || Hunted) return;
+            if (Insight == null || Arts == null || !OverVein || Hunted) return;
             foreach (InsightPlace p in Insight.Places)
             {
                 if (p.Land != Place || HasFound(p)) continue;
@@ -345,7 +345,7 @@ namespace VanDao.Core
             get
             {
                 World w = World;
-                if (w.Insight == null || !w.InLand || w.AtSky) return null;
+                if (w.Insight == null || !w.OverVein) return null;
                 if (w.CanSitBehind) return T("ui.insight.todo_sitter");
                 if (w.TeaEnd == null && (w.Heard.Contains("tea_owned") || w.Heard.Contains("sat_behind"))) return T("ui.insight.todo_tea");
                 InsightPlace open = w.Insight.Places.Find(p => p.Land == w.Place && w.HasFound(p) && !w.KnowsArt(p.Command));

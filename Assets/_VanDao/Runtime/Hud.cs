@@ -292,7 +292,7 @@ namespace VanDao
 
             string todo = flow.ErrandLine ?? "", standing = flow.StandingLine;
             if (standing != null) todo += (todo == "" ? "" : "\n\n") + standing;
-            string hour = flow.TideLine ?? flow.TownLine ?? flow.SkyLine;
+            string hour = flow.TideLine ?? flow.TownLine ?? flow.SkyLine ?? flow.MountLine;
             if (hour != null) todo = hour + (todo == "" ? "" : "\n\n") + todo;
             if (flow.PillLine is string pill) todo = pill + (todo == "" ? "" : "\n\n") + todo;
             todo = flow.TrialLine ?? todo;

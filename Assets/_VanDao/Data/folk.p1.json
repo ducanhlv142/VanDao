@@ -149,7 +149,8 @@
       {"id": "drowned", "move": "cut", "hp": 105, "damage": 22, "speed": 1.8, "range": 2.6, "arcDegrees": 90, "sight": 5.5, "rush": 0, "telegraphMs": 780, "recoverMs": 850},
       {"id": "bandit", "move": "cut", "hp": 80, "damage": 12, "speed": 2.7, "range": 2.3, "arcDegrees": 100, "sight": 8, "rush": 0, "telegraphMs": 600, "recoverMs": 850},
       {"id": "windling", "move": "burst", "hp": 85, "damage": 22, "speed": 2.6, "range": 1.5, "arcDegrees": 360, "sight": 3.8, "rush": 0, "telegraphMs": 720, "recoverMs": 800},
-      {"id": "husk", "move": "cut", "hp": 125, "damage": 24, "speed": 2.5, "range": 2.4, "arcDegrees": 130, "sight": 3.8, "rush": 0, "telegraphMs": 640, "recoverMs": 900}
+      {"id": "husk", "move": "cut", "hp": 125, "damage": 24, "speed": 2.5, "range": 2.4, "arcDegrees": 130, "sight": 3.8, "rush": 0, "telegraphMs": 640, "recoverMs": 900},
+      {"id": "gibbon", "move": "charge", "hp": 90, "damage": 20, "speed": 2.9, "range": 4.6, "arcDegrees": 34, "sight": 4.2, "rush": 12, "telegraphMs": 560, "recoverMs": 1150}
     ],
     "pier": {
       "landingGate": {"x": 0.6, "y": 3.0}, "gate": {"x": 9.0, "y": 0.7}, "stand": {"x": 9.0, "y": 6.5}, "lamp": {"x": 12.2, "y": 7.8}, "stele": {"x": 5.0, "y": 1.6},
@@ -264,6 +265,47 @@
       "numbers": {
         "stride": 1.35, "sight": 7.5, "findAt": 5.5, "leashGap": 9, "leashHome": 16, "lairDays": 15, "downDays": 1, "downCoins": 2,
         "bedCoins": 3, "badBedCoins": 6, "sweepCoins": 5, "fineCoins": 4, "fineMost": 3, "roundsCoins": 6, "cuffYears": 1, "stockDays": 3
+      }
+    },
+    "mount": {
+      "width": 72, "height": 60, "scatter": 90, "nooks": 8,
+      "entry": {"x": 24.0, "y": 1.2},
+      "landmarks": [
+        {"id": "mgate", "clear": 4.8, "to": 0.26, "bodies": [{"x": -2.1, "y": 1.9, "radius": 0.55, "prop": "mount_pillar"}, {"x": 2.1, "y": 1.9, "radius": 0.55, "prop": "mount_pillar"}, {"x": -3.9, "y": 0.9, "radius": 0.45, "prop": "mount_lantern"}]},
+        {"id": "mspring", "clear": 4.4, "to": 0.26, "bodies": [{"x": 0, "y": 2.3, "radius": 1.1, "prop": "mount_spring"}, {"x": 2.9, "y": 1.6, "radius": 0.45, "prop": "mount_fern"}]},
+        {"id": "mfield", "clear": 4.8, "to": 0.26, "bodies": [{"x": -2.4, "y": 2.4, "radius": 1.2, "prop": "mount_terrace"}, {"x": 2.0, "y": 2.5, "radius": 1.2, "prop": "mount_terrace"}]},
+        {"id": "myard", "clear": 4.8, "from": 0.47, "to": 0.56, "bodies": [{"x": -3.2, "y": 1.9, "radius": 0.6, "prop": "mount_rack"}, {"x": 0.4, "y": 2.8, "radius": 0.5, "prop": "mount_dummy"}, {"x": 3.2, "y": 1.9, "radius": 0.5, "prop": "mount_dummy"}]},
+        {"id": "mrooms", "clear": 4.8, "from": 0.47, "to": 0.56, "bodies": [{"x": -1.4, "y": 2.6, "radius": 1.4, "prop": "mount_dorm"}, {"x": 2.9, "y": 2.1, "radius": 1.0, "prop": "mount_kitchen"}]},
+        {"id": "mbooks", "clear": 4.6, "from": 0.47, "to": 0.56, "bodies": [{"x": 0, "y": 2.5, "radius": 1.4, "prop": "mount_library"}, {"x": 3.4, "y": 1.0, "radius": 0.4, "prop": "mount_pine"}]},
+        {"id": "mhall", "clear": 5.0, "from": 0.81, "bodies": [{"x": 0, "y": 2.9, "radius": 1.6, "prop": "mount_hall"}, {"x": -3.6, "y": 1.2, "radius": 0.45, "prop": "mount_lantern"}, {"x": 3.6, "y": 1.2, "radius": 0.45, "prop": "mount_lantern"}]},
+        {"id": "mbell", "clear": 4.6, "from": 0.81, "bodies": [{"x": 0, "y": 2.3, "radius": 1.2, "prop": "mount_belltower"}]},
+        {"id": "mshrine", "clear": 4.6, "from": 0.81, "bodies": [{"x": 0, "y": 2.3, "radius": 1.2, "prop": "mount_shrine"}, {"x": 2.8, "y": 1.2, "radius": 0.45, "prop": "mount_pine"}]}
+      ],
+      "wood": [{"prop": "mount_pine", "radius": 0.45}, {"prop": "mount_rock", "radius": 0.5}, {"prop": "mount_bamboo", "radius": 0.5}, {"prop": "mount_lantern", "radius": 0.45}, {"prop": "mount_fern", "radius": 0.35}],
+      "lairs": ["boar", "gibbon"],
+      "people": [
+        {"home": "mgate", "person": {"id": "npc.son_mon.stepmender", "trade": "stepmender", "regionId": "region.cuu_do", "gender": "m", "work": {"x": 12.0, "y": 4.4}, "shelter": {"x": 12.0, "y": 4.4}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []}},
+        {"home": "mrooms", "person": {"id": "npc.son_mon.cook", "trade": "mountaincook", "regionId": "region.ben_tro", "gender": "f", "work": {"x": 10.4, "y": 5.1}, "shelter": {"x": 10.4, "y": 5.1}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []}}
+      ],
+      "walls": {"at": [0.36, 0.68], "apart": 1.5, "radius": 0.95, "gap": 2.1, "wave": 0.6},
+      "pupils": [
+        {"warnMs": 620, "gapMs": 480, "feintPercent": 0, "secondMs": 0, "reach": 2.7, "wide": 0.42, "lead": 0, "person": {"id": "npc.son_mon.pupil_ox", "trade": "pupil_ox", "regionId": "region.van_tan", "gender": "m", "work": {"x": 9, "y": 4}, "shelter": {"x": 9, "y": 4}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []}},
+        {"warnMs": 900, "gapMs": 620, "feintPercent": 45, "secondMs": 0, "reach": 2.7, "wide": 0.4, "lead": 0.5, "person": {"id": "npc.son_mon.pupil_storm", "trade": "pupil_storm", "regionId": "region.ben_tro", "gender": "f", "work": {"x": 9, "y": 4}, "shelter": {"x": 9, "y": 4}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []}},
+        {"warnMs": 1060, "gapMs": 760, "feintPercent": 0, "secondMs": 0, "reach": 3.1, "wide": 0.75, "lead": 0.4, "person": {"id": "npc.son_mon.pupil_pot", "trade": "pupil_pot", "regionId": "region.cuu_do", "gender": "m", "work": {"x": 9, "y": 4}, "shelter": {"x": 9, "y": 4}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []}},
+        {"warnMs": 860, "gapMs": 700, "feintPercent": 0, "secondMs": 460, "reach": 2.8, "wide": 0.4, "lead": 0, "person": {"id": "npc.son_mon.pupil_exam", "trade": "pupil_exam", "regionId": "region.van_tan", "gender": "m", "work": {"x": 9, "y": 4}, "shelter": {"x": 9, "y": 4}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []}},
+        {"warnMs": 800, "gapMs": 640, "feintPercent": 12, "secondMs": 0, "reach": 2.9, "wide": 0.42, "lead": 1, "person": {"id": "npc.son_mon.pupil_quiet", "trade": "pupil_quiet", "regionId": "region.ben_tro", "gender": "f", "work": {"x": 9, "y": 4}, "shelter": {"x": 9, "y": 4}, "sightRange": 8, "hearingRange": 12, "speed": 2, "keepsNameAfter": []}}
+      ],
+      "lesson": {"beats": 5, "pass": 3, "lockMs": 320, "stageWarnPercent": 88, "insight": 2},
+      "night": {
+        "everyDays": 8, "waitDays": 3, "pupils": 2, "climbers": 9, "more": 2, "most": 24, "gapMs": 3600, "allowed": 3, "coins": 6,
+        "stones": 3, "stoneReach": 2.4, "rootPercent": 45, "thunderMs": 3400, "mirrorMs": 4200, "mirrorBackMs": 1700,
+        "pupilReach": 2.1, "pupilReadyMs": 6500, "pupilSkillMs": 420, "holdMs": 900,
+        "thief": 3.4, "brute": 1.8, "torch": 2.3, "slamReach": 1.7, "slamMs": 700, "slamDamage": 16, "bellMs": 3000
+      },
+      "numbers": {
+        "stride": 1.35, "sight": 8, "findAt": 5.5, "leashGap": 9, "leashHome": 16, "lairDays": 15, "downDays": 1, "downCoins": 2,
+        "raiseCoins": 12, "firstDays": 1, "arriveDays": 3, "riceStart": 8, "riceMost": 40, "fieldRice": 3, "riceCoins": 4, "riceBag": 6, "insightMost": 8, "herbDays": 3, "herbMost": 4,
+        "trustStart": 5, "growDays": 360, "errandDays": 3, "stuckDays": 8, "troublePercent": 45, "errandCoins": 4, "pupilSpeed": 2.4, "restHp": 40
       }
     },
     "sky": {
@@ -509,7 +551,8 @@
       {"id": "npc.vo_can.anchorer", "regionId": "region.ben_tro", "gender": "m", "least": 22, "most": 44, "heirs": true},
       {"id": "npc.vo_can.cranekeeper", "regionId": "region.ben_tro", "gender": "f", "least": 18, "most": 38, "heirs": true},
       {"id": "npc.vo_can.gatechild", "regionId": "region.van_tan", "gender": "m", "least": 40, "most": 70, "heirs": true},
-      {"id": "npc.vo_can.sweeper", "regionId": "region.cuu_do", "gender": "m", "least": 50, "most": 90, "heirs": true}
+      {"id": "npc.vo_can.sweeper", "regionId": "region.cuu_do", "gender": "m", "least": 50, "most": 90, "heirs": true},
+      {"id": "npc.son_mon.cook", "regionId": "region.ben_tro", "gender": "f", "least": 14, "most": 30, "heirs": true}
     ]
   }
 }

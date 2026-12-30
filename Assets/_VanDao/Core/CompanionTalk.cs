@@ -153,7 +153,7 @@ namespace VanDao.Core
             get
             {
                 World w = World;
-                if (w.Beasts == null || !w.InLand || w.AtSky) return null;
+                if (w.Beasts == null || !w.OverVein) return null;
                 bool there = !w.IsHeir(w.Beasts.Keeper.Id);
                 if (there && w.KeeperEnd == null && w.Heard.Contains("keeper_owned")) return T("ui.beast.todo_end");
                 if (there && w.KeeperEnd == null && w.BeastCluesFound == 3) return T("ui.beast.todo_keeper");

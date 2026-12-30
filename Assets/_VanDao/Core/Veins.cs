@@ -187,6 +187,7 @@ namespace VanDao.Core
         {
             if (Gazing) { Gazing = false; return null; }
             if (AtSky) return "gaze_sky";
+            if (AtMount) return "gaze_mount";
             if (!InLand || !PlayerAlive) return "gaze_here";
             if (QiMilli < Veins.GazeQi * 1000 && !GazesFreely) return "no_qi";
             Gazing = true;
@@ -227,6 +228,7 @@ namespace VanDao.Core
             if (Riding) { if (OverVoid) return "ride_void"; Alight(); return null; }
             if (!HasCircuit) return "ride_realm";
             if (InTown) return "ride_town";
+            if (AtMount && !GateRaised) return "ride_mount";
             if (CratesHeld > 0) return "ride_laden";
             if (!InLand) return "ride_here";
             // On an island there is no other way to run.
@@ -500,7 +502,7 @@ namespace VanDao.Core
         public IEnumerable<(string name, Vec2 at, bool open, bool nailed)> EyeMarks()
         {
             World w = World;
-            if (w.Veins == null || !w.KnowsLand || w.Land.Def.Place == Place.Sky) yield break;
+            if (w.Veins == null || !w.KnowsLand || w.Land.Def.Place >= Place.Sky) yield break;
             Place land = w.Land.Def.Place;
             for (int i = 0; i < w.Veins.Eyes; i++)
                 if (w.HasFound(land, i)) yield return (T(EyeKey(land, i)), w.VeinOf(land).Eyes[i], w.HasOpened(land, i), i == 0 && !w.VeinPulled && !w.VeinSeated);

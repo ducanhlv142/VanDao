@@ -512,6 +512,7 @@ namespace VanDao
                 if (to == Place.Plain) yield return AmongTheFlags();
                 yield return HuntTheGreat(to == Place.Plain);
                 if (to == Place.Plain) yield return AmongTheIslands();
+                if (to == Place.Plain) yield return OnTheMountain();
                 yield return OutOfTheBody();
                 yield return WhereSomebodySat();
                 yield return WithTheYoung();
@@ -843,7 +844,7 @@ namespace VanDao
         /// <summary>The young beast of this land is won over by hands that see it as the player does. Then it eats, goes where it is sent, and on the plain the yard gets a visit.</summary>
         IEnumerator WithTheYoung()
         {
-            if (World.Beasts == null || !World.InLand || World.AtSky) yield break;
+            if (World.Beasts == null || !World.InLand || !World.OverVein) yield break;
             CompanionDef kind = World.Beasts.Kinds.Find(k => k.Bond != BondKind.Story && k.Land == World.Place);
             if (World.CompanionOf(kind.Id) == null)
             {
@@ -901,7 +902,7 @@ namespace VanDao
         /// <summary>Every place of this land where a spell can be understood: its board opens, and where the hour is right somebody sits down and follows the light. On the plain, the stall.</summary>
         IEnumerator WhereSomebodySat()
         {
-            if (World.Insight == null || !World.InLand || World.AtSky) yield break;
+            if (World.Insight == null || !World.InLand || !World.OverVein) yield break;
             foreach (InsightPlace p in World.Insight.Places)
             {
                 if (p.Land != World.Place) continue;
@@ -1144,6 +1145,103 @@ namespace VanDao
             }
             World.RehearseBag(false);
             yield return null;
+        }
+
+        /// <summary>Up the old steps, every landmark, one lesson for each pupil, the stones, and one night on the mountain. Then down again.</summary>
+        IEnumerator OnTheMountain()
+        {
+            if (World.Mount == null || !World.AtPlain) yield break;
+            yield return Safe();
+            World.RehearseHealth();
+            World.RehearseStand(World.StairAt);
+            yield return Frames(10);
+            Flow.Press(GameAction.Interact);
+            yield return null;
+            Check(World.WildThing == "stair" && Flow.Screen == GameScreen.Talk, "the foot of the steps: " + World.WildThing + ", " + Flow.Screen);
+            TalkOption up = null;
+            foreach (TalkOption o in Flow.TalkOptions) if (o.Text == Flow.T("ui.mount.climb")) up = o;
+            if (up == null) { yield return CloseBoards(); yield break; }
+            up.Pick();
+            float last = Time.realtimeSinceStartup, longest = 0;
+            for (int i = 0; i < 40; i++) { yield return null; float now = Time.realtimeSinceStartup; longest = Mathf.Max(longest, now - last); last = now; }
+            report.AppendLine($"      going up the steps, the longest frame took {longest * 1000:0} ms");
+            Check(World.AtMount, "on the mountain, not " + World.Place);
+            if (!World.AtMount) yield break;
+            World.RehearsePupils(3);
+            foreach (LandmarkDef l in World.Mount.Landmarks)
+            {
+                yield return Safe();
+                World.RehearseStand(World.LandMap.Ground.Points[l.Id]);
+                yield return Frames(10);
+                Check(World.HasSeen(l.Id), "found " + l.Id);
+                Flow.Press(GameAction.Interact);
+                yield return null;
+                if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
+            }
+            foreach (Pupil p in World.Pupils)
+            {
+                yield return Safe();
+                World.RehearseStand(World.LandMap.Ground.Points[MountDef.Yard]);
+                yield return Frames(4);
+                World.BeginLesson(p.Def.Id);
+                Check(World.Lesson != null, "a lesson with " + p.Def.Key);
+                int good = 0;
+                long of = -1;
+                Core.Vec2 side = Core.Vec2.Zero;
+                Flow.Autopilot = w =>
+                {
+                    var input = new PlayerInput { AimPoint = w.PlayerPos + w.PlayerFacing };
+                    World.LessonState l = w.Lesson;
+                    if (l == null) return input;
+                    good = Mathf.Max(good, l.Good);
+                    if (l.Phase != BeatPhase.Aim && l.Phase != BeatPhase.Lock || l.HitMs - w.TimeMs > (w.TimeMs < w.DashReadyMs ? 460 : 280)) return input;
+                    if (of != l.HitMs)
+                    {
+                        of = l.HitMs;
+                        Core.Vec2 to = (w.PlayerPos - l.With.Position).NormalizedOr(new Core.Vec2(1, 0)), yard = w.LandMap.Ground.Points[MountDef.Yard] + new Core.Vec2(0, -1.2f);
+                        side = new Core.Vec2(-to.Y, to.X);
+                        if (Core.Vec2.Distance(w.PlayerPos + side, yard) > Core.Vec2.Distance(w.PlayerPos - side, yard)) side = side * -1;
+                    }
+                    input.Move = side;
+                    input.Press = Command.Dash;
+                    return input;
+                };
+                for (int i = 0; i < 6000 && World.Lesson != null; i++) yield return null;
+                Flow.Autopilot = Still;
+                Check(World.Lesson == null && good >= 2, "out of the way of " + good + " thrusts from " + p.Def.Key);
+            }
+            for (int i = 0; i < World.StoneSpots; i++) World.RehearseStone(i, i < 3 ? WardStone.None : (WardStone)(i - 2));
+            World.RehearseNightDue();
+            yield return Safe();
+            World.RehearseStand(World.LandMap.Ground.Points[MountDef.Bell]);
+            yield return Frames(6);
+            World.BeginNight();
+            Check(World.NightOn, "a night on the mountain");
+            int lost = World.NightsLost, seen = 0;
+            Flow.Autopilot = w =>
+            {
+                Climber c = null;
+                foreach (Climber x in w.Climbing) if (!x.Gone && !x.Leaving && (c == null || w.LeftFor(x) < w.LeftFor(c))) c = x;
+                Core.Vec2 goal = c == null ? w.StepAt(0, w.StepFar(0) * 0.7f, out _) : c.Position, to = goal - w.PlayerPos;
+                Climber slam = w.Climbing.Find(x => x.SlamAtMs >= 0 && x.SlamAtMs - w.TimeMs < 260 && Core.Vec2.Distance(x.Position, w.PlayerPos) < w.Mount.SlamReach + 0.2f);
+                if (slam != null) return new PlayerInput { AimPoint = goal, Move = (w.PlayerPos - slam.Position).NormalizedOr(new Core.Vec2(1, 0)), Press = Command.Dash };
+                Core.Vec2 step = to;
+                if (to.Length > 1.2f) { var way = w.LandMap.Ways(0.35f, w.Floor).Find(w.PlayerPos, goal); if (way.Count > 0) step = way[0] - w.PlayerPos; }
+                return new PlayerInput { AimPoint = goal, Move = to.Length > 1.2f ? step.NormalizedOr(Core.Vec2.Zero) : Core.Vec2.Zero, Press = c != null && to.Length < 1.7f ? Command.Slash : Command.None };
+            };
+            for (int i = 0; i < 12000 && World.NightOn; i++) { World.RehearseHealth(); seen = Mathf.Max(seen, World.Climbing.Count); yield return null; }
+            Flow.Autopilot = Still;
+            Check(!World.NightOn && World.NightsLost == lost && seen > 5, "the night is held, " + World.NightTaken + " of " + World.NightCame + " got through");
+            yield return Frames(30);
+            yield return Safe();
+            if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
+            yield return LookAtMap();
+            yield return Safe();
+            World.RehearseStand(World.LandMap.Ground.Gates[Place.Plain]);
+            yield return Frames(10);
+            Flow.Press(GameAction.Interact);
+            yield return Frames(10);
+            Check(World.AtPlain, "down on the plain again, not " + World.Place);
         }
 
         /// <summary>Up out of the plain, over the edge on the sword, one of everything that is met up there, and down again.</summary>

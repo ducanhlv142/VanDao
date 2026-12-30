@@ -667,7 +667,7 @@ namespace VanDao.Core
         public IEnumerable<(string name, Vec2 at, bool furnace)> HerbMarks()
         {
             World w = World;
-            if (w.Alchemy == null || !w.KnowsLand || w.Land.Def.Place == Place.Sky) yield break;
+            if (w.Alchemy == null || !w.KnowsLand || w.Land.Def.Place >= Place.Sky) yield break;
             Place land = w.Land.Def.Place;
             HerbMap m = w.HerbsOf(land);
             if (w.HasFoundFurnace(land)) yield return (T("ui.furnace." + PlaceKey(land)), m.Furnace, true);

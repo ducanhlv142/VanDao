@@ -32,7 +32,7 @@ static partial class CoreTests
         {
             World w = Started("no-such-folder/slot.json", "map" + i).World;
             var all = new StringBuilder();
-            foreach (Place p in new[] { Place.Forest, Place.Slope, Place.Cave, Place.Rift, Place.Plain, Place.Coast, Place.Town, Place.Sky })
+            foreach (Place p in new[] { Place.Forest, Place.Slope, Place.Cave, Place.Rift, Place.Plain, Place.Coast, Place.Town, Place.Sky, Place.Mount })
             {
                 WildMap m = w.Map(p);
                 var said = new StringBuilder();
@@ -42,6 +42,7 @@ static partial class CoreTests
                 foreach (Vec2 v in m.Points.Values) Add(v);
                 foreach (Vec2 v in m.Nooks) Add(v);
                 if (p >= Place.Plain && p < Place.Sky) { foreach (Vec2 v in w.VeinOf(p).Eyes) Add(v); foreach (InsightPlace at in w.Insight.Places) if (at.Land == p) Add(w.SpotOf(at)); foreach (string at in p == Place.Plain ? new[] { "hut", "weasel", "bowl" } : p == Place.Coast ? new[] { "otter", "leash" } : new[] { "lampcat" }) Add(w.BeastSpot(p, at)); }
+                if (p == Place.Mount) { Add(w.StairAt); foreach (Vec2 v in w.StoneAt) Add(v); }
                 if (p == Place.Sky) { Add(w.UpdraftAt); foreach (Isle isle in w.MapOf(w.StateOf(p)).Sky.Isles) Add(isle.At + new Vec2(isle.Radius, isle.Reach(new Vec2(1, 2)))); }
                 uint hash = 2166136261;
                 foreach (char c in said.ToString()) hash = (hash ^ c) * 16777619;
@@ -342,6 +343,16 @@ static partial class CoreTests
             ("Linh thú: mọi câu có chữ, mọi hình đã vẽ, dữ liệu sai bị báo", BeastWords),
             ("Linh thú: lưu và nạp, bản lưu thật của phiên bản trước vẫn mở", BeastSaved),
             ("Yêu thú lớn: hang không dời theo chuyến xe bò", DensStayPut),
+            ("Sơn môn: 40 ngọn núi, vách kín, bậc đá thông, đá trận tới được", MountMaps),
+            ("Sơn môn: tìm đường lên, dựng cổng, người tới xin học", MountGate),
+            ("Sơn môn: chia việc, gạo, thuốc, đói thì bỏ đi, vắng lâu thì lớn", MountDays),
+            ("Sơn môn: sai xuống núi, có tin, có đứa phải đi đón", MountErrands),
+            ("Sơn môn: buổi dạy của năm đệ tử, tay sát giờ và tay hấp tấp", Lessons),
+            ("Sơn môn: đêm giữ núi, có người và không có người", Nights),
+            ("Sơn môn: người vá bậc đá, đi hết mọi nhánh", MountStory),
+            ("Sơn môn: sau một, mười, trăm năm", MountYears),
+            ("Sơn môn: mọi câu có chữ, mọi hình đã vẽ, dữ liệu sai bị báo", MountWords),
+            ("Sơn môn: lưu và nạp, bản lưu thật của phiên bản trước vẫn mở", MountSaved),
             ("Thanh chiêu: lưu và nạp, bản lưu cũ vẫn mở, tên nút nhớ riêng", BarSaved),
             ("Tên thế lực: 10 seed, mỗi seed 30 nhà, không trùng, không lặp chữ", FactionNames),
             ("Tên: cùng seed cùng tên, đổi thứ tự tạo không đổi tên", NamesStable),

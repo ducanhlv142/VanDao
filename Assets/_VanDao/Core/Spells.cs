@@ -139,7 +139,7 @@ namespace VanDao.Core
         void Practised(Command c)
         {
             int i = c - ArtCatalog.First;
-            bool meant = Hunted && !Sparring || RaidOn || ArrayOn || AtLanding && DuelistAlive && !ShadeHere && Duelist != DuelistState.Peace;
+            bool meant = Hunted && !Sparring || RaidOn || ArrayOn || NightOn || AtLanding && DuelistAlive && !ShadeHere && Duelist != DuelistState.Peace;
             if (practised[i] || !meant || practice[i] >= Elements.Ripe) return;
             practised[i] = true;
             if (++practice[i] == Elements.Ripe) Emit(EventKind.SpellRipe, PlayerPos, 0, ArtCatalog.Ids[i]);

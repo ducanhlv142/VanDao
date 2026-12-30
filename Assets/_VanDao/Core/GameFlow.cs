@@ -192,6 +192,7 @@ namespace VanDao.Core
                         case GameAction.Interact:
                             if (World.Batch != null) World.LiftLid();
                             else if (World.Riding) PressRide();
+                            else if (World.NightOn) World.RingNow();
                             else if (World.ThingInReach != RiverThing.None && !NearerToHer) TouchRiver();
                             else if (World.AtGrave) TouchGrave();
                             else if (World.CanTendLamp || World.LampInNeed >= 0) press = Command.Tend;
@@ -279,6 +280,7 @@ namespace VanDao.Core
         {
             seconds = Math.Max(0, Math.Min(seconds, 0.1)); // after a long stall the fight continues instead of jumping ahead
             MessageLeft -= (float)seconds;
+            if (Screen == GameScreen.Play) TellMountNews();
             Bar.Meet(World);
             if (Screen != GameScreen.Play) return;
             carryMs += seconds * 1000;
@@ -357,7 +359,7 @@ namespace VanDao.Core
         string Speak(string line, string id)
         {
             // The player learns exactly the names that were said, and from whom.
-            foreach (var (mark, who) in new[] { ("{self}", World.HolderOf(id)), ("{duelist}", VanDao.Core.World.DuelistId), ("{sibling}", VanDao.Core.World.DuelistId + ".sibling"), ("{student}", World.HolderOf(World.StudentId)), ("{lender}", World.Origin?.LenderId), ("{borrower}", World.Souls?.Borrower.Id), ("{swordelder}", World.Feud?.Who("swordelder")), ("{pillelder}", World.Feud?.Who("pillelder")), ("{flagmaker}", World.Feud?.Who("flagmaker")), ("{teaseller}", World.Insight?.TeaSeller.Id), ("{sitter}", World.Insight?.Sitter.Id), ("{beastkeeper}", World.Beasts?.Keeper.Id) })
+            foreach (var (mark, who) in new[] { ("{self}", World.HolderOf(id)), ("{duelist}", VanDao.Core.World.DuelistId), ("{sibling}", VanDao.Core.World.DuelistId + ".sibling"), ("{student}", World.HolderOf(World.StudentId)), ("{lender}", World.Origin?.LenderId), ("{borrower}", World.Souls?.Borrower.Id), ("{swordelder}", World.Feud?.Who("swordelder")), ("{pillelder}", World.Feud?.Who("pillelder")), ("{flagmaker}", World.Feud?.Who("flagmaker")), ("{teaseller}", World.Insight?.TeaSeller.Id), ("{sitter}", World.Insight?.Sitter.Id), ("{beastkeeper}", World.Beasts?.Keeper.Id), ("{mender}", World.Mount?.Who(MountDef.Mender)) })
             {
                 if (who == null || !line.Contains(mark)) continue;
                 string name = Session.Names.Of(who).BirthName;
@@ -398,6 +400,7 @@ namespace VanDao.Core
             : World.Trance != null ? T("ui.insight.rise")
             : World.Batch != null ? World.Batch.Turns > 0 ? T("ui.prompt.lid") : null
             : World.Riding ? T("ui.prompt.alight")
+            : World.NightOn ? World.CanRingNow ? T("ui.prompt.ring_now") : null
             : World.ThingInReach != RiverThing.None && !NearerToHer ? RiverPrompt
             : World.AtGrave ? GravePrompt
             : World.CanTendLamp && World.Action == PlayerAction.None ? T("ui.prompt.lamp")

@@ -256,7 +256,7 @@ namespace VanDao
 
         void ShowSeats(World w)
         {
-            if (w.Insight == null || !w.InLand || w.AtSky) { if (seatsOn != null) { seatsOn = null; foreach (Seat s in seats) s.View.enabled = false; } return; }
+            if (w.Insight == null || !w.InLand || !w.OverVein) { if (seatsOn != null) { seatsOn = null; foreach (Seat s in seats) s.View.enabled = false; } return; }
             if (!ReferenceEquals(seatsOn, w.LandMap)) LaySeats(w);
             foreach (Seat s in seats)
             {

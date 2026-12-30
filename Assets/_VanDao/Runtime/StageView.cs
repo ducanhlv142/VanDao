@@ -346,6 +346,7 @@ namespace VanDao
             ShowFeud(w);
             ShowSpells(w, dt);
             ShowBeasts(w, dt);
+            ShowMount(w, dt);
             ShowSky(w, dt);
             ShowQi(w, dt);
             ShowArts(w, dt);
@@ -481,10 +482,12 @@ namespace VanDao
                 one.Last = at;
                 bool turnedAway = w.Insight != null && v.Def.Id == w.Insight.Sitter.Id && !w.IsHeir(v.Def.Id), looksUp = turnedAway && w.TeaEnd == "turned"; // he does not look round for anybody
                 bool working = turnedAway && !v.Moving || v.AtWork && v.Def.Id != w.StudentId && Core.Vec2.Distance(v.Position, w.PlayerPos) > tuning.TalkRange;
-                one.Rig.Show(at, OrderAt(at.y), new Pose
+                var pose = new Pose
                 {
                     Facing = looksUp && !v.Moving ? Facing.Front : working ? one.Work.Facing : FigureRig.FacingOf(v.Facing.ToUnity()), Moving = v.Moving, Stride = one.Stride, Time = time + 0.9f * (i + 1), Tending = working && one.Work.HandsBusy
-                });
+                };
+                ArmPupil(w, v, one, ref pose);
+                one.Rig.Show(at, OrderAt(at.y), pose);
             }
         }
 

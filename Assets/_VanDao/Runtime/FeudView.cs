@@ -68,7 +68,7 @@ namespace VanDao
 
         void ShowFeud(World w)
         {
-            if (w.Feud == null || !w.InLand || w.AtSky || !w.FeudBegun) { if (feudShown) HideFeud(); return; }
+            if (w.Feud == null || !w.InLand || !w.OverVein || !w.FeudBegun) { if (feudShown) HideFeud(); return; }
             feudShown = true;
             ShowCamps(w);
             int n = 0;

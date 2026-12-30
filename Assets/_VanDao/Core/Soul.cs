@@ -125,7 +125,7 @@ namespace VanDao.Core
         // ---- leaving and coming back ----
 
         public bool HasSoulArt => Souls != null && Way != null && Realm >= Realm.Soul;
-        public string WhyNotLeave => !HasSoulArt ? "realm" : !InLand || AtSky ? "where" : !IsSafePoint ? "busy" : SoulMilli < Souls.Least * 1000 ? "weak" : null;
+        public string WhyNotLeave => !HasSoulArt ? "realm" : !InLand || AtSky || AtMount ? "where" : !IsSafePoint ? "busy" : SoulMilli < Souls.Least * 1000 ? "weak" : null;
 
         public void LeaveBody()
         {
@@ -807,7 +807,7 @@ namespace VanDao.Core
             get
             {
                 World w = World;
-                if (w.Souls == null || !w.HasSoulArt || !w.InLand || w.AtSky || w.SoulOut) return null;
+                if (w.Souls == null || !w.HasSoulArt || !w.OverVein || w.SoulOut) return null;
                 if (w.BorrowEnd == null && w.KnotsSeen > 0 && w.SoulsHelped > 0)
                     return T(w.BorrowerComes ? "ui.soul.todo_borrower" : w.KnotsSeen < SoulDef.KnotTrades.Length ? "ui.soul.todo_knots" : w.Heard.Contains("crate_child") ? "ui.soul.todo_plain" : w.CampFound ? "ui.soul.todo_crate" : "ui.soul.todo_camp");
                 return w.IsQuiet(w.Place) ? null : Fill(T("ui.soul.todo"), w.Souls.Lost.FindAll(l => l.Land == w.Place && !w.IsHelped(l)).Count);
@@ -832,7 +832,7 @@ namespace VanDao.Core
         public IEnumerable<(string name, Vec2 at)> SoulMarks()
         {
             World w = World;
-            if (w.Souls == null || !w.HasSoulArt || !w.InLand || w.AtSky) yield break;
+            if (w.Souls == null || !w.HasSoulArt || !w.OverVein) yield break;
             foreach (LostDef l in w.Souls.Lost)
                 if (l.Land == w.Place && w.HasMet(l) && !w.IsHelped(l)) yield return (T("ui.soul.name." + l.Id), w.SpotsOf(l)[0]);
             if (w.SoulOut) yield return (T("ui.soul.body"), w.PlayerPos);

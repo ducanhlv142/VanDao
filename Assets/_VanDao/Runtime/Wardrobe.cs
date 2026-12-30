@@ -77,6 +77,13 @@ namespace VanDao
         public static Look Runner(int who) => who == 0 ? new Look { Body = "runner_mother", Hair = "runner_mother", Stance = 6.5f, Broad = 0.88f, Tall = 0.94f, Habit = Habit.Plain }
             : who == 1 ? new Look { Body = "runner_old", Hair = "runner_old", Stance = 7, Broad = 0.96f, Tall = 0.92f, Habit = Habit.Plain } : new Look { Body = "runner_boy", Hair = "runner_boy", Stance = 6, Broad = 0.8f, Tall = 0.84f, Habit = Habit.Plain };
 
+        /// <summary>Whoever climbs up at night.</summary>
+        public static Look Climber(ClimberKind kind, int who) => kind == ClimberKind.Brute ? new Look { Body = "nightbrute", Hair = "nightbrute", Stance = 11, Broad = 1.22f, Tall = 1.1f, Habit = Habit.Akimbo }
+            : kind == ClimberKind.Torch ? new Look { Body = "torchman", Hair = "torchman", Pole = true, Stance = 8, Broad = 1, Tall = 1 - who % 2 * 0.05f, Habit = Habit.Pole } : new Look { Body = "nightthief", Hair = "nightthief", Stance = 7, Broad = 0.9f - who % 2 * 0.04f, Tall = 0.95f + who % 3 * 0.03f, Habit = Habit.Plain };
+
+        /// <summary>A pupil holds a wooden sword in the yard, and nothing anywhere else.</summary>
+        public static Look InTheYard(string trade) { Look k = Of(trade).Look; k.Weapon = "weapon.trainingsword"; return k; }
+
         public static Workplace Of(string trade)
         {
             switch (trade)
@@ -120,6 +127,13 @@ namespace VanDao
                 case "cranekeeper": return new Workplace { Look = new Look { Body = "cranekeeper", Hair = "cranekeeper", Stance = 6.5f, Broad = 0.86f, Tall = 1.02f, Habit = Habit.Folded }, Facing = Facing.Right };
                 case "gatechild": return new Workplace { Look = new Look { Body = "gatechild", Hair = "gatechild", Stance = 5.5f, Broad = 0.8f, Tall = 0.8f, Habit = Habit.Plain }, Facing = Facing.Front };
                 case "sweeper": return new Workplace { Look = new Look { Body = "sweeper", Hair = "sweeper", Pole = true, Stance = 6.5f, Broad = 0.94f, Tall = 1.0f, Habit = Habit.Pole }, Facing = Facing.Left };
+                case "stepmender": return new Workplace { Look = new Look { Body = "stepmender", Hair = "stepmender", Pole = true, Stance = 7, Broad = 0.98f, Tall = 0.93f, Habit = Habit.Pole }, Facing = Facing.Left };
+                case "mountaincook": return new Workplace { Look = new Look { Body = "mountaincook", Hair = "mountaincook", Stance = 7.5f, Broad = 1.02f, Tall = 0.88f, Habit = Habit.Folded }, Facing = Facing.Front };
+                case "pupil_ox": return new Workplace { Look = new Look { Body = "pupil_ox", Hair = "pupil_ox", Stance = 8, Broad = 0.94f, Tall = 0.9f, Habit = Habit.Akimbo }, Facing = Facing.Front };
+                case "pupil_storm": return new Workplace { Look = new Look { Body = "pupil_storm", Hair = "pupil_storm", Stance = 5.5f, Broad = 0.84f, Tall = 0.93f, Habit = Habit.Folded }, Facing = Facing.Front };
+                case "pupil_pot": return new Workplace { Look = new Look { Body = "pupil_pot", Hair = "pupil_pot", Stance = 11, Broad = 1.24f, Tall = 1.12f, Habit = Habit.Plain }, Facing = Facing.Front };
+                case "pupil_exam": return new Workplace { Look = new Look { Body = "pupil_exam", Hair = "pupil_exam", Stance = 6.5f, Broad = 0.9f, Tall = 1.05f, Habit = Habit.Folded }, Facing = Facing.Right };
+                case "pupil_quiet": return new Workplace { Look = new Look { Body = "pupil_quiet", Hair = "pupil_quiet", Stance = 6, Broad = 0.82f, Tall = 0.96f, Habit = Habit.Plain }, Facing = Facing.Front };
                 default: throw new DataException("Nobody has drawn the trade " + trade);
             }
         }

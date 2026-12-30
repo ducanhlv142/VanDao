@@ -161,7 +161,7 @@ namespace VanDao.Core
 
         void TickWildling()
         {
-            CompanionDef d = InLand && !AtSky ? Beasts.Kinds.Find(k => k.Bond != BondKind.Story && k.Land == Place) : null;
+            CompanionDef d = OverVein ? Beasts.Kinds.Find(k => k.Bond != BondKind.Story && k.Land == Place) : null;
             if (d == null || CompanionOf(d.Id) != null || IsShy(d.Id) || !PlayerAlive || SoulOut || RaidOn || ArrayOn || Hunted || Chased || d.Bond == BondKind.Trail && Hour != TownHour.Night) { Wild = null; return; }
             if (Wild == null || Wild.Def != d)
             {

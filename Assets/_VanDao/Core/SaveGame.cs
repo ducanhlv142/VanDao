@@ -23,7 +23,7 @@ namespace VanDao.Core
 
     public static class SaveCodec
     {
-        public const int Schema = 27; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier, 14 added seclusion and the history of the world, 15 added the plain, 16 added the coast, 17 added the town, 18 added the veins, 19 added which gear is hidden, 20 added alchemy, 21 added the cart, 22 added the three great beasts, 23 added the islands, 24 added the two houses at the eyes, 25 added the soul, 26 added how far each spell has come, 27 added companions
+        public const int Schema = 28; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier, 14 added seclusion and the history of the world, 15 added the plain, 16 added the coast, 17 added the town, 18 added the veins, 19 added which gear is hidden, 20 added alchemy, 21 added the cart, 22 added the three great beasts, 23 added the islands, 24 added the two houses at the eyes, 25 added the soul, 26 added how far each spell has come, 27 added companions, 28 added the mountain with the old gate
         public const string Content = "p0";
         const long MaxTime = 1L << 50;
 
@@ -122,7 +122,7 @@ namespace VanDao.Core
             foreach (var kv in w.Slain) slain[kv.Key.ToString()] = kv.Value;
             return new Dictionary<string, object> { ["root"] = w.Root.ToString(), ["rootDay"] = w.RootDay, ["patient"] = w.Patient.ToString(), ["patientDay"] = w.PatientDay, ["slain"] = slain, ["people"] = folk,
                 ["pier"] = new Dictionary<string, object> { ["warden"] = w.Warden.ToString(), ["day"] = w.PierDay, ["lampBroken"] = w.GuideLampBroken, ["hasRing"] = w.WardenHasRing },
-                ["plain"] = PlainOf(w), ["coast"] = CoastOf(w), ["town"] = TownOf(w), ["veins"] = VeinsOf(w), ["alchemy"] = AlchemyOf(w), ["haul"] = HaulOf(w), ["greats"] = GreatsOf(w), ["sky"] = SkyOf(w), ["feud"] = FeudOf(w), ["soul"] = new Dictionary<string, object> { ["milli"] = w.SoulMilli, ["incense"] = w.Incense, ["castDay"] = w.CastDay }, ["spells"] = SpellsOf(w), ["beasts"] = BeastsOf(w) };
+                ["plain"] = PlainOf(w), ["coast"] = CoastOf(w), ["town"] = TownOf(w), ["veins"] = VeinsOf(w), ["alchemy"] = AlchemyOf(w), ["haul"] = HaulOf(w), ["greats"] = GreatsOf(w), ["sky"] = SkyOf(w), ["mount"] = MountOf(w), ["feud"] = FeudOf(w), ["soul"] = new Dictionary<string, object> { ["milli"] = w.SoulMilli, ["incense"] = w.Incense, ["castDay"] = w.CastDay }, ["spells"] = SpellsOf(w), ["beasts"] = BeastsOf(w) };
         }
 
         static Dictionary<string, object> LandOf(LandState land)
@@ -198,6 +198,44 @@ namespace VanDao.Core
         {
             ReadLand(o, w.StateOf(Place.Sky), w.Day);
             w.RaceDay = o.Int("raceDay", -1, w.Day);
+            o.Done();
+        }
+
+        static Dictionary<string, object> MountOf(World w)
+        {
+            Dictionary<string, object> d = LandOf(w.StateOf(Place.Mount));
+            var pupils = new Dictionary<string, object>();
+            foreach (Pupil p in w.Pupils) pupils[p.Def.Key] = new Dictionary<string, object> { ["state"] = p.State.ToString(), ["job"] = p.Job.ToString(), ["skill"] = p.Skill, ["trust"] = p.Trust, ["since"] = p.Since, ["lessonDay"] = p.LessonDay, ["errandDay"] = p.ErrandDay, ["errandTo"] = p.ErrandTo.ToString(), ["errandAt"] = p.ErrandAt };
+            var stones = new List<object>();
+            foreach (WardStone s in w.Stones) stones.Add(s.ToString());
+            d["raisedDay"] = w.RaisedDay; d["nextPupilDay"] = w.NextPupilDay; d["nextRaidDay"] = w.NextRaidDay; d["rice"] = w.Rice; d["insights"] = w.Insights; d["herbs"] = w.HerbShelf; d["held"] = w.NightsHeld; d["lost"] = w.NightsLost; d["stones"] = stones; d["pupils"] = pupils;
+            return d;
+        }
+
+        static void ReadMount(JsonObject o, World w)
+        {
+            const int Many = 1000000000;
+            MountDef d = w.Mount;
+            ReadLand(o, w.StateOf(Place.Mount), w.Day);
+            w.RaisedDay = o.Int("raisedDay", -1, w.Day); w.NextPupilDay = o.Int("nextPupilDay", -1, Many); w.NextRaidDay = o.Int("nextRaidDay", -1, Many);
+            w.Rice = o.Int("rice", 0, d.RiceMost); w.Insights = o.Int("insights", 0, d.InsightMost); w.HerbShelf = o.Int("herbs", 0, d.HerbMost); w.NightsHeld = o.Int("held", 0, Many); w.NightsLost = o.Int("lost", 0, Many);
+            int n = 0;
+            foreach (object raw in o.List("stones")) { if (n >= w.Stones.Length || !Enum.TryParse(raw as string, out WardStone s) || s.ToString() != (string)raw) throw new DataException(o.Where + ".stones[" + n + "]: no such stone"); w.Stones[n++] = s; }
+            if (n != w.Stones.Length || w.StonesSet > d.Stones) throw new DataException(o.Where + ".stones: not as many as there are");
+            JsonObject all = o.Object("pupils");
+            foreach (Pupil p in w.Pupils)
+            {
+                JsonObject x = all.Object(p.Def.Key);
+                p.State = Word<PupilState>(x, "state"); p.Job = Word<PupilJob>(x, "job");
+                p.Skill = x.Int("skill", 0, World.SkillMost); p.Trust = x.Int("trust", 0, World.TrustMost); p.Since = x.Int("since", -1, w.Day); p.LessonDay = x.Int("lessonDay", -1, w.Day); p.ErrandDay = x.Int("errandDay", -1, Many);
+                p.ErrandTo = Word<Place>(x, "errandTo"); p.ErrandAt = x.StringOrNull("errandAt");
+                if (p.State != PupilState.Unseen && w.RaisedDay < 0) throw new DataException(x.Where + ".state: there is no gate to come to");
+                bool away = p.State == PupilState.Errand || p.State == PupilState.Stuck;
+                if (away && (p.ErrandTo < Place.Plain || p.ErrandTo > Place.Town) || p.State == PupilState.Stuck != (p.ErrandAt != null) || p.ErrandAt != null && w.StateOf(p.ErrandTo).Def.Landmark(p.ErrandAt) == null) throw new DataException(x.Where + ".errandAt: nobody could be there");
+                x.Done();
+            }
+            all.Done();
+            if (w.Pupils.FindAll(p => p.State == PupilState.Waiting).Count > 1) throw new DataException(o.Where + ".pupils: only one of them waits at the gate");
             o.Done();
         }
 
@@ -367,6 +405,7 @@ namespace VanDao.Core
             }
             if (schema >= 26) ReadSpells(o.Object("spells"), w);
             if (schema >= 27) ReadBeasts(o.Object("beasts"), w);
+            if (schema >= 28) ReadMount(o.Object("mount"), w);
             o.Done();
         }
 
