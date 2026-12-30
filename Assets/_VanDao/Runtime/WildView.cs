@@ -46,12 +46,13 @@ namespace VanDao
             MakeBeasts(people, fx);
             MakeMount(people, fx);
             MakeNether(people, fx);
+            MakeDream(people, fx);
         }
 
         /// <summary>Never stretched: a wide foot gets a picture of its own.</summary>
         static string WoodOf(Place p, int i, float radius) =>
-            p == Place.Forest ? i % 3 == 0 ? "wild_tree" : "wild_tree_" + i % 3 : p == Place.Slope ? radius > 0.7f ? "wild_rock_1" : "wild_rock" : p == Place.Pier ? "wild_mooring" : (p == Place.Cave ? "wild_stone" : "wild_shard") + (i % 2 == 1 ? "_1" : "");
-        Color WildSky(Place p) => p == Place.Forest ? WoodSky : p == Place.Slope ? HighSky : p == Place.Cave ? CaveSky : p == Place.Plain ? PlainSky : p == Place.Coast ? CoastSky : p == Place.Town ? TownLight(flow.World.Darkness) : p == Place.Sky ? CloudSky : p == Place.Mount ? Color.Lerp(HillSky, HillNight, hillDark) : p == Place.Nether ? NetherSky : p == Place.Pier ? PierSky : RiftSky;
+            p == Place.Forest ? i % 3 == 0 ? "wild_tree" : "wild_tree_" + i % 3 : p == Place.Slope ? radius > 0.7f ? "wild_rock_1" : "wild_rock" : p == Place.Pier ? "wild_mooring" : p == Place.Dream ? "dream_post_" + i % 4 : (p == Place.Cave ? "wild_stone" : "wild_shard") + (i % 2 == 1 ? "_1" : "");
+        Color WildSky(Place p) => p == Place.Dream ? DreamSky : p == Place.Forest ? WoodSky : p == Place.Slope ? HighSky : p == Place.Cave ? CaveSky : p == Place.Plain ? PlainSky : p == Place.Coast ? CoastSky : p == Place.Town ? TownLight(flow.World.Darkness) : p == Place.Sky ? CloudSky : p == Place.Mount ? Color.Lerp(HillSky, HillNight, hillDark) : p == Place.Nether ? NetherSky : p == Place.Pier ? PierSky : RiftSky;
 
         /// <summary>Called after the place or the whole world has changed.</summary>
         void ResetWilds(World w)
@@ -99,6 +100,7 @@ namespace VanDao
         {
             if (!w.InWilds) return;
             if (w.AtPier) { ShowPier(w); return; }
+            if (w.Dreaming) { wildThings["gate.Plain"].enabled = false; return; } // its ways on are drawn by ShowDream
             WildMap m = w.Map(w.Place);
             foreach (Place to in m.Gates.Keys)
                 wildThings["gate." + to].sprite = bank.Get(to == Place.Cave ? w.CaveOpen ? "wild_door_open" : "wild_door" : to == Place.Rift ? w.RiftOpen ? "wild_rift" : "wild_rift_shut" : w.AtSky ? "sky_updraft" + Frame(3, 7) : "wild_post");

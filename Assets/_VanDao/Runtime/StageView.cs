@@ -233,7 +233,7 @@ namespace VanDao
                 Vector2 at = e.Position.ToUnity();
                 switch (e.Kind)
                 {
-                    case EventKind.PlayerHit: playerFlash = 0.09f; if (e.Tag == "storm" || e.Tag == "shade" || e.Tag.StartsWith("warden.") || e.Tag.StartsWith("great.") || e.Tag.StartsWith("art.")) bits.Burst(Bit.Spark, 14, at + Vector2.up * Body, 2.6f, 0.4f, 0.1f); else Bleed(at, 14, (at - w.DuelistPos.ToUnity()).normalized); Hit(0.07f, 0.13f); break;
+                    case EventKind.PlayerHit: playerFlash = 0.09f; if (e.Tag == "storm" || e.Tag == "shade" || e.Tag.StartsWith("warden.") || e.Tag.StartsWith("great.") || e.Tag.StartsWith("dream.") || e.Tag.StartsWith("art.")) bits.Burst(Bit.Spark, 14, at + Vector2.up * Body, 2.6f, 0.4f, 0.1f); else Bleed(at, 14, (at - w.DuelistPos.ToUnity()).normalized); Hit(0.07f, 0.13f); break;
                     case EventKind.DuelistHit:
                         duelistFlash = 0.08f;
                         Bleed(at, 12, (at - w.PlayerPos.ToUnity()).normalized);
@@ -303,7 +303,7 @@ namespace VanDao
         public void Render(float dt)
         {
             World w = flow.World;
-            if (shownPlace != w.Place) ResetView();
+            if (shownPlace != w.Place || DreamTurned(w)) { ResetView(); if (w.Dreaming) prevPlayer = w.PlayerPos; }
             CatchArrival(w);
             time += dt;
             float alpha = flow.TickFraction;
@@ -349,6 +349,7 @@ namespace VanDao
             ShowBeasts(w, dt);
             ShowMount(w, dt);
             ShowNether(w);
+            ShowDream(w, dt);
             ShowSky(w, dt);
             ShowQi(w, dt);
             ShowArts(w, dt);
@@ -693,9 +694,11 @@ namespace VanDao
             for (int i = 0; i < mist.Length; i++)
             {
                 float span = mist[i].size.x / 5; // the picture itself, so the seam never shows
-                mist[i].enabled = !w.InLand; // it hangs over the river
+                mist[i].enabled = !w.InLand && !w.Dreaming; // it hangs over the river
                 mist[i].transform.localPosition = new Vector3((w.AtLanding ? w.Floor.X : tuning.Width) / 2 + span / 2 - Mathf.Repeat(time * (0.14f + 0.1f * i), span), mist[i].transform.localPosition.y, 0);
             }
+            rain.enabled = !w.Dreaming;
+            if (w.Dreaming) return; // it does not rain in there
             rain.GetPropertyBlock(rainBlock);
             rainBlock.SetVector("_Box", new Vector4(halfW, halfH, 0, 0));
             rainBlock.SetVector("_Drift", view.transform.position);

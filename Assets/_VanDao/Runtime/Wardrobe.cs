@@ -86,6 +86,22 @@ namespace VanDao
         /// <summary>Whoever has no name looks a little like everybody.</summary>
         public static Look Nameless(NamelessKind kind, int look) => new Look { Body = "nameless_" + (int)kind, Hair = "nameless_" + (int)kind, Stance = 6.5f, Broad = kind == NamelessKind.Runner ? 0.8f : 0.88f + look % 3 * 0.05f, Tall = kind == NamelessKind.Runner ? 0.86f : 0.94f + look % 4 * 0.03f, Habit = kind == NamelessKind.Mourner ? Habit.Folded : Habit.Plain };
 
+        /// <summary>What walks in a dream. The six that look alike wear whoever is dreaming.</summary>
+        public static Look Dreamt(ShapeKind kind, int look, string dreamer)
+        {
+            if (kind == ShapeKind.Crowd) { Look k = dreamer == DreamDef.Nobody ? Nameless(NamelessKind.Mourner, 0) : Of(dreamer == DreamDef.Own ? DreamDef.Trade : dreamer).Look; k.Weapon = null; k.Pole = false; k.Pack = null; return k; }
+            string body = "dream_" + kind.ToString().ToLowerInvariant();
+            float vary = look % 3 * 0.04f;
+            switch (kind)
+            {
+                case ShapeKind.Caller: return new Look { Body = body, Hair = body, Stance = 6, Broad = 0.82f + vary, Tall = 1.02f + vary, Habit = Habit.Folded };
+                case ShapeKind.Rusher: return new Look { Body = body, Hair = body, Stance = 9, Broad = 0.94f + vary, Tall = 0.9f + vary, Habit = Habit.Looming };
+                case ShapeKind.Heavy: return new Look { Body = body, Hair = body, Stance = 10, Broad = 1.24f, Tall = 1.08f + vary, Habit = Habit.Looming };
+                case ShapeKind.Weeper: return new Look { Body = body, Hair = body, Stance = 5.5f, Broad = 0.8f, Tall = 0.9f + vary, Habit = Habit.Folded };
+                default: return new Look { Body = body, Hair = body, Stance = 7.5f, Broad = 0.9f + vary, Tall = 0.96f + vary, Habit = Habit.Plain, Weapon = "dao" };
+            }
+        }
+
         /// <summary>A pupil holds a wooden sword in the yard, and nothing anywhere else.</summary>
         public static Look InTheYard(string trade) { Look k = Of(trade).Look; k.Weapon = "weapon.trainingsword"; return k; }
 
@@ -132,6 +148,7 @@ namespace VanDao
                 case "cranekeeper": return new Workplace { Look = new Look { Body = "cranekeeper", Hair = "cranekeeper", Stance = 6.5f, Broad = 0.86f, Tall = 1.02f, Habit = Habit.Folded }, Facing = Facing.Right };
                 case "gatechild": return new Workplace { Look = new Look { Body = "gatechild", Hair = "gatechild", Stance = 5.5f, Broad = 0.8f, Tall = 0.8f, Habit = Habit.Plain }, Facing = Facing.Front };
                 case "sweeper": return new Workplace { Look = new Look { Body = "sweeper", Hair = "sweeper", Pole = true, Stance = 6.5f, Broad = 0.94f, Tall = 1.0f, Habit = Habit.Pole }, Facing = Facing.Left };
+                case DreamDef.Trade: return new Workplace { Look = new Look { Body = "pillowseller", Hair = "pillowseller", Stance = 6.5f, Broad = 0.96f, Tall = 0.93f, Habit = Habit.Folded }, Prop = "dream_pillows", PropAt = new Vec2(1.0f, 0.2f), Facing = Facing.Front };
                 case "rower": return new Workplace { Look = new Look { Body = "rower", Hair = "rower", Pole = true, Stance = 7f, Broad = 0.9f, Tall = 0.98f, Habit = Habit.Pole }, Facing = Facing.Front };
                 case "lanternmother": return new Workplace { Look = new Look { Body = "lanternmother", Hair = "lanternmother", Stance = 6.5f, Broad = 0.94f, Tall = 0.9f, Habit = Habit.Plain }, Facing = Facing.Front, HandsBusy = true };
                 case "dikeson": return new Workplace { Look = new Look { Body = "dikeson", Hair = "dikeson", Stance = 8.5f, Broad = 1.04f, Tall = 0.98f, Habit = Habit.Akimbo }, Facing = Facing.Left };

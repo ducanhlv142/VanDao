@@ -180,7 +180,7 @@ namespace VanDao
             v.PlayOneShot(s.Clip, s.Volume * flow.Settings.Effects / Settings.Full);
         }
 
-        void Update() { if (stage != null) { float k = flow.AtTitle ? 0.8f : 1; k *= flow.Settings.Ambient / (float)Settings.Full; rain.volume = stage.Heavy ? 0.13f * k : 0; river.volume = 0.22f * k; } }
+        void Update() { if (stage != null) { float k = flow.AtTitle ? 0.8f : 1; k *= flow.Settings.Ambient / (float)Settings.Full; rain.volume = stage.Heavy && !flow.World.Dreaming ? 0.13f * k : 0; river.volume = 0.22f * k; } }
 
         static string SoundOf(Command c)
         {
@@ -327,6 +327,27 @@ namespace VanDao
                     case EventKind.NameRemembered: Play("won"); break;
                     case EventKind.KidRan: case EventKind.NetherFaint: Play("lost"); break;
                     case EventKind.EscortEnded: Play("ascend"); break;
+                    case EventKind.DreamBegan: Play("peace"); break;
+                    case EventKind.DreamRoomOpened: Play("wave"); break;
+                    case EventKind.DreamRoomCleared: Play("won"); break;
+                    case EventKind.DreamRoomLost: Play("lost"); break;
+                    case EventKind.DreamGift: Play("catch"); break;
+                    case EventKind.DreamWoke: Play(e.Tag == "whole" ? "ascend" : "out"); break;
+                    case EventKind.ShapeWinds: if (e.Tag == "heavy" || e.Tag == "rusher" || e.Tag.StartsWith("giant.")) Play("danger"); break;
+                    case EventKind.ShapeStrikes: Play(e.Tag == "heavy" || e.Tag == "giant" ? "burst" : e.Tag == "ring" ? "wave" : "strike"); break;
+                    case EventKind.ShapeHit: if (e.Tag == "tied") Play("block"); else if (e.Tag != "burn") Play("cut"); break;
+                    case EventKind.ShapeFell: Play(e.Tag == "false" ? "locked" : e.Tag == "giant" ? "ascend" : "out"); break;
+                    case EventKind.OrbLoosed: Play("throw"); break;
+                    case EventKind.OrbCut: Play("spark"); break;
+                    case EventKind.StarFell: Play("spark"); break;
+                    case EventKind.ShardCaught: Play("catch"); break;
+                    case EventKind.ShardFaded: Play("out"); break;
+                    case EventKind.LampHurt: Play("hurt"); break;
+                    case EventKind.DoubleCut: case EventKind.CrescentCut: Play("slash"); break;
+                    case EventKind.RingCut: Play("splash"); break;
+                    case EventKind.EchoStruck: Play("slash"); break;
+                    case EventKind.KnotTied: Play("locked"); break;
+                    case EventKind.KnotLoosed: Play("lit"); break;
                     case EventKind.NightBegan: Play("danger"); break;
                     case EventKind.ClimberCame: if (e.Tag == "first") Play("alert"); break;
                     case EventKind.ClimberHit: Play("cut"); break;

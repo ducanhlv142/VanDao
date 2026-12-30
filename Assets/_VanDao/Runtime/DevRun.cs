@@ -514,6 +514,7 @@ namespace VanDao
                 if (to == Place.Plain) yield return AmongTheIslands();
                 if (to == Place.Plain) yield return OnTheMountain();
                 if (to == Place.Plain) yield return OnTheFarBank();
+                if (to == Place.Plain) yield return OnThePillows();
                 yield return OutOfTheBody();
                 yield return WhereSomebodySat();
                 yield return WithTheYoung();
@@ -1407,6 +1408,79 @@ namespace VanDao
             Flow.Press(GameAction.Interact);
             yield return Frames(10);
             Check(World.AtPlain, "down on the plain again, not " + World.Place);
+        }
+
+        /// <summary>To sleep on a pillow: every kind of room, everything that walks there, every law, all three knots, one thing taken and one door gone through.</summary>
+        IEnumerator OnThePillows()
+        {
+            if (World.Dreams == null || !World.AtPlain) yield break;
+            yield return Safe();
+            World.RehearseHealth();
+            World.RehearseStand(World.PillowsAt + new Core.Vec2(-0.5f, -0.6f));
+            yield return Frames(10);
+            Flow.Press(GameAction.Interact);
+            yield return null;
+            Check(World.HasSeen("pillows") && World.TalkPartner == World.Dreams.Seller.Id && Flow.Screen == GameScreen.Talk, "the woman with the pillows: " + World.TalkPartner + ", " + Flow.Screen);
+            if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
+            yield return Safe();
+            float longest = 0;
+            int number = 1;
+            foreach (string whose in new[] { "nobody", "lampman", "noodle", "lanternsmith" })
+            {
+                World.RehearseDream(whose, 3, number++);
+                float last = Time.realtimeSinceStartup;
+                for (int i = 0; i < 20; i++) { yield return null; float now = Time.realtimeSinceStartup; longest = Mathf.Max(longest, now - last); last = now; }
+                Check(World.Dreaming && World.Place == Place.Dream, "asleep on the pillow of " + whose);
+                if (!World.Dreaming) yield break;
+                Flow.Autopilot = w =>
+                {
+                    Shape near = null;
+                    foreach (Shape s in w.Dream.Shapes) if (s.Alive && (near == null || Core.Vec2.Distance(s.Position, w.PlayerPos) < Core.Vec2.Distance(near.Position, w.PlayerPos))) near = s;
+                    Core.Vec2 to = near == null ? Core.Vec2.Zero : near.Position - w.PlayerPos;
+                    return new PlayerInput { AimPoint = near == null ? World.DreamMiddle : near.Position, Move = to.Length > 1 ? to.NormalizedOr(Core.Vec2.Zero) : Core.Vec2.Zero, Press = near != null && to.Length < 1.4f ? Command.Slash : w.TimeMs % 1500 < 20 ? Command.Dash : Command.None };
+                };
+                if (whose == "nobody")
+                    foreach (DreamRoom room in new[] { DreamRoom.Waves, DreamRoom.Lamp, DreamRoom.Shards, DreamRoom.Falling, DreamRoom.Quiet })
+                    {
+                        World.RehearseRoom(room);
+                        World.Dream.Laws.Clear();
+                        World.Dream.Laws.Add((DreamLaw)(1 + (int)room));
+                        if (room == DreamRoom.Falling) World.Dream.Laws.Add(DreamLaw.Mirror);
+                        foreach (string boon in DreamBoons.All) World.RehearseBoon(boon);
+                        if (room == DreamRoom.Waves) foreach (ShapeKind kind in new[] { ShapeKind.Cutter, ShapeKind.Caller, ShapeKind.Rusher, ShapeKind.Heavy, ShapeKind.Weeper }) World.RehearseShape(kind, new Core.Vec2(3 + 3 * (int)kind, 6));
+                        for (int i = 0; i < 240 && World.Dreaming; i++) { World.RehearseHealth(); yield return null; }
+                        Check(World.Dreaming && World.Dream.Kind == room, "a room of " + room);
+                        if (!World.Dreaming) yield break;
+                    }
+                World.RehearseRoom(DreamRoom.Knot);
+                for (int i = 0; i < 420 && World.Dreaming; i++) { World.RehearseHealth(); yield return null; }
+                Flow.Autopilot = Still;
+                Check(World.Dreaming && World.Dream.Kind == DreamRoom.Knot, "the knot of " + whose);
+                if (!World.Dreaming) yield break;
+                World.RehearseRoom(DreamRoom.Waves);
+                yield return Frames(4);
+                World.Dream.Room = 1;
+                World.RehearseClear();
+                World.RehearseStand(World.DreamMiddle);
+                yield return Frames(6);
+                Flow.Press(GameAction.Interact);
+                yield return Frames(4);
+                Check(Flow.Screen == GameScreen.Talk, "what the light holds: " + Flow.Screen);
+                Flow.Press(GameAction.Choice1);
+                yield return Frames(4);
+                Check(World.Dream.Phase == DreamPhase.Doors && World.Dream.Doors.Count == 2, "two doors: " + World.Dream.Phase);
+                Flow.Press(GameAction.Map);
+                yield return Frames(4);
+                Check(Flow.Screen == GameScreen.Talk, "the rules of this night on a board");
+                yield return CloseBoards();
+                World.RehearseStand(World.DreamDoorway);
+                yield return Frames(6);
+                World.WakeEarly();
+                yield return Frames(10);
+                Check(!World.Dreaming && World.AtPlain, "awake again, not in " + World.Place);
+                yield return Safe();
+            }
+            report.AppendLine($"      falling asleep, the longest frame took {longest * 1000:0} ms");
         }
 
         /// <summary>Over in the red boat: every place, every lamp, one of each kind that has no name, and the road with those who follow a light.</summary>
