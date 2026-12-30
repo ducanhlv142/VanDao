@@ -113,7 +113,9 @@ namespace VanDao.Core
         }
     }
 
-    public sealed class Bolt { public Vec2 Position; public long StrikeMs; public bool Locked, OnWood; }
+    public sealed class Bolt { public Vec2 Position; public long StrikeMs; public bool Locked, OnWood; public BoltSize Size; }
+    /// <summary>Great and Last fall only on whoever leaves the fourth realm, and only the ground can take them.</summary>
+    public enum BoltSize { Plain, Great, Last }
     /// <summary>What a bolt leaves in the ground for a moment. Someone who holds still and draws can take it in.</summary>
     public sealed class Spark { public Vec2 Position; public long GoneMs; public int TakenMs; }
     public sealed class QiWave { public Vec2 Position, Direction; public float Travelled; }
@@ -334,6 +336,7 @@ namespace VanDao.Core
             ClearArts();
             SparksTaken = TrialHits = Charge = 0;
             lenderSpent = guardSpent = shadeBeaten = wardSpent = stormGraced = false;
+            aidsSpent = 0;
             Shade = ShadePhase.None;
             ForgetAdept();
             beast = null;
@@ -352,9 +355,11 @@ namespace VanDao.Core
             if (BoltsLeft > 0 && TimeMs >= nextBoltMs)
             {
                 int gone = boltsAll - BoltsLeft--;
-                Bolts.Add(new Bolt { Position = StormAim, StrikeMs = TimeMs + Way.MarkMs });
-                Emit(EventKind.BoltMarked, StormAim);
-                if (Trial.TwinsFrom > 0 && !rifting && gone + 1 >= Trial.TwinsFrom)
+                BoltSize size = SizeOf(gone + 1);
+                int late = size == BoltSize.Plain ? 0 : Terrain.GreatWarnMs;
+                Bolts.Add(new Bolt { Position = StormAim, StrikeMs = TimeMs + Way.MarkMs + late, Size = size });
+                Emit(EventKind.BoltMarked, StormAim, (int)size);
+                if (Trial.TwinsFrom > 0 && !rifting && gone + 1 >= Trial.TwinsFrom && size == BoltSize.Plain) // a great one leaves no room for a second
                 {
                     // It falls where they are heading, or beside them by turns, and stays put: there is always the other side.
                     Vec2 side = (StormAim - stormStood).LengthSq > 0.0004f ? (StormAim - stormStood).NormalizedOr(new Vec2(1, 0)) : new Vec2(gone % 2 == 0 ? 1 : -1, 0);
@@ -362,7 +367,7 @@ namespace VanDao.Core
                     Bolts.Add(new Bolt { Position = at, StrikeMs = TimeMs + Way.MarkMs, Locked = true });
                     Emit(EventKind.BoltMarked, at);
                 }
-                nextBoltMs = TimeMs + (Trial.FirstGapMs + (Trial.LastGapMs - Trial.FirstGapMs) * gone / boltsAll) / TickMs * TickMs;
+                nextBoltMs = TimeMs + late + (Trial.FirstGapMs + (Trial.LastGapMs - Trial.FirstGapMs) * gone / boltsAll) / TickMs * TickMs;
                 if (Trial.ShadeAtBolt > 0 && gone + 1 == Trial.ShadeAtBolt || heartShade && !rifting && gone == 2) CallShade(); // whoever lied to themselves meets themselves early
                 if (Trial.SoulAtBolt > 0 && gone + 1 == Trial.SoulAtBolt) CallSoulOut();
             }
@@ -372,7 +377,7 @@ namespace VanDao.Core
                 if (!b.Locked)
                 {
                     b.Position = StormAim;
-                    if (b.StrikeMs - TimeMs <= Way.LockMs) LockBolt(b);
+                    if (b.StrikeMs - TimeMs <= Way.LockMs + (b.Size == BoltSize.Plain ? 0 : Terrain.GreatWarnMs / 2)) LockBolt(b);
                 }
                 if (TimeMs < b.StrikeMs) continue;
                 Bolts.RemoveAt(i--);
@@ -404,20 +409,20 @@ namespace VanDao.Core
         {
             b.Locked = true;
             for (int i = 0; i < Solid.Count; i++)
-                if (!BurntWood.Contains(i) && Vec2.Distance(Solid[i].Position, StormAim) <= Way.DrawnByWood) { BurntWood.Add(i); b.Position = Solid[i].Position; b.OnWood = true; break; }
+                if (b.Size == BoltSize.Plain && !BurntWood.Contains(i) && Vec2.Distance(Solid[i].Position, StormAim) <= Way.DrawnByWood) { BurntWood.Add(i); b.Position = Solid[i].Position; b.OnWood = true; break; }
             Emit(EventKind.BoltLocked, b.Position);
         }
 
         void Strike(Bolt b)
         {
-            Emit(EventKind.BoltStruck, b.Position);
+            Emit(EventKind.BoltStruck, b.Position, (int)b.Size);
             Sparks.Add(new Spark { Position = b.Position, GoneMs = TimeMs + Way.SparkMs });
             bool carried = WaterCarries(b.Position);
             bool body = Soul == SoulPhase.Storm && Vec2.Distance(b.Position, PlayerPos) <= Way.BoltRadius; // nobody is home to step aside
-            if (Vec2.Distance(b.Position, StormAim) > Way.BoltRadius && !carried && !body) return;
-            if (StormEvaded && !body) { Evaded(); return; }
-            if (WardTakesBolt()) return;
-            DamagePlayer(Trial.Damage, "storm");
+            if (Vec2.Distance(b.Position, StormAim) > RadiusOf(b) && !carried && !body) return;
+            if (StormEvaded && !body && b.Size != BoltSize.Last) { Evaded(); return; }
+            if (b.Size != BoltSize.Last && WardTakesBolt()) return;
+            DamagePlayer(WeightOf(b), "storm");
         }
 
         /// <summary>Nobody dies here. They are carried out, or they fall back.</summary>
@@ -427,6 +432,7 @@ namespace VanDao.Core
             if (OnRiver) { RiverDown(); return; }
             if (ArrayOn) { ArrayDown(); return; }
             if (RoadDuelling) { if (!StoodUpFor()) RoadDuelLost(); return; }
+            if (CreditorOn) { if (!StoodUpFor()) CreditorTakes(); return; }
             if (Hunted) { if (!StoodUpFor()) WildDown(); return; }
             if (GuardId != null && !guardSpent)
             {
@@ -540,7 +546,7 @@ namespace VanDao.Core
             if (warden) amount = WardenFeels(amount);
             bool great = FightsGreat, asleep = great && Shade == ShadePhase.Idle;
             if (great && (amount = GreatFeels(amount)) == 0) return;
-            amount = Burdened(amount, ShadePos);
+            amount = Benighted(Burdened(amount, ShadePos), ShadePos);
             if (FoeShield > 0 && (amount = PastShield(amount)) == 0) { if (charges) GainCharge(1); return; }
             ShadeHp = Math.Max(0, ShadeHp - amount);
             Emit(EventKind.ShadeHit, ShadePos, amount);
@@ -714,7 +720,8 @@ namespace VanDao.Core
             string text = storm ? Fill(T(w.CanBreakThrough ? "ui.vein.ready" : "ui.vein.early"), w.BoltsToCome, RealmName(w.Realm + 1)) + (w.KarmaBolts > 0 ? " " + Fill(T("ui.road.storm"), w.Grudges, w.KarmaBolts) : "") : T("ui.vein.calm");
             if (storm)
             {
-                text += "\n" + T(w.Realm == Realm.Qi ? "ui.vein.first" : w.Realm == Realm.Foundation ? "ui.vein.second" : "ui.vein.third");
+                text += "\n" + T(w.Realm == Realm.Qi ? "ui.vein.first" : w.Realm == Realm.Foundation ? "ui.vein.second" : w.Realm == Realm.Core ? "ui.vein.third" : "ui.vein.fourth");
+                if (w.Realm == Realm.Soul) text += " " + Fill(T("ui.vein.aids"), w.TrustingLands);
                 text += "\n" + T(w.HasPill ? "ui.vein.pill" : "ui.vein.no_pill") + " " + (w.GuardId == null ? T("ui.vein.no_guard") : Fill(T("ui.vein.guard"), LabelOf(w.GuardId))) + (w.Watched ? " " + T("ui.vein.lender") : "");
                 text += "\n" + BoltsText;
                 text += "\n\n" + Fill(T("ui.vein.price"), w.Gate.FailPercent, w.Gate.FailYears, w.Gate.FailDays) + (w.Gate.ScarDays == 0 ? "" : " " + Fill(T("ui.vein.price_scar"), w.Way.Gates.ScarPercent, w.Gate.ScarDays));
@@ -757,9 +764,10 @@ namespace VanDao.Core
             SayFromInsight(e);
             SayFromBeasts(e);
             SayFromPlain(e);
+            SayFromTerrain(e);
             switch (e.Kind)
             {
-                case EventKind.StormCame: Say(World.InRift ? "ui.rift.storm" : World.Realm == Realm.Qi ? "ui.storm.came_first" : World.Realm == Realm.Foundation ? "ui.storm.came_second" : "ui.storm.came_third", 7); break;
+                case EventKind.StormCame: Say(World.InRift ? "ui.rift.storm" : World.Realm == Realm.Qi ? "ui.storm.came_first" : World.Realm == Realm.Foundation ? "ui.storm.came_second" : World.Realm == Realm.Core ? "ui.storm.came_third" : "ui.storm.came_fourth", 7); break;
                 case EventKind.ShadeCame: Message = Speak(T("ui.shade." + e.Tag), null); MessageLeft = 6; break;
                 case EventKind.ShadeGone: Say(e.Tag == "" ? "ui.shade.gone" : "ui.foe." + e.Tag + ".gone", 4); break;
                 case EventKind.GuardStepped: Message = LabelOf(e.Tag) + " " + T("ui.storm.guard"); MessageLeft = 5; break;
@@ -791,6 +799,7 @@ namespace VanDao.Core
                 World w = World;
                 if (SoulHint is string soul) return soul;
                 if (TranceHint is string sit) return sit;
+                if (TerrainHint is string ground) return ground;
                 if (BeastHint is string pet) return pet;
                 if (KinStormHint is string bolts) return bolts;
                 if (w.ArrayOn) return FeudHint;

@@ -35,6 +35,7 @@ namespace VanDao.Core
         public DreamDef Dream;
         public KarmaDef Karma;
         public AdeptsDef Adepts;
+        public TerrainDef Terrain;
         public VeinsDef Veins;
         public AlchemyDef Alchemy;
         public HaulDef Haul;
@@ -109,6 +110,8 @@ namespace VanDao.Core
             d.People.Add(d.Dream.Seller);
             d.Karma = KarmaDef.Parse(o.Object("karma"));
             d.Adepts = AdeptsDef.Parse(o.Object("adepts"));
+            d.Terrain = TerrainDef.Parse(o.Object("terrain"), person);
+            d.People.Add(d.Terrain.Teacher);
             foreach (DreamerDef x in d.Dream.Dreamers) if (x.Trade != "fisher" && x.Trade != "porter" && !d.People.Exists(v => v.Trade == x.Trade)) throw new DataException(o.Where + ".dream.dreamers: nobody is the " + x.Trade);
             string Who(string trade) => (d.People.Find(v => v.Trade == trade) ?? throw new DataException(o.Where + ".people: nobody is the " + trade)).Id;
             d.CollierId = Who("collier");
@@ -293,6 +296,7 @@ namespace VanDao.Core
             ResetMount();
             ResetNether();
             ResetKarma();
+            ResetTerrain();
             Dream = null; DreamSand = DreamRuns = DreamDeep = 0;
             if (Goods == null || Wilds == null) return;
             Deal(Goods.Bundles, new StableRandom(Seed, "wilds", "finds"), Place.Crossing);
@@ -361,6 +365,7 @@ namespace VanDao.Core
         {
             LeaveHaul();
             LeaveRoad();
+            LeaveTerrain();
             QuietArray();
             QuietMount();
             QuietNether();
@@ -423,6 +428,7 @@ namespace VanDao.Core
                     if (near == null) ReachForBeasts(Try);
                     if (near == null) ReachForInsight(Try); // whatever else lies there comes first
                 }
+                if (InLand && !Hunted && !Chased && near == null) ReachForTerrain(Try);
                 if (InLand && !Hunted && !Chased) ReachForCritters(Try);
                 if (InLand && Greats != null && Beasts != null && !Hunted) { ReachForFortune(Try); ReachForSphinx(Try); }
                 return near;
@@ -477,6 +483,7 @@ namespace VanDao.Core
             Hunted = rifting = false;
             beast = null;
             if (RoadDuelling) { RoadFoeDown(); return; }
+            if (CreditorOn) { CreditorDown(); return; }
             if (RaidOn) { FighterDown(); return; }
             if (trial) { RiftWon(); return; }
             if (InLand) { LairDown(fallen); return; }
@@ -705,6 +712,7 @@ namespace VanDao.Core
             if (IsGreatThing(thing)) return GreatPrompt(thing);
             if (IsFaunaThing(thing)) return FaunaPrompt(thing);
             if (IsInsightThing(thing)) return InsightPrompt(thing);
+            if (IsTerrainThing(thing)) return TerrainPrompt(thing);
             if (IsOldThing(thing)) return T("ui.prompt.beast." + thing.Substring(9));
             if (thing == "furnace" || thing.StartsWith("herb.", StringComparison.Ordinal)) return AlchemyPrompt(thing);
             if (thing.StartsWith("mstone.", StringComparison.Ordinal)) return T("ui.prompt.wild.mstone_" + World.Stones[thing[7] - '0'].ToString().ToLowerInvariant());
@@ -728,6 +736,7 @@ namespace VanDao.Core
             if (IsGreatThing(thing)) { TouchGreat(thing); return; }
             if (IsFaunaThing(thing)) { TouchFauna(thing); return; }
             if (IsInsightThing(thing)) { TouchInsight(thing); return; }
+            if (IsTerrainThing(thing)) { TouchTerrain(thing); return; }
             if (IsOldThing(thing)) { TouchOldThing(thing.Substring(9)); return; }
             if (thing == "furnace" || thing.StartsWith("herb.", StringComparison.Ordinal)) { TouchAlchemy(thing); return; }
             if (thing == "updraft") { TouchUpdraft(); return; }
@@ -852,6 +861,7 @@ namespace VanDao.Core
             if (MountPersonLine(id) is string house) return house;
             if (NetherPersonLine(id) is string shore) return shore;
             if (PillowLine(id) is string night) return night;
+            if (SoilLine(id) is string soil) return soil;
             if (id == w.Wilds.CollierId) return T(w.ColdCollier && !w.Heard.Contains("kiln_done") ? "talk.collier.cold" : w.Heard.Contains("kiln_done") ? "talk.collier.after" : "talk.collier.waiting");
             if (id == w.Wilds.SeekerId) return T(w.Heard.Contains("seeker_in") ? "talk.seeker.home" : w.CaveOpen ? "talk.seeker.open" : "talk.seeker.waiting");
             if (w.PersonOf(id).Def.Trade != "herbalist") return null;
@@ -880,7 +890,7 @@ namespace VanDao.Core
                 Once(w.Heard.Contains("rift_saw.2"), "told_child", "talk.ask.child", "talk.luc_nghi.child");
                 return;
             }
-            if (id == Him || id == Her || d.Plain.People.Exists(v => v.Id == id) || d.Coast.People.Exists(v => v.Id == id) || d.Town.People.Exists(v => v.Id == id) || d.Sky.People.Exists(v => v.Id == id) || d.Veins.Rival(id) != null || d.Feud.People.Exists(v => v.Id == id) || d.Soul.Borrower.Id == id || w.IsTeaPerson(id) || w.IsKeeper(id) || w.IsPupil(id) || d.Mount.People.Exists(v => v.Id == id) || w.IsNetherFolk(id) || w.IsPillowSeller(id)) return;
+            if (id == Him || id == Her || d.Plain.People.Exists(v => v.Id == id) || d.Coast.People.Exists(v => v.Id == id) || d.Town.People.Exists(v => v.Id == id) || d.Sky.People.Exists(v => v.Id == id) || d.Veins.Rival(id) != null || d.Feud.People.Exists(v => v.Id == id) || d.Soul.Borrower.Id == id || w.IsTeaPerson(id) || w.IsKeeper(id) || w.IsPupil(id) || d.Mount.People.Exists(v => v.Id == id) || w.IsNetherFolk(id) || w.IsPillowSeller(id) || w.IsSoilBearer(id)) return;
             string trade = w.PersonOf(id).Def.Trade;
             if (w.IsHeir(id))
             {

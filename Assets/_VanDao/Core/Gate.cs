@@ -280,7 +280,14 @@ namespace VanDao.Core
         }
 
         /// <summary>The way from the fourth realm to the fifth has conditions of its own.</summary>
-        void NeedsOfSpirit(List<GateNeed> list) => list.Add(new GateNeed { Id = "spirit", Met = KnowsWayUp, Must = true });
+        void NeedsOfSpirit(List<GateNeed> list)
+        {
+            void Must(string id, bool met, params object[] args) => list.Add(new GateNeed { Id = id, Met = met, Must = true, Args = args });
+            if (Terrain == null || !Heard.Contains("way_told")) { Must("spirit", KnowsWayUp); return; } // hardly anybody has been there, so nobody can say what it takes before somebody has
+            Must("trust", TrustingLands >= Terrain.TrustedLands, Math.Min(TrustingLands, Terrain.TrustedLands), Terrain.TrustedLands);
+            Must("nodebt", LandsOwed.Count == 0, LandsOwed.Count);
+            Must("breath", Heard.Contains("ground_breathed"));
+        }
 
         bool HasNeeds(Predicate<GateNeed> except) => GateNeeds.TrueForAll(n => n.Met || !n.Must || except != null && except(n));
         /// <summary>Hurrying makes up for missing qi and for a missing seed. For what nobody told there is no hurrying.</summary>

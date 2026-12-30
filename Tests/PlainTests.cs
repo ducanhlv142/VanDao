@@ -103,7 +103,7 @@ static partial class CoreTests
             CloseBoard(f);
         }
         all += Walk(m.Ground.Gates[Place.Slope]);
-        Equal(9, f.Marks().Count(x => x.seen), "marks"); foreach (var x in f.Marks()) Whole(x.name);
+        Equal(9, f.Marks().Count(x => x.seen && w.Plain.Landmarks.Exists(l => l.Id == x.id)), "marks"); foreach (var x in f.Marks()) Whole(x.name);
         Whole(f.MapNote);
         Console.WriteLine("      (đi bộ qua cả chín mốc hết " + (int)all + " giây, thấy " + w.ExploreCount * 100 / (w.ExploreColumns * w.ExploreRows) + "% cánh đồng)");
         f.Press(GameAction.Interact);

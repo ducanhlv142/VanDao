@@ -351,6 +351,7 @@ namespace VanDao
             ShowNether(w);
             ShowDream(w, dt);
             ShowRoad(w, dt);
+            ShowTerrain(w, dt);
             ShowSky(w, dt);
             ShowQi(w, dt);
             ShowArts(w, dt);
@@ -401,7 +402,7 @@ namespace VanDao
             if (w.Trance != null) { p.HasBlade = false; p.Tending = true; p.Moving = false; }
             PoseBody(w, ref p);
             PoseSeat(w, ref p);
-            Vector2 seat = SeatedAt(w);
+            Vector2 seat = SeatedAt(w) + new Vector2(0, landLift);
             player.Lift = Aloft + seat.y;
             player.OverNothing = w.OverVoid;
             player.Show(playerAt + seat + new Vector2(0, Aloft - (w.Astride != null && w.Astride.Def.Id == CompanionsDef.Turtle ? 0 : SunkBy(w))), w.Riding ? OrderAt(0) + 1 : OrderAt(w.PlayerAlive ? playerAt.y : playerAt.y + 0.6f), p);

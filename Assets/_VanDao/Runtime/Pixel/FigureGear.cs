@@ -457,6 +457,7 @@ namespace VanDao
                 case "charm.pebble": c.Blob(-4.4f, 4, 4.4f, 4, 5, 10.6f, 0, 12, -5, 10.6f).Shade(Ramp.Of(0xC8503C), 0.4f, close); c.Oval(0, 3.2f, 3, 2.6f).Fill(0xFFF4F0E8); c.Dot(-1, 2.4f, 0xFFFFFFFF); c.Stroke(1, 1, -4, 9.6f, 4, 9.6f).Fill(0xFFF0C050); break;
                 case "charm.incense": c.Stroke(1.6f, 1.6f, -1.4f, 0, 1.4f, 13).Fill(0xFF8A3E34); c.Stroke(1.2f, 1.2f, -2.4f, 5.4f, 2.4f, 6.4f).Fill(0xFFF4E8C8); c.Stroke(1.2f, 1.2f, -2.2f, 7.6f, 2.6f, 8.6f).Fill(0xFFF4E8C8); c.Dot(1.6f, 13.4f, 0xFFFFB060); break;
                 case "charm.umbrella": c.Stroke(1.4f, 1.4f, 0, 0, 0, 16).Fill(0xFF8A6A48); c.Poly(-1.4f, 1, 1.4f, 1, 3.4f, 12, -3.4f, 12).Shade(Ramp.Of(0x8C7EC4), 0.5f, close); c.Stroke(1, 1, -2.6f, 7, 2.6f, 7).Fill(0xFFF0E0B8); break;
+                case "charm.secondbowl": c.Poly(-5, 7, 5, 7, 3, 12.4f, -3, 12.4f).Shade(Ramp.Of(0xE8ECF0), 0.4f, close); c.Poly(-4.4f, 1.4f, 4.4f, 1.4f, 2.6f, 6.6f, -2.6f, 6.6f).Shade(Ramp.Of(0xB8C8D8), 0.4f, close); c.Stroke(1, 1, -3.8f, 9, 3.8f, 9).Fill(0xFF3E6AA8); break;
                 case "charm.ledger": c.Poly(-3.8f, 0, 4, 0.6f, 3.6f, 12, -4.2f, 11.4f).Shade(Ramp.Of(0xEADCB8), 0.2f, close); { uint[] ink = { 0xFF3A3452, 0xFFA83A40, 0xFF3E6E5A, 0xFF6A4A7A }; for (int i = 0; i < 4; i++) c.Stroke(1, 1, -2.4f, 2.6f + i * 2.2f, 1.2f + i % 2, 2.8f + i * 2.2f).Fill(ink[i]); } break;
                 default: throw new ArgumentException("no picture of the charm " + id);
             }

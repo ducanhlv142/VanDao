@@ -91,6 +91,7 @@ namespace VanDao.Core
             MountOptions(id, list);
             NetherOptions(id, list);
             PillowOptions(id, list);
+            SoilOptions(id, list);
             AlchemyOptions(id, list);
             VeinOptions(id, list);
             PierOptions(id, list);

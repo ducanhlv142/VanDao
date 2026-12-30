@@ -229,7 +229,7 @@ namespace VanDao.Core
 
         // ---- teeth ----
 
-        bool PreyIsPlayer => Road == null && PlayerAlive && !Riding && !SoulOut && !InTrial && !Chased && !RaidOn && !NightOn && !Leading && Lesson == null && KinStorm == null && Trance == null && Batch == null && !OnWild && !(Wild != null && Wild.Engaged) && PacksAbroad;
+        bool PreyIsPlayer => Tread == null && !CreditorOn && Road == null && PlayerAlive && !Riding && !SoulOut && !InTrial && !Chased && !RaidOn && !NightOn && !Leading && Lesson == null && KinStorm == null && Trance == null && Batch == null && !OnWild && !(Wild != null && Wild.Engaged) && PacksAbroad;
 
         void TickFierce(Critter c, float far, ref Critter hunter)
         {

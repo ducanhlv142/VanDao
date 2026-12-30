@@ -454,7 +454,7 @@ namespace VanDao.Core
         /// <summary>The wide land the player is in, or was in last. This is what the map shows.</summary>
         public LandState Land => InLand ? StateOf(Place) : shownLand ?? StateOf(Place.Plain);
         internal LandState StateOf(Place p) => p == Place.Coast ? coastState ??= new LandState(Coast) : p == Place.Town ? townState ??= new LandState(Town) : p == Place.Sky ? skyState ??= new LandState(Sky) : p == Place.Mount ? mountState ??= new LandState(Mount) : p == Place.Nether ? netherState ??= new LandState(Nether) : plainState ??= new LandState(Plain);
-        LandDef LandOf(string person) => Plain == null ? null : PupilOf(person) is Pupil pupil ? pupil.State == PupilState.Stuck ? StateOf(pupil.ErrandTo).Def : Mount : Mount.People.Exists(v => v.Id == person) ? Mount : Nether.People.Exists(v => v.Id == person) ? Nether : IsLate(person) ? Plain : Plain.People.Exists(v => v.Id == person) || IsFeudFolk(person) || IsBorrower(person) || IsTeaFolk(person) || IsKeeper(person) || IsPillowSeller(person) ? Plain : Coast.People.Exists(v => v.Id == person) ? Coast : Town.People.Exists(v => v.Id == person) ? Town : Sky.People.Exists(v => v.Id == person) ? Sky : Veins.Rival(person) is RivalDef r ? StateOf(r.Land).Def : null;
+        LandDef LandOf(string person) => Plain == null ? null : PupilOf(person) is Pupil pupil ? pupil.State == PupilState.Stuck ? StateOf(pupil.ErrandTo).Def : Mount : Mount.People.Exists(v => v.Id == person) ? Mount : Nether.People.Exists(v => v.Id == person) ? Nether : IsLate(person) ? Plain : Plain.People.Exists(v => v.Id == person) || IsFeudFolk(person) || IsBorrower(person) || IsTeaFolk(person) || IsKeeper(person) || IsPillowSeller(person) || IsSoilBearer(person) ? Plain : Coast.People.Exists(v => v.Id == person) ? Coast : Town.People.Exists(v => v.Id == person) ? Town : Sky.People.Exists(v => v.Id == person) ? Sky : Veins.Rival(person) is RivalDef r ? StateOf(r.Land).Def : null;
 
         public PlainMap MapOf(LandState land)
         {
@@ -512,7 +512,7 @@ namespace VanDao.Core
             }
         }
 
-        Vec2 LandSpotOf(VillagerDef v) => PupilOf(v.Id) is Pupil pupil ? pupil.Position : IsLate(v.Id) ? LateSpot : v.Trade == NetherDef.Rower ? Nether.Entry + RowerStands : IsCarter(v.Id) ? CarterAt : IsFeudFolk(v.Id) ? FeudCamp(v.Trade) + CampSpot : IsTeaFolk(v.Id) ? TeaSpotOf(v.Id) : IsKeeper(v.Id) ? KeeperSpot : IsPillowSeller(v.Id) ? PillowsAt : IsBorrower(v.Id) ? CampAt + new Vec2(0.55f, -0.45f) : Veins.Rival(v.Id) is RivalDef r ? VeinOf(r.Land).Eyes[SeatOf(r)] + BesideEye : LandMap.Ground.Points[AtPlain ? Plain.Homes.TryGetValue(v.Id, out string home) ? home : PeddlerAt : AtCoast ? CoastHomeOf(v) : AtSky ? SkyHeld && v.Trade == "sweeper" ? SkyDef.Root : Sky.Homes[v.Id] : AtMount ? Mount.Homes[v.Id] : AtNether ? Nether.Homes[v.Id] : Town.Homes[v.Id]] + v.Work - new Vec2(Tuning.Width / 2, Tuning.WaterEdgeY / 2);
+        Vec2 LandSpotOf(VillagerDef v) => PupilOf(v.Id) is Pupil pupil ? pupil.Position : IsLate(v.Id) ? LateSpot : v.Trade == NetherDef.Rower ? Nether.Entry + RowerStands : IsCarter(v.Id) ? CarterAt : IsFeudFolk(v.Id) ? FeudCamp(v.Trade) + CampSpot : IsTeaFolk(v.Id) ? TeaSpotOf(v.Id) : IsKeeper(v.Id) ? KeeperSpot : IsPillowSeller(v.Id) ? PillowsAt : IsSoilBearer(v.Id) ? LieSpot(Place.Plain, TeacherSpot) : IsBorrower(v.Id) ? CampAt + new Vec2(0.55f, -0.45f) : Veins.Rival(v.Id) is RivalDef r ? VeinOf(r.Land).Eyes[SeatOf(r)] + BesideEye : LandMap.Ground.Points[AtPlain ? Plain.Homes.TryGetValue(v.Id, out string home) ? home : PeddlerAt : AtCoast ? CoastHomeOf(v) : AtSky ? SkyHeld && v.Trade == "sweeper" ? SkyDef.Root : Sky.Homes[v.Id] : AtMount ? Mount.Homes[v.Id] : AtNether ? Nether.Homes[v.Id] : Town.Homes[v.Id]] + v.Work - new Vec2(Tuning.Width / 2, Tuning.WaterEdgeY / 2);
         /// <summary>Goods stand next to whoever sells them.</summary>
         Vec2 WaresAt(SpotDef s) => PersonOf(s.OwnerId).Position + new Vec2(1.15f, 0.25f);
 
@@ -537,7 +537,7 @@ namespace VanDao.Core
         }
 
         /// <summary>A step on an open road is longer, as long as nothing is behind.</summary>
-        float Stride => !InLand ? DreamStride : Riding ? Land.Def.Stride * Veins.RideSpeed : Saddled ? Land.Def.Stride * SteedStride * Wading * (Rooted ? Feud.SlowFactor : 1) : (InTrial || RaidOn || Lesson != null || RoadPlaying && Road.Doing.Play == RoadPlay.Guard ? 1 : Chased ? Town.RunStride : Land.Def.Stride) * Wading * Laden * (Rooted ? Feud.SlowFactor : 1) * NetherDrag;
+        float Stride => !InLand ? DreamStride : Riding ? Land.Def.Stride * Veins.RideSpeed : Saddled ? Land.Def.Stride * SteedStride * Wading * (Rooted ? Feud.SlowFactor : 1) : (InTrial || RaidOn || Lesson != null || Tread != null || RoadPlaying && Road.Doing.Play == RoadPlay.Guard ? 1 : Chased ? Town.RunStride : Land.Def.Stride) * Wading * Laden * (Rooted ? Feud.SlowFactor : 1) * NetherDrag;
 
         public bool IsLairEmpty(int i) => LairDays.TryGetValue(i, out int day) && Day - day < LairRest || KeptQuiet(i);
         /// <summary>The lair whose beast is awake or closest to waking, or -1.</summary>
@@ -545,7 +545,7 @@ namespace VanDao.Core
 
         void TickLairs()
         {
-            if (Way == null || RivalId != null || RoadHolds || RaidOn || ArrayOn || NightOn || Lesson != null || Leading) return;
+            if (Way == null || RivalId != null || RoadHolds || CreditorOn || Tread != null || RaidOn || ArrayOn || NightOn || Lesson != null || Leading) return;
             List<(Vec2 at, string foe)> lairs = LandMap.Lairs;
             LandDef def = Land.Def;
             if (Hunted)
@@ -601,6 +601,7 @@ namespace VanDao.Core
             LandDef def = Land.Def;
             if (RaidOn) RaidLost();
             LeaveRoad();
+            LeaveTerrain();
             NightLost();
             EndTrial();
             QuietSteed();
@@ -887,6 +888,19 @@ namespace VanDao.Core
             if (w.Land.Def.Place == Place.Plain && w.Mount != null && (w.HasSeen("stair") || w.HasHeardOf("stair"))) yield return ("stair", T("ui.mark.stair"), w.StairAt, w.HasSeen("stair"));
             if (w.Land.Def.Place == Place.Plain && w.Nether != null && (w.HasSeen("ford") || w.HasHeardOf("ford"))) yield return ("ford", T("ui.mark.ford"), w.FordAt, w.HasSeen("ford"));
             if (w.Land.Def.Place == Place.Plain && w.Dreams != null && (w.HasSeen("pillows") || w.HasHeardOf("pillows"))) yield return ("pillows", T("ui.mark.pillows"), w.PillowsAt, w.HasSeen("pillows"));
+            foreach (var m in TerrainMarks()) yield return m;
+        }
+
+        /// <summary>Where the ground listens, and the few things that have to do with a hill.</summary>
+        IEnumerable<(string id, string name, Vec2 at, bool seen)> TerrainMarks()
+        {
+            World w = World;
+            Place land = w.Land.Def.Place;
+            if (w.Terrain == null) yield break;
+            for (int i = 0; i < VanDao.Core.World.LiesInLand; i++) if (w.HasFoundLie(land, i)) yield return ("lie." + i, T("ui.mark.lie"), w.LieSpot(land, "lie." + i), true);
+            if (land == Place.Plain && !w.HasGone(w.Terrain.Teacher.Id) && (w.HasSeen("soilbearer") || w.HasHeardOf("soilbearer"))) yield return ("soilbearer", T("ui.mark.soilbearer"), w.LieSpot(land, VanDao.Core.World.TeacherSpot), w.HasSeen("soilbearer"));
+            string spot = land == Place.Plain ? VanDao.Core.World.MoundSpot : land == Place.Town ? VanDao.Core.World.StoneSpot : land == Place.Mount ? VanDao.Core.World.HollowSpot : null;
+            if (spot != null && w.HasSeen(spot)) yield return (spot, T("ui.mark." + spot), w.LieSpot(land, spot), true);
         }
 
         public string MapNote
@@ -896,7 +910,7 @@ namespace VanDao.Core
                 World w = World;
                 if (w.Plain == null || !w.KnowsLand) return T("ui.map.none");
                 int seen = 0, cells = w.ExploreColumns * w.ExploreRows;
-                foreach (var m in Marks()) if (m.seen && m.id != "updraft" && m.id != "stair" && m.id != "ford" && m.id != "pillows" && m.id != "road") seen++;
+                foreach (var m in Marks()) if (m.seen && w.Land.Def.Landmarks.Exists(l => l.Id == m.id)) seen++;
                 return T("ui.map.land." + w.Land.Def.Key) + Fill(T("ui.map.note"), w.ExploreCount * 100 / cells, seen, w.Land.Def.Landmarks.Count) + (w.InLand ? "" : "\n" + T("ui.map.away"));
             }
         }

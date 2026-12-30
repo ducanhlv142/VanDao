@@ -270,6 +270,7 @@ namespace VanDao
             if (standing != null) todo += (todo == "" ? "" : "\n\n") + standing;
             string hour = flow.TideLine ?? flow.TownLine ?? flow.SkyLine ?? flow.MountLine ?? flow.NetherLine ?? flow.DreamLine;
             if (hour != null) todo = hour + (todo == "" ? "" : "\n\n") + todo;
+            if (flow.LandLine is string land) todo += (todo == "" ? "" : "\n\n") + land;
             if (flow.PillLine is string pill) todo = pill + (todo == "" ? "" : "\n\n") + todo;
             todo = flow.TrialLine ?? todo;
             RenderBrew();

@@ -189,7 +189,10 @@
     {"id": "charm.pebble", "slot": "Charm", "price": 0, "effects": {"EvadeQi": 4, "SoftStep": 20}, "knownBy": []},
     {"id": "charm.incense", "slot": "Charm", "price": 0, "effects": {"DrawQi": 9, "QiGuard": 3}, "knownBy": []},
     {"id": "charm.umbrella", "slot": "Charm", "price": 0, "effects": {"BoltWard": 1, "MaxHp": 8}, "knownBy": []},
-    {"id": "charm.ledger", "slot": "Charm", "price": 0, "effects": {"LastStand": 1, "MaxHp": 12, "MaxQi": 12}, "knownBy": []}
+    {"id": "charm.ledger", "slot": "Charm", "price": 0, "effects": {"LastStand": 1, "MaxHp": 12, "MaxQi": 12}, "knownBy": []},
+    {"id": "charm.secondbowl", "slot": "Charm", "price": 0, "effects": {"MaxHp": 20, "SlowHeal": 1}, "knownBy": []},
+    {"id": "belt.basketrope", "slot": "Belt", "price": 0, "effects": {"MaxQi": 14, "Poise": 1}, "knownBy": []},
+    {"id": "feet.onesided", "slot": "Feet", "price": 0, "effects": {"DashCooldownMs": -200, "EvadeQi": 4}, "knownBy": []}
   ],
   "start": ["weapon.plain", "robe.road", "feet.straw"],
   "spots": [
