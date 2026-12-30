@@ -48,7 +48,7 @@ namespace VanDao.Core
         LessonBegan, LessonEnded, ThrustRaised, ThrustFeigned, ThrustLocked, ThrustLanded,
         NightBegan, NightEnded, ClimberCame, ClimberHit, ClimberSlams, ClimberThrough, StoneWoke, PupilStruck, MountBell,
         LampShaded, LampBared, PostLit, ColdNear, NetherFaint, NamelessNear, NamelessClings, NamelessShaken, NamelessCut, NameRemembered, EscortBegan, EscortEnded, KidHeld, KidFreed, KidRan, KidBack, KidsMissing,
-        CritterCurious, CritterFled, CritterHowls, CritterCrouches, CritterHit, CritterDown, RareOmen, RareProud, KeeperPulls, KeeperGrows,
+        CritterCurious, CritterFled, CritterHowls, CritterCrouches, CritterHit, CritterDown, RareOmen, RareProud, KeeperPulls, KeeperGrows, SphinxWakes, SphinxNods, SphinxShuts, SphinxGives,
         DreamBegan, DreamRoomOpened, DreamRoomCleared, DreamRoomLost, DreamGift, DreamWoke, ShapeRose, ShapeWinds, ShapeStrikes, ShapeHit, ShapeFell, OrbLoosed, OrbCut, StarWarned, StarFell, ShardCaught, ShardFaded, LampHurt, DoubleCut, RingCut, CrescentCut, EchoStruck, KnotTied, KnotLoosed
     }
 

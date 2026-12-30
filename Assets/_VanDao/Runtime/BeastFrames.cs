@@ -19,7 +19,7 @@ namespace VanDao
 
         public BeastFrames()
         {
-            foreach (var some in new[] { Divine.Legends(), Divine.Wardens9(), Divine.Little(), Divine.Plainly() }) foreach (var kv in some) painters[kv.Key] = kv.Value;
+            foreach (var some in new[] { Divine.Legends(), Divine.Wardens9(), Divine.Little(), Divine.Plainly(), Divine.Apart() }) foreach (var kv in some) painters[kv.Key] = kv.Value;
         }
 
         public bool Has(string kind) => painters.ContainsKey(kind);

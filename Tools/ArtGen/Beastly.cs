@@ -18,7 +18,7 @@ static partial class ArtGen
     }
     static void LittleSheet(string file)
     {
-        PixelCanvas s = Paper(640, 560, 0xFF5E7058); int y = 6; foreach (var kv in Divine.Little()) { int x = 6, tall = 0; foreach (var (age, gait, t) in new[] { (0, "stand", 0f), (1, "stand", 0f), (1, "stand", 0.75f), (1, "walk", 0.25f), (1, "run", 0.25f), (1, "run", 0.75f), (1, "act", 0.25f), (3, "stand", 0f) }) { var (c, _, _) = Divine.Legend(kv.Value, age, gait, t); Lay(s, c, x, y); x += c.W + 10; tall = Math.Max(tall, c.H); } y += tall + 6; }
+        PixelCanvas s = Paper(640, 860, 0xFF5E7058); int y = 6; foreach (var kv in Divine.Little()) { int x = 6, tall = 0; foreach (var (age, gait, t) in new[] { (0, "stand", 0f), (1, "stand", 0f), (1, "stand", 0.75f), (1, "walk", 0.25f), (1, "run", 0.25f), (1, "run", 0.75f), (1, "act", 0.25f), (3, "stand", 0f) }) { var (c, _, _) = Divine.Legend(kv.Value, age, gait, t); Lay(s, c, x, y); x += c.W + 10; tall = Math.Max(tall, c.H); } y += tall + 6; }
         foreach (var kv in Divine.Plainly()) { int x = 6, tall = 0; foreach (var (gait, t) in new[] { ("stand", 0f), ("walk", 0.25f), ("run", 0f), ("run", 0.5f), ("act", 0f) }) { var (c, _, _) = Divine.Legend(kv.Value, 1, gait, t); Lay(s, c, x, y); x += c.W + 8; tall = Math.Max(tall, c.H); } y += tall + 4; }
         Png(file, s.Px, s.W, s.H, 2);
     }
@@ -26,6 +26,11 @@ static partial class ArtGen
     static void FormSheet(string file, string[] ids)
     {
         PixelCanvas s = Paper(1020, 190 * ((ids.Length + 1) / 2) + 10, 0xFF5E7058); var all = Divine.Legends(); int n = 0; foreach (string id in ids) { int x = 6 + n % 2 * 510, y = 8 + n / 2 * 190; foreach (var (age, gait, t) in new[] { (0, "stand", 0f), (1, "stand", 0f), (1, "run", 0.3f) }) { var (c, _, _) = Divine.Legend(all[id], age, gait, t); Lay(s, c, x, y + Math.Max(0, 176 - c.H)); x += c.W + 2; } n++; }
+        Png(file, s.Px, s.W, s.H, 2);
+    }
+    static void ApartSheet(string file)
+    {
+        PixelCanvas s = Paper(620, 760, 0xFF5E7058); int y = 6; foreach (var kv in Divine.Apart()) { int x = 6, tall = 0; foreach (var (gait, t) in kv.Key == "sphinx" ? new[] { ("stand", 0f), ("stand", 0.75f), ("act", 0f) } : new[] { ("stand", 0f), ("stand", 0.5f) }) { var (c, _, _) = Divine.Legend(kv.Value, 1, gait, t); Lay(s, c, x, y); x += c.W + 8; tall = Math.Max(tall, c.H); } y += tall + 8; }
         Png(file, s.Px, s.W, s.H, 2);
     }
     static void FortuneArt()
@@ -51,7 +56,7 @@ static partial class ArtGen
     /// <summary>Somebody on the back of each, to see whether they sit there. The ruler has a mark every ten pixels.</summary>
     static void SeatSheet(string file, int age, string gait)
     {
-        PixelCanvas s = Paper(1290, 1130, 0xFF5E7058); int n = 0;
+        PixelCanvas s = Paper(1290, 1400, 0xFF5E7058); int n = 0;
         foreach (var kv in Divine.Legends())
         {
             int x = 90 + n % 6 * 215, y = 175 + n++ / 6 * 275; var (c, px, py) = Divine.Legend(kv.Value, age, gait, 0.25f); Lay(s, c, x - px, y - py);

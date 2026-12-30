@@ -31,14 +31,15 @@ namespace VanDao.Core
     public sealed class CompanionsDef
     {
         public const string Hut = "hut", Bowl = "bowl", Leash = "leash", Weasel = "weasel", Otter = "otter", Cat = "lampcat", Dog = "dog", Horse = "reedhorse", Toad = "raintoad", Turtle = "stoneturtle", Rooster = "rooster", Deer = "mossdeer", Pangolin = "pangolin", Carp = "cloudcarp";
-        public const string Fox = "ninetails", Unicorn = "unicorn", Tiger = "whitetiger", Wolf = "moonwolf", Dragon = "azuredragon", Phoenix = "phoenix", Kunpeng = "kunpeng", Pegasus = "pegasus", Griffin = "griffin", Sleipnir = "sleipnir", EmberFox = "emberfox", NightFox = "nightfox", FrostFox = "frostfox", BlossomFox = "blossomfox", JadeFox = "jadefox", GoldFox = "goldfox", GoldDragon = "golddragon", WhiteDragon = "whitedragon", RedDragon = "reddragon", BlackDragon = "blackdragon", YingLong = "yinglong", Wyrm = "wyrm", FrostWyrm = "frostwyrm", Rabbit = "rabbit", Panda = "redpanda", Tabby = "tabby", Duckling = "duckling";
+        public const string Fox = "ninetails", Unicorn = "unicorn", Tiger = "whitetiger", Wolf = "moonwolf", Dragon = "azuredragon", Phoenix = "phoenix", Kunpeng = "kunpeng", Pegasus = "pegasus", Griffin = "griffin", Sleipnir = "sleipnir", EmberFox = "emberfox", NightFox = "nightfox", FrostFox = "frostfox", BlossomFox = "blossomfox", JadeFox = "jadefox", GoldFox = "goldfox", GoldDragon = "golddragon", WhiteDragon = "whitedragon", RedDragon = "reddragon", BlackDragon = "blackdragon", YingLong = "yinglong", Wyrm = "wyrm", FrostWyrm = "frostwyrm", BlackWarrior = "xuanwu", Elephant = "ninetusk", RedMane = "ninemane", Nghe = "nghe", LacBird = "lacbird", RainbowDeer = "ninedeer", Quetzal = "quetzal", Capybara = "capybara", Owlet = "owlet", Hedgehog = "hedgehog", Rabbit = "rabbit", Panda = "redpanda", Tabby = "tabby", Duckling = "duckling";
         static readonly Dictionary<string, (Place land, BondKind bond)> Known = new Dictionary<string, (Place, BondKind)>
         {
             [Weasel] = (Place.Plain, BondKind.Creep), [Otter] = (Place.Coast, BondKind.Catch), [Cat] = (Place.Town, BondKind.Trail), [Dog] = (Place.Plain, BondKind.Story), [Horse] = (Place.Plain, BondKind.Buck), [Toad] = (Place.Plain, BondKind.Breathe),
             [Turtle] = (Place.Coast, BondKind.Push), [Rooster] = (Place.Town, BondKind.Chase), [Deer] = (Place.Mount, BondKind.Echo), [Pangolin] = (Place.Mount, BondKind.Dodge), [Carp] = (Place.Sky, BondKind.Swim),
             [Fox] = (Place.Plain, BondKind.Chase), [Unicorn] = (Place.Plain, BondKind.Echo), [Sleipnir] = (Place.Plain, BondKind.Buck), [Phoenix] = (Place.Coast, BondKind.Breathe), [Pegasus] = (Place.Coast, BondKind.Buck), [Tiger] = (Place.Mount, BondKind.Dodge), [Wolf] = (Place.Mount, BondKind.Echo), [Griffin] = (Place.Mount, BondKind.Dodge), [Dragon] = (Place.Sky, BondKind.Swim), [Kunpeng] = (Place.Sky, BondKind.Swim),
             [EmberFox] = (Place.Plain, BondKind.Dodge), [NightFox] = (Place.Town, BondKind.Chase), [FrostFox] = (Place.Mount, BondKind.Dodge), [BlossomFox] = (Place.Coast, BondKind.Echo), [JadeFox] = (Place.Mount, BondKind.Echo), [GoldFox] = (Place.Coast, BondKind.Chase), [GoldDragon] = (Place.Sky, BondKind.Swim), [WhiteDragon] = (Place.Coast, BondKind.Breathe), [RedDragon] = (Place.Plain, BondKind.Dodge), [BlackDragon] = (Place.Mount, BondKind.Dodge), [YingLong] = (Place.Sky, BondKind.Swim), [Wyrm] = (Place.Mount, BondKind.Buck), [FrostWyrm] = (Place.Coast, BondKind.Buck),
-            [Rabbit] = (Place.Plain, BondKind.Pet), [Duckling] = (Place.Coast, BondKind.Pet), [Tabby] = (Place.Town, BondKind.Pet), [Panda] = (Place.Mount, BondKind.Pet)
+            [BlackWarrior] = (Place.Coast, BondKind.Breathe), [Elephant] = (Place.Plain, BondKind.Buck), [RedMane] = (Place.Mount, BondKind.Buck), [Nghe] = (Place.Town, BondKind.Chase), [LacBird] = (Place.Coast, BondKind.Echo), [RainbowDeer] = (Place.Mount, BondKind.Echo), [Quetzal] = (Place.Sky, BondKind.Swim),
+            [Capybara] = (Place.Coast, BondKind.Pet), [Owlet] = (Place.Town, BondKind.Pet), [Hedgehog] = (Place.Plain, BondKind.Pet), [Rabbit] = (Place.Plain, BondKind.Pet), [Duckling] = (Place.Coast, BondKind.Pet), [Tabby] = (Place.Town, BondKind.Pet), [Panda] = (Place.Mount, BondKind.Pet)
         };
         public KinDef Kin;
         public FaunaBook Fauna;
@@ -545,7 +546,14 @@ namespace VanDao.Core
                 case CompanionsDef.FrostWyrm: return AllyAct.Splash;
                 case CompanionsDef.BlossomFox:
                 case CompanionsDef.GoldDragon: return AllyAct.Mend;
+                case CompanionsDef.BlackWarrior:
                 case CompanionsDef.JadeFox: return AllyAct.Shield;
+                case CompanionsDef.Elephant: return AllyAct.Ram;
+                case CompanionsDef.RedMane: return AllyAct.Blaze;
+                case CompanionsDef.Nghe:
+                case CompanionsDef.LacBird: return AllyAct.Crow;
+                case CompanionsDef.RainbowDeer: return AllyAct.Mend;
+                case CompanionsDef.Quetzal: return AllyAct.Wave;
                 case CompanionsDef.WhiteDragon:
                 case CompanionsDef.YingLong: return AllyAct.Wave;
                 case CompanionsDef.BlackDragon: return AllyAct.Rain;

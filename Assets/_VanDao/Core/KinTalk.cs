@@ -60,6 +60,7 @@ namespace VanDao.Core
                 if (unseen > told) line += "; " + Fill(T("ui.kin.rare_left"), unseen - told);
                 text += "\n" + T(rare ? "ui.kin.land.rare" : "ui.kin.land.pets") + " " + line + ".";
             }
+            if (w.Foretold.HasValue) text += "\n" + FillForetold("ui.sphinx.booked");
             var list = new List<TalkOption>();
             if (w.Companions.Count > 0) list.Add(new TalkOption { Text = T("ui.kin.back"), Pick = OpenBeasts });
             Board("ui.beast.title", Fill(T("ui.kin.book"), have, all) + "\n" + text, list);

@@ -137,7 +137,7 @@ namespace VanDao
             FeatherWing(c, 1 * k, y0 - 3 * k, k, beat, false, CraneB, CraneW, 82);
         }
 
-        public static Dictionary<string, Action<PixelCanvas, int, string, float>> Little() => new Dictionary<string, Action<PixelCanvas, int, string, float>> { ["rabbit"] = Hare, ["redpanda"] = RedPanda, ["tabby"] = Tabby, ["duckling"] = Duckling };
-        public static Dictionary<string, Action<PixelCanvas, int, string, float>> Plainly() => new Dictionary<string, Action<PixelCanvas, int, string, float>> { ["greywolf"] = GreyWolf, ["stormleopard"] = Leopard, ["ibex"] = Ibex, ["crane"] = Crane9 };
+        public static Dictionary<string, Action<PixelCanvas, int, string, float>> Little() => new Dictionary<string, Action<PixelCanvas, int, string, float>> { ["rabbit"] = Hare, ["redpanda"] = RedPanda, ["tabby"] = Tabby, ["duckling"] = Duckling, ["capybara"] = Capybara, ["owlet"] = Owlet, ["hedgehog"] = Hedgehog };
+        public static Dictionary<string, Action<PixelCanvas, int, string, float>> Plainly() => new Dictionary<string, Action<PixelCanvas, int, string, float>> { ["greywolf"] = GreyWolf, ["stormleopard"] = Leopard, ["ibex"] = Ibex, ["crane"] = Crane9, ["panda"] = Panda, ["buffalo"] = Buffalo };
     }
 }

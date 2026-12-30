@@ -630,15 +630,25 @@
         {"id": "yinglong", "of": "azuredragon", "land": "Sky", "bond": "Swim", "rare": true, "food": "herb.brine", "qi": 18, "cooldownMs": 12000, "damage": 19, "holdMs": 1000, "steed": {"stride": 1.7, "burst": "Soar", "burstSpeed": 15, "burstMs": 450, "restMs": 2000}},
         {"id": "wyrm", "of": "azuredragon", "land": "Mount", "bond": "Buck", "rare": true, "food": "heal.meat", "qi": 18, "cooldownMs": 12000, "damage": 22, "holdMs": 800, "steed": {"stride": 1.6, "burst": "Soar", "burstSpeed": 13, "burstMs": 450, "restMs": 2200}},
         {"id": "frostwyrm", "of": "wyrm", "land": "Coast", "bond": "Buck", "rare": true, "food": "heal.meat", "qi": 18, "cooldownMs": 12000, "damage": 18, "holdMs": 1500, "steed": {"stride": 1.6, "burst": "Soar", "burstSpeed": 13, "burstMs": 450, "restMs": 2200}},
+        {"id": "xuanwu", "land": "Coast", "bond": "Breathe", "rare": true, "food": "herb.brine", "qi": 16, "cooldownMs": 14000, "damage": 9, "holdMs": 4000, "steed": {"stride": 1.35, "burst": "Shell", "burstSpeed": 1, "burstMs": 1300, "restMs": 4500}},
+        {"id": "ninetusk", "land": "Plain", "bond": "Buck", "rare": true, "food": "heal.rice", "qi": 16, "cooldownMs": 12000, "damage": 20, "holdMs": 1100, "steed": {"stride": 1.55, "burst": "Charge", "burstSpeed": 13, "burstMs": 600, "restMs": 3000}},
+        {"id": "ninemane", "land": "Mount", "bond": "Buck", "rare": true, "food": "heal.rice", "qi": 16, "cooldownMs": 12000, "damage": 18, "holdMs": 800, "steed": {"stride": 2, "burst": "Charge", "burstSpeed": 14, "burstMs": 600, "restMs": 2800}},
+        {"id": "nghe", "land": "Town", "bond": "Chase", "rare": true, "food": "heal.rice", "qi": 14, "cooldownMs": 11000, "damage": 13, "holdMs": 1700, "steed": {"stride": 1.7, "burst": "Leap", "burstSpeed": 11, "burstMs": 600, "restMs": 2500}},
+        {"id": "lacbird", "land": "Coast", "bond": "Echo", "rare": true, "food": "herb.dike", "qi": 15, "cooldownMs": 12000, "damage": 14, "holdMs": 1500, "steed": {"stride": 1.6, "burst": "Soar", "burstSpeed": 13, "burstMs": 450, "restMs": 2100}},
+        {"id": "ninedeer", "land": "Mount", "bond": "Echo", "rare": true, "food": "herb.dike", "qi": 16, "cooldownMs": 15000, "damage": 9, "holdMs": 1200, "steed": {"stride": 1.75, "burst": "Leap", "burstSpeed": 11, "burstMs": 600, "restMs": 2500}},
+        {"id": "quetzal", "land": "Sky", "bond": "Swim", "rare": true, "food": "herb.lantern", "qi": 18, "cooldownMs": 12000, "damage": 19, "holdMs": 1000, "steed": {"stride": 1.65, "burst": "Soar", "burstSpeed": 14, "burstMs": 450, "restMs": 2000}},
         {"id": "rabbit", "land": "Plain", "bond": "Pet", "food": "herb.dike", "qi": 0, "cooldownMs": 6000, "damage": 0, "holdMs": 10},
         {"id": "duckling", "land": "Coast", "bond": "Pet", "food": "heal.rice", "qi": 0, "cooldownMs": 6000, "damage": 0, "holdMs": 10},
         {"id": "tabby", "land": "Town", "bond": "Pet", "food": "heal.meat", "qi": 0, "cooldownMs": 6000, "damage": 0, "holdMs": 10},
-        {"id": "redpanda", "land": "Mount", "bond": "Pet", "food": "herb.lantern", "qi": 0, "cooldownMs": 6000, "damage": 0, "holdMs": 10}
+        {"id": "redpanda", "land": "Mount", "bond": "Pet", "food": "herb.lantern", "qi": 0, "cooldownMs": 6000, "damage": 0, "holdMs": 10},
+        {"id": "capybara", "land": "Coast", "bond": "Pet", "food": "herb.brine", "qi": 0, "cooldownMs": 6000, "damage": 0, "holdMs": 10},
+        {"id": "owlet", "land": "Town", "bond": "Pet", "food": "heal.meat", "qi": 0, "cooldownMs": 6000, "damage": 0, "holdMs": 10},
+        {"id": "hedgehog", "land": "Plain", "bond": "Pet", "food": "herb.dike", "qi": 0, "cooldownMs": 6000, "damage": 0, "holdMs": 10}
       ],
       "fauna": {
         "cubPercent": 4, "grownPercent": 11, "luckPercent": 18, "luckDays": 10, "eggPercent": 12, "slowGrow": 3, "grownRealm": 2, "feedsNeeded": 2, "omenAt": 26,
         "stillMs": 1600, "crouchMs": 650, "pounceMs": 280, "restMs": 1100, "calmMs": 9000, "pounceFar": 4.2, "pounceWide": 0.75, "stalkAt": 3.2, "sight": 7, "leash": 18, "liveAt": 24,
-        "keeperDays": 12, "keeperCoins": 20, "keeperDensity": 8, "keeperDensityDays": 2,
+        "keeperDays": 12, "keeperCoins": 20, "keeperDensity": 8, "keeperDensityDays": 2, "riddles": 24, "riddlesAsked": 3, "sphinxDays": 12, "sphinxCoins": 60,
         "kinds": [
           {"id": "rabbit", "kind": "rabbit", "lands": ["Plain", "Mount"], "packs": 4, "size": 3, "walk": 1.1, "run": 6.4, "shy": 3.2},
           {"id": "duckling", "kind": "duckling", "lands": ["Coast", "Plain"], "packs": 2, "size": 5, "walk": 0.8, "run": 3.4, "shy": 2},
@@ -653,7 +663,12 @@
           {"id": "crane", "lands": ["Coast", "Sky", "Plain"], "packs": 2, "size": 4, "walk": 2.2, "run": 4.2, "shy": 0, "air": true},
           {"id": "cloudcarp", "lands": ["Sky"], "packs": 2, "size": 4, "walk": 1.3, "run": 3, "shy": 0, "air": true},
           {"id": "greywolf", "lands": ["Plain", "Coast"], "packs": 2, "size": 4, "walk": 1.5, "run": 5.2, "shy": 0, "hp": 46, "damage": 11, "fears": 2},
-          {"id": "stormleopard", "lands": ["Mount"], "packs": 2, "size": 2, "walk": 1.7, "run": 6, "shy": 0, "hp": 80, "damage": 16, "fears": 3}
+          {"id": "stormleopard", "lands": ["Mount"], "packs": 2, "size": 2, "walk": 1.7, "run": 6, "shy": 0, "hp": 80, "damage": 16, "fears": 3},
+          {"id": "capybara", "kind": "capybara", "lands": ["Coast"], "packs": 2, "size": 3, "walk": 0.6, "run": 3.2, "shy": 0.9},
+          {"id": "owlet", "kind": "owlet", "lands": ["Town", "Mount"], "packs": 2, "size": 2, "walk": 0.6, "run": 4.4, "shy": 2},
+          {"id": "hedgehog", "kind": "hedgehog", "lands": ["Plain", "Town"], "packs": 2, "size": 2, "walk": 0.5, "run": 2, "shy": 1.4},
+          {"id": "panda", "lands": ["Mount"], "packs": 1, "size": 3, "walk": 0.6, "run": 3, "shy": 1.2},
+          {"id": "buffalo", "lands": ["Plain", "Coast"], "packs": 1, "size": 4, "walk": 0.6, "run": 4.4, "shy": 1.4}
         ]
       },
       "kin": {"heart1": 8, "heart2": 25, "heart3": 50, "heart4": 90, "strokeTrust": 3, "feedTrust": 2, "fightTrust": 1, "walkTrust": 1, "walkMs": 25000, "daoNeed": 40, "daoLost": 12, "oldDays": 1800, "wiseDays": 18000, "shieldPercent": 25, "shieldRestMs": 20000, "ownRest": 2,
