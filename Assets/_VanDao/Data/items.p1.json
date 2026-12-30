@@ -174,7 +174,16 @@
     {"id": "belt.teacloth", "slot": "Belt", "price": 0, "effects": {"MaxHp": 15, "EvadeQi": 6, "BrewCalm": 15}, "knownBy": []},
     {"id": "charm.dogbowl", "slot": "Charm", "price": 0, "effects": {"MaxHp": 20, "SlowHeal": 30}, "knownBy": []},
     {"id": "ring.shortleash", "slot": "Ring", "price": 0, "effects": {"Poise": 1, "AfterDashDamage": 5}, "knownBy": []},
-    {"id": "belt.oldcollar", "slot": "Belt", "price": 0, "effects": {"MaxHp": 15, "DashCooldownMs": -60, "SoftStep": 20}, "knownBy": []}
+    {"id": "belt.oldcollar", "slot": "Belt", "price": 0, "effects": {"MaxHp": 15, "DashCooldownMs": -60, "SoftStep": 20}, "knownBy": []},
+    {"id": "belt.endlessnet", "slot": "Belt", "price": 0, "effects": {"SkillRangeCm": 60, "SlashQi": 2}, "knownBy": []},
+    {"id": "hands.dreamstrap", "slot": "Hands", "price": 0, "effects": {"SlashDamage": 5, "Poise": 1, "DashCm": -20}, "knownBy": []},
+    {"id": "ring.lastbowl", "slot": "Ring", "price": 0, "effects": {"SlowHeal": 45, "MaxHp": 10}, "knownBy": []},
+    {"id": "head.onetoomany", "slot": "Head", "price": 0, "effects": {"EvadeQi": 6, "RiposteDamage": 8}, "knownBy": []},
+    {"id": "charm.darkhour", "slot": "Charm", "price": 0, "effects": {"Unseen": 30, "AfterDashDamage": 8}, "knownBy": []},
+    {"id": "robe.lanternskin", "slot": "Robe", "price": 0, "effects": {"MaxQi": 22, "DashCooldownMs": -100, "MaxHp": -10}, "knownBy": []},
+    {"id": "weapon.pillowneedle", "slot": "Weapon", "price": 0, "effects": {"SlashWindupMs": -30, "AfterDashDamage": 10, "SlashDamage": -3}, "knownBy": []},
+    {"id": "feet.nightsocks", "slot": "Feet", "price": 0, "effects": {"DashCm": 35, "SoftStep": 25}, "knownBy": []},
+    {"id": "charm.threeknocks", "slot": "Charm", "price": 0, "effects": {"LastStand": 1, "EvadeFreesDash": 1, "MaxQi": 10}, "knownBy": []}
   ],
   "start": ["weapon.plain", "robe.road", "feet.straw"],
   "spots": [

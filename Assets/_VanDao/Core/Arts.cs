@@ -424,6 +424,7 @@ namespace VanDao.Core
             Cool(a);
             foreach (Stake s in Stars) s.GoneMs = TimeMs + a.LastMs;
             Emit(EventKind.StarsClosed, (Stars[0].Position + Stars[1].Position + Stars[2].Position) * (1 / 3f));
+            { Vec2 s0 = Stars[0].Position, s1 = Stars[1].Position, s2 = Stars[2].Position; StrikeDream(at => Geometry.InTriangle(at, s0, s1, s2), a.Damage, a.HoldMs); }
             if (EnemyAt(out Vec2 foe) && Geometry.InTriangle(foe, Stars[0].Position, Stars[1].Position, Stars[2].Position)) StrikeFoe(a.Damage, "art.three_stars");
             return at;
         }
@@ -471,6 +472,7 @@ namespace VanDao.Core
             bool trial = InTrial;
             Emit(EventKind.LightningFell, b.Position);
             List<WaterStrip> live = Charged(b.Position, a.Radius);
+            StrikeDream(at => Vec2.Distance(at, b.Position) <= a.Radius || live.Exists(s => InStrip(s, at)), a.Damage, a.HoldMs);
             if (FoeAt(out Vec2 foe))
             {
                 float far = Vec2.Distance(foe, b.Position);
@@ -540,7 +542,7 @@ namespace VanDao.Core
             foePushMs = 0;
             Emit(EventKind.IceBroken, middle, 0, byPlayer ? "player" : "foe");
             bool Hit(Vec2 p) => Vec2.Dot(p - middle, through) > 0 && Geometry.DistancePointSegment(p, one, two) <= a.Radius;
-            if (byPlayer) { if (EnemyAt(out Vec2 foe) && Hit(foe)) StrikeFoe(a.Damage, "art.ice"); return; }
+            if (byPlayer) { StrikeDream(Hit, a.Damage, 0); if (EnemyAt(out Vec2 foe) && Hit(foe)) StrikeFoe(a.Damage, "art.ice"); return; }
             if (!PlayerAlive || !Hit(PlayerPos)) return;
             iceFrom = middle;
             if (PlayerInvulnerable) Evaded(); else DamagePlayer(a.Damage, "art.ice");
@@ -603,7 +605,7 @@ namespace VanDao.Core
         bool BracedAgainst(string cause)
         {
             if (Action != PlayerAction.Braced || cause == "storm" || cause == "art.lightning" || cause == "art.lotus" || cause == "warden.flood") return false;
-            Vec2 from = cause == "shade" || cause.StartsWith("warden", StringComparison.Ordinal) || cause.StartsWith("great.", StringComparison.Ordinal) ? ShadePos : cause == "art.ice" ? iceFrom : DuelistPos;
+            Vec2 from = cause.StartsWith("dream.", StringComparison.Ordinal) ? dreamHitFrom : cause == "shade" || cause.StartsWith("warden", StringComparison.Ordinal) || cause.StartsWith("great.", StringComparison.Ordinal) ? ShadePos : cause == "art.ice" ? iceFrom : DuelistPos;
             return Geometry.InArc(PlayerPos, PlayerFacing, 100, Casting.Arc, from);
         }
 
@@ -616,6 +618,7 @@ namespace VanDao.Core
 
         bool Strikes(ArtDef a, int amount)
         {
+            StrikeDream(at => Geometry.InArc(PlayerPos, PlayerFacing, a.Range, a.Arc, at) && LineClear(PlayerPos, at), amount, a.HoldMs);
             bool hit = FoeAt(out Vec2 foe) && Geometry.InArc(PlayerPos, PlayerFacing, a.Range, a.Arc, foe) && LineClear(PlayerPos, foe) && StrikeFoe(amount, "art.break_gate");
             if (hit) HoldFoe(a.HoldMs);
             CutIce(PlayerPos, PlayerFacing, a.Range, a.Arc, true);
@@ -625,6 +628,7 @@ namespace VanDao.Core
         /// <summary>Through the ground, so walls do not matter. A shade hardly touches the ground: it is hit for half and not shaken.</summary>
         void Quake(ArtDef a)
         {
+            StrikeDream(at => Vec2.Distance(at, PlayerPos) <= a.Radius, a.Damage, a.HoldMs);
             if (EnemyAt(out Vec2 foe) && Vec2.Distance(foe, PlayerPos) <= a.Radius)
             {
                 if (ShadeHere) DamageShade(a.Damage / 2);

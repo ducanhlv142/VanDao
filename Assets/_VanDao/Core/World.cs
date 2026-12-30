@@ -48,7 +48,8 @@ namespace VanDao.Core
         LessonBegan, LessonEnded, ThrustRaised, ThrustFeigned, ThrustLocked, ThrustLanded,
         NightBegan, NightEnded, ClimberCame, ClimberHit, ClimberSlams, ClimberThrough, StoneWoke, PupilStruck, MountBell,
         LampShaded, LampBared, PostLit, ColdNear, NetherFaint, NamelessNear, NamelessClings, NamelessShaken, NamelessCut, NameRemembered, EscortBegan, EscortEnded, KidHeld, KidFreed, KidRan, KidBack, KidsMissing,
-        CritterCurious, CritterFled, CritterHowls, CritterCrouches, CritterHit, CritterDown, RareOmen, RareProud, KeeperPulls, KeeperGrows
+        CritterCurious, CritterFled, CritterHowls, CritterCrouches, CritterHit, CritterDown, RareOmen, RareProud, KeeperPulls, KeeperGrows,
+        DreamBegan, DreamRoomOpened, DreamRoomCleared, DreamRoomLost, DreamGift, DreamWoke, ShapeRose, ShapeWinds, ShapeStrikes, ShapeHit, ShapeFell, OrbLoosed, OrbCut, StarWarned, StarFell, ShardCaught, ShardFaded, LampHurt, DoubleCut, RingCut, CrescentCut, EchoStruck, KnotTied, KnotLoosed
     }
 
     public readonly struct GameEvent
@@ -175,10 +176,10 @@ namespace VanDao.Core
         public bool DuelistAlive => Duelist < DuelistState.Dead;
         public long ActionElapsedMs => TimeMs - ActionStartMs;
         public long DuelistElapsedMs => TimeMs - DuelistStateMs;
-        public bool PlayerInvulnerable => Action == PlayerAction.Dash && ActionElapsedMs >= Tuning.DashSafeFromMs && ActionElapsedMs < Tuning.DashSafeUntilMs;
+        public bool PlayerInvulnerable => Action == PlayerAction.Dash && ActionElapsedMs >= Tuning.DashSafeFromMs && ActionElapsedMs < Tuning.DashSafeUntilMs || Dreaming && DreamVeiled;
 
         /// <summary>No fight and no unfinished action, so a save holds everything that matters.</summary>
-        public bool IsSafePoint => !SoulOut && Trance == null && !Watching && !InTrial && !Chased && !Riding && Astride == null && !OnWild && KinStorm == null && !RaidOn && Lesson == null && !NightOn && !Leading && Batch == null && Action == PlayerAction.None && Sword == SwordLeg.None && (!DuelistAlive || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
+        public bool IsSafePoint => !SoulOut && !Dreaming && Trance == null && !Watching && !InTrial && !Chased && !Riding && Astride == null && !OnWild && KinStorm == null && !RaidOn && Lesson == null && !NightOn && !Leading && Batch == null && Action == PlayerAction.None && Sword == SwordLeg.None && (!DuelistAlive || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
 
         public bool CanTendLamp => AtLanding && PlayerAlive && !LampLit && Vec2.Distance(PlayerPos, Tuning.Lamp) <= Tuning.LampReach;
 
@@ -257,6 +258,7 @@ namespace VanDao.Core
             TickCompanions();
             TickMount();
             TickNether();
+            TickDream();
             TickWatch();
             TickRiver();
             TickTrial();
@@ -376,6 +378,7 @@ namespace VanDao.Core
             DashReadyMs = TimeMs + DashCooldownMs;
             Begin(PlayerAction.Dash);
             Emit(EventKind.DashStarted, PlayerPos);
+            if (Dreaming) DreamDashed();
         }
 
         void TrySlash(Vec2 aim)
@@ -409,6 +412,7 @@ namespace VanDao.Core
         /// <summary>One sweep of the blade, whatever it was drawn from. True when it reached somebody.</summary>
         bool Cut(float range, float arc, int more, string cause)
         {
+            if (Dreaming) return CutInDream(range, arc, more);
             bool landed = SweepBlade(range, arc, more, cause);
             CutIce(PlayerPos, PlayerFacing, range, arc, true);
             return landed;
@@ -455,7 +459,8 @@ namespace VanDao.Core
             if (amount < 0) return;
             amount = Guarded(amount);
             PlayerHp = Math.Max(0, PlayerHp - amount);
-            if (InTrial) TrialHits++; // a storm leaves no cuts to show
+            if (Dreaming) { } // nothing in there leaves a mark on the body
+            else if (InTrial) TrialHits++; // a storm leaves no cuts to show
             else Wounds.Add(new Wound { Id = "wound." + (Wounds.Count + 1), Cause = cause, TimeMs = TimeMs, Damage = amount });
             HurtUntilMs = TimeMs + Tuning.HurtMs;
             if (Soul == SoulPhase.Out || Soul == SoulPhase.Homing) EnterBody("hurt");
@@ -467,12 +472,13 @@ namespace VanDao.Core
             if (Action == PlayerAction.CastWindup && !steady) Emit(EventKind.CastInterrupted, PlayerPos);
             if ((Action == PlayerAction.ArtWindup || Action == PlayerAction.Sheathed) && !steady) LoseArt();
             if ((Action == PlayerAction.CastWindup || Action == PlayerAction.SlashWindup) && !steady || Action == PlayerAction.TendLamp) Begin(PlayerAction.None);
-            if (PlayerHp > 0 || BeastShields() || StandsAgain() || CastsSoul()) return;
+            if (PlayerHp > 0 || !Dreaming && BeastShields() || OwesAYear() || StandsAgain() || !Dreaming && CastsSoul()) return;
             FallDown();
         }
 
         void FallDown()
         {
+            if (Dreaming) { DreamDown(); return; }
             if (InTrial) { TrialDown(); return; }
             if (NightOn || mauled && InLand) { LandDown(); return; }
             Begin(PlayerAction.Dead);

@@ -210,6 +210,9 @@ namespace VanDao.Core
                 open.Done();
             }
             foreach (string id in new[] { World.SluiceKey, World.BoatKnot, World.PaperKite, World.Compass, World.SedgeShoes, World.SeaLamp, World.NightPass, World.InkRing, World.Clapper, World.Puppet, World.NailRing, World.HammerBelt, World.VeinSeed, World.MedicineBelt, World.CauldronCharm, World.SpoonRing, World.ChalkCharm, World.CarryStrap, World.NightBand, World.HouseRobe, World.ReturnShoes, World.MasterBelt, World.StonePestle, World.HandLamp, World.NameCord, World.NameRobe, World.FivePrints, World.FiveKnots, World.ChalkPin, World.CraneShoes, World.AnchorBelt, World.AshCharm, World.SkeinRobe, World.LastPage, World.OathBlade, World.CinderBelt, World.FiveFlag, World.StakeRing, World.DoubleThread, World.CalledRing, World.SoulNeedle, World.NineCloth, World.TeaCup, World.GrassRing, World.TeaCloth, World.DogBowl, World.ShortLeash, World.OldCollar }) Once(id, "items: what is given out there"); // see Plain.cs, Coast.cs, Town.cs, Veins.cs and Alchemy.cs
+            foreach (DreamerDef x in folk.Wilds.Dream.Dreamers) Once(x.Item, "folk.wilds.dream.dreamers");
+            foreach (var x in folk.Wilds.Dream.Wares) Once(x.item, "folk.wilds.dream.sand.wares");
+            Once(folk.Wilds.Dream.OwnItem, "folk.wilds.dream.sand.ownItem");
             foreach (GreatDef g in folk.Wilds.Greats.All) Once(g.PrizeId, "folk.wilds.greats");
             foreach (GreatDef g in folk.Wilds.Greats.Keepers) Once(g.PrizeId, "folk.wilds.greats.keepers");
             AlchemyDef brew = folk.Wilds.Alchemy;
@@ -371,7 +374,7 @@ namespace VanDao.Core
         public float SlashArc => Math.Min(360, Tuning.SlashArc + Fx(Effect.SlashArc));
         public float SlashRange => Math.Max(0.5f, Tuning.SlashRange + Fx(Effect.SlashRangeCm) / 100f);
         public float DashDistance => Math.Max(0, Tuning.DashDistance + Fx(Effect.DashCm) / 100f);
-        public int DashCooldownMs => Math.Max(Tuning.DashMs, Tuning.DashCooldownMs + Fx(Effect.DashCooldownMs));
+        public int DashCooldownMs => DreamDash(Math.Max(Tuning.DashMs, Tuning.DashCooldownMs + Fx(Effect.DashCooldownMs)));
         public int SkillQi => Math.Max(0, Skill.QiCost + Fx(Effect.SkillQi));
         public float SkillRange => Math.Max(0.5f, Skill.Range + Fx(Effect.SkillRangeCm) / 100f);
         public int SkillBackDamage => Math.Max(0, Skill.DamagePerLeg + Fx(Effect.SkillBackDamage));
@@ -390,6 +393,7 @@ namespace VanDao.Core
         void Evaded()
         {
             Emit(EventKind.PlayerEvaded, PlayerPos);
+            if (Dreaming) DreamEvaded();
             GainCharge(2);
             QiMilli = Math.Min(MaxQi * 1000, QiMilli + Fx(Effect.EvadeQi) * 1000);
             if (Fx(Effect.EvadeFreesDash) > 0) DashReadyMs = TimeMs;

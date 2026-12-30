@@ -137,7 +137,6 @@ namespace VanDao.Core
                 {
                     float slack = (float)Math.Pow(0.99, Math.Max(0, i - 200)); // whatever is asked for, it ends
                     double turn = r.Next(3600) * Math.PI / 1800;
-                if (Leading && i < 12) { Vec2 on = Nether.Entry - PlayerPos; turn = Math.Atan2(on.Y, on.X) + (r.Next(1800) - 900) * Math.PI / 1800; } // mostly from where the lamp is going
                     Vec2 at = roof + new Vec2((float)Math.Cos(turn), (float)Math.Sin(turn)) * (6 + r.Cm(6 + Math.Min(40, i / 40)));
                     if (at.X < 2.5f || at.Y < 2.5f || at.X > floor.X - 2.5f || at.Y > floor.Y - 2.5f) continue;
                     if (busy.Exists(b => Vec2.Distance(b.at, at) < b.far * slack) || g.Solid.Exists(c => Vec2.Distance(c.Position, at) < c.Radius + 1.3f * slack)) continue;
@@ -268,7 +267,6 @@ namespace VanDao.Core
             for (int i = 0; i < 24; i++)
             {
                 double turn = r.Next(3600) * Math.PI / 1800;
-                if (Leading && i < 12) { Vec2 on = Nether.Entry - PlayerPos; turn = Math.Atan2(on.Y, on.X) + (r.Next(1800) - 900) * Math.PI / 1800; } // mostly from where the lamp is going
                 Vec2 at = PlayerPos + new Vec2((float)Math.Cos(turn), (float)Math.Sin(turn)) * (Nether.SpawnFrom + r.Cm(3));
                 if (at.X < 1 || at.Y < 1 || at.X > Floor.X - 1 || at.Y > Floor.Y - 1 || InLight(at) || LandMap.Ground.Solid.Exists(c => Vec2.Distance(c.Position, at) < c.Radius + 0.5f)) continue;
                 int k = r.Next(10);

@@ -133,7 +133,7 @@ namespace VanDao.Core
         bool Shelled => HasCircuit && Circuit == Circuit.Shell;
 
         int GradeQi { get { int sum = 0; if (Way != null) foreach (Grade g in Grades) sum += g > Grade.Flawed ? (g - Grade.Flawed) * Way.GradeQi : 0; return sum; } }
-        public int MaxHp => Tuning.PlayerMaxHp + Fx(Effect.MaxHp) + (Way == null ? 0 : Way.Realms[(int)Realm].HpBonus);
+        public int MaxHp => Tuning.PlayerMaxHp + Fx(Effect.MaxHp) + (Way == null ? 0 : Way.Realms[(int)Realm].HpBonus) + DreamHp;
         public int MaxQi => Tuning.MaxQi + Fx(Effect.MaxQi) + (Way == null ? 0 : Way.Realms[(int)Realm].QiBonus + GradeQi) + RetreatQi;
 
         // ---- first realm: qi comes from outside ----
@@ -234,6 +234,7 @@ namespace VanDao.Core
             Charge = 0;
             Emit(EventKind.CoreReleased, PlayerPos, spent);
             if (spent >= Way.ChargeGuard) Bolts.RemoveAll(b => Vec2.Distance(b.Position, PlayerPos) <= Way.BurstRadius); // a full breath tears the cloud open
+            StrikeDream(at => Vec2.Distance(at, PlayerPos) <= Way.BurstRadius, Way.BurstDamage * spent, 400);
             if (ShadeHere && Vec2.Distance(ShadePos, PlayerPos) <= Way.BurstRadius)
             {
                 DamageShade(Way.BurstDamage * spent, false);

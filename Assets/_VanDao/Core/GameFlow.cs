@@ -152,6 +152,7 @@ namespace VanDao.Core
                 foreach (SaveCard c in Cards) if (!c.IsAuto && !c.Exists && !File.Exists(c.Path + ".bak")) { slot = c.Slot; break; }
                 if (slot == 0) { OpenSlots(true); Say("ui.slot.full", 6); return; } // nothing of the player's is written over without asking
             }
+            if (World.Dreaming) { Say("ui.save.dream", 4); return; }
             if (!World.IsSafePoint) { saveWaiting = true; Say("ui.save.waiting", 60); return; }
             saveWaiting = false;
             Bar.Meet(World); // something may have been learned on this very tick
@@ -236,7 +237,8 @@ namespace VanDao.Core
                         case GameAction.Circuit: press = Command.Circuit; break;
                         case GameAction.Core: press = Command.Core; break;
                         case GameAction.Interact:
-                            if (World.Batch != null) World.LiftLid();
+                            if (World.Dreaming) TouchDream();
+                            else if (World.Batch != null) World.LiftLid();
                             else if (World.Riding) PressRide();
                             else if (World.Saddled) GetDownAndTouch();
                             else if (World.NightOn) World.RingNow();
@@ -271,7 +273,7 @@ namespace VanDao.Core
                         case GameAction.Soul: PressSoulKey(); break;
                         case GameAction.Beast: PressBeast(); break;
                         case GameAction.Steed: PressSteed(); break;
-                        case GameAction.Map: Open(GameScreen.Map); break;
+                        case GameAction.Map: if (World.Dreaming) DreamBoard(); else Open(GameScreen.Map); break;
                         case GameAction.Back: OpenMenu(GameScreen.Pause); break;
                         case GameAction.Help: Open(GameScreen.Help); break;
                         case GameAction.Log: OpenLog(); break;
@@ -463,6 +465,7 @@ namespace VanDao.Core
             Screen != GameScreen.Play ? null
             : World.SoulOut ? World.Borrower == BorrowerState.Kneeling ? T("ui.soul.prompt") : null
             : World.Trance != null ? T("ui.insight.rise")
+            : World.Dreaming ? DreamPrompt
             : World.Batch != null ? World.Batch.Turns > 0 ? T("ui.prompt.lid") : null
             : World.Astride != null ? T("ui.prompt.dismount") : World.OnWild ? T("ui.prompt.jump_off") : World.Riding ? T("ui.prompt.alight")
             : World.NightOn ? World.CanRingNow ? T("ui.prompt.ring_now") : null

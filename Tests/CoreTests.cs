@@ -69,9 +69,22 @@ static partial class CoreTests
         if (args.Length > 1 && args[1] == "names") { NameSample(args.Length > 2 ? args[2] : "ben-tro"); return 0; }
 
         if (args.Length > 1 && args[1] == "maps") { MapSample(); return 0; }
+        if (args.Length > 1 && args[1] == "dreams") { DreamSample(); return 0; }
 
         var tests = new (string, Action)[]
         {
+            ("Nhập Mộng: tìm sạp gối, nằm xuống, một gian, một mảnh, tỉnh dậy", DreamWay),
+            ("Nhập Mộng: gian vây, giữ đèn, nhặt mảnh, sao rơi, gian lặng", DreamRooms),
+            ("Nhập Mộng: phòng nào cũng đi được, đêm nào cũng khác", DreamFloors),
+            ("Nhập Mộng: năm loại bóng báo đòn, trúng, né và vỡ", DreamShapes),
+            ("Nhập Mộng: sáu luật mộng", DreamLaws),
+            ("Nhập Mộng: từng mảnh mộng làm đúng việc của nó", DreamBoonsWork),
+            ("Nhập Mộng: ba kiểu nút", DreamKnots),
+            ("Nhập Mộng: ngã thì tỉnh, đổi cát", DreamFalling),
+            ("Nhập Mộng: gỡ hoặc lấy, rồi tới cái gối cuối", DreamersEnd),
+            ("Nhập Mộng: tay chơi chậm một phần ba giây vẫn xong tầng đầu", DreamHands),
+            ("Nhập Mộng: lưu, nạp, mở bản lưu cũ", DreamSaved),
+            ("Nhập Mộng: đủ chữ, dữ liệu sai bị từ chối", DreamData),
             ("Màn hình đầu: chơi tiếp bản mới nhất, chơi mới không đè bản cũ", MenuTitle),
             ("Bản lưu cũ vẫn mở được từ màn hình đầu", MenuOldSave),
             ("Nhiều ô lưu: ghi, hỏi trước khi đè, xóa", MenuSlots),

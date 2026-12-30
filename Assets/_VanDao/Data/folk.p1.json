@@ -540,6 +540,59 @@
       ],
       "numbers": {"warmMs": 1000, "graspMs": 8000, "ripeGraspMs": 7000, "limitMs": 26000, "slipPercent": 40, "ripeSpeedPercent": 120, "reach": 0.6, "days": 1, "teaCoins": 2, "printsFrom": 3, "findAt": 4}
     },
+    "dream": {
+      "person": {"id": "npc.goi.seller", "trade": "pillowseller", "regionId": "region.ben_tro", "gender": "f", "work": {"x": 9, "y": 4}, "shelter": {"x": 9, "y": 4}, "sightRange": 8, "hearingRange": 20, "speed": 3, "keepsNameAfter": []},
+      "boons": [
+        {"id": "lamp.burn", "family": "Lamp", "a": 18, "b": 0},
+        {"id": "lamp.spread", "family": "Lamp", "a": 0, "b": 0, "needs": "lamp.burn"},
+        {"id": "lamp.heat", "family": "Lamp", "a": 35, "b": 0, "needs": "lamp.burn"},
+        {"id": "lamp.hearth", "family": "Lamp", "a": 5, "b": 0, "needs": "lamp.burn"},
+        {"id": "shadow.double", "family": "Shadow", "a": 75, "b": 0},
+        {"id": "shadow.answer", "family": "Shadow", "a": 100, "b": 3000},
+        {"id": "shadow.veil", "family": "Shadow", "a": 300, "b": 0},
+        {"id": "shadow.twice", "family": "Shadow", "a": 0, "b": 0, "needs": "shadow.double"},
+        {"id": "water.pull", "family": "Water", "a": 0, "b": 0},
+        {"id": "water.ring", "family": "Water", "a": 70, "b": 4},
+        {"id": "water.rest", "family": "Water", "a": 10, "b": 0},
+        {"id": "water.heavy", "family": "Water", "a": 30, "b": 0, "needs": "water.pull"},
+        {"id": "wind.crescent", "family": "Wind", "a": 60, "b": 0},
+        {"id": "wind.quick", "family": "Wind", "a": 35, "b": 0},
+        {"id": "wind.stride", "family": "Wind", "a": 15, "b": 0},
+        {"id": "wind.turn", "family": "Wind", "a": 200, "b": 0},
+        {"id": "debt.edge", "family": "Debt", "a": 45, "b": 25},
+        {"id": "debt.brink", "family": "Debt", "a": 45, "b": 35},
+        {"id": "debt.year", "family": "Debt", "a": 40, "b": 0},
+        {"id": "debt.greed", "family": "Debt", "a": 60, "b": 20},
+        {"id": "duo.lampshadow", "family": "Lamp", "a": 0, "b": 0, "second": "Shadow", "needs": "shadow.double"},
+        {"id": "duo.waterwind", "family": "Water", "a": 45, "b": 0, "second": "Wind", "needs": "water.ring"},
+        {"id": "duo.lampwind", "family": "Lamp", "a": 6, "b": 0, "second": "Wind", "needs": "lamp.burn"},
+        {"id": "duo.shadowdebt", "family": "Shadow", "a": 5, "b": 0, "second": "Debt"},
+        {"id": "duo.waterdebt", "family": "Water", "a": 90, "b": 0, "second": "Debt"}
+      ],
+      "dreamers": [
+        {"trade": "fisher", "law": "Current", "knot": "Threads", "boon": "water.pull", "item": "belt.endlessnet"},
+        {"trade": "porter", "law": "Echo", "knot": "Giant", "boon": "wind.stride", "item": "hands.dreamstrap"},
+        {"trade": "noodle", "law": "Hunger", "knot": "Crowd", "boon": "debt.brink", "item": "ring.lastbowl"},
+        {"trade": "dikekeeper", "law": "Still", "knot": "Crowd", "boon": "shadow.answer", "item": "head.onetoomany"},
+        {"trade": "lampman", "law": "Beam", "knot": "Giant", "boon": "lamp.burn", "item": "charm.darkhour"},
+        {"trade": "lanternsmith", "law": "Mirror", "knot": "Threads", "boon": "wind.turn", "item": "robe.lanternskin"}
+      ],
+      "shapes": {
+        "cutter": {"hits": 3, "speed": 2.3, "range": 1.25, "size": 0.35, "percent": 11, "windupMs": 560, "recoverMs": 650},
+        "caller": {"hits": 2, "speed": 1.8, "range": 6.5, "size": 0.32, "percent": 8, "windupMs": 700, "recoverMs": 1500},
+        "rusher": {"hits": 2.5, "speed": 2.0, "range": 5.0, "size": 0.36, "percent": 12, "windupMs": 650, "recoverMs": 900},
+        "heavy": {"hits": 5, "speed": 1.3, "range": 1.8, "size": 0.5, "percent": 17, "windupMs": 950, "recoverMs": 1100},
+        "weeper": {"hits": 2, "speed": 2.2, "range": 0, "size": 0.3, "percent": 0, "windupMs": 100, "recoverMs": 100},
+        "giant": {"hits": 26, "speed": 1.5, "range": 2.3, "size": 0.7, "percent": 14, "windupMs": 900, "recoverMs": 800},
+        "crowd": {"hits": 1, "speed": 1.2, "range": 1.25, "size": 0.35, "percent": 10, "windupMs": 620, "recoverMs": 1400},
+        "core": {"hits": 12, "speed": 0, "range": 0, "size": 0.6, "percent": 0, "windupMs": 700, "recoverMs": 2600},
+        "peg": {"hits": 2, "speed": 1.2, "range": 0, "size": 0.3, "percent": 10, "windupMs": 100, "recoverMs": 100}
+      },
+      "rooms": {"deepest": 8, "hpPercent": 24, "damagePercent": 12, "graceMs": 500, "struckMs": 180, "spawnMs": 3200, "lampMs": 30000, "lampHits": 8, "shardMs": 4600, "shards": 7, "shardsEnough": 5, "fallingMs": 24000, "fallEveryMs": 520, "fallWarnMs": 950, "fallPercent": 12, "fallWide": 1.25, "quietHeal": 40, "quietCost": 20},
+      "laws": {"flowMs": 6000, "calmMs": 1200, "flow": 1.1, "echoMs": 2400, "echoPercent": 8, "hungerMs": 800, "hungerFeeds": 6, "stillPercent": 15, "beamTurn": 40, "beamAngle": 44, "litPercent": 150, "darkPercent": 60},
+      "sand": {"room": 2, "knot": 6, "guide": 15, "reroll": 10, "fourth": 20, "practiceCost": 12, "practice": 6, "settledForOwn": 3, "deepForSecond": 4, "yearCost": 1, "seatYears": 6, "ownItem": "charm.threeknocks",
+        "wares": [{"item": "feet.nightsocks", "sand": 18}, {"item": "weapon.pillowneedle", "sand": 26}]}
+    },
     "beasts": {
       "keeper": {"id": "npc.ngu_thu.keeper", "trade": "beastkeeper", "regionId": "region.ben_tro", "gender": "m", "work": {"x": 9, "y": 4}, "shelter": {"x": 9, "y": 4}, "sightRange": 8, "hearingRange": 20, "speed": 3, "keepsNameAfter": []},
       "kinds": [

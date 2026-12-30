@@ -32,6 +32,7 @@ namespace VanDao.Core
         public SkyDef Sky;
         public MountDef Mount;
         public NetherDef Nether;
+        public DreamDef Dream;
         public VeinsDef Veins;
         public AlchemyDef Alchemy;
         public HaulDef Haul;
@@ -69,7 +70,7 @@ namespace VanDao.Core
                 foreach (object raw in p.List("points")) w.Points.Add(raw as string ?? throw new DataException(p.Where + ".points: must hold text"));
                 p.Done();
                 Place place = Wild(key, all.Where);
-                if (place < Place.Crossing || place >= Place.Plain) throw new DataException(all.Where + ": " + key + " is not in the wilds");
+                if (place < Place.Crossing || place >= Place.Dream) throw new DataException(all.Where + ": " + key + " is not in the wilds");
                 d.Places[place] = w;
             }
             all.Done();
@@ -102,6 +103,9 @@ namespace VanDao.Core
             d.Nether = NetherDef.Parse(o.Object("nether"), tuning, person);
             d.People.AddRange(d.Nether.People);
             d.People.AddRange(d.Nether.Late);
+            d.Dream = DreamDef.Parse(o.Object("dream"), person);
+            d.People.Add(d.Dream.Seller);
+            foreach (DreamerDef x in d.Dream.Dreamers) if (x.Trade != "fisher" && x.Trade != "porter" && !d.People.Exists(v => v.Trade == x.Trade)) throw new DataException(o.Where + ".dream.dreamers: nobody is the " + x.Trade);
             string Who(string trade) => (d.People.Find(v => v.Trade == trade) ?? throw new DataException(o.Where + ".people: nobody is the " + trade)).Id;
             d.CollierId = Who("collier");
             d.SeekerId = Who("seeker");
@@ -284,6 +288,7 @@ namespace VanDao.Core
             plainState = coastState = townState = skyState = mountState = netherState = shownLand = null;
             ResetMount();
             ResetNether();
+            Dream = null; DreamSand = DreamRuns = DreamDeep = 0;
             if (Goods == null || Wilds == null) return;
             Deal(Goods.Bundles, new StableRandom(Seed, "wilds", "finds"), Place.Crossing);
             Deal(Goods.PlainBundles, new StableRandom(Seed, "plain", "finds"), Place.Plain);
@@ -826,6 +831,7 @@ namespace VanDao.Core
         {
             World w = World;
             if (w.Wilds == null) return null;
+            if (AfterDream(id) is string morning) return morning; // said once, so it goes before everything they say every day
             if (CarterLine(id) is string carter) return carter;
             if (PlainLine(id) is string plain) return plain;
             if (CoastLine(id) is string sea) return sea;
@@ -838,6 +844,7 @@ namespace VanDao.Core
             if (KeeperLine(id) is string yard) return yard;
             if (MountPersonLine(id) is string house) return house;
             if (NetherPersonLine(id) is string shore) return shore;
+            if (PillowLine(id) is string night) return night;
             if (id == w.Wilds.CollierId) return T(w.ColdCollier && !w.Heard.Contains("kiln_done") ? "talk.collier.cold" : w.Heard.Contains("kiln_done") ? "talk.collier.after" : "talk.collier.waiting");
             if (id == w.Wilds.SeekerId) return T(w.Heard.Contains("seeker_in") ? "talk.seeker.home" : w.CaveOpen ? "talk.seeker.open" : "talk.seeker.waiting");
             if (w.PersonOf(id).Def.Trade != "herbalist") return null;
@@ -866,7 +873,7 @@ namespace VanDao.Core
                 Once(w.Heard.Contains("rift_saw.2"), "told_child", "talk.ask.child", "talk.luc_nghi.child");
                 return;
             }
-            if (id == Him || id == Her || d.Plain.People.Exists(v => v.Id == id) || d.Coast.People.Exists(v => v.Id == id) || d.Town.People.Exists(v => v.Id == id) || d.Sky.People.Exists(v => v.Id == id) || d.Veins.Rival(id) != null || d.Feud.People.Exists(v => v.Id == id) || d.Soul.Borrower.Id == id || w.IsTeaPerson(id) || w.IsKeeper(id) || w.IsPupil(id) || d.Mount.People.Exists(v => v.Id == id) || w.IsNetherFolk(id)) return;
+            if (id == Him || id == Her || d.Plain.People.Exists(v => v.Id == id) || d.Coast.People.Exists(v => v.Id == id) || d.Town.People.Exists(v => v.Id == id) || d.Sky.People.Exists(v => v.Id == id) || d.Veins.Rival(id) != null || d.Feud.People.Exists(v => v.Id == id) || d.Soul.Borrower.Id == id || w.IsTeaPerson(id) || w.IsKeeper(id) || w.IsPupil(id) || d.Mount.People.Exists(v => v.Id == id) || w.IsNetherFolk(id) || w.IsPillowSeller(id)) return;
             string trade = w.PersonOf(id).Def.Trade;
             if (w.IsHeir(id))
             {

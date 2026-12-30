@@ -22,6 +22,7 @@ namespace VanDao.Core
         {
             get
             {
+                if (World.Dreaming) return DreamGoal;
                 if (World.AtNether && NetherTodo is string far) return far; // nothing on this side can be done from there
                 if (!OnErrand) return StoryLine;
                 if (World.Place == Place.Reeds)
@@ -87,6 +88,7 @@ namespace VanDao.Core
             SkyOptions(id, list);
             MountOptions(id, list);
             NetherOptions(id, list);
+            PillowOptions(id, list);
             AlchemyOptions(id, list);
             VeinOptions(id, list);
             PierOptions(id, list);

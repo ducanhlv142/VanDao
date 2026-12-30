@@ -411,6 +411,7 @@ namespace VanDao.Core
             StrikeFlags(reaches);
             StrikeClimbers(reaches);
             StrikeNameless(reaches);
+            StrikeDream(reaches);
             if (!RaidOn) return;
             foreach (Runner r in Runners)
             {
