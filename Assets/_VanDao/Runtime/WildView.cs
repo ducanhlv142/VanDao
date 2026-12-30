@@ -121,7 +121,7 @@ namespace VanDao
         /// <summary>A beast or the guardian. One's own reflection is drawn as a person, see ShowShade.</summary>
         void ShowFoe(World w)
         {
-            string body = w.ShadeHere && w.Foe.Id != "shade" && w.Foe.Id != "mirror" && w.Foe.Id != World.Bandit && !w.RoadDuelling && w.RivalId == null ? "foe_" + w.Foe.Id.Replace('.', '_') : null;
+            string body = w.ShadeHere && w.Foe.Id != "shade" && w.Foe.Id != "mirror" && w.Foe.Id != World.Bandit && !w.RoadDuelling && w.RivalId == null && !w.Foe.Id.StartsWith("rival.", System.StringComparison.Ordinal) ? "foe_" + w.Foe.Id.Replace('.', '_') : null;
             foeBody.enabled = body != null;
             if (body == null) return;
             if (w.FightsGreat) { ShowGreatBody(w); return; }
