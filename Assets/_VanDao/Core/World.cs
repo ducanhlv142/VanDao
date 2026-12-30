@@ -44,6 +44,7 @@ namespace VanDao.Core
         SpellFed, WheelTurned, ElementMet, SpellRipe, SnareSprung, SnareBurned, SaplingBreathed, LotusQuenched, BirdFlew, BirdStruck, PillarRose, PillarFell, BellRang, MoonBroke,
         InsightFound, TranceBegan, TranceLost, InsightWon,
         BeastFound, BeastPerks, BeastStartled, BeastPlays, PebbleThrown, PebbleCaught, PebbleMissed, BeastFled, BeastJoined, BeastSmells, BeastShadow, BeastOrdered, BeastStruck, BeastPoints,
+        TameStep, TameSlip, TameCall, TameAnswer, BeastTrusts, BeastShields, BeastMends, KinStormCame, KinBoltAimed, KinBoltTaken, KinBoltHurt, KinStormEnded, SteedMounted, SteedLeft, SteedBurst,
         LessonBegan, LessonEnded, ThrustRaised, ThrustFeigned, ThrustLocked, ThrustLanded,
         NightBegan, NightEnded, ClimberCame, ClimberHit, ClimberSlams, ClimberThrough, StoneWoke, PupilStruck, MountBell
     }
@@ -175,7 +176,7 @@ namespace VanDao.Core
         public bool PlayerInvulnerable => Action == PlayerAction.Dash && ActionElapsedMs >= Tuning.DashSafeFromMs && ActionElapsedMs < Tuning.DashSafeUntilMs;
 
         /// <summary>No fight and no unfinished action, so a save holds everything that matters.</summary>
-        public bool IsSafePoint => !SoulOut && Trance == null && !Watching && !InTrial && !Chased && !Riding && !RaidOn && Lesson == null && !NightOn && Batch == null && Action == PlayerAction.None && Sword == SwordLeg.None && (!DuelistAlive || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
+        public bool IsSafePoint => !SoulOut && Trance == null && !Watching && !InTrial && !Chased && !Riding && Astride == null && !OnWild && KinStorm == null && !RaidOn && Lesson == null && !NightOn && Batch == null && Action == PlayerAction.None && Sword == SwordLeg.None && (!DuelistAlive || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
 
         public bool CanTendLamp => AtLanding && PlayerAlive && !LampLit && Vec2.Distance(PlayerPos, Tuning.Lamp) <= Tuning.LampReach;
 
@@ -223,6 +224,7 @@ namespace VanDao.Core
             TickSoul(ref input);
             TickTrance(ref input);
             HoldBack(ref input);
+            TickTaming(ref input);
             TickBreath(PlayerAlive && input.Draw);
             TickGear();
             if (Batch != null) { TickBrew(input); input = new PlayerInput { AimPoint = InLand ? HerbsOf(Place).Furnace : PlayerPos + PlayerFacing }; } // both hands are busy
@@ -263,8 +265,10 @@ namespace VanDao.Core
         {
             if (input.Press != Command.None) { buffered = input.Press; bufferedAtMs = TimeMs; }
             else if (buffered != Command.None && TimeMs - bufferedAtMs > Tuning.InputBufferMs) buffered = Command.None;
+            if (Astride != null && buffered == Command.Dash && !(Riding && AtSky)) SteedBurst(input.Move, (input.AimPoint - PlayerPos).NormalizedOr(PlayerFacing));
+            else if (Saddled && buffered != Command.None && buffered != Command.Circuit) StepDown();
             if (Riding && AtSky && buffered == Command.Dash) Surge(input.Move, (input.AimPoint - PlayerPos).NormalizedOr(PlayerFacing));
-            else if (Riding && buffered != Command.None && buffered != Command.Circuit) { if (OverVoid) Refuse("ride_void"); else Alight(); } // whoever strikes, strikes from the ground
+            else if (Riding && buffered != Command.None && buffered != Command.Circuit && buffered != Command.Dash) { if (OverVoid) Refuse("ride_void"); else Alight(); } // whoever strikes, strikes from the ground
 
             // Finish the running action first so a buffered command can start on this same tick.
             switch (Action)
@@ -314,7 +318,8 @@ namespace VanDao.Core
             bool free = Action == PlayerAction.None;
             bool recovering = Action == PlayerAction.SlashRecovery || Action == PlayerAction.CastRecovery || Action == PlayerAction.TendLamp || Action == PlayerAction.RaiseLamp
                 || Action == PlayerAction.ArtRecovery || Action == PlayerAction.Sheathed || Action == PlayerAction.Braced;
-            if (buffered == Command.Dash && (free || recovering)) TryDash(move, aim);
+            if (Astride != null && move.LengthSq > 0.01f) SteedFacing = move.NormalizedOr(SteedFacing);
+            if (buffered == Command.Dash && Astride == null && (free || recovering)) TryDash(move, aim);
             else if (free && buffered == Command.Slash) TrySlash(aim);
             else if (free && buffered == Command.Skill) TrySkill(aim);
             else if (free && buffered == Command.Circuit) TurnCircuit();
@@ -341,7 +346,7 @@ namespace VanDao.Core
                 PlayerMoving = true;
                 PlayerPos = Resolve(PlayerPos + actionDir * (DashDistance * TickMs / Tuning.DashMs), Tuning.PlayerRadius);
             }
-            else
+            else if (!TickBurst())
             {
                 float factor = Action == PlayerAction.None ? 1f : Action == PlayerAction.TendLamp || Action == PlayerAction.RaiseLamp || Action == PlayerAction.Sheathed || Action == PlayerAction.Braced ? 0f : Action == PlayerAction.ArtWindup ? Casting.MoveFactor : Tuning.SlashMoveFactor;
                 if (TimeMs < HurtUntilMs) factor = Math.Min(factor, Tuning.HurtMoveFactor);
@@ -441,7 +446,7 @@ namespace VanDao.Core
         internal void DamagePlayer(int amount, string cause)
         {
             if (Soul == SoulPhase.Cast || Borrower != BorrowerState.None) return; // nobody is in there to be hurt
-            if (BellTakes(cause)) return;
+            if (Astride != null && SteedTakes() || TurtleTakes(cause) || BellTakes(cause)) return;
             bool braced = BracedAgainst(cause);
             amount = braced ? Braced(amount) : Softened(amount);
             if (amount < 0) return;
@@ -451,14 +456,15 @@ namespace VanDao.Core
             else Wounds.Add(new Wound { Id = "wound." + (Wounds.Count + 1), Cause = cause, TimeMs = TimeMs, Damage = amount });
             HurtUntilMs = TimeMs + Tuning.HurtMs;
             if (Soul == SoulPhase.Out || Soul == SoulPhase.Homing) EnterBody("hurt");
-            if (Riding && !OverVoid) { Alight(); Emit(EventKind.RideEnded, PlayerPos, 0, "hit"); }
+            if (Riding && !OverVoid) { string from = Astride == null ? "hit" : "hit_carp"; Alight(); Emit(EventKind.RideEnded, PlayerPos, 0, from); }
+            ThrownOff();
             Emit(EventKind.PlayerHit, PlayerPos, amount, cause);
             if (Batch != null) EndBrew("chased");
             bool steady = (braced || Fx(Effect.Poise) > 0) && PlayerHp > 0;
             if (Action == PlayerAction.CastWindup && !steady) Emit(EventKind.CastInterrupted, PlayerPos);
             if ((Action == PlayerAction.ArtWindup || Action == PlayerAction.Sheathed) && !steady) LoseArt();
             if ((Action == PlayerAction.CastWindup || Action == PlayerAction.SlashWindup) && !steady || Action == PlayerAction.TendLamp) Begin(PlayerAction.None);
-            if (PlayerHp > 0 || StandsAgain() || CastsSoul()) return;
+            if (PlayerHp > 0 || BeastShields() || StandsAgain() || CastsSoul()) return;
             FallDown();
         }
 
