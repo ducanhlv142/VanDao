@@ -244,6 +244,7 @@ namespace VanDao.Core
                             else if (World.Saddled) GetDownAndTouch();
                             else if (World.NightOn) World.RingNow();
                             else if (World.Leading) AskTurnBack();
+                            else if (World.Reading != null) World.Chisel();
                             else if (World.ThingInReach != RiverThing.None && !NearerToHer) TouchRiver();
                             else if (World.AtGrave) TouchGrave();
                             else if (World.CanTendLamp || World.LampInNeed >= 0) press = Command.Tend;
@@ -397,7 +398,7 @@ namespace VanDao.Core
             : T("role." + World.PersonOf(id).Def.Trade);
 
         /// <summary>What the player would call this person.</summary>
-        public string LabelOf(string id) => Session.Names.CallBy(VanDao.Core.World.PlayerId, World.HolderOf(id), RoleOf(id));
+        public string LabelOf(string id) => World.SteleEnd == "nameless" && World.IsStonecutter(id) ? RoleOf(id) : Session.Names.CallBy(VanDao.Core.World.PlayerId, World.HolderOf(id), RoleOf(id));
 
         /// <summary>The same for one particular person, who may no longer be the one at that trade.</summary>
         public string PersonLabel(string person) => Session.Names.CallBy(VanDao.Core.World.PlayerId, person, RoleOf(VanDao.Core.World.PostOf(person)));
@@ -424,7 +425,7 @@ namespace VanDao.Core
                 bool keepsName = v.Memories.Exists(m => v.Def.KeepsNameAfter.Contains(m.Kind));
                 if (!Session.Names.Knows(VanDao.Core.World.PlayerId, id)) line = T("talk." + v.Def.Trade + (keepsName ? ".no_name" : ".name")) + " " + line;
             }
-            SetLine((World.IsHeir(id) ? null : ItemLine(id)) ?? line);
+            SetLine((World.IsHeir(id) ? null : SteleSlip(id) ?? ItemLine(id)) ?? line);
             Open(GameScreen.Talk);
         }
 
@@ -483,6 +484,7 @@ namespace VanDao.Core
             : World.Astride != null ? T("ui.prompt.dismount") : World.OnWild ? T("ui.prompt.jump_off") : World.Riding ? T("ui.prompt.alight")
             : World.NightOn ? World.CanRingNow ? T("ui.prompt.ring_now") : null
             : World.Leading ? T("ui.prompt.turn_back")
+            : World.Reading != null ? World.ReachesStele ? T("ui.prompt.stele.cut") : null
             : World.ThingInReach != RiverThing.None && !NearerToHer ? RiverPrompt
             : World.AtGrave ? GravePrompt
             : World.CanTendLamp && World.Action == PlayerAction.None ? T("ui.prompt.lamp")

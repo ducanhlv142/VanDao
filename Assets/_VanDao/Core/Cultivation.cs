@@ -767,6 +767,7 @@ namespace VanDao.Core
             SayFromBeasts(e);
             SayFromPlain(e);
             SayFromTerrain(e);
+            SayFromStele(e);
             switch (e.Kind)
             {
                 case EventKind.StormCame: Say(World.InRift ? "ui.rift.storm" : World.Realm == Realm.Qi ? "ui.storm.came_first" : World.Realm == Realm.Foundation ? "ui.storm.came_second" : World.Realm == Realm.Core ? "ui.storm.came_third" : "ui.storm.came_fourth", 7); break;
@@ -802,6 +803,7 @@ namespace VanDao.Core
                 if (SoulHint is string soul) return soul;
                 if (TranceHint is string sit) return sit;
                 if (TerrainHint is string ground) return ground;
+                if (w.Reading != null) return SteleHint;
                 if (BeastHint is string pet) return pet;
                 if (KinStormHint is string bolts) return bolts;
                 if (w.ArrayOn) return FeudHint;

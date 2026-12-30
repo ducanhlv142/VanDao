@@ -925,6 +925,12 @@
       "storm": {"greatEvery": 3, "greatWarnMs": 800, "greatRadius": 2, "greatPercent": 160, "lastPercent": 260, "greatSparks": 2},
       "hill": {"liftItem": "charm.secondbowl", "enterItem": "belt.basketrope", "waitItem": "feet.onesided", "enterYears": 9, "supperDays": 3}
     },
+    "stele": {
+      "person": {"id": "npc.da.stonecutter", "trade": "stonecutter", "regionId": "region.ben_tro", "gender": "m", "work": {"x": 9, "y": 4}, "shelter": {"x": 9, "y": 4}, "sightRange": 8, "hearingRange": 8, "speed": 2, "keepsNameAfter": []},
+      "days": {"move": 3, "due": 3, "late": 12, "missed": 360, "shareYears": 12, "live": 10800},
+      "reading": {"strokes": 28, "clueStrokes": 2, "cutMs": 600, "calls": 15, "helpCalls": 2, "warnMs": 1300, "openMs": 900, "gapMs": 400, "graceMs": 150, "stunMs": 500, "ownPercent": 33, "slipStrokes": 4, "hurtPercent": 12, "lostYears": 1, "reach": 1.1, "leave": 5},
+      "ends": {"swapItem": "charm.leftchisel", "shareItem": "ring.halfstone", "namelessItem": "charm.blankstone", "crossedItem": "charm.redseal"}
+    },
     "market": {
       "numbers": {
         "showMs": 2600, "callMs": 1700, "bidMs": 700, "bidMoreMs": 1500, "slowMs": 1300, "soldMs": 2400, "stepPart": 8, "leapSteps": 3, "leapCool": 14, "leapHot": 8, "lateCool": 8,

@@ -217,6 +217,7 @@ namespace VanDao.Core
             foreach (GreatDef g in folk.Wilds.Greats.Keepers) Once(g.PrizeId, "folk.wilds.greats.keepers");
             foreach (string id in folk.Wilds.Karma.Gifts(cat)) Once(id, "folk.wilds.karma");
             foreach (string id in new[] { folk.Wilds.Terrain.LiftItem, folk.Wilds.Terrain.EnterItem, folk.Wilds.Terrain.WaitItem }) Once(id, "folk.wilds.terrain.hill");
+            foreach (string id in folk.Wilds.Stele.Items) Once(id, "folk.wilds.stele.ends");
             MarketDef market = folk.Wilds.Market;
             foreach (LotDef l in market.Rare) if (cat.Find(Once(l.Item, "folk.wilds.market.rare")).Slot == null) throw new DataException("folk.wilds.market.rare: " + l.Item + " is used up, so it is not rare");
             foreach (LotDef l in market.Common) if (cat.Find(Known(l.Item, "folk.wilds.market.common")).Slot != null || cat.Find(l.Item).Teaches != null || cat.Find(l.Item).Pill || cat.Find(l.Item).Cargo) throw new DataException("folk.wilds.market.common: " + l.Item + " is not for the small lots");

@@ -215,6 +215,7 @@ namespace VanDao.Core
             }
             if (w.Karma != null && w.Ties.Count > 0) Add("ties", Fill(T("ui.lead.ties.body"), w.Ties.Count));
             if (w.Terrain != null && w.LandsOwed.Count > 0) Add("debt", Fill(T("ui.path.way_up_debt"), LandList(w.LandsOwed.Keys)));
+            if (SteleTodo is string stone) Add("stele", stone, w.StonecutterLand, Spot(() => w.SteleWaits && w.SteleShownDay >= 0 ? w.SteleSpots(Place.Mount).stone : w.SteleSpots(w.StonecutterLand ?? Place.Plain).man));
             if (w.KnowsTemple || w.Day > 0) Add("way", PathHint);
             return list;
         }
@@ -240,7 +241,8 @@ namespace VanDao.Core
             new Rumour { Id = "ford", Where = Place.Nether, Mark = "ford", Tellers = new[] { "thatcher", "shrinekeeper", "diver" }, Open = w => w.Nether != null && w.KnowsPlain && !w.HasBeen(Place.Nether) },
             new Rumour { Id = "market", Where = Place.Town, Mark = TownDef.Cellar, Tellers = new[] { "innkeeper", "lanternsmith", "tinker" }, Open = w => w.Market != null && w.HasBeen(Place.Town) && !w.HasBeen(Place.Market), At = w => w.LandMap.Ground.Points[TownDef.Cellar] },
             new Rumour { Id = "updraft", Where = Place.Sky, Mark = "updraft", Tellers = new[] { "swordsman", "talismanist", "drummer" }, Open = w => w.Sky != null && w.KnowsPlain && w.Realm >= Realm.Foundation && !w.HasBeen(Place.Sky) },
-            new Rumour { Id = "soil", Where = Place.Plain, Mark = "soilbearer", Tellers = new[] { "dikekeeper", "swordsman", "scribe" }, Open = w => w.Terrain != null && w.HasCircuit && !w.HasSeen("soilbearer") && !w.HasGone(w.Terrain.Teacher.Id), At = w => w.LieSpot(Place.Plain, VanDao.Core.World.TeacherSpot) }
+            new Rumour { Id = "soil", Where = Place.Plain, Mark = "soilbearer", Tellers = new[] { "dikekeeper", "swordsman", "scribe" }, Open = w => w.Terrain != null && w.HasCircuit && !w.HasSeen("soilbearer") && !w.HasGone(w.Terrain.Teacher.Id), At = w => w.LieSpot(Place.Plain, VanDao.Core.World.TeacherSpot) },
+            new Rumour { Id = "stele", Where = Place.Plain, Mark = "stonecutter", Tellers = new[] { "noodle", "porter", "thatcher", "dikekeeper" }, Open = w => w.Stele != null && w.KnowsPlain && w.SteleStage == 0 && !w.HasSeen("stonecutter"), At = w => w.SteleSpots(Place.Plain).man }
         };
 
         static bool AnyHeard(World w, string start) { foreach (string s in w.Heard) if (s.StartsWith(start, StringComparison.Ordinal)) return true; return false; }
@@ -405,6 +407,7 @@ namespace VanDao.Core
             ("mount", w => w.Mount != null && w.HasBeen(Place.Mount)),
             ("force", w => w.KnowsBorrowing),
             ("nether", w => w.Nether != null && w.HasBeen(Place.Nether)),
+            ("stele", w => w.Heard.Contains("stele.told")),
             ("fellows", w => w.Fellows.Exists(f => f.Met)),
             ("soul", w => w.HasSoulArt)
         };

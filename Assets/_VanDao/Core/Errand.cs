@@ -76,6 +76,7 @@ namespace VanDao.Core
             if (topic == "nether_child") { NetherChildOptions(id, list); return list; }
             if (topic == "pupil_road") { PupilRoadOptions(id, list); return list; }
             if (topic == DebateTopic) { DebateOptions(id, list); return list; }
+            if (InSteleTopic) { SteleAnswers(list); return list; }
             if (InBrewTopic) { AlchemyOptions(id, list); return list; }
             if (InItemTopic) { ItemOptions(id, list); return list; }
             if (!World.IsHeir(id)) StoryOptions(id, list);
@@ -98,6 +99,7 @@ namespace VanDao.Core
             NetherOptions(id, list);
             PillowOptions(id, list);
             SoilOptions(id, list);
+            SteleOptions(id, list);
             AlchemyOptions(id, list);
             VeinOptions(id, list);
             PierOptions(id, list);

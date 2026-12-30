@@ -143,6 +143,7 @@ namespace VanDao
             BuildGuide(play.transform);
             BuildBrew(play.transform);
             BuildSale(play.transform);
+            BuildReading(play.transform);
             errand = Write("", play.transform, TopLeft, TopLeft, new Vector2(25, -20), new Vector2(430, 80), 18, new Color(0.96f, 0.86f, 0.66f));
             barkPanel = Panel("Bark", play.transform, Centre, BottomMid, Vector2.zero, new Vector2(200, 40)).gameObject;
             bark = Write("", barkPanel.transform, Centre, Centre, Vector2.zero, new Vector2(900, 34), 20, new Color(0.99f, 0.92f, 0.78f), TextAnchor.MiddleCenter);
@@ -281,6 +282,7 @@ namespace VanDao
             todo = flow.TrialLine ?? todo;
             RenderBrew();
             RenderSale(dt);
+            RenderReading();
             RenderGuide();
             if (errand.text != todo) errand.text = todo;
             // The row across is a moment of dark: one place goes, the other comes up out of it.

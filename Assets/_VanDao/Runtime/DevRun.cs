@@ -543,6 +543,7 @@ namespace VanDao
                 if (to == Place.Plain) yield return MetOnTheRoad();
                 if (to == Place.Plain) yield return OthersOnTheWay();
                 yield return WhereTheGroundListens();
+                yield return NamesOnTheStone();
                 yield return OutOfTheBody();
                 yield return WhereSomebodySat();
                 yield return WithTheYoung();
@@ -1407,6 +1408,7 @@ namespace VanDao
             }
             yield return KinHere();
             yield return WhereTheGroundListens();
+            if (World.AtMount) yield return NamesOnTheStone();
             for (int i = 0; i < World.StoneSpots; i++) World.RehearseStone(i, i < 3 ? WardStone.None : (WardStone)(i - 2));
             World.RehearseNightDue();
             yield return Safe();
@@ -1650,6 +1652,58 @@ namespace VanDao
             yield return Frames(10);
             Check(World != before && World.Realm == kept, "back before the later storms: " + World.Realm + ", " + Flow.Message);
             Flow.Autopilot = Still;
+        }
+
+        /// <summary>The man who cuts names: a word with him in the field, and on the mountain one night of names, cut through to the end.</summary>
+        IEnumerator NamesOnTheStone()
+        {
+            Place land = World.Place;
+            if (World.Stele == null || land != Place.Plain && land != Place.Mount) yield break;
+            yield return Safe();
+            Flow.Autopilot = Still;
+            World.RehearseHealth();
+            var (man, stone) = World.SteleSpots(land);
+            if (land == Place.Plain)
+            {
+                World.RehearseStele(0);
+                World.RehearseStand(man + new Core.Vec2(0, -1));
+                yield return Frames(20);
+                Flow.Press(GameAction.Interact);
+                yield return null;
+                Check(World.TalkPartner == World.Stele.Person.Id && Flow.Screen == GameScreen.Talk, "the stonecutter: " + World.TalkPartner + ", " + Flow.Screen);
+                yield return Frames(20);
+                if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
+                yield break;
+            }
+            var kept = new List<string>(World.Heard);
+            World.PassDays(20); // nothing here may happen before the first day
+            World.RehearseStele(3);
+            World.RehearseStand(stone + new Core.Vec2(0, -0.7f));
+            yield return Frames(30);
+            Check(World.WildThing == Core.World.SteleSpotId, "the stone is in reach: " + World.WildThing);
+            World.ShowStele();
+            World.PassDays(World.SteleDue - World.Day);
+            yield return Frames(30);
+            Flow.Press(GameAction.Interact);
+            yield return Frames(20);
+            Check(Flow.Screen == GameScreen.Talk && Flow.TalkOptions.Count > 1, "the stone can be cut: " + Flow.Screen);
+            if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
+            World.BeginReading();
+            NameReading r = World.Reading;
+            Check(r != null, "names are read");
+            for (int i = 0; i < 9000 && World.Reading != null; i++)
+            {
+                World.RehearseHealth();
+                if (!r.Own || World.PartOf(r) == ReadingPart.Gap) Flow.Press(GameAction.Interact);
+                yield return null;
+            }
+            Check(World.SteleFreed, "the letters are gone after " + r.Calls + " names, " + r.Slips + " answered");
+            yield return Frames(30);
+            Check(Flow.Screen == GameScreen.Talk && Flow.TalkOptions.Count > 1, "somebody waits for a name: " + Flow.Screen);
+            if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
+            World.Heard.RemoveWhere(s => s.StartsWith("stele", System.StringComparison.Ordinal));
+            foreach (string s in kept) if (s.StartsWith("stele", System.StringComparison.Ordinal)) World.Heard.Add(s);
+            yield return Safe();
         }
 
         /// <summary>The ground of this land is asked for its force, it is let go at something, given back, and whoever collects is sent away.</summary>
@@ -1925,6 +1979,7 @@ namespace VanDao
             for (int i = 0; i < 600 && !World.IsSafePoint; i++) yield return null;
             yield return KinHere();
             yield return WhereTheGroundListens();
+            if (World.AtMount) yield return NamesOnTheStone();
             yield return LookAtMap();
             World.RehearseGate(Place.Plain);
             yield return null;

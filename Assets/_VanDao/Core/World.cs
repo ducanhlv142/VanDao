@@ -53,6 +53,7 @@ namespace VanDao.Core
         RoadMet, RoadNoticed, RoadPassed, RoadPlayed, RoadSettled, RoadStumbled, RoadCut, RoadCalled, MoteCame, MoteCut, MoteStruck, BowlsSwapped, BowlLifted, ThreadTied, ThreadLoosed, GraceShielded,
         FoeArt, FoeShotEnded, FoeMarkStruck, FoeShieldHit, FoeShieldBroke, FoeDoubled, FellowNews,
         LieFound, TreadBegan, TreadStep, TreadFault, TreadBroken, TreadBell, TreadRing, TreadRockFell, LandLent, LandRepaid, LandLoosed, LandStruck, LandsMixed, LandCaught, GroundStirs, GroundBreathed, CreditorSettled,
+        SteleBegan, SteleCalled, SteleChipped, SteleAnswered, SteleFreed, SteleLost, SteleLeft,
         MarketEntered, MarketLeft, MarketBegan, MarketLot, MarketBid, MarketCall, MarketSold, MarketEnded, StoneChipped, StoneSawn
     }
 
@@ -183,7 +184,7 @@ namespace VanDao.Core
         public bool PlayerInvulnerable => Action == PlayerAction.Dash && ActionElapsedMs >= Tuning.DashSafeFromMs && ActionElapsedMs < Tuning.DashSafeUntilMs || Dreaming && DreamVeiled || Lifted;
 
         /// <summary>No fight and no unfinished action, so a save holds everything that matters.</summary>
-        public bool IsSafePoint => Tread == null && !RoadHolds && !SoulOut && !Dreaming && !AtMarket && Trance == null && !Watching && !InTrial && !Chased && !Riding && Astride == null && !OnWild && KinStorm == null && !RaidOn && Lesson == null && !NightOn && !Leading && Batch == null && Action == PlayerAction.None && Sword == SwordLeg.None && (!DuelistAlive || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
+        public bool IsSafePoint => Tread == null && Reading == null && !RoadHolds && !SoulOut && !Dreaming && !AtMarket && Trance == null && !Watching && !InTrial && !Chased && !Riding && Astride == null && !OnWild && KinStorm == null && !RaidOn && Lesson == null && !NightOn && !Leading && Batch == null && Action == PlayerAction.None && Sword == SwordLeg.None && (!DuelistAlive || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
 
         public bool CanTendLamp => AtLanding && PlayerAlive && !LampLit && Vec2.Distance(PlayerPos, Tuning.Lamp) <= Tuning.LampReach;
 
@@ -231,6 +232,7 @@ namespace VanDao.Core
             TickSoul(ref input);
             TickTrance(ref input);
             HoldBack(ref input);
+            TickReading(ref input);
             if (AtMarket) { if (input.Press != Command.Dash || SaleOn) input.Press = Command.None; input.Draw = false; } // no hand goes to a blade down there
             TickTaming(ref input);
             TickBreath(PlayerAlive && input.Draw);
@@ -267,6 +269,7 @@ namespace VanDao.Core
             TickMarket();
             TickKarma();
             TickTerrain();
+            SeeStonecutter();
             TickWatch();
             TickRiver();
             TickTrial();

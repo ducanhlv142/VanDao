@@ -94,6 +94,7 @@ namespace VanDao
                 case EventKind.RoadStumbled: case EventKind.RoadCut: case EventKind.MoteCame: case EventKind.MoteCut: case EventKind.MoteStruck: case EventKind.BowlLifted: case EventKind.ThreadTied: case EventKind.ThreadLoosed: case EventKind.GraceShielded: RoadEvent(e, w); break;
                 case EventKind.LieFound: case EventKind.TreadBegan: case EventKind.TreadStep: case EventKind.TreadFault: case EventKind.TreadBroken: case EventKind.TreadRockFell: case EventKind.LandLent: case EventKind.LandRepaid: case EventKind.LandLoosed: case EventKind.LandStruck:
                 case EventKind.LandsMixed: case EventKind.LandCaught: case EventKind.GroundStirs: case EventKind.GroundBreathed: case EventKind.CreditorSettled: LandEvent(e, w); break;
+                case EventKind.SteleBegan: case EventKind.SteleChipped: case EventKind.SteleAnswered: case EventKind.SteleFreed: case EventKind.SteleLost: SteleEvent(e, w); break;
                 case EventKind.FoeArt: case EventKind.FoeShotEnded: case EventKind.FoeMarkStruck: case EventKind.FoeShieldHit: case EventKind.FoeShieldBroke: case EventKind.FoeDoubled: AdeptEvent(e, w); break;
                 case EventKind.TrialEnded:
                     if (e.Tag == "failed" || e.Tag == "great_down" || e.Tag.StartsWith("spar_")) break;
