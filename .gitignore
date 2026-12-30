@@ -11,3 +11,6 @@
 /Saves/
 # Design brief: kept on Kolf's machine, the GitHub repo is public
 /VAN-DAO-MASTER-PROMPT-*.md
+
+# Tests name this folder on purpose because it must not exist
+no-such-folder/
