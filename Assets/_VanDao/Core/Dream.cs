@@ -657,6 +657,6 @@ namespace VanDao.Core
         public bool CanBuyWare(int i) => AtPillows && Goods != null && !WareSold(i) && DreamSand >= Dreams.Wares[i].sand;
         public void BuyWare(int i) { if (CanBuyWare(i)) { DreamSand -= Dreams.Wares[i].sand; Heard.Add("dream_ware." + i); Gain(Dreams.Wares[i].item, "bought", Dreams.Seller.Id); } }
         public bool CanBurnSand => AtPillows && CanGrow && Progress < FullProgress && DreamSand >= Dreams.PracticeSand;
-        public void BurnSand() { if (CanBurnSand) { DreamSand -= Dreams.PracticeSand; Progress = Math.Min(FullProgress, Progress + Dreams.Practice * 1000); } }
+        public void BurnSand() { if (CanBurnSand) { DreamSand -= Dreams.PracticeSand; Grow("insight", Dreams.Practice * 1000); } }
     }
 }

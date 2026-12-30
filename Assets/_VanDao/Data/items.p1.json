@@ -111,6 +111,8 @@
     {"id": "pill.origin", "slot": null, "kind": "pill", "price": 0, "heal": 0, "effects": {}, "knownBy": []},
     {"id": "pill.barrier", "slot": null, "kind": "pill", "price": 0, "heal": 0, "effects": {}, "knownBy": []},
     {"id": "pill.form", "slot": null, "kind": "pill", "price": 0, "heal": 0, "effects": {"Poise": 1, "LastStand": 1, "MaxHp": 15}, "knownBy": []},
+    {"id": "pill.core", "slot": null, "kind": "pill", "price": 0, "heal": 0, "effects": {}, "knownBy": []},
+    {"id": "pill.infant", "slot": null, "kind": "pill", "price": 0, "heal": 0, "effects": {}, "knownBy": []},
     {"id": "cargo.salt", "slot": null, "kind": "cargo", "price": 9, "effects": {}, "knownBy": []},
     {"id": "cargo.medicine", "slot": null, "kind": "cargo", "price": 11, "effects": {}, "knownBy": []},
     {"id": "cargo.rice", "slot": null, "kind": "cargo", "price": 8, "effects": {}, "knownBy": []},

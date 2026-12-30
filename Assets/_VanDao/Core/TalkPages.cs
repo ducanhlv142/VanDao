@@ -275,6 +275,7 @@ namespace VanDao.Core
                 case Control.Log: return GameAction.Log;
                 case Control.Ledger: return GameAction.Ledger;
                 case Control.Land: return GameAction.Land;
+                case Control.Realm: return GameAction.Realm;
                 case Control.Help: return GameAction.Help;
                 case Control.Save: return GameAction.Save;
                 case Control.Load: return GameAction.Load;

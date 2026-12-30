@@ -331,7 +331,7 @@ static partial class CoreTests
         // The one there is of a thing cannot be in the hand and on the ground.
         Throws<DataException>(() => SaveCodec.Read(text.Replace("\"dropped\": [", "\"dropped\": [{\"id\": \"item.900\", \"defId\": \"" + ring.Def.Id + "\", \"how\": \"found\", \"fromId\": null, \"day\": 0, \"turns\": 0, \"place\": \"Landing\", \"position\": {\"x\": 1, \"y\": 1}}, "), tuning, wind, WithGoods(), Words()), "twice in one world");
         // A save from before things could be dropped.
-        var map = Json.Parse(text) as Dictionary<string, object>; map["schema"] = 31.0; NoKeepers(map); (map["items"] as Dictionary<string, object>).Remove("dropped");
+        var map = Json.Parse(text) as Dictionary<string, object>; map["schema"] = 31.0; NoKeepers(map); foreach (string later in new[] { "growth", "seeds", "scarUntil", "fell" }) (map["cultivation"] as Dictionary<string, object>).Remove(later); (map["items"] as Dictionary<string, object>).Remove("dropped");
         Equal(0, SaveCodec.Read(Json.Write(map), tuning, wind, WithGoods(), Words()).World.Dropped.Count, "schema 31");
         // Sorting loses nothing.
         g.PressKey("I"); var before = g.World.Bag.Select(i => i.Id).OrderBy(x => x).ToList(); g.SortBag(); g.SortBag(); Check(g.World.Bag.Select(i => i.Id).OrderBy(x => x).SequenceEqual(before), "sorting");

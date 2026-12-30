@@ -393,7 +393,7 @@ namespace VanDao.Core
                     QiMilli = Math.Max(0, QiMilli - d.ReturnQi * 1000);
                     LandsOwed.Remove(t.Land);
                     bool first = !TrustDay.TryGetValue(t.Land, out int day) || day != Day;
-                    if (first) { TrustDay[t.Land] = Day; LandTrust[t.Land] = Math.Min(d.TrustMost, TrustOf(t.Land) + 1); if (CanGrow) Practise(d.Density, 1, 100); }
+                    if (first) { TrustDay[t.Land] = Day; LandTrust[t.Land] = Math.Min(d.TrustMost, TrustOf(t.Land) + 1); if (CanGrow) Practise(d.Density, 1, 100, "deed"); }
                     Emit(EventKind.LandRepaid, t.Middle, TrustOf(t.Land), first ? Terrain.Of(t.Land).Key : "again");
                     break;
                 default:

@@ -581,7 +581,7 @@ namespace VanDao.Core
             if (!CanEatRoot) return;
             Root = RootState.Own;
             HasPill = true;
-            Progress = Math.Min(FullProgress, Progress + Wilds.RootProgress * 1000);
+            Grow("pill", Wilds.RootProgress * 1000);
             PassDays(1);
         }
 
@@ -693,7 +693,7 @@ namespace VanDao.Core
             Heard.Add("rift_gift");
             if (what == "charm") Gain(ItemCatalog.RiftCharm, "found", null);
             else if (what == "years") Years += Wilds.RiftYears;
-            else Progress = Math.Min(FullProgress, Progress + Wilds.RiftProgress * 1000);
+            else Grow("deed", Wilds.RiftProgress * 1000);
         }
     }
 

@@ -234,6 +234,7 @@ namespace VanDao.Core
             {
                 Trance = null;
                 if (t.Branch > 0) branch[t.Place.Command - ArtCatalog.First] = t.Branch; else LearnArt(t.Place.Command);
+                Learn("insight", t.Branch > 0 ? Gates?.RipeGain ?? 0 : Gates?.InsightGain ?? 0);
                 PassDays(Insight.Days);
                 PlayerHp = MaxHp;
                 QiMilli = MaxQi * 1000;

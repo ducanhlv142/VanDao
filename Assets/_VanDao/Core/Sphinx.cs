@@ -90,7 +90,7 @@ namespace VanDao.Core
             Emit(EventKind.SphinxGives, SphinxAt, 0, what);
             if (what == "qi")
             {
-                if (CanGrow && Progress < FullProgress) Practise(Fauna.KeeperDensity, Fauna.KeeperDensityDays);
+                if (CanGrow && Progress < FullProgress) Practise(Fauna.KeeperDensity, Fauna.KeeperDensityDays, 100, "insight");
                 QiMilli = MaxQi * 1000;
                 PlayerHp = MaxHp;
                 return 0;

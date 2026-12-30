@@ -519,6 +519,7 @@ namespace VanDao.Core
             int before = l.With.Stage;
             l.With.Skill = Math.Min(SkillMost, l.With.Skill + more);
             Trusts(l.With, more > 0 ? 1 : 0);
+            if (more > 0) Learn("teach", Gates?.LessonGain ?? 0);
             Emit(EventKind.LessonEnded, l.With.Position, more, l.With.Stage > before ? "stage" : more > 0 ? "good" : "none");
         }
 

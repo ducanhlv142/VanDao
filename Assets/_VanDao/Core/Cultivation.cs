@@ -37,6 +37,8 @@ namespace VanDao.Core
     public sealed class TrialDef
     {
         public int Bolts, FirstGapMs, LastGapMs, Damage, ShadeAtBolt, PerfectHits, PerfectSparks, SoundSparks, SoulAtBolt;
+        /// <summary>From this bolt on each one has a twin that shuts one side of the way out. 0: never.</summary>
+        public int TwinsFrom;
     }
 
     public sealed class CultivationDef
@@ -46,7 +48,8 @@ namespace VanDao.Core
         public readonly Dictionary<Place, List<Vec2>> Currents = new Dictionary<Place, List<Vec2>>();
         public float CurrentRadius, SparkReach, BoltRadius, DrawnByWood, WaveRange, WaveSpeed, WaveRadius, ShellSpeed, ShellReach, BurstRadius;
         public int DrawPerSecond, DrawInCurrent, FlowInCurrent, WaveQi, WaveDamage, ShellPercent, MaxCharge, ChargeGuard, ChargeFadeMs, BurstDamage;
-        public int MarkMs, LockMs, SparkMs, SparkTakeMs, SparkQi, ForcePercent, RescueHp, PillPercent, PillCoins, FailPercent, FailDays, FailYears, MendDays, GradeQi;
+        public int MarkMs, LockMs, SparkMs, SparkTakeMs, SparkQi, ForcePercent, RescueHp, PillPercent, PillCoins, MendDays, GradeQi;
+        public GatesDef Gates;
         public readonly FoeDef Shade = new FoeDef();
 
         public static CultivationDef Parse(JsonObject o, CombatTuning tuning)
@@ -71,7 +74,7 @@ namespace VanDao.Core
                 d.Trials[n++] = new TrialDef
                 {
                     Bolts = p.Int("bolts", 1, 100), FirstGapMs = Ticks(p, "firstGapMs"), LastGapMs = Ticks(p, "lastGapMs"), Damage = p.Int("damage", 0, 100000), ShadeAtBolt = p.Int("shadeAtBolt", 0, 100),
-                    PerfectHits = p.Int("perfectHits", 0, 100), PerfectSparks = p.Int("perfectSparks", 0, 100), SoundSparks = p.Int("soundSparks", 0, 100), SoulAtBolt = p.Int("soulAtBolt", 0, 100)
+                    PerfectHits = p.Int("perfectHits", 0, 100), PerfectSparks = p.Int("perfectSparks", 0, 100), SoundSparks = p.Int("soundSparks", 0, 100), SoulAtBolt = p.Int("soulAtBolt", 0, 100), TwinsFrom = p.Int("twinsFrom", 0, 100)
                 };
                 p.Done();
             }
@@ -97,13 +100,14 @@ namespace VanDao.Core
             d.MarkMs = Ticks(q, "markMs"); d.LockMs = Ticks(q, "lockMs"); d.BoltRadius = q.Float("radius", 0.1f, 10); d.DrawnByWood = q.Float("woodReach", 0, 10);
             d.SparkMs = Ticks(q, "sparkMs"); d.SparkTakeMs = Ticks(q, "sparkTakeMs"); d.SparkReach = q.Float("sparkReach", 0.1f, 10); d.SparkQi = q.Int("sparkQi", 0, 1000);
             d.ForcePercent = q.Int("forcePercent", 1, 100); d.RescueHp = q.Int("rescueHp", 1, tuning.PlayerMaxHp); d.PillPercent = q.Int("pillPercent", 0, 100); d.PillCoins = q.Int("pillCoins", 0, 100000);
-            d.FailPercent = q.Int("failPercent", 0, 100); d.FailDays = q.Int("failDays", 0, 1000); d.FailYears = q.Int("failYears", 0, 1000); d.MendDays = q.Int("mendDays", 1, 1000); d.GradeQi = q.Int("gradeQi", 0, 1000);
+            d.MendDays = q.Int("mendDays", 1, 1000); d.GradeQi = q.Int("gradeQi", 0, 1000);
             if (d.LockMs > d.MarkMs) throw new DataException(q.Where + ".lockMs: longer than the warning");
             q.Done();
             q = o.Object("shade");
             d.Shade.Hp = q.Int("hp", 1, 100000); d.Shade.Damage = q.Int("damage", 0, 100000); d.Shade.Speed = q.Float("speed", 0.1f, 15); d.Shade.Range = q.Float("range", 0.1f, 20); d.Shade.Arc = q.Float("arcDegrees", 1, 360);
             d.Shade.TelegraphMs = Ticks(q, "telegraphMs"); d.Shade.RecoverMs = Ticks(q, "recoverMs");
             q.Done();
+            d.Gates = GatesDef.Parse(o.Object("gates"));
             o.Done();
             return d;
         }
@@ -139,8 +143,8 @@ namespace VanDao.Core
         bool Shelled => HasCircuit && Circuit == Circuit.Shell;
 
         int GradeQi { get { int sum = 0; if (Way != null) foreach (Grade g in Grades) sum += g > Grade.Flawed ? (g - Grade.Flawed) * Way.GradeQi : 0; return sum; } }
-        public int MaxHp => Tuning.PlayerMaxHp + Fx(Effect.MaxHp) + (Way == null ? 0 : Way.Realms[(int)Realm].HpBonus) + DreamHp;
-        public int MaxQi => Tuning.MaxQi + Fx(Effect.MaxQi) + (Way == null ? 0 : Way.Realms[(int)Realm].QiBonus + GradeQi) + RetreatQi;
+        public int MaxHp => WithScar(Tuning.PlayerMaxHp + Fx(Effect.MaxHp) + (Way == null ? 0 : Way.Realms[(int)Realm].HpBonus + SeedHp) + DreamHp);
+        public int MaxQi => Tuning.MaxQi + Fx(Effect.MaxQi) + (Way == null ? 0 : Way.Realms[(int)Realm].QiBonus + GradeQi + SeedQi) + RetreatQi;
 
         // ---- first realm: qi comes from outside ----
 
@@ -221,14 +225,14 @@ namespace VanDao.Core
         {
             if (!HasCore) return;
             Charge = Math.Min(Way.MaxCharge, Charge + n);
-            chargeFadesMs = TimeMs + Way.ChargeFadeMs;
+            chargeFadesMs = TimeMs + ChargeKeepsMs;
         }
 
         void TickCharge()
         {
             if (Charge == 0 || TimeMs < chargeFadesMs) return;
             Charge--;
-            chargeFadesMs = TimeMs + Way.ChargeFadeMs;
+            chargeFadesMs = TimeMs + ChargeKeepsMs;
         }
 
         void ReleaseCore()
@@ -240,14 +244,14 @@ namespace VanDao.Core
             Charge = 0;
             Emit(EventKind.CoreReleased, PlayerPos, spent);
             if (spent >= Way.ChargeGuard) Bolts.RemoveAll(b => Vec2.Distance(b.Position, PlayerPos) <= Way.BurstRadius); // a full breath tears the cloud open
-            StrikeDream(at => Vec2.Distance(at, PlayerPos) <= Way.BurstRadius, Way.BurstDamage * spent, 400);
+            StrikeDream(at => Vec2.Distance(at, PlayerPos) <= Way.BurstRadius, BurstPerCharge * spent, 400);
             if (ShadeHere && Vec2.Distance(ShadePos, PlayerPos) <= Way.BurstRadius)
             {
-                DamageShade(Way.BurstDamage * spent, false);
+                DamageShade(BurstPerCharge * spent, false);
                 if (ShadeHere) SetShade(ShadePhase.Recover);
             }
             // It goes through people who mean no harm.
-            if (AtLanding && DuelistAlive && DuelistBetrayed && Vec2.Distance(DuelistPos, PlayerPos) <= Way.BurstRadius) DamageDuelist(Way.BurstDamage * spent, "core");
+            if (AtLanding && DuelistAlive && DuelistBetrayed && Vec2.Distance(DuelistPos, PlayerPos) <= Way.BurstRadius) DamageDuelist(BurstPerCharge * spent, "core");
         }
 
         /// <summary>What reaches the body after core, circuit, pill and friends. -1 when nothing does.</summary>
@@ -279,7 +283,7 @@ namespace VanDao.Core
         public int BoltsLeft { get; private set; }
         public int SparksTaken { get; private set; }
         public int TrialHits { get; private set; }
-        bool pillWorking, lenderSpent, guardSpent, shadeBeaten;
+        bool pillWorking, lenderSpent, guardSpent, shadeBeaten, heartShade;
         int boltsAll, hpBefore, qiBefore;
         long nextBoltMs, trialEndMs;
 
@@ -287,20 +291,26 @@ namespace VanDao.Core
         /// <summary>Who stands guard: a student first, then the house one belongs to, then a friend who owes somebody a night's watch.</summary>
         public string GuardId => Paths == null ? null : StudentId ?? (Disciple ? Paths.NoviceId : Heard.Contains("shard_writer") && !IsHeir(Paths.WandererId) ? Paths.WandererId : Heard.Contains("seeker_in") ? Wilds.SeekerId : null);
 
+        public bool QuietAtVeinNow => QuietAtVein;
         bool QuietAtVein => AtVein && Free && Way != null && Sister != SisterState.Fleeing && Sister != SisterState.Coming && Sister != SisterState.Following;
         public bool CanBreakThrough => QuietAtVein && ReadyToAscend;
         /// <summary>Before the qi is full. Every tenth that is missing comes back as one more bolt.</summary>
-        public bool CanForce => QuietAtVein && !ReadyToAscend && CanGrow && KnowsWayOut && Pages >= FullPages && Progress >= FullProgress / 100 * Way.ForcePercent;
-        public int BoltsToCome => Trial.Bolts + (FullProgress - Progress + FullProgress / 10 - 1) / (FullProgress / 10) + KarmaBolts;
+        public bool CanForce => QuietAtVein && !ReadyToAscend && CanGrow && Progress >= FullProgress / 100 * Way.ForcePercent && HasNeeds(CanDoWithout);
+        public int BoltsToCome => Math.Max(Gates == null ? 1 : Math.Min(Trial.Bolts, Gates.LeastBolts), Trial.Bolts + (FullProgress - Progress + FullProgress / 10 - 1) / (FullProgress / 10) + KarmaBolts + GateBolts);
         public bool CanSpar => QuietAtVein && HasCircuit || AtSeat;
         public bool CanMend => QuietAtVein && Array.IndexOf(Grades, Grade.Flawed) >= 0;
         public bool CanBuyPill => Free && Way != null && !HasPill && CanGrow && Progress >= FullProgress / 2 && Coins >= Way.PillCoins;
         public void BuyPill() { if (CanBuyPill) { Coins -= Way.PillCoins; HasPill = true; } }
 
-        public void BreakThrough()
+        /// <summary>Built round one of the seeds the player holds, or round nothing when they hurry.</summary>
+        public void BreakThrough(string seed = null)
         {
             if (!CanBreakThrough && !CanForce) return;
             boltsAll = BoltsLeft = BoltsToCome;
+            heartShade = Realm == Realm.Qi && HeartWrong > 0;
+            Seeds[(int)Realm] = null;
+            List<string> held = SeedsHeld;
+            if (held.Count > 0) SpendSeed(held.Contains(seed) ? seed : held[0]);
             pillWorking = HasPill;
             HasPill = false;
             StartTrial();
@@ -333,6 +343,8 @@ namespace VanDao.Core
             buffered = Command.None;
         }
 
+        const float TwinGap = 1.7f;
+        Vec2 stormStood;
         void TickTrial()
         {
             if (!InTrial && Shade != ShadePhase.Idle) return;
@@ -342,10 +354,19 @@ namespace VanDao.Core
             {
                 int gone = boltsAll - BoltsLeft--;
                 BoltSize size = SizeOf(gone + 1);
-                Bolts.Add(new Bolt { Position = StormAim, StrikeMs = TimeMs + Way.MarkMs + (size == BoltSize.Plain ? 0 : Terrain.GreatWarnMs), Size = size });
+                int late = size == BoltSize.Plain ? 0 : Terrain.GreatWarnMs;
+                Bolts.Add(new Bolt { Position = StormAim, StrikeMs = TimeMs + Way.MarkMs + late, Size = size });
                 Emit(EventKind.BoltMarked, StormAim, (int)size);
-                nextBoltMs = TimeMs + (size == BoltSize.Plain ? 0 : Terrain.GreatWarnMs) + (Trial.FirstGapMs + (Trial.LastGapMs - Trial.FirstGapMs) * gone / boltsAll) / TickMs * TickMs;
-                if (Trial.ShadeAtBolt > 0 && gone + 1 == Trial.ShadeAtBolt) CallShade();
+                if (Trial.TwinsFrom > 0 && !rifting && gone + 1 >= Trial.TwinsFrom && size == BoltSize.Plain) // a great one leaves no room for a second
+                {
+                    // It falls where they are heading, or beside them by turns, and stays put: there is always the other side.
+                    Vec2 side = (StormAim - stormStood).LengthSq > 0.0004f ? (StormAim - stormStood).NormalizedOr(new Vec2(1, 0)) : new Vec2(gone % 2 == 0 ? 1 : -1, 0);
+                    Vec2 at = StormAim + side * TwinGap;
+                    Bolts.Add(new Bolt { Position = at, StrikeMs = TimeMs + Way.MarkMs, Locked = true });
+                    Emit(EventKind.BoltMarked, at);
+                }
+                nextBoltMs = TimeMs + late + (Trial.FirstGapMs + (Trial.LastGapMs - Trial.FirstGapMs) * gone / boltsAll) / TickMs * TickMs;
+                if (Trial.ShadeAtBolt > 0 && gone + 1 == Trial.ShadeAtBolt || heartShade && !rifting && gone == 2) CallShade(); // whoever lied to themselves meets themselves early
                 if (Trial.SoulAtBolt > 0 && gone + 1 == Trial.SoulAtBolt) CallSoulOut();
             }
             for (int i = 0; i < Bolts.Count && Storming; i++)
@@ -374,6 +395,7 @@ namespace VanDao.Core
                 else if (TimeMs < s.GoneMs) continue;
                 Sparks.RemoveAt(i);
             }
+            stormStood = StormAim;
             if (BoltsLeft > 0 || Bolts.Count > 0) return;
             if (Trial.SoulAtBolt > 0) { if (SoulBackFromStorm()) Ascend(); return; }
             if (trialEndMs < 0) trialEndMs = TimeMs + (ShadeHere ? 20000 : Way.SparkMs);
@@ -420,9 +442,14 @@ namespace VanDao.Core
             if (rifting) { WildDown(); return; }
             EndTrial();
             FailedTrials++;
-            PassDays(Way.FailDays);
-            Progress = (int)((long)Progress * (100 - Way.FailPercent) / 100);
-            Years = Math.Max(1, Years - Way.FailYears);
+            FellHere++;
+            Seeds[(int)Realm] = null;
+            GateDef g = Gate;
+            PassDays(g.FailDays);
+            Progress = (int)((long)Progress * (100 - g.FailPercent) / 100);
+            foreach (string way in new List<string>(Growth.Keys)) Growth[way] = (int)((long)Growth[way] * (100 - g.FailPercent) / 100);
+            Years = Math.Max(1, Years - g.FailYears);
+            ScarUntil = Math.Max(ScarUntil, Day + g.ScarDays);
             PlayerHp = Math.Max(1, MaxHp / 4);
             Emit(EventKind.TrialEnded, PlayerPos, 0, "failed");
         }
@@ -446,6 +473,7 @@ namespace VanDao.Core
 
         void Ascend()
         {
+            heartShade = false;
             if (rifting) { EndTrial(); RiftWon(); return; }
             TrialDef t = Trial;
             Grade g = t.ShadeAtBolt > 0
@@ -456,7 +484,8 @@ namespace VanDao.Core
             Grades[(int)Realm] = g;
             EndTrial();
             Realm++;
-            Progress = 0;
+            Progress = FellHere = 0;
+            Growth.Clear();
             Years += Way.Realms[(int)Realm].YearsGiven;
             PlayerHp = MaxHp;
             QiMilli = MaxQi * 1000;
@@ -542,6 +571,7 @@ namespace VanDao.Core
             PlayerHp = hpBefore;
             QiMilli = qiBefore;
             if (first) BoutWon(rival);
+            if (rival != null && how == "won" && Heard.Add("fought." + (int)Realm + "." + rival)) Learn("fight", Gates.BoutGain);
             Emit(EventKind.TrialEnded, PlayerPos, 0, rival == null ? "spar_" + how : "spar_bout_" + how + (first ? "_first" : ""));
         }
 
@@ -638,7 +668,13 @@ namespace VanDao.Core
         {
             Disciple = HasPill = !atEdge;
             Pages = FullPages;
-            if (!atEdge && CanGrow) Progress = FullProgress;
+            if (!atEdge && CanGrow)
+            {
+                Progress = FullProgress;
+                foreach (string who in Gate.Holders) if (LinesHeard(Realm).Count < Gate.Lines) HearLine(Realm, who);
+                if (SeedPill(Realm) is string pill && SeedsHeld.Count == 0) Gain(pill, "found", null);
+                if (Souls != null) foreach (Place land in new[] { Place.Plain, Place.Coast, Place.Town }) Heard.Add("open." + EyeId(land, 1));
+            }
             PlayerPos = atEdge ? new Vec2(PlayerPos.X, Tuning.WaterEdgeY - 0.5f) : Paths.Vein;
         }
 #endif
@@ -662,7 +698,7 @@ namespace VanDao.Core
             Open(GameScreen.Talk);
         }
 
-        bool VeinHasChoices => World.CanBreakThrough || World.CanForce || World.CanSpar || World.CanMend;
+        bool VeinHasChoices => World.CanBreakThrough || World.CanForce || World.CanSpar || World.CanMend || World.CanLetSettle || World.QuietAtVeinNow && World.CanGrow && World.Progress >= VanDao.Core.World.FullProgress / 2;
 
         void OpenVein()
         {
@@ -676,12 +712,18 @@ namespace VanDao.Core
                 text += "\n" + T(w.Realm == Realm.Qi ? "ui.vein.first" : w.Realm == Realm.Foundation ? "ui.vein.second" : w.Realm == Realm.Core ? "ui.vein.third" : "ui.vein.fourth");
                 if (w.Realm == Realm.Soul) text += " " + Fill(T("ui.vein.aids"), w.TrustingLands);
                 text += "\n" + T(w.HasPill ? "ui.vein.pill" : "ui.vein.no_pill") + " " + (w.GuardId == null ? T("ui.vein.no_guard") : Fill(T("ui.vein.guard"), LabelOf(w.GuardId))) + (w.Watched ? " " + T("ui.vein.lender") : "");
-                text += "\n" + Fill(T("ui.vein.price"), w.Way.FailPercent, w.Way.FailYears, w.Way.FailDays);
-                Do(Fill(T(w.CanBreakThrough ? "ui.vein.break" : "ui.vein.force"), RealmName(w.Realm + 1)), w.BreakThrough);
+                text += "\n" + BoltsText;
+                text += "\n\n" + Fill(T("ui.vein.price"), w.Gate.FailPercent, w.Gate.FailYears, w.Gate.FailDays) + (w.Gate.ScarDays == 0 ? "" : " " + Fill(T("ui.vein.price_scar"), w.Way.Gates.ScarPercent, w.Gate.ScarDays));
+                string words = Fill(T(w.CanBreakThrough ? "ui.vein.break" : "ui.vein.force"), RealmName(w.Realm + 1));
+                List<string> seeds = w.SeedsHeld;
+                if (seeds.Count == 0) list.Add(new TalkOption { Text = words, Pick = () => SitBeforeStorm(null) });
+                foreach (string s in seeds) { string seed = s; list.Add(new TalkOption { Text = words + ", " + T("ui.seed." + (int)w.Realm + "." + seed), Pick = () => SitBeforeStorm(seed) }); }
             }
-            if (w.CanSitAtVein) Do(T("ui.vein.sit"), SitAtVein);
-            if (w.CanMend) Do(Fill(T("ui.vein.mend"), w.Way.MendDays), () => { w.Mend(); Say("ui.vein.mended", 5); });
-            if (w.CanSpar) Do(T("ui.vein.spar"), w.Spar);
+            else if (w.CanGrow && w.Progress >= VanDao.Core.World.FullProgress / 2) text += "\n\n" + NeedsText(true);
+            if (w.CanLetSettle && list.Count < MaxOptions - 1) Do(T("ui.vein.settle"), () => { int gone = w.LetSettle(); Say("ui.vein.settled", 6, " " + Fill(T("ui.path.progress"), w.Progress / 1000)); });
+            if (w.CanSitAtVein && list.Count < MaxOptions - 1) Do(T("ui.vein.sit"), SitAtVein);
+            if (w.CanMend && list.Count < MaxOptions - 1) Do(Fill(T("ui.vein.mend"), w.Way.MendDays), () => { w.Mend(); Say("ui.vein.mended", 5); });
+            if (w.CanSpar && list.Count < MaxOptions - 1) Do(T("ui.vein.spar"), w.Spar);
             Do(T("ui.vein.leave"), () => { });
             Board("ui.vein", text, list);
         }

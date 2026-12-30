@@ -23,7 +23,7 @@ namespace VanDao.Core
 
     public static class SaveCodec
     {
-        public const int Schema = 36; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier, 14 added seclusion and the history of the world, 15 added the plain, 16 added the coast, 17 added the town, 18 added the veins, 19 added which gear is hidden, 20 added alchemy, 21 added the cart, 22 added the three great beasts, 23 added the islands, 24 added the two houses at the eyes, 25 added the soul, 26 added how far each spell has come, 27 added companions, 28 added the mountain with the old gate, 29 added the far bank, 30 belongs to the settings, 31 added what a companion thinks and gathers, 32 added what lies on the ground, 33 added those that keep something, 34 added the dreams, 35 added what is tied on the road, 36 added what the ground lends
+        public const int Schema = 38; // 2 added duelist.warned, 3 added villagers and names, 4 added search, 5 added paths, 6 added origin, 7 added cultivation, 8 added the skill bar, 9 added the body, 10 added things, 11 added arts, 12 added the wilds, 13 added the old pier, 14 added seclusion and the history of the world, 15 added the plain, 16 added the coast, 17 added the town, 18 added the veins, 19 added which gear is hidden, 20 added alchemy, 21 added the cart, 22 added the three great beasts, 23 added the islands, 24 added the two houses at the eyes, 25 added the soul, 26 added how far each spell has come, 27 added companions, 28 added the mountain with the old gate, 29 added the far bank, 30 belongs to the settings, 31 added what a companion thinks and gathers, 32 added what lies on the ground, 33 added those that keep something, 34 added the dreams, 35 added what is tied on the road, 36 was never written, 37 added how tu vi grew, what each realm was built round and the scar of a storm, 38 added what the ground lends
         public const string Content = "p0";
         const long MaxTime = 1L << 50;
 
@@ -476,7 +476,7 @@ namespace VanDao.Core
             if (schema >= 28) ReadMount(o.Object("mount"), w);
             if (schema >= 29) ReadNether(o.Object("nether"), w);
             if (schema >= 35) ReadKarma(o.Object("karma"), w);
-            if (schema >= 36) ReadTerrain(o.Object("terrain"), w);
+            if (schema >= 38) ReadTerrain(o.Object("terrain"), w);
             if (schema >= 34)
             {
                 JsonObject d = o.Object("dream");
@@ -674,10 +674,14 @@ namespace VanDao.Core
             if (w.Way == null) return null;
             var grades = new List<object>();
             for (int i = 0; i < (int)w.Realm; i++) grades.Add(w.Grades[i].ToString());
-            return new Dictionary<string, object> { ["realm"] = w.Realm.ToString(), ["grades"] = grades, ["circuit"] = w.Circuit.ToString(), ["pill"] = w.HasPill, ["failed"] = w.FailedTrials };
+            var seeds = new List<object>();
+            for (int i = 0; i < (int)w.Realm; i++) seeds.Add(w.Seeds[i] ?? "");
+            var growth = new Dictionary<string, object>();
+            foreach (var kv in w.Growth) growth[kv.Key] = kv.Value;
+            return new Dictionary<string, object> { ["realm"] = w.Realm.ToString(), ["grades"] = grades, ["circuit"] = w.Circuit.ToString(), ["pill"] = w.HasPill, ["failed"] = w.FailedTrials, ["growth"] = growth, ["seeds"] = seeds, ["scarUntil"] = w.ScarUntil, ["fell"] = w.FellHere };
         }
 
-        static void ReadCultivation(JsonObject o, World w)
+        static void ReadCultivation(JsonObject o, World w, int schema)
         {
             w.Realm = Word<Realm>(o, "realm");
             w.Circuit = Word<Circuit>(o, "circuit");
@@ -687,6 +691,23 @@ namespace VanDao.Core
             foreach (object item in o.List("grades"))
                 w.Grades[n < w.Grades.Length ? n++ : throw new DataException(o.Where + ".grades: too many")] = item is string s && Enum.TryParse(s, out Grade g) && g.ToString() == s && g != Grade.None ? g : throw new DataException(o.Where + ".grades: unknown value " + item);
             if (n != (int)w.Realm) throw new DataException(o.Where + ".grades: do not match the realm");
+            if (schema >= 37)
+            {
+                w.ScarUntil = o.Int("scarUntil", 0, 1000000000);
+                w.FellHere = o.Int("fell", 0, w.FailedTrials);
+                n = 0;
+                foreach (object item in o.List("seeds"))
+                {
+                    if (n >= (int)w.Realm || !(item is string s) || s != "" && !w.Way.Gates.Gates[n].Seeds.Contains(s)) throw new DataException(o.Where + ".seeds: nothing is built round " + item);
+                    w.Seeds[n++] = s == "" ? null : s;
+                }
+                if (n != (int)w.Realm) throw new DataException(o.Where + ".seeds: do not match the realm");
+                JsonObject g = o.Object("growth");
+                foreach (string way in GatesDef.Ways) if (g.Has(way)) w.Growth[way] = g.Int(way, 0, World.FullProgress);
+                g.Done();
+            }
+            // Nobody wrote down where it came from before. Whoever has it sat for it.
+            else if (w.Progress > 0) w.Growth["sit"] = w.Progress;
             o.Done();
         }
 
@@ -990,7 +1011,7 @@ namespace VanDao.Core
             }
             if (schema >= 7)
             {
-                if (w.Way != null && raw.TryGetValue("cultivation", out object grown) && grown != null) ReadCultivation(root.Object("cultivation"), w);
+                if (w.Way != null && raw.TryGetValue("cultivation", out object grown) && grown != null) ReadCultivation(root.Object("cultivation"), w, schema);
                 else root.Ignore("cultivation");
             }
             if (schema >= 10 && w.Goods != null && raw.TryGetValue("items", out object things) && things != null) ReadItems(root.Object("items"), w, ids, schema);
