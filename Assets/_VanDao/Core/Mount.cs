@@ -575,6 +575,7 @@ namespace VanDao.Core
                     foreach (float k in new[] { side, -side, side * 0.6f, -side * 0.6f })
                     {
                         Vec2 p = at + across * k;
+                        p = new Vec2((float)(Math.Round((double)p.X * 100) / 100), (float)(Math.Round((double)p.Y * 100) / 100));
                         if (p.X <= 1 || p.Y <= 1 || p.X >= floor.X - 1 || p.Y >= floor.Y - 1 || taken.Exists(t => Vec2.Distance(t, p) < 2) || g.Solid.Exists(c => Vec2.Distance(c.Position, p) < c.Radius + 0.45f)) continue;
                         if (Array.Exists(PupilSpots, x => Vec2.Distance(g.Points[MountDef.Gate] + x, p) < 1.5f) || !g.AllReached(new List<Vec2> { p }, floor, Tuning.PlayerRadius)) continue;
                         taken.Add(p);

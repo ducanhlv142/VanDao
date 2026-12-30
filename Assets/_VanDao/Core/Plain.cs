@@ -250,9 +250,9 @@ namespace VanDao.Core
             foreach (float at in def.Walls)
             {
                 double turn = r.Next(628) / 100.0;
-                for (float x = def.WallApart * 0.3f; x < def.Width; x += def.WallApart)
+                for (float x = def.WallApart * 0.3f; x < def.Width; x = (float)(x + def.WallApart))
                 {
-                    var p = new Vec2(x, def.Height * at + def.WallWave * (float)Math.Sin(x * 0.17 + turn) + def.WallWave * 0.5f * (float)Math.Sin(x * 0.41 + turn * 2));
+                    var p = new Vec2(x, (float)(Math.Round(((double)def.Height * at + def.WallWave * Math.Sin(x * 0.17 + turn) + def.WallWave * 0.5 * Math.Sin(x * 0.41 + turn * 2)) * 100) / 100)); // to the hundredth, so both runtimes lay the same stones
                     if (FromRoad(p) < def.WallGap || def.Landmarks.Exists(l => Vec2.Distance(Ground.Points[l.Id], p) < l.Clear)) continue;
                     Ground.Solid.Add(new Column { Position = p, Radius = def.WallRadius });
                     Props.Add("mount_cliff");
