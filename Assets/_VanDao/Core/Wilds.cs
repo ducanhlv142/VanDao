@@ -34,6 +34,7 @@ namespace VanDao.Core
         public NetherDef Nether;
         public DreamDef Dream;
         public KarmaDef Karma;
+        public AdeptsDef Adepts;
         public VeinsDef Veins;
         public AlchemyDef Alchemy;
         public HaulDef Haul;
@@ -107,6 +108,7 @@ namespace VanDao.Core
             d.Dream = DreamDef.Parse(o.Object("dream"), person);
             d.People.Add(d.Dream.Seller);
             d.Karma = KarmaDef.Parse(o.Object("karma"));
+            d.Adepts = AdeptsDef.Parse(o.Object("adepts"));
             foreach (DreamerDef x in d.Dream.Dreamers) if (x.Trade != "fisher" && x.Trade != "porter" && !d.People.Exists(v => v.Trade == x.Trade)) throw new DataException(o.Where + ".dream.dreamers: nobody is the " + x.Trade);
             string Who(string trade) => (d.People.Find(v => v.Trade == trade) ?? throw new DataException(o.Where + ".people: nobody is the " + trade)).Id;
             d.CollierId = Who("collier");

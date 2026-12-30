@@ -353,12 +353,15 @@ namespace VanDao.Core
             qiBefore = QiMilli;
             PlayerHp = MaxHp;
             // They hold back for whoever has just begun.
-            rivalFoe = new FoeDef { Id = f.Id, Move = f.Move, Hp = f.Hp * (100 + Veins.RealmHpPercent * (int)Realm) / 100, Damage = f.Damage, TelegraphMs = f.TelegraphMs, RecoverMs = f.RecoverMs, Speed = f.Speed, Range = f.Range, Arc = f.Arc, Sight = f.Sight, Rush = f.Rush };
+            rivalFoe = GrownFoe(f);
             RivalId = id;
             Sparring = true;
+            FightAs(PersonOf(id).Def.Trade, 0);
             CallShade();
             ShadePos = Resolve(from, Tuning.DuelistRadius);
         }
+
+        FoeDef GrownFoe(FoeDef f) => new FoeDef { Id = f.Id, Move = f.Move, Hp = f.Hp * (100 + Veins.RealmHpPercent * (int)Realm) / 100, Damage = f.Damage, TelegraphMs = f.TelegraphMs, RecoverMs = f.RecoverMs, Speed = f.Speed, Range = f.Range, Arc = f.Arc, Sight = f.Sight, Rush = f.Rush };
 
         /// <summary>The first time, whoever lost gives something away, because that is how it is done.</summary>
         void BoutWon(string id)

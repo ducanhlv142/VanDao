@@ -50,7 +50,8 @@ namespace VanDao.Core
         LampShaded, LampBared, PostLit, ColdNear, NetherFaint, NamelessNear, NamelessClings, NamelessShaken, NamelessCut, NameRemembered, EscortBegan, EscortEnded, KidHeld, KidFreed, KidRan, KidBack, KidsMissing,
         CritterCurious, CritterFled, CritterHowls, CritterCrouches, CritterHit, CritterDown, RareOmen, RareProud, KeeperPulls, KeeperGrows, SphinxWakes, SphinxNods, SphinxShuts, SphinxGives,
         DreamBegan, DreamRoomOpened, DreamRoomCleared, DreamRoomLost, DreamGift, DreamWoke, ShapeRose, ShapeWinds, ShapeStrikes, ShapeHit, ShapeFell, OrbLoosed, OrbCut, StarWarned, StarFell, ShardCaught, ShardFaded, LampHurt, DoubleCut, RingCut, CrescentCut, EchoStruck, KnotTied, KnotLoosed,
-        RoadMet, RoadNoticed, RoadPassed, RoadPlayed, RoadSettled, RoadStumbled, RoadCut, RoadCalled, MoteCame, MoteCut, MoteStruck, BowlsSwapped, BowlLifted, ThreadTied, ThreadLoosed, GraceShielded
+        RoadMet, RoadNoticed, RoadPassed, RoadPlayed, RoadSettled, RoadStumbled, RoadCut, RoadCalled, MoteCame, MoteCut, MoteStruck, BowlsSwapped, BowlLifted, ThreadTied, ThreadLoosed, GraceShielded,
+        FoeArt, FoeShotEnded, FoeMarkStruck, FoeShieldHit, FoeShieldBroke, FoeDoubled
     }
 
     public readonly struct GameEvent
