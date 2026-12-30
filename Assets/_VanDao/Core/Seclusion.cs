@@ -169,7 +169,7 @@ namespace VanDao.Core
             RootState root = Root;
             PatientState patient = Patient;
             WardenState warden = Warden;
-            if (Realm < Realm.Soul) Practise(Seclusion.Density, days, disturbed ? 50 : 100);
+            if (CanGrow) Practise(Seclusion.Density, days, disturbed ? 50 : 100);
             PassDays(days);
             BookQuietPeriods(days / Paths.PeriodDays);
             if (Root != root) Record(Root == RootState.Seeker ? "root.seeker" : "root.herbalist", HolderOf(Root == RootState.Seeker ? Wilds.SeekerId : Herbalist));

@@ -417,7 +417,7 @@ namespace VanDao.Core
             if (e.Takes != null && Bag.Find(i => i.Def.Id == e.Takes) is Item gone) Lose(gone);
             Coins = Math.Max(0, Coins + e.Coins);
             Years = Math.Max(1, Years + e.Years);
-            if (e.Practice > 0 && Realm < Realm.Soul) Progress = Math.Min(FullProgress, Progress + e.Practice * 1000);
+            if (e.Practice > 0 && CanGrow) Progress = Math.Min(FullProgress, Progress + e.Practice * 1000);
             if (e.Item != null) Gain(e.Item, "given", null);
             RoadMeeting mine = Road;
             if (e.Days > 0) PassDays(e.Days);
