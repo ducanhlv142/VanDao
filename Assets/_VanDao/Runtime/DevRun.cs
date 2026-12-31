@@ -1745,6 +1745,49 @@ namespace VanDao
             yield return Safe();
         }
 
+        /// <summary>A notice goes up, other things are put on, whoever hunts for coins is talked to, and the debt is paid. The bag is put back as it was.</summary>
+        IEnumerator InOtherClothes()
+        {
+            Villager owner = World.WildFolk.Find(v => v.Def.Trade == "noodle");
+            Check(owner != null, "somebody to owe");
+            if (owner == null) yield break;
+            Item Other(GearSlot slot) => World.Bag.Find(i => i.Def.Slot == slot && i != World.Worn(slot) && i.Def != World.Worn(slot)?.Def);
+            Core.Vec2 board = World.PosterIn(World.Place).board + new Core.Vec2(0, -0.7f);
+            int coins = World.Coins;
+            World.RehearseBag(true);
+            World.Wear(Other(GearSlot.Head));
+            World.RehearseWanted(owner.Def.Id, 20);
+            yield return Frames(30);
+            Check(World.Wanted.Count == 1 && World.Recognised, "a notice, and everybody knows the face: " + World.Wanted.Count);
+            World.Wear(Other(GearSlot.Head));
+            World.Wear(Other(GearSlot.Weapon));
+            yield return Frames(30);
+            Check(World.Wanted.Count == 1 && !World.Recognised, "nobody knows them in other clothes");
+            World.RehearseFame("hunter");
+            Check(World.Road != null, "somebody comes for the coins");
+            if (World.Road != null)
+            {
+                World.RehearseStand(World.Road.People[0].Position + new Core.Vec2(0, -1.1f));
+                yield return Frames(20);
+                Flow.Press(GameAction.Interact);
+                yield return Frames(2);
+                Check(Flow.Screen == GameScreen.Talk && Flow.TalkOptions.Count > 1, "the hunter asks: " + Flow.Screen);
+                foreach (TalkOption o in Flow.TalkOptions) if (o.Text.StartsWith(Flow.T("road.fame.hunter.do_deny").Split('{')[0])) { o.Pick(); break; }
+                yield return Frames(4);
+                yield return CloseBoards();
+                World.RehearseStand(board);
+                for (int i = 0; i < 1200 && World.Road != null; i++) yield return null;
+            }
+            yield return Safe();
+            World.RehearseStand(board);
+            World.RehearseCoins(400);
+            yield return Frames(10);
+            foreach (WantedCase c in World.Wanted) World.PayNotice(c);
+            Check(World.Wanted.Count == 0, "paid, and the notice is down");
+            World.RehearseBag(false);
+            World.RehearseCoins(coins);
+        }
+
         /// <summary>One board by the road with a notice on it, and in the end nothing is held against anybody.</summary>
         IEnumerator AtTheBoard()
         {
@@ -1761,6 +1804,7 @@ namespace VanDao
             yield return Frames(40);
             Check(Flow.Screen == GameScreen.Talk && Flow.TalkLine.Length > 0, "the board can be read in " + World.Place);
             yield return CloseBoards();
+            if (World.AtPlain) yield return InOtherClothes();
             World.Heard.RemoveWhere(s => s.StartsWith("fame.", System.StringComparison.Ordinal));
             foreach (string s in kept) if (s.StartsWith("fame.", System.StringComparison.Ordinal)) World.Heard.Add(s);
             yield return Safe();
