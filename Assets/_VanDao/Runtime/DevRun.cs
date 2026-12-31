@@ -1568,9 +1568,12 @@ namespace VanDao
                     Check(Flow.TalkOptions.Count >= 3, "a question with three answers");
                     Flow.TalkOptions[0].Pick();
                     yield return Frames(2);
+                }
+                if (d == World.FellowBook.All[0] || System.Array.IndexOf(new[] { "riceplanter", "letterrunner", "operasinger", "carver", "polewidow", "failedscholar" }, d.Person.Trade) >= 0)
+                {
                     Answer("talk.ask.bout");
                     yield return Frames(2);
-                    Check(World.RivalId == d.Person.Id && World.InTrial, "a bout with somebody on the road");
+                    Check(World.RivalId == d.Person.Id && World.InTrial, "a bout with somebody on the road: " + d.Person.Trade);
                     Flow.Autopilot = Dodge;
                     for (int i = 0; i < 300 && World.InTrial; i++) { World.RehearseHealth(); yield return null; }
                     World.RehearseBoutEnd();
@@ -1580,6 +1583,11 @@ namespace VanDao
                 if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
             }
             World.RehearseFellow(null);
+            yield return Safe();
+            Flow.Press(GameAction.Realm);
+            yield return Frames(2);
+            Check(Flow.Screen == GameScreen.Talk && Flow.TalkOptions.Count > 0, "the page of the realm: " + Flow.Screen);
+            if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
             foreach (string who in new[] { "wanderer", "pillelder", "tinker", "swordelder", "cranekeeper" }) // one for each element
             {
                 yield return Safe();
