@@ -671,7 +671,9 @@
         {"who": "road.monk", "stage": 160, "pace": 40, "top": 299, "element": "Earth"},
         {"who": "road.talisman", "stage": 110, "pace": 60, "top": 299, "element": "Fire"},
         {"who": "road.runner", "stage": 70, "pace": 60, "top": 240, "element": "Water"},
-        {"who": "road.mask", "stage": 90, "pace": 60, "top": 280, "element": "Metal"}
+        {"who": "road.mask", "stage": 90, "pace": 60, "top": 280, "element": "Metal"},
+        {"who": "road.hunter", "stage": 100, "pace": 60, "top": 299, "element": "Wood"},
+        {"who": "road.challenger", "stage": 80, "pace": 70, "top": 299, "element": "Metal"}
       ]
     },
     "karma": {
@@ -687,7 +689,9 @@
         {"id": "road.monk", "move": "slam", "hp": 140, "damage": 22, "speed": 2.2, "range": 2.4, "arcDegrees": 360, "sight": 8, "rush": 0, "telegraphMs": 920, "recoverMs": 1400},
         {"id": "road.talisman", "move": "burst", "hp": 90, "damage": 20, "speed": 2.3, "range": 1.6, "arcDegrees": 360, "sight": 8, "rush": 0, "telegraphMs": 820, "recoverMs": 800},
         {"id": "road.runner", "move": "charge", "hp": 100, "damage": 20, "speed": 2.5, "range": 6.5, "arcDegrees": 24, "sight": 8, "rush": 11, "telegraphMs": 680, "recoverMs": 1200},
-        {"id": "road.mask", "move": "cut", "hp": 110, "damage": 17, "speed": 2.8, "range": 2.2, "arcDegrees": 120, "sight": 8, "rush": 0, "telegraphMs": 560, "recoverMs": 760}
+        {"id": "road.mask", "move": "cut", "hp": 110, "damage": 17, "speed": 2.8, "range": 2.2, "arcDegrees": 120, "sight": 8, "rush": 0, "telegraphMs": 560, "recoverMs": 760},
+        {"id": "road.hunter", "move": "cut", "hp": 120, "damage": 18, "speed": 2.6, "range": 2.8, "arcDegrees": 50, "sight": 8, "rush": 0, "telegraphMs": 600, "recoverMs": 840},
+        {"id": "road.challenger", "move": "charge", "hp": 105, "damage": 18, "speed": 2.7, "range": 6, "arcDegrees": 26, "sight": 8, "rush": 11, "telegraphMs": 640, "recoverMs": 1100}
       ],
       "stories": [
         {"id": "chased", "late": "late", "acts": [
@@ -968,6 +972,14 @@
       "numbers": {"perDay": 4, "dropQi": 8, "oldPercent": 70, "awayDays": 12, "windMs": 700, "flyMs": 350, "biteMs": 750, "oldBiteMs": 550, "nibbleMs": 500, "warnMs": 450, "darkWarnMs": 250, "restMs": 900, "runMs": 1100, "slackMs": 3000, "nearReach": 1, "farReach": 5.3, "lineMost": 7, "noticeReach": 1.3, "scareReach": 0.3, "scarePercent": 180},
       "prizes": [{"kinds": 6, "item": "head.angler"}, {"kinds": 12, "item": "hands.linecut"}, {"kinds": 18, "item": "charm.goosefloat"}],
       "ends": {"told": "charm.straighthook", "again": "ring.lineknot", "instead": "belt.emptybook"}
+    },
+    "fame": {
+      "teller": {"id": "npc.ngoai_de.storyteller", "trade": "storyteller", "regionId": "region.ben_tro", "gender": "m", "work": {"x": 9, "y": 4}, "shelter": {"x": 9, "y": 4}, "sightRange": 8, "hearingRange": 8, "speed": 2, "keepsNameAfter": []},
+      "namesake": {"id": "npc.vong_trieu.namesake", "trade": "namesake", "regionId": "region.ben_tro", "gender": "f", "work": {"x": 9, "y": 4}, "shelter": {"x": 9, "y": 4}, "sightRange": 8, "hearingRange": 8, "speed": 2, "keepsNameAfter": []},
+      "talk": {"stepDays": 2, "oldYears": 25, "oldWeight": 5, "warmPercent": 90, "shadyPercent": 115, "quietDays": 12, "hushCoins": 15, "noteDays": 4, "stickLands": 3, "liveYears": 30, "priceWeight": 3},
+      "wanted": {"postDays": 2, "finePercent": 50, "fineLeast": 3, "hunterDays": 5, "workDays": 2, "workCoins": 8},
+      "road": {"roadMs": 90000, "murmurMs": 26000, "calmMs": 7000, "roadDays": 3, "giftCoins": 5},
+      "ends": {"own": "charm.blanksheet", "lend": "ring.halfname", "taken": "belt.ownname"}
     },
     "home": {
       "numbers": {"linkReach": 2.4, "apart": 0.95, "puppetSpeed": 1.5, "breathDays": 3, "growDays": 6, "wetDays": 4, "dryDays": 9, "guestPercent": 45, "tendedPercent": 60, "tracesFrom": 3, "springDays": 360, "roadEvery": 12, "roadStays": 2, "thinkDays": 3, "workMs": 2200, "lastWorkMs": 2600, "hushMs": 450, "listenMs": 1300, "graceMs": 150, "graceMoreMs": 260, "roadItem": "charm.windkey", "stayItem": "ring.cogring"},

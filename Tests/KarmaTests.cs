@@ -33,6 +33,7 @@ static partial class CoreTests
             HushAll(f); if (w.Hunted) w.RehearseStand(a);
             if (Vec2.Distance(w.PlayerPos, goal) < 0.3f) goal = goal.X == b.X ? a : b;
             w.Tick(new PlayerInput { Move = (goal - w.PlayerPos).NormalizedOr(new Vec2(1, 0)), AimPoint = goal }); walked += World.TickMs;
+            if (w.Road != null && w.Road.Story.Id == World.FameStory) { w.RehearseStand(a + new Vec2(0, 60)); for (int k = 0; k < 5 && w.Road != null; k++) w.Tick(default); w.RehearseStand(a); continue; } // they are counted elsewhere
             if (w.Road == null) continue;
             if (met == 0) Check(walked >= w.Karma.FirstMs - 10 && walked < w.Karma.FirstMs + 30000, "the first one comes early: " + walked);
             Check(Vec2.Distance(w.Road.At, w.PlayerPos) >= w.Karma.Near - 0.1f && Vec2.Distance(w.Road.At, w.PlayerPos) <= w.Karma.Far + 0.1f, "in sight, not underfoot"); Check(w.Road.Act.Lands.Contains(w.Place), "not from here");

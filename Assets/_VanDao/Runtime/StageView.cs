@@ -257,7 +257,7 @@ namespace VanDao
                 ReadArt(e, at);
                 ReadOpening(e, at);
                 string line = flow.BarkFor(e);
-                if (line != null) { Bark = line; hisWords = e.Kind != EventKind.FerrymanSpoke && e.Kind != EventKind.Murmured; spokenAt = at; barkLeft = e.Kind == EventKind.DuelistMadePeace ? 6 : Mathf.Clamp(line.Length * 0.065f, 2.6f, 6); }
+                if (line != null) { Bark = line; hisWords = e.Kind != EventKind.FerrymanSpoke && e.Kind != EventKind.Murmured && e.Kind != EventKind.FameMurmured; spokenAt = at; barkLeft = e.Kind == EventKind.DuelistMadePeace ? 6 : Mathf.Clamp(line.Length * 0.065f, 2.6f, 6); }
             }
         }
 

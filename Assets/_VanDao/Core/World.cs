@@ -56,6 +56,7 @@ namespace VanDao.Core
         SteleBegan, SteleCalled, SteleChipped, SteleAnswered, SteleFreed, SteleLost, SteleLeft,
         MarketEntered, MarketLeft, MarketBegan, MarketLot, MarketBid, MarketCall, MarketSold, MarketEnded, StoneChipped, StoneSawn,
         ArenaEntered, ArenaLeft, ArenaDrum, ArenaBlow, ArenaHit, ArenaOut, ArenaTouch, ArenaGust, ArenaOpened, ArenaStands, ArenaDecided, ArenaPaid, ArenaOver,
+        FameHeard, FameMurmured, NoticePosted,
         RodRaised, RodLowered, LineCast, LineDrawn, LineSplashed, FishNibbled, FishBit, FishFled, FishHooked, FishTurned, FishRan,
         HomePlaced, HomeCut, HomeStirred, HomeWatched, HomeKept, HomeHeard, HomeWound
     }
@@ -291,6 +292,7 @@ namespace VanDao.Core
             TickTerrain();
             SeeStonecutter();
             SeePool();
+            TickFame();
             TickWatch();
             TickRiver();
             TickTrial();

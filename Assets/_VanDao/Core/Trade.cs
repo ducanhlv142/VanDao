@@ -253,7 +253,7 @@ namespace VanDao.Core
             var list = new List<TradeLine>();
             World w = World;
             if (!Selling)
-                foreach (ItemDef d in w.WaresOf(TradeWith)) { int price = w.PriceOf(TradeWith, d); list.Add(new TradeLine { Def = d, Price = price, Count = w.SpotOf(TradeWith).Items.FindAll(x => x == d.Id).Count, Why = w.Coins < price ? T("ui.trade.poor") : null }); }
+                foreach (ItemDef d in w.WaresOf(TradeWith)) { int price = w.AskingPrice(TradeWith, d); list.Add(new TradeLine { Def = d, Price = price, Count = w.SpotOf(TradeWith).Items.FindAll(x => x == d.Id).Count, Why = w.Coins < price ? T("ui.trade.poor") : null }); }
             else
             {
                 List<Item> all = Unworn;

@@ -101,7 +101,7 @@ static partial class CoreTests
                 f.Press(GameAction.Interact); Whole(f.TalkTitle); Whole(f.TalkLine); foreach (TalkOption o in f.TalkOptions) Whole(o.Text);
                 CloseBoard(f);
             }
-            Equal(7, f.Marks().Count(m => m.seen && m.id != "pool"), "marks"); foreach (var m in f.Marks()) Whole(m.name);
+            Equal(7, f.Marks().Count(m => m.seen && m.id != "pool" && m.id != "poster"), "marks"); foreach (var m in f.Marks()) Whole(m.name);
             Whole(f.MapNote); Check(f.MapNote.StartsWith(f.T("ui.map.land.coast")), "the wrong map: " + f.MapNote);
             Walk(g.Gates[Place.Plain]);
             f.Press(GameAction.Interact); Equal(Place.Plain, w.Place, "back up"); Whole(f.Message);

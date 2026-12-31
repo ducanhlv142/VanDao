@@ -424,9 +424,9 @@ namespace VanDao.Core
             {
                 line = PathLine(id) ?? WildLine(id) ?? KinLine(id) ?? T(TalkLines.Key(v.Def.Trade, v.Memories));
                 bool keepsName = v.Memories.Exists(m => v.Def.KeepsNameAfter.Contains(m.Kind));
-                if (!Session.Names.Knows(VanDao.Core.World.PlayerId, id)) line = T("talk." + v.Def.Trade + (keepsName ? ".no_name" : ".name")) + " " + line;
+                if (!Session.Names.Knows(VanDao.Core.World.PlayerId, id) && !(World.IsNamesake(id) && World.NamesakeEnd != "own")) line = T("talk." + v.Def.Trade + (keepsName ? ".no_name" : ".name")) + " " + line;
             }
-            SetLine((World.IsHeir(id) ? null : SteleSlip(id) ?? ItemLine(id)) ?? line);
+            SetLine((World.IsHeir(id) ? null : SteleSlip(id) ?? ItemLine(id)) ?? FameGreeting(id) + line);
             Open(GameScreen.Talk);
         }
 
@@ -465,6 +465,7 @@ namespace VanDao.Core
                 case EventKind.DuelistMadePeace: return T("bark.duelist.peace");
                 case EventKind.DuelistCaughtBlow: return T("bark.duelist.guard");
                 case EventKind.FerrymanSpoke: case EventKind.Murmured: return Speak(T(e.Tag), null);
+                case EventKind.FameMurmured: return MurmurOf(e);
                 case EventKind.DuelistCalled: return T("bark.duelist." + e.Tag);
                 case EventKind.LampLit when e.Tag == VanDao.Core.World.DuelistId && World.DuelistAlive: return T("bark.duelist.lamp_relit");
                 default: return null;

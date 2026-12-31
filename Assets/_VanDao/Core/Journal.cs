@@ -219,6 +219,8 @@ namespace VanDao.Core
             if (ArenaTodo is string stage) Add("arena", stage, Place.Plain, Spot(() => w.ArenaAt));
             if (HomeTodo is string home) Add("home", home, Place.Cave, Spot(() => w.PuppetHere ? w.PuppetAt : w.CornerAt));
             if (AnglerTodo is string fish) { Place at = AnglerTodoAt; Add("fish", fish, at, Spot(() => w.PrizeDue > 0 || w.Tags == 6 ? w.PersonOf(w.Angler.Person.Id).Position : w.PoolIn(at).stand)); }
+            if (WantedTodo is string sheet) Add("wanted", sheet, World.Place == Place.Coast || World.Place == Place.Town ? World.Place : Place.Plain, Spot(() => w.PosterIn(w.Place == Place.Coast || w.Place == Place.Town ? w.Place : Place.Plain).board));
+            if (NamesakeTodo is (string twin, Place by)) Add("namesake", twin, by, Spot(() => w.PosterIn(by).board));
             if (w.KnowsTemple || w.Day > 0) Add("way", PathHint);
             return list;
         }
@@ -247,7 +249,8 @@ namespace VanDao.Core
             new Rumour { Id = "soil", Where = Place.Plain, Mark = "soilbearer", Tellers = new[] { "dikekeeper", "swordsman", "scribe" }, Open = w => w.Terrain != null && w.HasCircuit && !w.HasSeen("soilbearer") && !w.HasGone(w.Terrain.Teacher.Id), At = w => w.LieSpot(Place.Plain, VanDao.Core.World.TeacherSpot) },
             new Rumour { Id = "stele", Where = Place.Plain, Mark = "stonecutter", Tellers = new[] { "noodle", "porter", "thatcher", "dikekeeper" }, Open = w => w.Stele != null && w.KnowsPlain && w.SteleStage == 0 && !w.HasSeen("stonecutter"), At = w => w.SteleSpots(Place.Plain).man },
             new Rumour { Id = "arena", Where = Place.Plain, Mark = VanDao.Core.World.ArenaSpot, Tellers = new[] { "dikekeeper", "noodle", "swordsman", "innkeeper" }, Open = w => w.Arena != null && w.KnowsPlain && !w.HasSeen(VanDao.Core.World.ArenaSpot), At = w => w.ArenaAt },
-            new Rumour { Id = "fish", Where = Place.Coast, Mark = "angler", Tellers = new[] { "fisher", "noodle", "saltmaker", "innkeeper", "peddler" }, Open = w => w.Angler != null && w.KnowsPlain && !w.HasSeen("angler"), At = w => w.PoolIn(Place.Coast).stand }
+            new Rumour { Id = "fish", Where = Place.Coast, Mark = "angler", Tellers = new[] { "fisher", "noodle", "saltmaker", "innkeeper", "peddler" }, Open = w => w.Angler != null && w.KnowsPlain && !w.HasSeen("angler"), At = w => w.PoolIn(Place.Coast).stand },
+            new Rumour { Id = "teller", Where = Place.Plain, Mark = FameDef.Teller, Tellers = new[] { "noodle", "porter", "dikekeeper", "innkeeper", "saltmaker" }, Open = w => w.Fame != null && w.KnowsPlain && !w.HasSeen(FameDef.Teller) && !w.HasGone(w.Fame.TellerPerson.Id), At = w => w.PosterIn(Place.Plain).board }
         };
 
         static bool AnyHeard(World w, string start) { foreach (string s in w.Heard) if (s.StartsWith(start, StringComparison.Ordinal)) return true; return false; }
@@ -304,7 +307,7 @@ namespace VanDao.Core
             if (id == VanDao.Core.World.FerrymanId) return Place.Landing;
             if (id == Him) return w.DuelistAlive ? Place.Landing : (Place?)null;
             if (id == Her) return w.Sister == SisterState.Home ? Place.Landing : w.Sister < SisterState.Following ? Place.Reeds : (Place?)null;
-            if (w.HasGone(id) || w.IsFellow(id) || w.IsAngler(id) && w.AnglerAway) return null;
+            if (w.HasGone(id) || w.IsFellow(id) || w.IsAngler(id) && w.AnglerAway || w.IsNamesake(id) && !w.NamesakeHere) return null;
             if (w.Villagers.Exists(v => v.Def.Id == id)) return Place.Landing;
             if (w.TempleFolk.Exists(v => v.Def.Id == id)) return id == w.StudentId ? Place.Landing : Place.Temple;
             if (w.Wilds == null) return null;
@@ -411,6 +414,8 @@ namespace VanDao.Core
             ("market", w => w.Heard.Contains("seen.market")),
             ("arena", w => w.Heard.Contains("been.Arena")),
             ("home", w => w.HasHome),
+            ("fame", w => AnyHeard(w, "fame.called.")),
+            ("wanted", w => w.NoticesSoFar > 0),
             ("fish", w => w.Heard.Contains("fish.tried")),
             ("ride", w => w.HasCircuit),
             ("sky", w => w.Sky != null && w.HasBeen(Place.Sky)),

@@ -164,7 +164,7 @@ namespace VanDao.Core
 
         // ---- what is remembered: marks among what was heard, so that no save has to change ----
 
-        int Tally(string mark) { foreach (string s in Heard) if (s.StartsWith(mark, StringComparison.Ordinal) && int.TryParse(s.Substring(mark.Length), out int n)) return n; return 0; }
+        internal int Tally(string mark) { foreach (string s in Heard) if (s.StartsWith(mark, StringComparison.Ordinal) && int.TryParse(s.Substring(mark.Length), out int n)) return n; return 0; }
         void SetTally(string mark, int n) { Heard.RemoveWhere(s => s.StartsWith(mark, StringComparison.Ordinal)); Heard.Add(mark + n); }
         public int ArenaVisits => Tally("arena.visits.");
         public int ArenaTitles => Tally("arena.titles.");

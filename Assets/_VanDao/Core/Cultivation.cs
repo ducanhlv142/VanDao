@@ -770,6 +770,7 @@ namespace VanDao.Core
             SayFromTerrain(e);
             SayFromStele(e);
             SayFromAngling(e);
+            SayFromFame(e);
             switch (e.Kind)
             {
                 case EventKind.StormCame: Say(World.InRift ? "ui.rift.storm" : World.Realm == Realm.Qi ? "ui.storm.came_first" : World.Realm == Realm.Foundation ? "ui.storm.came_second" : World.Realm == Realm.Core ? "ui.storm.came_third" : "ui.storm.came_fourth", 7); break;

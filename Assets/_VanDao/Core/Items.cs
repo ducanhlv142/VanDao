@@ -220,6 +220,7 @@ namespace VanDao.Core
             foreach (string id in folk.Wilds.Stele.Items) Once(id, "folk.wilds.stele.ends");
             foreach (string id in folk.Wilds.Arena.Items) Once(id, "folk.wilds.arena");
             foreach (string id in folk.Wilds.Angling.Items) Once(id, "folk.wilds.angling");
+            foreach (string id in folk.Wilds.Fame.Items) Once(id, "folk.wilds.fame.ends");
             foreach (WaterDef water in folk.Wilds.Angling.Waters) foreach (FishDef f in water.Fish) if (!(cat.Find(f.Item) is ItemDef fish) || fish.Heal <= 0 || fish.Price == 0) throw new DataException("folk.wilds.angling.waters: no such fish among the items, or nobody would eat or buy it: " + f.Item);
             foreach (string id in new[] { folk.Wilds.Home.RoadItem, folk.Wilds.Home.StayItem }) Once(id, "folk.wilds.home.numbers");
             MarketDef market = folk.Wilds.Market;
@@ -572,6 +573,7 @@ namespace VanDao.Core
         {
             Owed.TryGetValue(owner, out int before);
             Owed[owner] = before + Math.Max(1, worth);
+            RememberThief(owner);
             foreach (string id in saw) if (!Accuses(id, owner)) Note(id, "saw_theft", "saw", PlayerId, owner);
         }
 
@@ -684,7 +686,7 @@ namespace VanDao.Core
 
         public bool Buy(string from, ItemDef d)
         {
-            int price = PriceOf(from, d);
+            int price = AskingPrice(from, d);
             if (!Free || Coins < price || !WaresOf(from).Contains(d)) return false;
             Coins -= price;
             SpotOf(from).Items.Remove(d.Id);

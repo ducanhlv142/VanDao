@@ -14,7 +14,7 @@ namespace VanDao.Core
         void TouchRoad() { if (World.BowlInReach >= 0) World.LiftBowl(); else OpenRoad(); }
 
         /// <summary>The one who stands there, or what has come of it so far when there is still something to answer.</summary>
-        void OpenRoad() { RoadMeeting m = World.Road; RoadBoard(m, m.End == null ? T(m.Act.Text) : T(m.End.Text), m.End == null ? m.Act.Options : m.End.Options); }
+        void OpenRoad() { RoadMeeting m = World.Road; RoadBoard(m, RoadWords(m.End == null ? m.Act.Text : m.End.Text), m.End == null ? m.Act.Options : m.End.Options); }
 
         void RoadBoard(RoadMeeting m, string text, List<RoadOption> options)
         {
@@ -35,7 +35,7 @@ namespace VanDao.Core
         void ShowRoadEnd(RoadMeeting m, RoadEnd e, Before was)
         {
             World w = World;
-            string text = T(e.Text), got = "";
+            string text = RoadWords(e.Text), got = "";
             void Got(string line) => got += (got == "" ? "" : " ") + line;
             if (e.Item != null) Got(Fill(T("ui.road.got"), NameOf(w.Goods.Find(e.Item))));
             if (e.Takes != null) Got(Fill(T("ui.road.lost"), NameOf(w.Goods.Find(e.Takes))));
@@ -91,7 +91,7 @@ namespace VanDao.Core
             World w = World;
             switch (e.Kind)
             {
-                case EventKind.RoadNoticed: Say(e.Tag + ".bark", 6); break;
+                case EventKind.RoadNoticed: Message = RoadWords(e.Tag + ".bark"); MessageLeft = 6; break;
                 case EventKind.RoadPlayed: if (e.Tag != "duel") Say("ui.road.play." + e.Tag, 6); break;
                 case EventKind.RoadCalled: Say("ui.road.called", 3); break;
                 case EventKind.RoadCut: Say("ui.road.cut", 3); break;
@@ -126,6 +126,7 @@ namespace VanDao.Core
             }
             var list = new List<TalkOption>();
             if (closed || w.Closed.Count > 0) list.Add(LedgerWay(!closed));
+            if (w.Fame != null) list.Add(new TalkOption { Text = T("ui.fame.open"), Pick = OpenFame });
             list.Add(new TalkOption { Text = T("ui.road.ledger.back"), Meant = true, Pick = () => Open(GameScreen.Play) });
             Board("ui.road.ledger", text, list);
         }

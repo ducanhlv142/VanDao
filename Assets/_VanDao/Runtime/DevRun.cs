@@ -507,6 +507,7 @@ namespace VanDao
                     yield return WhereTheGroundListens();
                     yield return UnderTheCellar();
                     yield return AtTheWater();
+                    yield return AtTheBoard();
                     World.RehearseStand(World.LandMap.Ground.Points[TownDef.Inn]);
                     World.WaitHour(TownHour.Night);
                     for (int i = 0; i < 60; i++) yield return null;
@@ -548,6 +549,7 @@ namespace VanDao
                 yield return NamesOnTheStone();
                 yield return OnTheStage();
                 yield return AtTheWater();
+                yield return AtTheBoard();
                 yield return OutOfTheBody();
                 yield return WhereSomebodySat();
                 yield return WithTheYoung();
@@ -1372,6 +1374,7 @@ namespace VanDao
             if (!World.AtMount) yield break;
             World.RehearsePupils(3);
             yield return AtTheWater();
+            yield return AtTheBoard();
             foreach (LandmarkDef l in World.Mount.Landmarks)
             {
                 yield return Safe();
@@ -1709,6 +1712,27 @@ namespace VanDao
             yield return Safe();
         }
 
+        /// <summary>One board by the road with a notice on it, and in the end nothing is held against anybody.</summary>
+        IEnumerator AtTheBoard()
+        {
+            if (!World.HasPoster) yield break;
+            yield return Safe();
+            Flow.Autopilot = Still;
+            World.RehearseHealth();
+            var kept = new List<string>(World.Heard);
+            World.RehearseStand(World.PosterIn(World.Place).board + new Core.Vec2(0, -0.7f));
+            yield return Frames(30);
+            if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
+            Check(World.WildThing == Core.World.PosterSpot, "a board in reach: " + World.WildThing + " in " + World.Place);
+            Flow.Press(GameAction.Interact);
+            yield return Frames(40);
+            Check(Flow.Screen == GameScreen.Talk && Flow.TalkLine.Length > 0, "the board can be read in " + World.Place);
+            yield return CloseBoards();
+            World.Heard.RemoveWhere(s => s.StartsWith("fame.", System.StringComparison.Ordinal));
+            foreach (string s in kept) if (s.StartsWith("fame.", System.StringComparison.Ordinal)) World.Heard.Add(s);
+            yield return Safe();
+        }
+
         /// <summary>One water: the rod up, a cast, a fish on the line, one in the hand. What was in the book stays as it was.</summary>
         IEnumerator AtTheWater()
         {
@@ -1983,6 +2007,7 @@ namespace VanDao
             if (!World.AtNether) yield break;
             World.RehearseWarmth();
             yield return AtTheWater();
+            yield return AtTheBoard();
             foreach (LandmarkDef l in World.Nether.Landmarks)
             {
                 yield return Safe();
@@ -2060,6 +2085,7 @@ namespace VanDao
             if (!World.AtSky) yield break;
             SkyDef sky = World.Sky;
             yield return AtTheWater();
+            yield return AtTheBoard();
             foreach (LandmarkDef l in sky.Landmarks)
             {
                 World.RehearseStand(World.LandMap.Ground.Points[l.Id]);

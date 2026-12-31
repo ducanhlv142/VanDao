@@ -362,6 +362,7 @@ namespace VanDao.Core
             if (AtPlain && (Vec2.Distance(UpdraftAt, at) < 4 || Vec2.Distance(StairAt, at) < 4 || Vec2.Distance(FordAt, at) < 4 || CartHere && Vec2.Distance(CartPos, at) < 6)) return false;
             if (AtPlain && Arena != null && Vec2.Distance(ArenaAt, at) < 5 || Stele != null && (AtPlain && StubStands || AtMount) && Vec2.Distance(SteleSpots(Place).stone, at) < 4) return false;
             if (Angler?.In(Place) != null) { var (stand, side) = PoolIn(Place); if (Geometry.DistancePointSegment(at, stand, stand + new Vec2(side * (PoolOff + PoolLong), 0)) < 4.5f) return false; }
+            if (HasPoster && Vec2.Distance(PosterIn(Place).board, at) < 4) return false;
             return true;
         }
 
@@ -427,7 +428,7 @@ namespace VanDao.Core
             if (e.Options.Count > 0) { SetRoad(RoadPhase.Waiting); return; }
             RoadStory s = Road.Story;
             Ties.RemoveAll(t => t.Story == s.Id);
-            if (s.Id == MarketStory) TailEnds(e); else RoadCount++;
+            if (s.Id == MarketStory) TailEnds(e); else if (s.Id == FameStory) FameRoadEnds(e); else RoadCount++;
             if (!s.Repeats)
             {
                 if (e.Next != null) Ties.Add(new KarmaThread { Story = s.Id, Act = e.Next, Kind = e.Kind, Day = Day, Gap = e.Gap, Meetings = RoadCount });

@@ -87,7 +87,7 @@ static partial class CoreTests
                 Walk(g.Points[next]); Check(w.HasSeen(next), "walked through " + next); Equal(next, w.WildThing, "what is here"); Whole(f.InteractPrompt); Whole(f.TownLine);
                 f.Press(GameAction.Interact); Whole(f.TalkTitle); Whole(f.TalkLine); foreach (TalkOption o in f.TalkOptions) Whole(o.Text); CloseBoard(f);
             }
-            Equal(8, f.Marks().Count(m => m.seen && m.id != "pool"), "marks"); foreach (var m in f.Marks()) Whole(m.name);
+            Equal(8, f.Marks().Count(m => m.seen && m.id != "pool" && m.id != "poster"), "marks"); foreach (var m in f.Marks()) Whole(m.name);
             Check(f.MapNote.StartsWith(f.T("ui.map.land.town")), "the wrong map: " + f.MapNote);
             Walk(g.Gates[Place.Plain]); f.Press(GameAction.Interact); Equal(Place.Plain, w.Place, "back out"); Equal("gate.Town", w.WildThing, "standing where one came out");
         }

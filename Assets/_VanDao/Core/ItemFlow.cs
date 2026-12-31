@@ -241,7 +241,7 @@ namespace VanDao.Core
                 foreach (ItemDef d in w.WaresOf(id))
                 {
                     if (list.Count == MaxOptions - 1) break;
-                    Do(Fill(T("talk.ask.buy"), NameOf(d), w.PriceOf(id, d), string.Join(", ", EffectsOf(d))), () => T(w.Buy(id, d) ? "talk.bought" : "talk.poor"), "wares");
+                    Do(Fill(T("talk.ask.buy"), NameOf(d), w.AskingPrice(id, d), string.Join(", ", EffectsOf(d))), () => T(w.Buy(id, d) ? "talk.bought" : "talk.poor"), "wares");
                 }
                 Do(T("talk.ask.back"), () => T(list.Count == 1 ? "talk.wares.none" : "talk.wares"));
                 return;
