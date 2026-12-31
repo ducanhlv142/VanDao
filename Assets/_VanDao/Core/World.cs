@@ -187,6 +187,17 @@ namespace VanDao.Core
         public bool PlayerInvulnerable => Action == PlayerAction.Dash && ActionElapsedMs >= Tuning.DashSafeFromMs && ActionElapsedMs < Tuning.DashSafeUntilMs || Dreaming && DreamVeiled || Lifted;
 
         /// <summary>No fight and no unfinished action, so a save holds everything that matters.</summary>
+        /// <summary>For automatic runs: what keeps the player from being free, in words of the code.</summary>
+        public string RehearseWhyBusy()
+        {
+            var why = new List<string>();
+            void Say(bool when, string what) { if (when) why.Add(what); }
+            Say(Rod != null, "rod"); Say(Landed != null, "landed"); Say(HomeWatch != null, "home watch"); Say(Tread != null, "tread"); Say(Reading != null, "reading"); Say(RoadHolds, "road"); Say(SoulOut, "soul out"); Say(Dreaming, "dream"); Say(SetApart, "set apart");
+            Say(Trance != null, "trance"); Say(Watching, "watching"); Say(Storming, "storm"); Say(Sparring, "sparring"); Say(Hunted, "hunted"); Say(ArrayOn, "array"); Say(Chased, "chased"); Say(Riding, "riding"); Say(Astride != null, "astride"); Say(OnWild, "on a wild one");
+            Say(KinStorm != null, "storm of kin"); Say(RaidOn, "raid"); Say(Lesson != null, "lesson"); Say(NightOn, "night"); Say(Leading, "leading"); Say(Batch != null, "furnace"); Say(Action != PlayerAction.None, "action " + Action); Say(Sword != SwordLeg.None, "sword"); Say(!CanWalk, "cannot walk");
+            return why.Count > 0 ? string.Join(", ", why) : IsSafePoint ? "free" : "something else";
+        }
+
         public bool IsSafePoint => Rod == null && Landed == null && HomeWatch == null && Tread == null && Reading == null && !RoadHolds && !SoulOut && !Dreaming && !SetApart && Trance == null && !Watching && !InTrial && !Chased && !Riding && Astride == null && !OnWild && KinStorm == null && !RaidOn && Lesson == null && !NightOn && !Leading && Batch == null && Action == PlayerAction.None && Sword == SwordLeg.None && (!DuelistAlive || Duelist == DuelistState.Idle || Duelist == DuelistState.Peace);
 
         public bool CanTendLamp => AtLanding && PlayerAlive && !LampLit && Vec2.Distance(PlayerPos, Tuning.Lamp) <= Tuning.LampReach;

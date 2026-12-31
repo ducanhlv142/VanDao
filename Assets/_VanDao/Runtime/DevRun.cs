@@ -607,16 +607,18 @@ namespace VanDao
         IEnumerator EveryHerb()
         {
             Place land = World.Place;
+            World.RehearseLairs();
             for (int bed = 0; bed < World.HerbsOf(land).Beds.Count; bed++)
             {
                 HerbDef herb = World.HerbsOf(land).Beds[bed].herb;
                 string what = herb.Id + " (bed " + bed + ") in " + land;
                 for (int i = 0; i < 600 && !World.IsSafePoint; i++) yield return null;
                 World.RehearseBed(bed);
+                for (int day = 0; day < 40 && World.GreatIsHome && Core.Vec2.Distance(World.GreatDen(land), World.PlayerPos) <= World.Greats.NearAt; day++) { World.RehearseDays(1); World.RehearseBed(bed); } // the great one of this land sleeps beside it, and moves on in a few days
                 yield return null;
                 if (herb.Need == HerbNeed.Gaze) yield return Tapped(Key.V);
                 int had = World.CountHerb(herb.Id);
-                Check(World.BedHere == bed && World.StateOfBed(bed) == BedState.Open, what + " is open and in reach: " + World.StateOfBed(bed) + ", " + World.WildThing);
+                Check(World.BedHere == bed && World.StateOfBed(bed) == BedState.Open, what + " is open and in reach: " + World.StateOfBed(bed) + ", " + World.WildThing + ", " + World.RehearseWhyBusy() + (World.Hunted ? " by " + (World.Fought?.Def.Id ?? "a beast of a lair") : ""));
                 yield return Tapped(Key.E);
                 Check(World.CountHerb(herb.Id) == had + 1 && World.StateOfBed(bed) == BedState.Picked, "E picks " + what + ": " + Flow.Message);
                 if (World.Gazing) yield return Tapped(Key.V);
@@ -828,12 +830,13 @@ namespace VanDao
                 if (l.Land != World.Place || World.IsHelped(l)) continue;
                 for (int go = 0; go < 6 && !World.IsHelped(l); go++) // whoever is hurt or runs dry goes home and starts again
                 {
+                    World.RehearseLairs(); // the days before this may have filled them again
                     yield return Safe();
                     World.RehearseSoul();
                     World.RehearseStand(World.SpotsOf(l)[0] + new Core.Vec2(0.8f, 0));
                     yield return Frames(4);
                     if (!World.SoulOut) yield return Tapped(Key.H);
-                    if (!World.SoulOut) { Debug.Log("[RUN] stayed in: " + World.WhyNotLeave); continue; }
+                    if (!World.SoulOut) { Debug.Log("[RUN] stayed in: " + World.WhyNotLeave + ", " + World.RehearseWhyBusy() + ", at " + World.PlayerPos); continue; }
                     Flow.Autopilot = w => ForTheLost(w, l);
                     for (int i = 0; i < 6000 && World.SoulOut && !World.IsHelped(l) && Flow.Screen == GameScreen.Play; i++) yield return null;
                     Flow.Autopilot = Still;
@@ -1414,13 +1417,14 @@ namespace VanDao
             yield return KinHere();
             yield return WhereTheGroundListens();
             if (World.AtMount) yield return NamesOnTheStone();
+            World.RehearsePupils(3); // that took days, and whoever had no rice has left
             for (int i = 0; i < World.StoneSpots; i++) World.RehearseStone(i, i < 3 ? WardStone.None : (WardStone)(i - 2));
             World.RehearseNightDue();
             yield return Safe();
             World.RehearseStand(World.LandMap.Ground.Points[MountDef.Bell]);
             yield return Frames(6);
             World.BeginNight();
-            Check(World.NightOn, "a night on the mountain");
+            Check(World.NightOn, "a night on the mountain, " + World.RehearseWhyBusy() + ", due " + World.RaidDue + ", pupils " + World.PupilsHome.Count + ", in reach " + World.WildThing);
             int lost = World.NightsLost, seen = 0;
             Flow.Autopilot = w =>
             {

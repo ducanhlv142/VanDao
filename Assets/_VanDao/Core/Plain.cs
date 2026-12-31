@@ -540,6 +540,13 @@ namespace VanDao.Core
         float Stride => !InLand ? DreamStride : Riding ? Land.Def.Stride * Veins.RideSpeed : Saddled ? Land.Def.Stride * SteedStride * Wading * (Rooted ? Feud.SlowFactor : 1) : (InTrial || RaidOn || Lesson != null || Tread != null || Reading != null || RoadPlaying && Road.Doing.Play == RoadPlay.Guard ? 1 : Chased ? Town.RunStride : Land.Def.Stride) * Wading * Laden * (Rooted ? Feud.SlowFactor : 1) * NetherDrag;
 
         public bool IsLairEmpty(int i) => LairDays.TryGetValue(i, out int day) && Day - day < LairRest || KeptQuiet(i);
+        /// <summary>For automatic runs: nobody is at home in any lair here today, and whatever is already hunting goes.</summary>
+        public void RehearseLairs()
+        {
+            if (!InLand) return;
+            for (int k = 0; k < LandMap.Lairs.Count; k++) LairDays[k] = Day;
+            if (Hunted) LeaveLair();
+        }
         /// <summary>The lair whose beast is awake or closest to waking, or -1.</summary>
         public int NearLair => lair;
 
