@@ -746,11 +746,13 @@ namespace VanDao
         void Hat()
         {
             PixelCanvas c = Canvas;
-            Ramp straw = Ramp.Of(0xDDB765);
+            Ramp straw = Ramp.Of(look.Head == "head.angler" ? 0xB4B06A : 0xDDB765);
+            if (look.Head == "head.angler") c.Poly(0, -18, 31, 7, 28, 10, 14, 12.6f, 0, 13.4f, -14, 12.6f, -28, 10, -31, 7).Shade(Ramp.Of(0x7E8A4A), 0.2f, close); // the under layer
             c.Poly(0, -26, 4, -22, 29, 3, 27, 6, 14, 8.6f, 0, 9.4f, -14, 8.6f, -27, 6, -29, 3, -4, -22).Shade(straw, 0.25f, close, 0.24f, 0.62f, true);
             for (int i = -2; i <= 2; i++) Line(straw.Dark, 0.8f, i * 1.2f, -22, i * 11, 8);
             Line(straw.Dark, 0.8f, -11, -13, 0, -10.6f, 11, -13); Line(straw.Dark, 0.8f, -21, -3, 0, 1, 21, -3);
             if (look.Head == "head.hat") { c.Poly(9, -7, 15, -5, 17, 1, 11, 0).Fill(straw.Line); Line(straw.Lite, 0.8f, 10, -7.4f, 16, -4); } // the hole
+            if (look.Head == "head.angler") c.Stroke(1.6f, 1.6f, 13, 9, 15, 15, 14, 20 + sway * 0.1f).Fill(0xFFC8383A); // so that it is not taken for the other one
             Line(straw.Line, 1.2f, -28, 4.4f, -14, 7.8f, 0, 8.8f, 14, 7.8f, 28, 4.4f);
         }
     }

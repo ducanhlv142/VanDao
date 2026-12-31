@@ -159,8 +159,7 @@ namespace VanDao.Core
             adeptRealm = realm > Realm.Soul ? Realm.Soul : realm;
             adeptBeat = adeptHits = 0;
             adeptKit.Clear();
-            adeptKit.AddRange(Adepts.Moves.FindAll(m => m.Element == a.Element && m.From <= adeptRealm));
-            adeptKit.Reverse(); // the best first: nobody saves it for later
+            adeptKit.AddRange(KitOf(Adepts, a.Element, adeptRealm));
             FoeShield = FoeShieldMost = Adepts.Shield[(int)adeptRealm];
             FoeDoubled = false;
             FoeArt = null;
@@ -191,28 +190,39 @@ namespace VanDao.Core
             FoeMarks.Clear();
         }
 
+        /// <summary>What somebody of this kind has learned by then, the best first: nobody saves it for later.</summary>
+        internal static List<AdeptMove> KitOf(AdeptsDef d, Element e, Realm realm) { List<AdeptMove> kit = d.Moves.FindAll(m => m.Element == e && m.From <= realm); kit.Reverse(); return kit; }
+        /// <summary>Null when it is only their own hands.</summary>
+        internal static AdeptMove NextOf(List<AdeptMove> kit, Realm realm, int beat)
+        {
+            bool hands = realm < Realm.Core ? beat % 2 == 0 : beat % 3 == 0;
+            return hands || kit.Count == 0 ? null : kit[(realm < Realm.Core ? beat / 2 : beat - beat / 3 - 1) % kit.Count];
+        }
+        internal static FoeDef Learned(FoeDef o, AdeptMove m, Realm realm, AdeptsDef d)
+        {
+            int r = (int)realm, hurt = o.Damage * (100 + d.DamagePercent * r) / 100;
+            int Sooner(int ms) => ms * (100 - d.TempoPercent * r) / 100 / TickMs * TickMs;
+            return new FoeDef
+            {
+                Id = o.Id, Move = m == null ? o.Move : m.Shape, Hp = o.Hp, Damage = Math.Max(1, m == null ? hurt : hurt * m.Percent / 100), TelegraphMs = m == null ? o.TelegraphMs : m.TelegraphMs, RecoverMs = Sooner(m == null ? o.RecoverMs : m.RecoverMs),
+                Speed = o.Speed * (100 + 5 * r) / 100, Range = m == null ? o.Range : m.Range, Arc = m == null ? o.Arc : m.Arc, Sight = o.Sight, Rush = m == null ? o.Rush : m.Rush
+            };
+        }
+
         /// <summary>Own hands, a learned thing, own hands, the next learned thing. The higher, the less often it is only hands.</summary>
         void NextFoeArt()
         {
             if (adeptBeat > 0 && !adeptRaised) return; // slipped away before it was done: it is still to come
             adeptRaised = false;
-            int beat = adeptBeat++;
-            bool hands = adeptRealm < Realm.Core ? beat % 2 == 0 : beat % 3 == 0;
-            FoeArt = hands || adeptKit.Count == 0 ? null : adeptKit[(adeptRealm < Realm.Core ? beat / 2 : beat - beat / 3 - 1) % adeptKit.Count];
+            FoeArt = NextOf(adeptKit, adeptRealm, adeptBeat++);
             // The higher somebody stands, the harder they hit and the sooner they are ready again.
-            FoeDef o = adeptOwn;
-            AdeptMove m = FoeArt;
-            int r = (int)adeptRealm, hurt = o.Damage * (100 + Adepts.DamagePercent * r) / 100;
-            int Sooner(int ms) => ms * (100 - Adepts.TempoPercent * r) / 100 / TickMs * TickMs;
-            var next = new FoeDef
-            {
-                Id = o.Id, Move = m == null ? o.Move : m.Shape, Hp = o.Hp, Damage = Math.Max(1, m == null ? hurt : hurt * m.Percent / 100), TelegraphMs = m == null ? o.TelegraphMs : m.TelegraphMs, RecoverMs = Sooner(m == null ? o.RecoverMs : m.RecoverMs),
-                Speed = o.Speed * (100 + 5 * r) / 100, Range = m == null ? o.Range : m.Range, Arc = m == null ? o.Arc : m.Arc, Sight = o.Sight, Rush = m == null ? o.Rush : m.Rush
-            };
+            FoeDef next = Learned(adeptOwn, FoeArt, adeptRealm, Adepts);
+            if (ArenaFoe != null && ArenaFoe.Read) next.TelegraphMs = next.TelegraphMs * (100 + Arena.ReadPercent) / 100 / TickMs * TickMs; // whoever was watched has no secrets
             if (beast != null) beast = next; else rivalFoe = next;
         }
 
         /// <summary>How close they want to be before they raise a hand.</summary>
+        internal static bool IsFar(string move) => FarShape(move);
         static bool FarShape(string move) => move == "wave" || move == "fan" || move == "rain" || move == "row" || move == "ring";
 
         /// <summary>The arm comes down on something that flies or falls.</summary>
@@ -221,25 +231,44 @@ namespace VanDao.Core
             AdeptMove m = FoeArt;
             Emit(EventKind.ShadeStruck, ShadePos);
             Emit(EventKind.FoeArt, ShadePos, (int)m.Element, m.Id);
-            float aim = (float)Math.Atan2(ShadeFacing.Y, ShadeFacing.X);
-            Vec2 Turned(float a) => new Vec2((float)Math.Cos(a), (float)Math.Sin(a));
-            if (m.Flies)
-            {
-                foeVolley++;
-                float half = m.Shape == "fan" ? m.Arc * (float)Math.PI / 360 : 0;
-                bool round = m.Arc >= 360;
-                for (int i = 0; i < m.Count; i++) Throw(m, foe.Damage, ShadePos, Turned(m.Count == 1 ? aim : aim - half + 2 * half * i / (round ? m.Count : m.Count - 1)), 0);
-            }
-            else
-                for (int i = 0; i < m.Count; i++)
-                {
-                    Vec2 at;
-                    if (m.Shape == "row") at = ShadePos + ShadeFacing * (m.Range * (i + 1) / m.Count);
-                    else if (m.Shape == "ring") at = i == m.Count - 1 ? PlayerPos : PlayerPos + Turned(aim + i * 2 * (float)Math.PI / (m.Count - 1)) * (m.Radius * 2.6f);
-                    else at = i == 0 ? PlayerPos : PlayerPos + Turned(aim + i * 2.4f) * (m.Radius * 1.1f * (float)Math.Sqrt(i) + 0.5f);
-                    Mark(m, foe.Damage, at, 700 + m.GapMs * i);
-                }
+            foreach (FoeShot s in ShotsOf(m, foe.Damage, ShadePos, ShadeFacing, TimeMs, m.Flies ? ++foeVolley : 0)) FoeShots.Add(s);
+            foreach (FoeMark k in MarksOf(m, foe.Damage, ShadePos, ShadeFacing, PlayerPos, TimeMs)) { k.Position = OnFloor(k.Position); FoeMarks.Add(k); }
         }
+
+        /// <summary>What one release sends flying. Empty when it is something that falls.</summary>
+        internal static List<FoeShot> ShotsOf(AdeptMove m, int damage, Vec2 from, Vec2 facing, long now, int volley)
+        {
+            var all = new List<FoeShot>();
+            if (!m.Flies) return all;
+            float aim = (float)Math.Atan2(facing.Y, facing.X), half = m.Shape == "fan" ? m.Arc * (float)Math.PI / 360 : 0;
+            bool round = m.Arc >= 360;
+            for (int i = 0; i < m.Count; i++)
+            {
+                float a = m.Count == 1 ? aim : aim - half + 2 * half * i / (round ? m.Count : m.Count - 1);
+                var way = new Vec2((float)Math.Cos(a), (float)Math.Sin(a));
+                all.Add(new FoeShot { Position = from + way * 0.5f, Direction = way, Speed = m.Speed, Radius = m.Radius, Left = m.Range, Damage = damage, Volley = volley, BornMs = now, Element = m.Element });
+            }
+            return all;
+        }
+        /// <summary>Where one release comes down. Empty when it is something that flies.</summary>
+        internal static List<FoeMark> MarksOf(AdeptMove m, int damage, Vec2 from, Vec2 facing, Vec2 prey, long now)
+        {
+            var all = new List<FoeMark>();
+            if (!m.Falls) return all;
+            float aim = (float)Math.Atan2(facing.Y, facing.X);
+            Vec2 Turned(float a) => new Vec2((float)Math.Cos(a), (float)Math.Sin(a));
+            for (int i = 0; i < m.Count; i++)
+            {
+                Vec2 at;
+                if (m.Shape == "row") at = from + facing * (m.Range * (i + 1) / m.Count);
+                else if (m.Shape == "ring") at = i == m.Count - 1 ? prey : prey + Turned(aim + i * 2 * (float)Math.PI / (m.Count - 1)) * (m.Radius * 2.6f);
+                else at = i == 0 ? prey : prey + Turned(aim + i * 2.4f) * (m.Radius * 1.1f * (float)Math.Sqrt(i) + 0.5f);
+                int warn = 700 + m.GapMs * i;
+                all.Add(new FoeMark { Position = at, Radius = m.Radius, Damage = damage, WarnMs = warn, StrikeMs = now + warn, Element = m.Element });
+            }
+            return all;
+        }
+        Vec2 OnFloor(Vec2 at) => new Vec2(Math.Max(0, Math.Min(Floor.X, at.X)), Math.Max(0, Math.Min(Floor.Y, at.Y)));
 
         /// <summary>Whatever one of the two does, the other has something to add.</summary>
         void DoubleStrikes(FoeDef foe)
@@ -248,7 +277,6 @@ namespace VanDao.Core
         }
         int foeVolley;
         void Throw(AdeptMove m, int damage, Vec2 from, Vec2 way, int later) => FoeShots.Add(new FoeShot { Position = from + way * 0.5f, Direction = way, Speed = m.Speed, Radius = m.Radius, Left = m.Range, Damage = damage, Volley = foeVolley, BornMs = TimeMs + later, Element = m.Element });
-        void Mark(AdeptMove m, int damage, Vec2 at, int warnMs) => FoeMarks.Add(new FoeMark { Position = new Vec2(Math.Max(0, Math.Min(Floor.X, at.X)), Math.Max(0, Math.Min(Floor.Y, at.Y))), Radius = m.Radius, Damage = damage, WarnMs = warnMs, StrikeMs = TimeMs + warnMs, Element = m.Element });
 
         /// <summary>What is on its way or about to come down. Pillars stop what flies, and stepping aside in the last moment counts as it always does.</summary>
         void TickFoeArts()

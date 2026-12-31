@@ -48,7 +48,7 @@ namespace VanDao.Core
     public sealed class WayFinder
     {
         const float Cell = 0.5f;
-        readonly WildMap ground;
+        readonly List<Column> solid;
         readonly float radius;
         readonly int w, h;
         readonly bool[] open;
@@ -56,9 +56,11 @@ namespace VanDao.Core
         readonly Queue<int> next = new Queue<int>();
         static readonly (int x, int y)[] Steps = { (1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1) };
 
-        public WayFinder(WildMap ground, Vec2 floor, float radius)
+        /// <summary>`also` is whatever else nobody walks through, such as the water one fishes in.</summary>
+        public WayFinder(WildMap ground, Vec2 floor, float radius, List<Column> also = null)
         {
-            this.ground = ground;
+            solid = ground.Solid;
+            if (also != null && also.Count > 0) { solid = new List<Column>(ground.Solid); solid.AddRange(also); }
             this.radius = radius;
             w = (int)(floor.X / Cell); h = (int)(floor.Y / Cell);
             open = new bool[w * h];
@@ -69,7 +71,7 @@ namespace VanDao.Core
                 open[i] = p.X >= radius && p.X <= floor.X - radius && p.Y >= radius && p.Y <= floor.Y - radius;
             }
             // Every solid thing shuts the cells round itself. Asking every cell about every thing takes a hundred times as long.
-            foreach (Column c in ground.Solid)
+            foreach (Column c in solid)
             {
                 float reach = c.Radius + radius + 0.02f;
                 int x0 = Math.Max(0, (int)((c.Position.X - reach) / Cell) - 1), x1 = Math.Min(w - 1, (int)((c.Position.X + reach) / Cell) + 1), y0 = Math.Max(0, (int)((c.Position.Y - reach) / Cell) - 1), y1 = Math.Min(h - 1, (int)((c.Position.Y + reach) / Cell) + 1);
@@ -83,7 +85,7 @@ namespace VanDao.Core
         public bool Clear(Vec2 a, Vec2 b)
         {
             float left = Math.Min(a.X, b.X), right = Math.Max(a.X, b.X), low = Math.Min(a.Y, b.Y), high = Math.Max(a.Y, b.Y);
-            foreach (Column c in ground.Solid)
+            foreach (Column c in solid)
             {
                 float reach = c.Radius + radius;
                 Vec2 p = c.Position;
@@ -210,7 +212,8 @@ namespace VanDao.Core
 
         WayFinder streets;
         PlainMap streetsOf;
-        WayFinder Streets { get { if (!ReferenceEquals(streetsOf, LandMap)) { streetsOf = LandMap; streets = new WayFinder(LandMap.Ground, Floor, Tuning.PlayerRadius); } return streets; } }
+        /// <summary>The way on foot through the land the player is in, round its water as well.</summary>
+        public WayFinder Streets { get { if (!ReferenceEquals(streetsOf, LandMap)) { streetsOf = LandMap; streets = new WayFinder(LandMap.Ground, Floor, Tuning.PlayerRadius, PoolShut(Place)); } return streets; } }
 
         /// <summary>Where each watchman goes round. The same every night, so whoever has seen it once can count on it.</summary>
         public List<List<string>> Rounds()

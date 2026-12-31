@@ -69,7 +69,7 @@ namespace VanDao.Core
         /// <summary>Where the player has to stand to go on to the next place.</summary>
         public Vec2? WayOut(Place next)
         {
-            if (Wilds == null || OnRiver || Dreaming || AtMarket) return null;
+            if (Wilds == null || OnRiver || Dreaming || SetApart) return null;
             if (IsFerry(Place, next)) return FerrymanAt;
             if (AtPlain && next == Place.Sky) return UpdraftAt;
             if (AtPlain && next == Place.Mount) return StairAt;
@@ -215,6 +215,10 @@ namespace VanDao.Core
             }
             if (w.Karma != null && w.Ties.Count > 0) Add("ties", Fill(T("ui.lead.ties.body"), w.Ties.Count));
             if (w.Terrain != null && w.LandsOwed.Count > 0) Add("debt", Fill(T("ui.path.way_up_debt"), LandList(w.LandsOwed.Keys)));
+            if (SteleTodo is string stone) Add("stele", stone, w.StonecutterLand, Spot(() => w.SteleWaits && w.SteleShownDay >= 0 ? w.SteleSpots(Place.Mount).stone : w.SteleSpots(w.StonecutterLand ?? Place.Plain).man));
+            if (ArenaTodo is string stage) Add("arena", stage, Place.Plain, Spot(() => w.ArenaAt));
+            if (HomeTodo is string home) Add("home", home, Place.Cave, Spot(() => w.PuppetHere ? w.PuppetAt : w.CornerAt));
+            if (AnglerTodo is string fish) { Place at = AnglerTodoAt; Add("fish", fish, at, Spot(() => w.PrizeDue > 0 || w.Tags == 6 ? w.PersonOf(w.Angler.Person.Id).Position : w.PoolIn(at).stand)); }
             if (w.KnowsTemple || w.Day > 0) Add("way", PathHint);
             return list;
         }
@@ -240,7 +244,10 @@ namespace VanDao.Core
             new Rumour { Id = "ford", Where = Place.Nether, Mark = "ford", Tellers = new[] { "thatcher", "shrinekeeper", "diver" }, Open = w => w.Nether != null && w.KnowsPlain && !w.HasBeen(Place.Nether) },
             new Rumour { Id = "market", Where = Place.Town, Mark = TownDef.Cellar, Tellers = new[] { "innkeeper", "lanternsmith", "tinker" }, Open = w => w.Market != null && w.HasBeen(Place.Town) && !w.HasBeen(Place.Market), At = w => w.LandMap.Ground.Points[TownDef.Cellar] },
             new Rumour { Id = "updraft", Where = Place.Sky, Mark = "updraft", Tellers = new[] { "swordsman", "talismanist", "drummer" }, Open = w => w.Sky != null && w.KnowsPlain && w.Realm >= Realm.Foundation && !w.HasBeen(Place.Sky) },
-            new Rumour { Id = "soil", Where = Place.Plain, Mark = "soilbearer", Tellers = new[] { "dikekeeper", "swordsman", "scribe" }, Open = w => w.Terrain != null && w.HasCircuit && !w.HasSeen("soilbearer") && !w.HasGone(w.Terrain.Teacher.Id), At = w => w.LieSpot(Place.Plain, VanDao.Core.World.TeacherSpot) }
+            new Rumour { Id = "soil", Where = Place.Plain, Mark = "soilbearer", Tellers = new[] { "dikekeeper", "swordsman", "scribe" }, Open = w => w.Terrain != null && w.HasCircuit && !w.HasSeen("soilbearer") && !w.HasGone(w.Terrain.Teacher.Id), At = w => w.LieSpot(Place.Plain, VanDao.Core.World.TeacherSpot) },
+            new Rumour { Id = "stele", Where = Place.Plain, Mark = "stonecutter", Tellers = new[] { "noodle", "porter", "thatcher", "dikekeeper" }, Open = w => w.Stele != null && w.KnowsPlain && w.SteleStage == 0 && !w.HasSeen("stonecutter"), At = w => w.SteleSpots(Place.Plain).man },
+            new Rumour { Id = "arena", Where = Place.Plain, Mark = VanDao.Core.World.ArenaSpot, Tellers = new[] { "dikekeeper", "noodle", "swordsman", "innkeeper" }, Open = w => w.Arena != null && w.KnowsPlain && !w.HasSeen(VanDao.Core.World.ArenaSpot), At = w => w.ArenaAt },
+            new Rumour { Id = "fish", Where = Place.Coast, Mark = "angler", Tellers = new[] { "fisher", "noodle", "saltmaker", "innkeeper", "peddler" }, Open = w => w.Angler != null && w.KnowsPlain && !w.HasSeen("angler"), At = w => w.PoolIn(Place.Coast).stand }
         };
 
         static bool AnyHeard(World w, string start) { foreach (string s in w.Heard) if (s.StartsWith(start, StringComparison.Ordinal)) return true; return false; }
@@ -265,15 +272,17 @@ namespace VanDao.Core
             list.Add(new TalkOption
             {
                 Text = T("talk.ask.rumour"),
-                Pick = () =>
-                {
-                    World.Hear("rumour." + r.Id);
-                    if (r.Mark != null && !World.HasSeen(r.Mark)) World.Hear("told." + r.Mark);
-                    askedToday.Add(id);
-                    SetLine(T("talk.rumour." + r.Id));
-                    Say("ui.book.noted", 4);
-                }
+                Pick = () => SetLine(TakeNews(id, r))
             });
+        }
+        /// <summary>It is written down, and this person has told enough for one day.</summary>
+        string TakeNews(string id, Rumour r)
+        {
+            World.Hear("rumour." + r.Id);
+            if (r.Mark != null && !World.HasSeen(r.Mark)) World.Hear("told." + r.Mark);
+            askedToday.Add(id);
+            Say("ui.book.noted", 4);
+            return T("talk.rumour." + r.Id);
         }
 
         List<BookEntry> ToldLines()
@@ -295,7 +304,7 @@ namespace VanDao.Core
             if (id == VanDao.Core.World.FerrymanId) return Place.Landing;
             if (id == Him) return w.DuelistAlive ? Place.Landing : (Place?)null;
             if (id == Her) return w.Sister == SisterState.Home ? Place.Landing : w.Sister < SisterState.Following ? Place.Reeds : (Place?)null;
-            if (w.HasGone(id) || w.IsFellow(id)) return null;
+            if (w.HasGone(id) || w.IsFellow(id) || w.IsAngler(id) && w.AnglerAway) return null;
             if (w.Villagers.Exists(v => v.Def.Id == id)) return Place.Landing;
             if (w.TempleFolk.Exists(v => v.Def.Id == id)) return id == w.StudentId ? Place.Landing : Place.Temple;
             if (w.Wilds == null) return null;
@@ -400,11 +409,15 @@ namespace VanDao.Core
             ("steeds", w => w.Beasts != null && w.Companions.Exists(c => c.Def.Steed != null)),
             ("dreams", w => w.HasSeen("pillows")),
             ("market", w => w.Heard.Contains("seen.market")),
+            ("arena", w => w.Heard.Contains("been.Arena")),
+            ("home", w => w.HasHome),
+            ("fish", w => w.Heard.Contains("fish.tried")),
             ("ride", w => w.HasCircuit),
             ("sky", w => w.Sky != null && w.HasBeen(Place.Sky)),
             ("mount", w => w.Mount != null && w.HasBeen(Place.Mount)),
             ("force", w => w.KnowsBorrowing),
             ("nether", w => w.Nether != null && w.HasBeen(Place.Nether)),
+            ("stele", w => w.Heard.Contains("stele.told")),
             ("fellows", w => w.Fellows.Exists(f => f.Met)),
             ("soul", w => w.HasSoulArt)
         };
@@ -483,6 +496,7 @@ namespace VanDao.Core
             if (!CanFollow(BookEntry)) return;
             World.FollowLine(World.Pinned == BookEntry.Id ? null : BookEntry.Id);
             following = null;
+            followedTitle = null;
             Say(World.Pinned == null ? "ui.book.unpinned" : "ui.book.pinned", 3);
         }
 
@@ -507,6 +521,8 @@ namespace VanDao.Core
         // ---- following a line ----
 
         BookEntry following;
+        /// <summary>What it was called when it was last seen, for the stroke through it.</summary>
+        string followedTitle;
         long missingFromMs = -1;
 
         /// <summary>The line being followed, as it stands now, or null.</summary>
@@ -530,7 +546,7 @@ namespace VanDao.Core
             get
             {
                 World w = World;
-                if (Screen != GameScreen.Play && Screen != GameScreen.Map || w.OnRiver || w.SoulOut || w.Dreaming || w.AtMarket || w.RoadPlaying || !(Followed is BookEntry e) || !(e.Where is Place where)) return null;
+                if (Screen != GameScreen.Play && Screen != GameScreen.Map || w.OnRiver || w.SoulOut || w.Dreaming || w.SetApart || w.RoadPlaying || !(Followed is BookEntry e) || !(e.Where is Place where)) return null;
                 return where == w.Place ? e.At?.Invoke() : VanDao.Core.World.NextStep(w.Place, where) is Place next ? w.WayOut(next) : null;
             }
         }
@@ -566,7 +582,7 @@ namespace VanDao.Core
             get
             {
                 World w = World;
-                if (!Guided || Screen != GameScreen.Play || w.OnRiver || w.Dreaming || w.AtMarket || w.InTrial || w.RoadPlaying) return null;
+                if (!Guided || Screen != GameScreen.Play || w.OnRiver || w.Dreaming || w.SetApart || w.InTrial || w.RoadPlaying) return null;
                 int open = OpenNow.Count;
                 return freshPages.Count > 0 ? Fill(T("ui.book.hint_fresh"), freshPages.Count) : open > 1 ? Fill(T("ui.book.hint"), open) : null;
             }
@@ -584,7 +600,7 @@ namespace VanDao.Core
         {
             World w = World;
             if (!Guided || Screen != GameScreen.Play || w.Wilds == null) return;
-            if (bookOf != w) { bookOf = w; freshPages.Clear(); following = null; missingFromMs = -1; askedToday.Clear(); bookIn = 0; }
+            if (bookOf != w) { bookOf = w; freshPages.Clear(); following = null; followedTitle = null; missingFromMs = -1; askedToday.Clear(); bookIn = 0; }
             if ((bookIn -= seconds) > 0) return;
             bookIn = 0.5;
             bool first = w.Heard.Add("book"); // a life begun before there was a book knows what it knows
@@ -598,16 +614,18 @@ namespace VanDao.Core
                 Message = Fill(T("ui.book.learned"), T("ui.page." + l.id));
                 MessageLeft = 4;
             }
-            if (w.Pinned == null || w.Dreaming || w.AtMarket || w.OnRiver) return;
+            if (w.Pinned == null || w.Dreaming || w.SetApart || w.OnRiver) return;
             BookEntry was = following;
             if (was != null && was.Id.StartsWith("who.", StringComparison.Ordinal) && was.Where == w.Place && was.At() is Vec2 at && Vec2.Distance(at, w.PlayerPos) <= Tuning.TalkRange) { w.FollowLine(null); return; }
-            if (was != null && was.Id.StartsWith("rumour.", StringComparison.Ordinal)) following = null; // look it up again
+            if (was != null) followedTitle = was.Title;
+            if (was != null && (was.Id.StartsWith("rumour.", StringComparison.Ordinal) || was.Id.StartsWith("who.", StringComparison.Ordinal))) following = null; // look it up again: a rumour is settled, and people move
             if (Followed != null || !w.Free) { missingFromMs = -1; return; }
             if (missingFromMs < 0) { missingFromMs = w.TimeMs; return; }
             if (w.TimeMs - missingFromMs < 1500) return;
             missingFromMs = -1;
             w.FollowLine(null);
-            if (was != null) { Message = Fill(T("ui.book.struck"), was.Title); MessageLeft = 5; }
+            if (followedTitle != null) { Message = Fill(T("ui.book.struck"), followedTitle); MessageLeft = 5; }
+            followedTitle = null;
         }
     }
 }

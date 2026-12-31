@@ -63,8 +63,8 @@ namespace VanDao
                 case EventKind.GuardStepped: Wave(at, 1.6f, JadeQi); shake = Mathf.Max(shake, 0.1f); break;
                 case EventKind.BoltStruck: Lightning(at); if (e.Amount > 0) { Wave(at, e.Amount == 2 ? 8 : 3, Violet); bits.Burst(Bit.Spark, e.Amount == 2 ? 50 : 24, at + Vector2.up * 0.1f, 5, 0.6f, 0.16f); shake = Mathf.Max(shake, e.Amount == 2 ? 0.3f : 0.18f); } break;
                 case EventKind.SparkTaken: bits.Burst(Bit.Qi, 14, SelfAt(w) + Vector2.up * Body, 1.2f, 0.6f, 0.12f); Wave(SelfAt(w), 0.7f, Violet); break;
-                case EventKind.ShadeCame: case EventKind.ShadeGone: if (w.RivalId == null && !w.RaidOn && !w.RoadDuelling) bits.Burst(Bit.Shade, 26, at + Vector2.up * Body, 1.6f, 0.9f, 0.4f); break;
-                case EventKind.ShadeHit: bits.Burst(w.RivalId == null && !w.RaidOn && !w.RoadDuelling ? Bit.Shade : Bit.Spark, 10, at + Vector2.up * Body, 2, 0.45f, 0.26f); Hit(0.045f, 0.06f); break;
+                case EventKind.ShadeCame: case EventKind.ShadeGone: if (w.RivalId == null && !w.RaidOn && !w.RoadDuelling && !w.AtArena) bits.Burst(Bit.Shade, 26, at + Vector2.up * Body, 1.6f, 0.9f, 0.4f); break;
+                case EventKind.ShadeHit: bits.Burst(w.RivalId == null && !w.RaidOn && !w.RoadDuelling && !w.AtArena ? Bit.Shade : Bit.Spark, 10, at + Vector2.up * Body, 2, 0.45f, 0.26f); Hit(0.045f, 0.06f); break;
                 case EventKind.ShadeStruck: strikeAge = 0; strikeAngle = AngleOf(w.ShadeFacing); if (w.FightsGreat) GreatEvent(e, w); else PierEvent(e, w); break;
                 case EventKind.GreatNear: case EventKind.GreatWarns: case EventKind.GreatTricks: case EventKind.Rustle: GreatEvent(e, w); break;
                 case EventKind.ThreadCut: case EventKind.ChainWrapped: case EventKind.ChainBroke: case EventKind.GuideLampHit: case EventKind.SealLit: PierEvent(e, w); break;
@@ -94,6 +94,10 @@ namespace VanDao
                 case EventKind.RoadStumbled: case EventKind.RoadCut: case EventKind.MoteCame: case EventKind.MoteCut: case EventKind.MoteStruck: case EventKind.BowlLifted: case EventKind.ThreadTied: case EventKind.ThreadLoosed: case EventKind.GraceShielded: RoadEvent(e, w); break;
                 case EventKind.LieFound: case EventKind.TreadBegan: case EventKind.TreadStep: case EventKind.TreadFault: case EventKind.TreadBroken: case EventKind.TreadRockFell: case EventKind.LandLent: case EventKind.LandRepaid: case EventKind.LandLoosed: case EventKind.LandStruck:
                 case EventKind.LandsMixed: case EventKind.LandCaught: case EventKind.GroundStirs: case EventKind.GroundBreathed: case EventKind.CreditorSettled: LandEvent(e, w); break;
+                case EventKind.SteleBegan: case EventKind.SteleChipped: case EventKind.SteleAnswered: case EventKind.SteleFreed: case EventKind.SteleLost: SteleEvent(e, w); break;
+                case EventKind.ArenaBlow: case EventKind.ArenaHit: case EventKind.ArenaOut: case EventKind.ArenaTouch: case EventKind.ArenaGust: case EventKind.ArenaDecided: case EventKind.ArenaDrum: case EventKind.ArenaOver: ArenaEvent(e, w); break;
+                case EventKind.LineSplashed: case EventKind.FishNibbled: case EventKind.FishBit: case EventKind.FishFled: case EventKind.FishHooked: case EventKind.FishRan: case EventKind.RodLowered: AnglingEvent(e); break;
+                case EventKind.HomePlaced: case EventKind.HomeCut: case EventKind.HomeStirred: case EventKind.HomeHeard: case EventKind.HomeWound: HomeEvent(e); break;
                 case EventKind.FoeArt: case EventKind.FoeShotEnded: case EventKind.FoeMarkStruck: case EventKind.FoeShieldHit: case EventKind.FoeShieldBroke: case EventKind.FoeDoubled: AdeptEvent(e, w); break;
                 case EventKind.TrialEnded:
                     if (e.Tag == "failed" || e.Tag == "great_down" || e.Tag.StartsWith("spar_")) break;
@@ -289,10 +293,10 @@ namespace VanDao
 
         void ShowShade(World w, float dt)
         {
-            bool thief = w.Foe != null && w.Foe.Id == World.Bandit, met = w.Foe != null && w.Foe.Id.StartsWith(World.RoadFoe, System.StringComparison.Ordinal), rival = w.RivalId != null || thief || met, here = w.ShadeHere && (rival || w.Foe.Id == "shade" || w.Foe.Id == "mirror"), came = here && !shade.gameObject.activeSelf;
+            bool thief = w.Foe != null && w.Foe.Id == World.Bandit, met = w.Foe != null && w.Foe.Id.StartsWith(World.RoadFoe, System.StringComparison.Ordinal), stage = w.ArenaFoe != null, rival = w.RivalId != null || thief || met || stage, here = w.ShadeHere && (rival || w.Foe.Id == "shade" || w.Foe.Id == "mirror"), came = here && !shade.gameObject.activeSelf;
             if (shade.gameObject.activeSelf != here) shade.gameObject.SetActive(here);
             if (!here) return;
-            Look wears = met ? DressOf(w, w.RoadFighter) : thief ? Wardrobe.Bandit : rival ? Wardrobe.Person(w, w.RivalId) : default;
+            Look wears = stage ? EntrantLook(w, w.ArenaFoe.Id) : met ? DressOf(w, w.RoadFighter) : thief ? Wardrobe.Bandit : rival ? Wardrobe.Person(w, w.RivalId) : default;
             shade.Dress(rival ? wears : w.ShadeOf == "duelist" ? Wardrobe.Duelist : w.ShadeOf == "lender" ? Wardrobe.Lender : Wardrobe.Player(flow.Catalog, flow.Session.Appearance, w));
             Vector2 at = w.ShadePos.ToUnity();
             if (came) lastShade = at;

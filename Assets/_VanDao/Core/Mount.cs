@@ -841,7 +841,7 @@ namespace VanDao.Core
                 {
                     p.Goal = goal;
                     p.Way.Clear();
-                    p.Way.AddRange(LandMap.Ways(0.35f, Floor).Find(p.Position, goal));
+                    p.Way.AddRange(Streets.Find(p.Position, goal));
                 }
                 p.Moving = p.Way.Count > 0;
                 if (!p.Moving) continue;

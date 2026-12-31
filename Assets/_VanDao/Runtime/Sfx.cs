@@ -331,6 +331,37 @@ namespace VanDao
                     case EventKind.NameRemembered: Play("won"); break;
                     case EventKind.KidRan: case EventKind.NetherFaint: Play("lost"); break;
                     case EventKind.EscortEnded: Play("ascend"); break;
+                    case EventKind.ArenaEntered: case EventKind.ArenaLeft: Play("out"); break;
+                    case EventKind.ArenaDrum: Play("guard"); break;
+                    case EventKind.ArenaBlow: Play("cut"); break;
+                    case EventKind.ArenaHit: Play("block"); break;
+                    case EventKind.ArenaOut: case EventKind.ArenaOpened: Play("refuse"); break;
+                    case EventKind.ArenaTouch: Play("catch"); break;
+                    case EventKind.ArenaGust: Play("wave"); break;
+                    case EventKind.ArenaStands: Play("alert"); break;
+                    case EventKind.ArenaDecided: Play(e.Tag == "lost" || e.Tag == "given" ? "lost" : "won"); break;
+                    case EventKind.ArenaPaid: Play(e.Tag == "won" ? "catch" : "refuse"); break;
+                    case EventKind.ArenaOver: Play("ascend"); break;
+                    case EventKind.HomePlaced: Play("block"); break;
+                    case EventKind.LineCast: Play("throw"); break;
+                    case EventKind.LineSplashed: Play("splash"); break;
+                    case EventKind.FishNibbled: Play("guard"); break;
+                    case EventKind.FishBit: Play("alert"); break;
+                    case EventKind.FishFled: Play("splash"); break;
+                    case EventKind.FishHooked: Play("catch"); break;
+                    case EventKind.FishTurned: Play("turn"); break; // the only warning there is where the water is black
+                    case EventKind.FishRan: Play("rustle"); break;
+                    case EventKind.RodLowered: if (e.Tag == "landed" || e.Tag == "old") Play("won"); else if (e.Tag == "snapped") Play("cut"); else if (e.Tag == "away" || e.Tag == "slipped") Play("lost"); break;
+                    case EventKind.HomeCut: case EventKind.HomeWound: Play("catch"); break;
+                    case EventKind.HomeStirred: case EventKind.HomeWatched: Play("guard"); break;
+                    case EventKind.HomeKept: if (e.Tag == "hush") Play("alert"); else if (e.Tag == "work") Play("turn"); break;
+                    case EventKind.HomeHeard: Play("refuse"); break;
+                    case EventKind.SteleBegan: Play("alert"); break;
+                    case EventKind.SteleChipped: Play("block"); break;
+                    case EventKind.SteleCalled: Play("guard"); break; // whoever's it is: the ear must not know before the eye
+                    case EventKind.SteleAnswered: Play("hurt"); break;
+                    case EventKind.SteleFreed: Play("won"); break;
+                    case EventKind.SteleLost: Play("lost"); break;
                     case EventKind.MarketEntered: case EventKind.MarketLeft: Play("out"); break;
                     case EventKind.MarketBegan: case EventKind.MarketEnded: Play("alert"); break;
                     case EventKind.MarketLot: Play("lit"); break;

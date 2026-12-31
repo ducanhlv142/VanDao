@@ -351,6 +351,7 @@ namespace VanDao
             ShowNether(w);
             ShowDream(w, dt);
             ShowMarket(w);
+            ShowArena(w, dt);
             ShowRoad(w, dt);
             ShowAdepts(w, dt);
             ShowTerrain(w, dt);
@@ -404,6 +405,7 @@ namespace VanDao
             if (w.Action == PlayerAction.Dash) p.Lean = Mathf.Sign(w.PlayerPos.X - prevPlayer.X) * 10;
             if (w.Trance != null) { p.HasBlade = false; p.Tending = true; p.Moving = false; }
             if (w.AtMarket) p.HasBlade = false; // nobody draws down there
+            if (w.Rod != null) { p.HasBlade = false; p.Tending = true; p.Moving = false; }
             PoseBody(w, ref p);
             PoseSeat(w, ref p);
             Vector2 seat = SeatedAt(w) + new Vector2(0, landLift);
@@ -700,7 +702,7 @@ namespace VanDao
             for (int i = 0; i < mist.Length; i++)
             {
                 float span = mist[i].size.x / 5; // the picture itself, so the seam never shows
-                mist[i].enabled = !w.InLand && !w.Dreaming && !w.AtMarket; // it hangs over the river
+                mist[i].enabled = !w.InLand && !w.Dreaming && !w.SetApart; // it hangs over the river
                 mist[i].transform.localPosition = new Vector3((w.AtLanding ? w.Floor.X : tuning.Width) / 2 + span / 2 - Mathf.Repeat(time * (0.14f + 0.1f * i), span), mist[i].transform.localPosition.y, 0);
             }
             rain.enabled = !w.Dreaming && !w.AtMarket;

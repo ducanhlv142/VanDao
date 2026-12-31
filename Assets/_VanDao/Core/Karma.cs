@@ -360,6 +360,8 @@ namespace VanDao.Core
             if (OverVein && Alchemy != null) { HerbMap herbs = HerbsOf(Place); if (Vec2.Distance(herbs.Furnace, at) < 3 || herbs.Beds.Exists(b => Vec2.Distance(b.at, at) < 2)) return false; }
             if (KeeperHere != null && Vec2.Distance(WardSpot(Place), at) < 11 || GreatHere != null && Vec2.Distance(GreatHere.At, at) < 11) return false;
             if (AtPlain && (Vec2.Distance(UpdraftAt, at) < 4 || Vec2.Distance(StairAt, at) < 4 || Vec2.Distance(FordAt, at) < 4 || CartHere && Vec2.Distance(CartPos, at) < 6)) return false;
+            if (AtPlain && Arena != null && Vec2.Distance(ArenaAt, at) < 5 || Stele != null && (AtPlain && StubStands || AtMount) && Vec2.Distance(SteleSpots(Place).stone, at) < 4) return false;
+            if (Angler?.In(Place) != null) { var (stand, side) = PoolIn(Place); if (Geometry.DistancePointSegment(at, stand, stand + new Vec2(side * (PoolOff + PoolLong), 0)) < 4.5f) return false; }
             return true;
         }
 

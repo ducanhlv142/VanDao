@@ -203,6 +203,7 @@ namespace VanDao
             if (look.Hands == "hands.net") for (float y = 25; y < 38; y += 4) { Line(s, r.Line, 0.8f, -4, y, 4, y + 3); if (close) Line(s, r.Line, 0.8f, 4, y, -4, y + 3); }
             else if (look.Hands == "hands.wrap") for (float y = 26; y < 39; y += 4) Line(s, r.Dark, 0.8f, -4.4f, y + 1.6f, 4.4f, y - 1);
             else if (look.Hands == "hands.tiger") for (float y = 25; y < 39; y += 4) Line(s, 0xFF3A2A3E, 1.4f, -4, y + 1, 2, y - 1);
+            else if (look.Hands == "hands.linecut") { for (float y = 26; y < 38; y += 3.4f) Line(s, r.Dark, 0.8f, -4.2f, y, 4.2f, y + 1.8f); Line(s, 0xFF7E9AA8, 2.6f, -1, 32, 2, 33); }
             else if (look.Hands == "hands.inked") { Line(s, 0xFF2C2C54, 1.6f, -1, 27, 2, 31, -2, 34); }
             else Line(s, r.Lite, 1.2f, -4.4f, 25.4f, 4.4f, 25.4f);
         }
@@ -212,7 +213,8 @@ namespace VanDao
             string id = look.Hands;
             if (Gloved(left, out Ramp r))
             {
-                if (id == "hands.thimble") { if (close) Canvas.Stroke(2.6f, 2.6f, -0.6f, 4, 0.8f, 4).Shade(r, 0.2f); else Canvas.Dot(0, 4, r.Lite); }
+                if (id == "hands.linecut") { Line(0xFF6A5038, 1, -3.2f, 1, 3.2f, 2.4f); Line(0xFF6A5038, 1, -3.2f, 4, 3.2f, 3); }
+                else if (id == "hands.thimble") { if (close) Canvas.Stroke(2.6f, 2.6f, -0.6f, 4, 0.8f, 4).Shade(r, 0.2f); else Canvas.Dot(0, 4, r.Lite); }
                 else if (id == "hands.rower") { Line(0xFF5A6A80, 1.2f, -3.2f, 1.4f, 3.2f, 1.4f); Line(0xFFC8463E, 1.2f, -3.2f, 3.4f, 3.2f, 3.4f); }
                 else if (id == "hands.dreamstrap") { Line(0xFFE0A868, 1.6f, -3.4f, 0.4f, 3.4f, 3.8f); Line(0xFFE0A868, 1.6f, 3.4f, 0.4f, -3.4f, 3.8f); }
                 else if (id == "hands.bellrope") Line(0xFFE8B878, 1.8f, -3.4f, 3.4f, 3.4f, 0.4f);
@@ -353,6 +355,9 @@ namespace VanDao
                         for (float y = 4; y <= l; y += 5) { Bent(S, x, y, x + 4, y - 2.4f, x + 3, y + 1.6f).Fill(g.Cord.Base); Bent(S, x, y + 2.4f, x - 4, y, x - 3, y + 4).Fill(Leaf.Base); }
                     }
                     break;
+                case "belt.emptybook":
+                    Drop(outer, 2, () => { Canvas.Box(-5, 0, 10, 12).Shade(Ramp.Of(0x4E6E7A), 0.3f, close); Canvas.Box(-3.6f, 1.2f, 8.4f, 9.8f).Shade(g.Cord, 0.1f, close); Canvas.Stroke(1.2f, 1.2f, 0, 9, 1, 16).Fill(0xFFC8743C); });
+                    break;
                 case "belt.chain":
                     for (int row = 0; row < 2; row++) for (int i = 0; i <= 8; i++) { float t = i / 4f - 1, y = 3 + row * 5 + (1 - t * t) * 4; Vec2 q = puppet.Bend(S, t * w, y); Canvas.Oval(q.X, q.Y, 1.9f, i % 2 == 0 ? 1.5f : 1.1f).Fill(i % 2 == 0 ? g.Cord.Lite : g.Cord.Dark); }
                     break;
@@ -382,6 +387,10 @@ namespace VanDao
                     break;
                 case "belt.ricebag":
                     for (int i = 0; i < 3; i++) { float t = -0.9f + i * 0.8f; Vec2 q = puppet.Bend(S, t * w, 5 + i % 2 * 2); Canvas.Blob(q.X - 1.6f, q.Y - 4, q.X + 1.6f, q.Y - 4, q.X + 4.4f, q.Y + 3, q.X, q.Y + 6, q.X - 4.4f, q.Y + 3).Shade(Ramp.Of(0xE6DCC4), 0.5f, close); Canvas.Stroke(1.4f, 1.4f, q.X - 2, q.Y - 2.6f, q.X + 2, q.Y - 2.6f).Fill(0xFFB8503E); }
+                    break;
+                case "belt.champion": // two broad tails with gold hems, and a round clasp in the middle
+                    foreach (int i in new[] { 0, 1 }) { float x = outer * (0.35f - i * 0.5f), l = 24 - i * 5; Line(S, g.Sash.Base, 4.4f, x, 0, x, l); Line(S, g.Cord.Base, 1.4f, x - 2, l, x + 2, l); }
+                    if (!back) { Vec2 q = puppet.Bend(S, 0, 1); Canvas.Oval(q.X, q.Y, 3.4f, 3.4f).Shade(Brass, 0.7f, close); }
                     break;
                 case "belt.linen": // one end torn, and wound about the hand of whoever needs it
                     foreach (int i in new[] { 0, 1 }) { float x = outer * (0.6f - i * 0.5f), l = 30 - i * 11; Line(S, g.Sash.Base, 5, x, 0, x, l); Line(S, g.Sash.Lite, 1.4f, x - 1.6f, 1, x - 1.6f, l - 1); Line(S, g.Sash.Dark, 1, x - 2, l - 4, x + 2, l - 3); }
@@ -425,6 +434,11 @@ namespace VanDao
             void Round(int rgb, float r = 3.6f) => c.Oval(0, 3.4f, r, r).Shade(Ramp.Of(rgb), 0.8f, close);
             switch (id)
             {
+                case "charm.drumstick": c.Stroke(2, 1.6f, 0, 2, 0.8f, 15).Fill(0xFFB08458); c.Oval(0, 2, 3, 3).Shade(Ramp.Of(0xC2443C), 0.7f, close); break;
+                case "charm.goosefloat": c.Blob(0, -1, 2.6f, 4, 1.4f, 11, -1.4f, 11, -2.6f, 4).Shade(Ramp.Of(0xF0E8CC), 0.4f, close); c.Oval(0, 11.6f, 2.4f, 2.4f).Shade(Ramp.Of(0xC8383A), 0.6f, close); c.Stroke(1, 1, 0, 14, 0, 17).Fill(0xFF6A4A34); break;
+                case "charm.straighthook": c.Oval(0, 1, 2, 2).Fill(0xFF8C94A4); c.Dot(0, 1, 0xFF3A3A48); c.Stroke(1.6f, 1, 0, 3, 0.6f, 17).Fill(0xFFC8D0DC); c.Stroke(1, 1, 0.6f, 15, 2.6f, 12).Fill(0xFFE8EEF4); break;
+                case "charm.windkey": c.Stroke(1.6f, 1.6f, 0, 4, 0, 12).Shade(Ramp.Of(0xD9A648), 0.4f, close); foreach (int m in new[] { -1, 1 }) c.Oval(m * 2.2f, 3, 2.2f, 2).Shade(Ramp.Of(0xD9A648), 0.5f, close); c.Stroke(1.2f, 1.2f, 0, 11, 2.4f, 11).Fill(0xFFB07A30); break;
+                case "charm.bamboowhistle": c.Stroke(4, 4, -1.4f, 1, 1.4f, 11).Shade(Ramp.Of(0xB8BC68), 0.4f, close); c.Dot(-0.4f, 4, 0xFF3E3A22); c.Stroke(1, 1, 1.4f, 11, 3, 14).Fill(0xFFC8503C); break;
                 case "charm.burnt": c.Poly(-2.4f, 0, 2.6f, 1, 1.8f, 10, -2, 9).Shade(Ramp.Of(0x3A3038), 0.2f, close); c.Stroke(1, 1, 0.6f, 2, -0.6f, 5, 0.8f, 8).Fill(0xFFA8D8FF); break;
                 case "charm.scale": c.Blob(-3.6f, 0, 3.6f, 0, 4, 5, 0, 9, -4, 5).Shade(Ramp.Of(0x5FC0B4), 0.6f, close); c.Dot(-1, 3, 0xFFE8C8FF); break;
                 case "charm.coin": Round(0xD8A24A, 4); c.Box(-1.2f, 2.2f, 2.4f, 2.4f).Fill(0xFF4A3420); break;
@@ -469,6 +483,9 @@ namespace VanDao
                 case "charm.umbrella": c.Stroke(1.4f, 1.4f, 0, 0, 0, 16).Fill(0xFF8A6A48); c.Poly(-1.4f, 1, 1.4f, 1, 3.4f, 12, -3.4f, 12).Shade(Ramp.Of(0x8C7EC4), 0.5f, close); c.Stroke(1, 1, -2.6f, 7, 2.6f, 7).Fill(0xFFF0E0B8); break;
                 case "charm.candleend": c.Box(-2.6f, 6, 5.2f, 7).Shade(Ramp.Of(0xE8483C), 0.4f, close); c.Oval(0, 13, 4.6f, 1.8f).Shade(Ramp.Of(0xE8483C), 0.3f, close); c.Stroke(1.2f, 1.2f, 0, 0, 0, 6).Fill(0xFF3A2A30); c.Oval(0, 3, 1.5f, 2.4f).Fill(0xFFFFD060); break;
                 case "charm.wholetally": c.Poly(-3.4f, 1, 3.4f, 1, 3, 15, -3, 15).Shade(Ramp.Of(0xC8B068), 0.4f, close); c.Stroke(1, 1, 0, 1, 0.8f, 5, -0.8f, 10, 0, 15).Fill(0xFF6E5430); c.Stroke(1.6f, 1.6f, -3.4f, 8, 3.4f, 8).Fill(0xFFC8383A); break;
+                case "charm.leftchisel": c.Box(-1.8f, 0, 3.6f, 7).Shade(Ramp.Of(0xD8CCB0), 0.3f, close); c.Stroke(1, 1, -1.8f, 2.6f, 1.8f, 3.4f).Fill(0xFF8A7A5C); c.Poly(-1.5f, 7, 1.5f, 7, 2.6f, 15, -2.6f, 15).Shade(Ramp.Of(0x8C94A4), 0.5f, close); break;
+                case "charm.blankstone": c.Poly(-4, 1, 3, 0, 4.6f, 8, 1.6f, 13.6f, -4.4f, 11).Shade(Ramp.Of(0xB8B4BC), 0.5f, close); c.Stroke(1, 1, -1.6f, 4.4f, 1.6f, 4).Fill(0xFFD8D4DC); c.Stroke(1, 1, -1.8f, 7.4f, 1.4f, 7.2f).Fill(0xFFD8D4DC); break;
+                case "charm.redseal": c.Box(-3.6f, 4, 7.2f, 8.4f).Shade(Ramp.Of(0xC83A3E), 0.4f, close); c.Stroke(1, 1, -1.8f, 6, 1.8f, 6, 1.8f, 10.4f, -1.8f, 10.4f, -1.8f, 6).Fill(0xFFF8E0C8); c.Stroke(1.2f, 1.2f, 0, 0, 0, 4).Fill(0xFF4A4E5E); break;
                 case "charm.ownmask": c.Blob(-5, 2, 0, 0, 5, 2, 4.6f, 9, 0, 14, -4.6f, 9).Shade(Ramp.Of(0xE8DCC0), 0.4f, close); c.Stroke(1.3f, 1.3f, -3, 5, -1.6f, 4.4f).Fill(0xFF3A2A38); c.Stroke(1.3f, 1.3f, 1.6f, 4.4f, 3, 5).Fill(0xFF3A2A38); c.Stroke(1.3f, 1.3f, -2.4f, 9, 0, 10.6f, 2.4f, 9).Fill(0xFFC8443A); break;
                 case "charm.secondbowl": c.Poly(-5, 7, 5, 7, 3, 12.4f, -3, 12.4f).Shade(Ramp.Of(0xE8ECF0), 0.4f, close); c.Poly(-4.4f, 1.4f, 4.4f, 1.4f, 2.6f, 6.6f, -2.6f, 6.6f).Shade(Ramp.Of(0xB8C8D8), 0.4f, close); c.Stroke(1, 1, -3.8f, 9, 3.8f, 9).Fill(0xFF3E6AA8); break;
                 case "charm.ledger": c.Poly(-3.8f, 0, 4, 0.6f, 3.6f, 12, -4.2f, 11.4f).Shade(Ramp.Of(0xEADCB8), 0.2f, close); { uint[] ink = { 0xFF3A3452, 0xFFA83A40, 0xFF3E6E5A, 0xFF6A4A7A }; for (int i = 0; i < 4; i++) c.Stroke(1, 1, -2.4f, 2.6f + i * 2.2f, 1.2f + i % 2, 2.8f + i * 2.2f).Fill(ink[i]); } break;

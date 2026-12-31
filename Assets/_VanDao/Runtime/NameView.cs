@@ -24,6 +24,8 @@ namespace VanDao
             if (w.AtLanding && w.DuelistAlive && w.DuelistInSight && duelist.gameObject.activeSelf) Crown(w, World.DuelistId, duelistAt);
             if (w.SisterInSight) Crown(w, World.SisterId, lastSister);
             for (int i = 0; i < locals.Count; i++) if (locals[i].Rig.gameObject.activeSelf) Crown(w, PersonAt(w, i).Def.Id, locals[i].Last);
+            if (homeGuest.gameObject.activeSelf && w.GuestId is string guest) Crown(w, guest, homeGuestAt);
+            foreach (var (id, at) in arenaHeads) Heads.Add(new Head { Id = id, Top = at + new Vector2(0, 1.74f + (EntrantLook(w, id).Tall - 1) * 1.06f), Far = Mathf.Min(5, Vector2.Distance(at, SelfAt(w))) }); // up there everybody has to know who is who
         }
 
         // ---- what lies on the ground ----

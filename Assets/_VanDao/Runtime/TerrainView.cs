@@ -36,6 +36,10 @@ namespace VanDao
         {
             landUsed = landRingUsed = 0;
             landLift = snap ? w.Lifted ? 0.7f : 0 : Mathf.MoveTowards(landLift, w.Lifted ? 0.7f + 0.06f * Mathf.Sin(time * 5) : 0, dt * (w.Lifted ? 4 : 6));
+            ShowStele(w);
+            ShowArenaSpot(w);
+            ShowHome(w, dt);
+            ShowAngling(w, dt);
             if (w.Terrain != null && !w.OnRiver)
             {
                 if (w.InLand) { ShowLies(w, dt); ShowHillThings(w); }

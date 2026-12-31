@@ -194,7 +194,7 @@ namespace VanDao.Core
         }
 
         /// <summary>For the window being closed from outside: writes what can be written and asks nothing.</summary>
-        public void Closing() { if (Guided && Settings.AutoSave && Screen != GameScreen.Title && Screen != GameScreen.Maker && !Kept && WhyNotSave == null) AutoSaveNow(); }
+        public void Closing() { SettleCatch(); if (Guided && Settings.AutoSave && Screen != GameScreen.Title && Screen != GameScreen.Maker && !Kept && WhyNotSave == null) AutoSaveNow(); }
 
         // ---- saves ----
 
@@ -213,7 +213,7 @@ namespace VanDao.Core
         SaveStore StoreOf(int n) => new SaveStore(PathOf(n), Tuning, Skill, people, words);
 
         /// <summary>Why this is no moment to save, or null.</summary>
-        string WhyNotSave => !World.PlayerAlive ? T("ui.save.dead") : World.OnRiver ? T("ui.save.river") : World.AtMarket ? T("ui.save.market") : World.Dreaming ? T("ui.save.dream") : !World.IsSafePoint ? T("ui.save.busy") : null;
+        string WhyNotSave => !World.PlayerAlive ? T("ui.save.dead") : World.OnRiver ? T("ui.save.river") : World.AtMarket ? T("ui.save.market") : World.AtArena ? T("ui.save.arena") : World.Dreaming ? T("ui.save.dream") : !World.IsSafePoint ? T("ui.save.busy") : null;
 
         List<SaveCard> ReadCards()
         {

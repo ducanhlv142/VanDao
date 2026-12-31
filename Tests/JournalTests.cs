@@ -30,7 +30,7 @@ static partial class CoreTests
 
     static void BookWays()
     {
-        var places = ((Place[])Enum.GetValues(typeof(Place))).Where(p => p != Place.Crossing && p != Place.Dream && p != Place.Market).ToArray();
+        var places = ((Place[])Enum.GetValues(typeof(Place))).Where(p => p != Place.Crossing && p != Place.Dream && p != Place.Market && p != Place.Arena).ToArray();
         foreach (Place a in places) foreach (Place b in places)
         {
             if (a == b) { Check(World.NextStep(a, b) == null, "already there"); continue; }
@@ -85,6 +85,42 @@ static partial class CoreTests
         w.RehearseStand(w.PersonOf(noodle).Position + new Vec2(0, -1)); Frames(f, 60); Equal(null, w.Pinned, "found");
         // Twice the same key lets go.
         w.Hear("rumour.stair"); PinLine(f, "rumour.stair"); f.Press(GameAction.Book); f.TurnPage(BookPage.Told); f.FollowLine(); Equal(null, w.Pinned, "let go");
+    }
+
+    /// <summary>What a followed line does when it is over by itself, when somebody moves, and when there is a cart to keep up with.</summary>
+    static void BookKeepsUp()
+    {
+        GameFlow f = Field(); World w = f.World; f.Guided = true; Frames(f, 60);
+        w.Hear("rumour.stair"); PinLine(f, "rumour.stair"); Frames(f, 40); string title = f.Followed.Title;
+        w.Heard.Remove("rumour.stair"); f.Autopilot = Idle; string said = null;
+        for (int i = 0; i < 400 && w.Pinned != null; i++) { Hush(f); f.Update(0.02); said = f.Message; }
+        Equal(null, w.Pinned, "over"); Check(said != null && said.Contains(title), "the stroke through it is told: " + said); Whole(said);
+        // He goes from land to land, and the line goes after him.
+        f = OnLand(Place.Plain); w = f.World; f.Guided = true; NamePlayer(f, "Lâm Khê"); MeetCutter(f); Says(f, "talk.ask.stele_shadow"); Says(f, "talk.ask.stele_help_1"); Says(f, "talk.ask.stele_name_true"); CloseBoard(f);
+        f.Session.Names.Learn(World.PlayerId, Cutter, NameKind.Birth, f.Session.Names.Of(Cutter).BirthName, "told", 0); Settle(f); w.RehearseStand(w.LandMap.Ground.Gates[Place.Landing]);
+        PinLine(f, "who." + Cutter); Frames(f, 40); Equal(Place.Plain, f.Followed.Where.Value, "where he is"); Place before = w.StonecutterLand.Value;
+        for (int i = 0; i < 40 && w.StonecutterLand == before; i++) w.PassDays(1);
+        Check(w.StonecutterLand != null && w.StonecutterLand != before, "he never moved on"); Hush(f); f.Autopilot = Idle; Frames(f, 60);
+        Equal(w.StonecutterLand.Value, f.Followed.Where.Value, "the line goes after him"); Whole(f.ErrandLine);
+        // Somebody walking beside a cart sees the cart in the corner, whatever the book follows.
+        f = Road(); w = f.World; Whole(AskCarter(f, "talk.ask.escort")); f.Guided = true; w.Hear("rumour.stair"); PinLine(f, "rumour.stair");
+        Check(w.Escorting && w.Pinned == "rumour.stair" && f.ErrandLine.Contains(f.T("ui.haul.at.town")), "the cart is out of sight: " + f.ErrandLine);
+    }
+
+    static void LateOnesKeepAway()
+    {
+        for (int i = 0; i < 12; i++)
+            foreach (Place land in World.SteleLands)
+            {
+                string seed = "late" + i; GameFlow f = OnLand(land, Realm.Foundation, seed); World w = f.World; var (man, stone) = w.SteleSpots(land);
+                var spots = new List<Vec2> { man, stone }; if (land == Place.Plain) spots.Add(w.ArenaAt);
+                foreach (Vec2 at in spots)
+                {
+                    if (w.KeeperIn(land) != null) Check(Vec2.Distance(w.WardSpot(land), at) > 7, "in a keeper's lap: " + seed + " " + land + " " + Vec2.Distance(w.WardSpot(land), at));
+                    if (w.GreatIn(land) != null) Check(Vec2.Distance(w.GreatDen(land), at) > 7, "in a den: " + seed + " " + land + " " + Vec2.Distance(w.GreatDen(land), at));
+                    foreach (CompanionDef k in w.Beasts.Kinds) if (k.Land == land && !k.Roams && k.Bond != BondKind.Story) Check(Vec2.Distance(w.BeastSpot(land, k.Id), at) > 2.5f, "on a beast: " + seed + " " + land + " " + k.Id);
+                }
+            }
     }
 
     static void BookNews()

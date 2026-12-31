@@ -24,9 +24,11 @@ namespace VanDao.Core
             {
                 if (World.Dreaming) return DreamGoal;
                 if (World.AtMarket) return MarketGoal;
+                if (World.AtArena) return ArenaGoal;
                 if (RoadTodo is string road) return road;
                 if (TailTodo is string tail) return tail;
                 if (World.AtNether && NetherTodo is string far) return far; // nothing on this side can be done from there
+                if (World.Escorting && HaulTodo is string load) return load; // it is going on now, whatever else is being followed
                 if (!OnErrand) return PinLine ?? StoryLine;
                 if (PinLine is string pinned) return pinned;
                 if (World.Place == Place.Reeds)
@@ -76,6 +78,8 @@ namespace VanDao.Core
             if (topic == "nether_child") { NetherChildOptions(id, list); return list; }
             if (topic == "pupil_road") { PupilRoadOptions(id, list); return list; }
             if (topic == DebateTopic) { DebateOptions(id, list); return list; }
+            if (topic == AnglerTopic) { AnglerEnds(list); return list; }
+            if (InSteleTopic) { SteleAnswers(list); return list; }
             if (InBrewTopic) { AlchemyOptions(id, list); return list; }
             if (InItemTopic) { ItemOptions(id, list); return list; }
             if (!World.IsHeir(id)) StoryOptions(id, list);
@@ -98,6 +102,10 @@ namespace VanDao.Core
             NetherOptions(id, list);
             PillowOptions(id, list);
             SoilOptions(id, list);
+            SteleOptions(id, list);
+            ArenaOptions(id, list);
+            HomeOptions(id, list);
+            AnglerOptions(id, list);
             AlchemyOptions(id, list);
             VeinOptions(id, list);
             PierOptions(id, list);

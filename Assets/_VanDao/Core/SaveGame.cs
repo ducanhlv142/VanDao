@@ -849,7 +849,7 @@ namespace VanDao.Core
             {
                 var p = new JsonObject(raw, o.Where + ".owed[" + n++ + "]");
                 string owner = p.String("ownerId");
-                if (w.SpotOf(owner) == null || w.Owed.ContainsKey(owner)) throw new DataException(p.Where + ".ownerId: " + owner + " cannot be owed anything");
+                if (w.SpotOf(owner) == null && !w.CanBeRobbedOnTheRoad(owner) || w.Owed.ContainsKey(owner)) throw new DataException(p.Where + ".ownerId: " + owner + " cannot be owed anything");
                 w.Owed[owner] = p.Int("coins", 1, Many);
                 p.Done();
             }

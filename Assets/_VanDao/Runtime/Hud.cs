@@ -143,6 +143,9 @@ namespace VanDao
             BuildGuide(play.transform);
             BuildBrew(play.transform);
             BuildSale(play.transform);
+            BuildArena(play.transform);
+            BuildReading(play.transform);
+            BuildAngling(play.transform);
             errand = Write("", play.transform, TopLeft, TopLeft, new Vector2(25, -20), new Vector2(430, 80), 18, new Color(0.96f, 0.86f, 0.66f));
             barkPanel = Panel("Bark", play.transform, Centre, BottomMid, Vector2.zero, new Vector2(200, 40)).gameObject;
             bark = Write("", barkPanel.transform, Centre, Centre, Vector2.zero, new Vector2(900, 34), 20, new Color(0.99f, 0.92f, 0.78f), TextAnchor.MiddleCenter);
@@ -247,7 +250,7 @@ namespace VanDao
             bool fighting = w.DuelistAlive && w.Duelist != DuelistState.Idle && w.Duelist != DuelistState.Peace;
             bool shade = w.ShadeHere && w.InTrial; // something asleep in a wood is not announced
             Show(foePanel, fighting || shade);
-            if (shade) { Set(foe, w.ShadeHp / (float)w.Foe.Hp); Put(foeName, flow.T(w.Foe.Id == "shade" ? "ui.shade.name" : "ui.foe." + w.Foe.Id) + flow.FoeArtLine + flow.NatureMark); }
+            if (shade) { Set(foe, w.ShadeHp / (float)w.Foe.Hp); Put(foeName, (w.ArenaFoe != null ? flow.ArenaName(w.ArenaFoe.Id) : flow.T(w.Foe.Id == "shade" ? "ui.shade.name" : "ui.foe." + w.Foe.Id)) + flow.FoeArtLine + flow.NatureMark); }
             else if (fighting)
             {
                 Set(foe, w.DuelistHp / (float)t.DuelistMaxHp);
@@ -273,7 +276,7 @@ namespace VanDao
 
             string todo = flow.ErrandLine ?? "", standing = flow.StandingLine;
             if (standing != null) todo += (todo == "" ? "" : "\n\n") + standing;
-            string hour = flow.TideLine ?? flow.TownLine ?? flow.SkyLine ?? flow.MountLine ?? flow.NetherLine ?? flow.DreamLine ?? flow.MarketLine;
+            string hour = flow.TideLine ?? flow.TownLine ?? flow.SkyLine ?? flow.MountLine ?? flow.NetherLine ?? flow.DreamLine ?? flow.MarketLine ?? flow.ArenaLine;
             if (hour != null) todo = hour + (todo == "" ? "" : "\n\n") + todo;
             if (flow.LandLine is string land) todo += (todo == "" ? "" : "\n\n") + land;
             if (flow.PillLine is string pill) todo = pill + (todo == "" ? "" : "\n\n") + todo;
@@ -281,6 +284,9 @@ namespace VanDao
             todo = flow.TrialLine ?? todo;
             RenderBrew();
             RenderSale(dt);
+            RenderArena();
+            RenderReading();
+            RenderAngling();
             RenderGuide();
             if (errand.text != todo) errand.text = todo;
             // The row across is a moment of dark: one place goes, the other comes up out of it.

@@ -164,7 +164,7 @@ namespace VanDao.Core
 
         void TickBreath(bool wanted)
         {
-            Drawing = wanted && !Riding && Batch == null && Way != null && Action == PlayerAction.None && (TimeMs >= HurtUntilMs || Heard.Contains(LampBreath));
+            Drawing = wanted && !Riding && Batch == null && Rod == null && Way != null && Action == PlayerAction.None && (TimeMs >= HurtUntilMs || Heard.Contains(LampBreath));
             if (Way == null) return;
             int rate = Drawing ? (InCurrent ? Way.DrawInCurrent : Way.DrawPerSecond) + Fx(Effect.DrawQi) : HasCircuit && InCurrent ? Way.FlowInCurrent : 0;
             if (Drawing && Heard.Contains(LampBreath)) rate = rate * Pier.BreathPercent / 100;
@@ -515,7 +515,7 @@ namespace VanDao.Core
         public long ShadePhaseMs { get; private set; }
         public long ShadeElapsedMs => TimeMs - ShadePhaseMs;
         /// <summary>Whose shape it wears: the man the player killed, the one whose name they did not write, or their own.</summary>
-        public string ShadeOf => RivalId != null ? "rival." + PersonOf(RivalId).Def.Trade : DuelistKilled && !Heard.Contains("nduel_done") ? "duelist" : Heard.Contains("named_self") ? "lender" : "self";
+        public string ShadeOf => ArenaFoe != null ? "stage" : RivalId != null ? "rival." + PersonOf(RivalId).Def.Trade : DuelistKilled && !Heard.Contains("nduel_done") ? "duelist" : Heard.Contains("named_self") ? "lender" : "self";
 
         /// <summary>What stands in the shade's place right now, and all its numbers.</summary>
         public FoeDef Foe => beast ?? rivalFoe ?? Way.Shade;
@@ -563,7 +563,7 @@ namespace VanDao.Core
             shadeBeaten = true;
             FoeDef fallen = beast;
             SetShade(ShadePhase.None);
-            Emit(EventKind.ShadeGone, ShadePos, 0, fallen == null ? "" : fallen.Id);
+            Emit(EventKind.ShadeGone, ShadePos, 0, fallen != null ? fallen.Id : ArenaFoe != null ? "stage" : "");
             if (fallen != null) { if (OnRiver) ClimberDown(); else BeastDown(fallen); return; }
             bool his = ShadeOf == "duelist";
             if (Sparring) EndSpar("won");
@@ -573,6 +573,7 @@ namespace VanDao.Core
 
         void EndSpar(string how)
         {
+            if (ArenaFoe != null) { StageOver(how); return; }
             string rival = RivalId;
             bool first = rival != null && how == "won" && !HasWon(rival);
             EndTrial();
@@ -767,6 +768,8 @@ namespace VanDao.Core
             SayFromBeasts(e);
             SayFromPlain(e);
             SayFromTerrain(e);
+            SayFromStele(e);
+            SayFromAngling(e);
             switch (e.Kind)
             {
                 case EventKind.StormCame: Say(World.InRift ? "ui.rift.storm" : World.Realm == Realm.Qi ? "ui.storm.came_first" : World.Realm == Realm.Foundation ? "ui.storm.came_second" : World.Realm == Realm.Core ? "ui.storm.came_third" : "ui.storm.came_fourth", 7); break;
@@ -802,9 +805,12 @@ namespace VanDao.Core
                 if (SoulHint is string soul) return soul;
                 if (TranceHint is string sit) return sit;
                 if (TerrainHint is string ground) return ground;
+                if (w.Reading != null) return SteleHint;
                 if (BeastHint is string pet) return pet;
                 if (KinStormHint is string bolts) return bolts;
                 if (w.ArrayOn) return FeudHint;
+                if (w.ArenaFoe != null) return ArenaHint;
+                if (w.Rod != null) return AnglingHint;
                 if (!w.Storming) return w.RivalId != null ? T("ui.trial.bout") : w.Sparring ? T("ui.trial.spar") : w.FightsWarden && w.Hunted ? WardenHint : w.FightsGreat && w.Hunted ? GreatHint : w.Hunted ? T("ui.foe." + w.Foe.Id + ".hint") : null;
                 if (w.InRift) return Fill(T("ui.trial.rift"), w.BoltsLeft + w.Bolts.Count);
                 return Fill(T(w.Realm == Realm.Qi ? "ui.trial.first" : w.Realm == Realm.Foundation ? "ui.trial.second" : w.SoulOut ? "ui.trial.third_out" : "ui.trial.third"), w.BoltsLeft + w.Bolts.Count, w.SparksTaken);

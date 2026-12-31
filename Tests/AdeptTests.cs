@@ -44,7 +44,7 @@ static partial class CoreTests
                 for (int i = 0; i <= 16; i++)
                 {
                     double a = i * Math.PI / 8; Vec2 d = i == 16 ? Vec2.Zero : new Vec2((float)Math.Cos(a), (float)Math.Sin(a)), p = me + d * (tuning.PlayerSpeed * 0.35f);
-                    float cost = (missed > 0 ? 0 : Danger(p, 0.35f) * 4) + Math.Abs(Vec2.Distance(p, w.ShadePos) - want) + (p.X < 0.7f || p.Y < 0.7f || p.X > w.Floor.X - 0.7f || p.Y > w.Floor.Y - 0.7f ? 3 : 0);
+                    float cost = (missed > 0 ? 0 : Danger(p, 0.35f) * 4) + Math.Abs(Vec2.Distance(p, w.ShadePos) - want) + (p.X < 0.7f || p.Y < 0.7f || p.X > w.Floor.X - 0.7f || p.Y > w.Floor.Y - 0.7f ? 3 : 0) + (w.AtArena && Vec2.Distance(p, World.RingAt) > w.RingRadius - 0.35f ? 8 : 0);
                     if (cost < best) { best = cost; way = d; }
                 }
             }

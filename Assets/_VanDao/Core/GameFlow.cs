@@ -152,7 +152,7 @@ namespace VanDao.Core
                 foreach (SaveCard c in Cards) if (!c.IsAuto && !c.Exists && !File.Exists(c.Path + ".bak")) { slot = c.Slot; break; }
                 if (slot == 0) { OpenSlots(true); Say("ui.slot.full", 6); return; } // nothing of the player's is written over without asking
             }
-            if (World.Dreaming || World.AtMarket) { Say(World.AtMarket ? "ui.save.market" : "ui.save.dream", 4); return; }
+            if (World.Dreaming || World.SetApart) { Say(World.AtMarket ? "ui.save.market" : World.AtArena ? "ui.save.arena" : "ui.save.dream", 4); return; }
             if (!World.IsSafePoint) { saveWaiting = true; Say("ui.save.waiting", 60); return; }
             saveWaiting = false;
             Bar.Meet(World); // something may have been learned on this very tick
@@ -165,7 +165,7 @@ namespace VanDao.Core
                 Say("ui.save.done_in", 3, Fill(T("ui.slot"), slot) + ".");
             }
             catch (NewerSaveException) { Say("ui.save.newer", 6); }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { Say("ui.save.failed", 8, " " + e.Message); }
+            catch (Exception e) when (e is DataException || e is IOException || e is UnauthorizedAccessException) { Say("ui.save.failed", 8, " " + e.Message); }
         }
 
         /// <summary>The quick key: the save this life is kept in, or the newest.</summary>
@@ -197,7 +197,7 @@ namespace VanDao.Core
             return false;
         }
 
-        void Open(GameScreen s) { Screen = s; press = Command.None; drawSlot = -1; Dragged = null; draggedFrom = -1; ItemMenu = null; if (s == GameScreen.Play) behind.Clear(); }
+        void Open(GameScreen s) { if (s == GameScreen.Play) SettleCatch(); Screen = s; press = Command.None; drawSlot = -1; Dragged = null; draggedFrom = -1; ItemMenu = null; if (s == GameScreen.Play) behind.Clear(); }
 
         public void FocusLost()
         {
@@ -228,7 +228,7 @@ namespace VanDao.Core
                 case GameScreen.Play:
                     if (World.SoulOut) { PressAsSoul(a); break; }
                     if (World.Trance != null) { if (a == GameAction.Interact) World.RiseUp(); else if (a == GameAction.Back) OpenMenu(GameScreen.Pause); else if (a == GameAction.SlotSwift) press = Command.Dash; break; }
-                    if (PressMarket(a)) break;
+                    if (PressMarket(a) || PressArena(a) || PressHome(a) || PressAngling(a)) break;
                     if (a >= GameAction.Choice1 && a <= GameAction.Choice10) { UseSlot(a - GameAction.Choice1); break; }
                     switch (a)
                     {
@@ -244,6 +244,7 @@ namespace VanDao.Core
                             else if (World.Saddled) GetDownAndTouch();
                             else if (World.NightOn) World.RingNow();
                             else if (World.Leading) AskTurnBack();
+                            else if (World.Reading != null) World.Chisel();
                             else if (World.ThingInReach != RiverThing.None && !NearerToHer) TouchRiver();
                             else if (World.AtGrave) TouchGrave();
                             else if (World.CanTendLamp || World.LampInNeed >= 0) press = Command.Tend;
@@ -357,13 +358,14 @@ namespace VanDao.Core
             if (Guided) TypeOn(seconds);
             RunRoad();
             KeepBook(seconds);
+            if (Screen == GameScreen.Play && World.Landed != null) OpenCatch(); // something else had the word when it came ashore
             if (Screen != GameScreen.Play) return;
             carryMs += seconds * 1000;
             while (carryMs >= VanDao.Core.World.TickMs && Screen == GameScreen.Play)
             {
                 carryMs -= VanDao.Core.World.TickMs;
                 BeforeTick?.Invoke();
-                PlayerInput input = Autopilot != null ? Autopilot(World) : new PlayerInput { Move = Move, AimPoint = AimPoint, Press = press, Draw = Draw || DrawingFromSlot };
+                PlayerInput input = Autopilot != null ? Autopilot(World) : new PlayerInput { Move = Move, AimPoint = AimPoint, Press = press, Draw = Draw || DrawingFromSlot || World.Rod != null && (HeldSlots >> SkillBar.Left & 1) != 0 };
                 press = Command.None;
                 World.Tick(input);
                 foreach (GameEvent e in World.Events)
@@ -397,7 +399,7 @@ namespace VanDao.Core
             : T("role." + World.PersonOf(id).Def.Trade);
 
         /// <summary>What the player would call this person.</summary>
-        public string LabelOf(string id) => Session.Names.CallBy(VanDao.Core.World.PlayerId, World.HolderOf(id), RoleOf(id));
+        public string LabelOf(string id) => World.SteleEnd == "nameless" && World.IsStonecutter(id) ? RoleOf(id) : Session.Names.CallBy(VanDao.Core.World.PlayerId, World.HolderOf(id), RoleOf(id));
 
         /// <summary>The same for one particular person, who may no longer be the one at that trade.</summary>
         public string PersonLabel(string person) => Session.Names.CallBy(VanDao.Core.World.PlayerId, person, RoleOf(VanDao.Core.World.PostOf(person)));
@@ -424,7 +426,7 @@ namespace VanDao.Core
                 bool keepsName = v.Memories.Exists(m => v.Def.KeepsNameAfter.Contains(m.Kind));
                 if (!Session.Names.Knows(VanDao.Core.World.PlayerId, id)) line = T("talk." + v.Def.Trade + (keepsName ? ".no_name" : ".name")) + " " + line;
             }
-            SetLine((World.IsHeir(id) ? null : ItemLine(id)) ?? line);
+            SetLine((World.IsHeir(id) ? null : SteleSlip(id) ?? ItemLine(id)) ?? line);
             Open(GameScreen.Talk);
         }
 
@@ -479,10 +481,14 @@ namespace VanDao.Core
             : World.Trance != null ? T("ui.insight.rise")
             : World.Dreaming ? DreamPrompt
             : World.AtMarket ? MarketPrompt
+            : World.AtArena ? ArenaPrompt
+            : World.HomeHeld != null || World.HomeWatch != null ? HomePrompt(null)
+            : World.Rod != null ? AnglingPrompt
             : World.Batch != null ? World.Batch.Turns > 0 ? T("ui.prompt.lid") : null
             : World.Astride != null ? T("ui.prompt.dismount") : World.OnWild ? T("ui.prompt.jump_off") : World.Riding ? T("ui.prompt.alight")
             : World.NightOn ? World.CanRingNow ? T("ui.prompt.ring_now") : null
             : World.Leading ? T("ui.prompt.turn_back")
+            : World.Reading != null ? World.ReachesStele ? T("ui.prompt.stele.cut") : null
             : World.ThingInReach != RiverThing.None && !NearerToHer ? RiverPrompt
             : World.AtGrave ? GravePrompt
             : World.CanTendLamp && World.Action == PlayerAction.None ? T("ui.prompt.lamp")

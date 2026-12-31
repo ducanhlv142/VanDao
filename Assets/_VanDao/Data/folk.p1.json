@@ -925,6 +925,93 @@
       "storm": {"greatEvery": 3, "greatWarnMs": 800, "greatRadius": 2, "greatPercent": 160, "lastPercent": 260, "greatSparks": 2},
       "hill": {"liftItem": "charm.secondbowl", "enterItem": "belt.basketrope", "waitItem": "feet.onesided", "enterYears": 9, "supperDays": 3}
     },
+    "stele": {
+      "person": {"id": "npc.da.stonecutter", "trade": "stonecutter", "regionId": "region.ben_tro", "gender": "m", "work": {"x": 9, "y": 4}, "shelter": {"x": 9, "y": 4}, "sightRange": 8, "hearingRange": 8, "speed": 2, "keepsNameAfter": []},
+      "days": {"move": 3, "due": 3, "late": 12, "missed": 360, "shareYears": 12, "live": 10800},
+      "reading": {"strokes": 28, "clueStrokes": 2, "cutMs": 600, "calls": 15, "helpCalls": 2, "warnMs": 1300, "openMs": 900, "gapMs": 400, "graceMs": 150, "stunMs": 500, "ownPercent": 33, "slipStrokes": 4, "hurtPercent": 12, "lostYears": 1, "reach": 1.1, "leave": 5},
+      "ends": {"swapItem": "charm.leftchisel", "shareItem": "ring.halfstone", "namelessItem": "charm.blankstone", "crossedItem": "charm.redseal"}
+    },
+    "angling": {
+      "person": {"id": "npc.vong_trieu.angler", "trade": "angler", "regionId": "region.ben_tro", "gender": "m", "work": {"x": 9, "y": 4}, "shelter": {"x": 9, "y": 4}, "sightRange": 8, "hearingRange": 8, "speed": 2, "keepsNameAfter": []},
+      "waters": [
+        {"land": "Plain", "trick": "calm", "fish": [
+          {"id": "perch", "least": 9, "most": 24, "pull": 60, "bait": "rice", "when": "any"},
+          {"id": "carp", "least": 22, "most": 68, "pull": 90, "bait": "worm", "when": "any"},
+          {"id": "eel", "least": 30, "most": 85, "pull": 75, "bait": "bare", "when": "any"}
+        ], "old": {"id": "moss", "least": 96, "most": 140, "pull": 130, "bait": "rice", "when": "any"}},
+        {"land": "Coast", "trick": "turns", "fish": [
+          {"id": "goby", "least": 10, "most": 26, "pull": 65, "bait": "worm", "when": "any"},
+          {"id": "mullet", "least": 20, "most": 60, "pull": 100, "bait": "rice", "when": "high"},
+          {"id": "scat", "least": 12, "most": 34, "pull": 85, "bait": "worm", "when": "low"}
+        ], "old": {"id": "brine", "least": 105, "most": 150, "pull": 145, "bait": "worm", "when": "low"}},
+        {"land": "Town", "trick": "dark", "fish": [
+          {"id": "goldfish", "least": 8, "most": 28, "pull": 55, "bait": "rice", "when": "any"},
+          {"id": "snakehead", "least": 28, "most": 82, "pull": 120, "bait": "worm", "when": "dusk"},
+          {"id": "lampfish", "least": 10, "most": 30, "pull": 80, "bait": "drop", "when": "night"}
+        ], "old": {"id": "bare", "least": 110, "most": 155, "pull": 150, "bait": "drop", "when": "night"}},
+        {"land": "Mount", "trick": "stream", "fish": [
+          {"id": "stonecling", "least": 7, "most": 20, "pull": 60, "bait": "worm", "when": "any"},
+          {"id": "frost", "least": 14, "most": 42, "pull": 95, "bait": "bare", "when": "any"},
+          {"id": "pinefish", "least": 18, "most": 55, "pull": 105, "bait": "rice", "when": "any"}
+        ], "old": {"id": "mist", "least": 112, "most": 160, "pull": 155, "bait": "bare", "when": "any"}},
+        {"land": "Sky", "trick": "wind", "fish": [
+          {"id": "cloudfish", "least": 12, "most": 40, "pull": 70, "bait": "drop", "when": "any"},
+          {"id": "kitefish", "least": 30, "most": 95, "pull": 115, "bait": "bare", "when": "any"},
+          {"id": "bellfish", "least": 16, "most": 46, "pull": 100, "bait": "rice", "when": "any"}
+        ], "old": {"id": "mutebell", "least": 120, "most": 170, "pull": 165, "bait": "drop", "when": "any"}},
+        {"land": "Nether", "trick": "yield", "fish": [
+          {"id": "paperfish", "least": 10, "most": 32, "pull": 65, "bait": "rice", "when": "any"},
+          {"id": "letterfish", "least": 18, "most": 50, "pull": 95, "bait": "worm", "when": "any"},
+          {"id": "sighfish", "least": 24, "most": 72, "pull": 110, "bait": "drop", "when": "any"}
+        ], "old": {"id": "nameless", "least": 125, "most": 180, "pull": 170, "bait": "bare", "when": "any"}}
+      ],
+      "numbers": {"perDay": 4, "dropQi": 8, "oldPercent": 70, "awayDays": 12, "windMs": 700, "flyMs": 350, "biteMs": 750, "oldBiteMs": 550, "nibbleMs": 500, "warnMs": 450, "darkWarnMs": 250, "restMs": 900, "runMs": 1100, "slackMs": 3000, "nearReach": 1, "farReach": 5.3, "lineMost": 7, "noticeReach": 1.3, "scareReach": 0.3, "scarePercent": 180},
+      "prizes": [{"kinds": 6, "item": "head.angler"}, {"kinds": 12, "item": "hands.linecut"}, {"kinds": 18, "item": "charm.goosefloat"}],
+      "ends": {"told": "charm.straighthook", "again": "ring.lineknot", "instead": "belt.emptybook"}
+    },
+    "home": {
+      "numbers": {"linkReach": 2.4, "apart": 0.95, "puppetSpeed": 1.5, "breathDays": 3, "growDays": 6, "wetDays": 4, "dryDays": 9, "guestPercent": 45, "tendedPercent": 60, "tracesFrom": 3, "springDays": 360, "roadEvery": 12, "roadStays": 2, "thinkDays": 3, "workMs": 2200, "lastWorkMs": 2600, "hushMs": 450, "listenMs": 1300, "graceMs": 150, "graceMoreMs": 260, "roadItem": "charm.windkey", "stayItem": "ring.cogring"},
+      "breaths": {
+        "Wood": {"effect": "SlowHeal", "levels": [25, 35, 45, 60, 75]},
+        "Fire": {"effect": "SlashDamage", "levels": [1, 2, 3, 4, 6]},
+        "Earth": {"effect": "MaxHp", "levels": [5, 10, 15, 20, 30]},
+        "Metal": {"effect": "SlashRangeCm", "levels": [4, 8, 12, 16, 24]},
+        "Water": {"effect": "MaxQi", "levels": [4, 8, 12, 16, 24]}
+      },
+      "pieces": [
+        {"id": "bamboo", "element": "Wood", "from": "thatcher", "coins": 3, "radius": 0.3},
+        {"id": "books", "element": "Wood", "from": "scribe", "coins": 6, "radius": 0.36},
+        {"id": "hearth", "element": "Fire", "from": "noodle", "coins": 4, "radius": 0.36},
+        {"id": "lantern", "element": "Fire", "from": "lanternsmith", "coins": 6, "radius": 0.28},
+        {"id": "incense", "element": "Fire", "from": "shrinekeeper", "coins": 3, "radius": 0.28},
+        {"id": "jar", "element": "Earth", "from": "porter", "coins": 2, "radius": 0.32},
+        {"id": "rockery", "element": "Earth", "from": "dikekeeper", "coins": 3, "radius": 0.38},
+        {"id": "chimes", "element": "Metal", "from": "tinker", "coins": 4, "radius": 0.28},
+        {"id": "swordrack", "element": "Metal", "from": "swordsman", "coins": 5, "radius": 0.34},
+        {"id": "cistern", "element": "Water", "from": "fisher", "coins": 3, "radius": 0.38},
+        {"id": "lotus", "element": "Water", "from": "healer", "coins": 4, "radius": 0.34},
+        {"id": "table", "element": null, "from": "teaseller", "coins": 5, "radius": 0.36},
+        {"id": "nest", "element": null, "from": "beastkeeper", "coins": 3, "radius": 0},
+        {"id": "bed1", "element": "Earth", "from": "herbalist", "coins": 2, "radius": 0},
+        {"id": "bed2", "element": "Earth", "from": "herbalist", "coins": 2, "radius": 0},
+        {"id": "bed3", "element": "Earth", "from": "herbalist", "coins": 2, "radius": 0}
+      ]
+    },
+    "arena": {
+      "numbers": {"everyDays": 12, "openDays": 4, "waitCoins": 2, "restPercent": 40, "watchPercent": 10, "roundPercent": 10, "readPercent": 25, "achePercent": 62, "outs": 2, "outMs": 700, "touches": 5, "touchMs": 600, "holdMs": 40000, "shrinkMs": 30000, "gustEveryMs": 7000, "gustWarnMs": 1500, "gustMs": 500, "openMs": 2600, "openPercent": 60, "trials": 30, "housePercent": 10, "oldYears": 25, "radius": 3.95, "narrowRadius": 3.0, "leastRadius": 2.4, "gustSpeed": 3.2, "stakes": [5, 10, 20], "purses": [3, 8, 20], "toughPercent": [230, 280, 340], "hardPercent": [130, 155, 180], "boyItem": "charm.bamboowhistle", "toldItem": "charm.drumstick", "keptItem": "ring.secondplace"},
+      "prizes": ["belt.champion", "hands.wrapped", "feet.chalked", "head.sweatband"],
+      "hands": [
+        {"id": "boy", "element": "Wood", "slip": 44, "foe": {"id": "hand.boy", "move": "cut", "hp": 95, "damage": 14, "speed": 3.4, "range": 1.9, "arcDegrees": 100, "sight": 8, "rush": 0, "telegraphMs": 520, "recoverMs": 820}},
+        {"id": "second", "element": "Metal", "slip": 46, "foe": {"id": "hand.second", "move": "cut", "hp": 125, "damage": 20, "speed": 3.0, "range": 2.2, "arcDegrees": 110, "sight": 8, "rush": 0, "telegraphMs": 480, "recoverMs": 780}},
+        {"id": "butcher", "element": "Metal", "slip": 44, "foe": {"id": "hand.butcher", "move": "slam", "hp": 145, "damage": 24, "speed": 2.6, "range": 2.3, "arcDegrees": 360, "sight": 8, "rush": 0, "telegraphMs": 760, "recoverMs": 1100}},
+        {"id": "monk", "element": "Earth", "slip": 40, "foe": {"id": "hand.monk", "move": "cut", "hp": 130, "damage": 17, "speed": 2.8, "range": 2.6, "arcDegrees": 150, "sight": 8, "rush": 0, "telegraphMs": 600, "recoverMs": 820}},
+        {"id": "twins", "element": "Water", "slip": 48, "foe": {"id": "hand.twins", "move": "cut", "hp": 115, "damage": 17, "speed": 3.3, "range": 2.0, "arcDegrees": 110, "sight": 8, "rush": 0, "telegraphMs": 460, "recoverMs": 760}},
+        {"id": "poet", "element": "Wood", "slip": 46, "foe": {"id": "hand.poet", "move": "cut", "hp": 105, "damage": 19, "speed": 3.0, "range": 2.5, "arcDegrees": 60, "sight": 8, "rush": 0, "telegraphMs": 500, "recoverMs": 780}},
+        {"id": "soldier", "element": "Earth", "slip": 32, "foe": {"id": "hand.soldier", "move": "charge", "hp": 140, "damage": 20, "speed": 2.7, "range": 5.0, "arcDegrees": 60, "sight": 8, "rush": 11, "telegraphMs": 680, "recoverMs": 1050}},
+        {"id": "mask", "element": "Fire", "slip": 60, "foe": {"id": "hand.mask", "move": "burst", "hp": 105, "damage": 20, "speed": 2.9, "range": 1.7, "arcDegrees": 360, "sight": 8, "rush": 0, "telegraphMs": 700, "recoverMs": 900}},
+        {"id": "cook", "element": "Fire", "slip": 36, "foe": {"id": "hand.cook", "move": "cut", "hp": 135, "damage": 18, "speed": 2.8, "range": 2.1, "arcDegrees": 130, "sight": 8, "rush": 0, "telegraphMs": 560, "recoverMs": 860}}
+      ]
+    },
     "market": {
       "numbers": {
         "showMs": 2600, "callMs": 1700, "bidMs": 700, "bidMoreMs": 1500, "slowMs": 1300, "soldMs": 2400, "stepPart": 8, "leapSteps": 3, "leapCool": 14, "leapHot": 8, "lateCool": 8,

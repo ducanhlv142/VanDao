@@ -226,7 +226,7 @@ namespace VanDao.Core
             float far = Vec2.Distance(b.Position, PlayerPos);
             if (d.Rare) { if (RareLooksDown(b, far)) return; }
             else if (far <= Beasts.FindAt && !FightsGreat && Heard.Add("beast.met." + d.Id)) Emit(EventKind.BeastFound, b.Position, 0, d.Id);
-            if (Trance != null || Batch != null) return;
+            if (Trance != null || Batch != null || Rod != null) return;
             if (d.Bond == BondKind.Swim) { TickLater(b, far); return; }
             if (Riding || Astride != null) { if (b.Engaged) LetBe(b); return; }
             if (d.IsLater) TickLater(b, far);
@@ -412,7 +412,7 @@ namespace VanDao.Core
         public AllyAct Ally { get; private set; }
         public long AllyActMs => TimeMs - allyFromMs;
         public long AllyReadyMs { get; private set; }
-        public bool AllyHere => Walking != null && !Dreaming && !AtMarket && PlayerAlive && !OnRiver && !Storming && !InRift;
+        public bool AllyHere => Walking != null && !Dreaming && !SetApart && PlayerAlive && !OnRiver && !Storming && !InRift;
         /// <summary>Under the ground: nothing of it shows but the earth.</summary>
         public bool AllyUnder => Ally == AllyAct.Dive && (AllyActMs < DiveMs || StageOf(Walking) >= 2 && AllyActMs > DiveMs + 350 && AllyActMs < SecondDiveMs);
         long allyFromMs;
@@ -685,7 +685,7 @@ namespace VanDao.Core
         }
 
         /// <summary>What it would eat of what is carried: what it likes best first.</summary>
-        public Item MealFor(Companion c) => Goods == null ? null : Bag.Find(i => i.Def.Id == c.Def.Food) ?? Ration;
+        public Item MealFor(Companion c) => Goods == null ? null : Bag.Find(i => i.Def.Id == c.Def.Food) ?? Ration ?? Bag.Find(i => i.How == "fished" && i.Def.Heal > 0);
         public bool CanFeed(Companion c) => CanTendBeasts && c.FedDay < Day && MealFor(c) != null;
         /// <summary>True when it has come into another age.</summary>
         public bool Feed(Companion c)

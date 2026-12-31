@@ -27,7 +27,7 @@ namespace VanDao
             string On(GearSlot slot) => w.ShowsGear(slot, a) ? w.Worn(slot).Def.Id : null;
             k.Robe = On(GearSlot.Robe); k.Head = On(GearSlot.Head); k.Hands = On(GearSlot.Hands); k.Belt = On(GearSlot.Belt); k.Feet = On(GearSlot.Feet); k.Ring = On(GearSlot.Ring); k.Charm = On(GearSlot.Charm);
             k.Weapon = On(GearSlot.Weapon) ?? k.Weapon;
-            k.Hat = k.Head == "head.hat";
+            k.Hat = k.Head == "head.hat" || k.Head == "head.angler";
             if (Gear.Weapons[k.Weapon].Sheath == null) { k.Scabbard = false; k.Habit = Habit.Plain; }
             return k;
         }
@@ -131,6 +131,7 @@ namespace VanDao
                 case "umbrella": return Of(5.5f, 0.86f, 1, Habit.Folded);
                 case "courier": return Of(7, 0.94f, 1, Habit.Plain);
                 case "porter": return Of(10, 1.12f, 1, Habit.Strap);
+                case "collector": return Of(6.5f, 0.9f, 1.06f, Habit.Folded);
                 case "monk": return Of(11, 1.24f, 1.08f, Habit.Akimbo);
                 case "runner": return Of(10.5f, 1.14f, 1.03f, Habit.Akimbo);
                 // guests of the market under the cellar: the mask is handed down, the coat goes with it
@@ -143,6 +144,17 @@ namespace VanDao
                 case "g_moon": return Masked(Of(6, 0.86f, 1.05f, Habit.Folded), "moon");
                 case "g_crow": return Masked(Of(7, 0.92f, 0.96f, Habit.Strap), "crow");
                 case "g_bell": return Masked(Of(7, 0.92f, 1.0f, Habit.Plain), "plain");
+                // the regulars of the stage on the plain
+                case "a_boy": return Armed(Of(6, 0.82f, 0.82f, Habit.Plain), "weapon.trainingsword");
+                case "a_second": return Armed(Of(7.5f, 0.98f, 1.03f, Habit.Scabbard), "sword");
+                case "a_drum": return Of(7, 0.98f, 0.93f, Habit.Plain);
+                case "a_butcher": return Armed(Of(10, 1.14f, 1.08f, Habit.Akimbo), "dao");
+                case "a_monk": return Staff(Of(7.5f, 1, 0.98f, Habit.Pole));
+                case "a_twins": return Armed(Of(6, 0.86f, 0.95f, Habit.Akimbo), "sword");
+                case "a_poet": return Armed(Of(6.5f, 0.9f, 1.06f, Habit.Folded), "sword");
+                case "a_soldier": return Staff(Of(9, 1.06f, 1.02f, Habit.Pole));
+                case "a_mask": return Masked(Of(7, 0.94f, 1.02f, Habit.Folded), "plain");
+                case "a_cook": return Of(8.5f, 1.08f, 0.97f, Habit.Akimbo);
                 case "g_cutter": return Of(8, 1.06f, 0.94f, Habit.Folded);
                 default: throw new DataException("Nobody has drawn " + look);
             }
@@ -196,6 +208,8 @@ namespace VanDao
                 case "sweeper": return new Workplace { Look = new Look { Body = "sweeper", Hair = "sweeper", Pole = true, Stance = 6.5f, Broad = 0.94f, Tall = 1.0f, Habit = Habit.Pole }, Facing = Facing.Left };
                 case DreamDef.Trade: return new Workplace { Look = new Look { Body = "pillowseller", Hair = "pillowseller", Stance = 6.5f, Broad = 0.96f, Tall = 0.93f, Habit = Habit.Folded }, Prop = "dream_pillows", PropAt = new Vec2(1.0f, 0.2f), Facing = Facing.Front };
                 case TerrainDef.Trade: return new Workplace { Look = new Look { Body = "soilbearer", Hair = "soilbearer", Stance = 8, Broad = 1.06f, Tall = 0.9f, Habit = Habit.Akimbo }, Prop = "land_basket", PropAt = new Vec2(0.9f, 0.1f), Facing = Facing.Front };
+                case AnglingDef.Trade: return new Workplace { Look = new Look { Body = "angler", Hair = "angler", Hat = true, Stance = 7.5f, Broad = 0.96f, Tall = 0.92f, Habit = Habit.Folded }, Prop = "angler_seat", PropAt = new Vec2(0.1f, -0.45f), Facing = Facing.Front, HandsBusy = true };
+                case SteleDef.Trade: return new Workplace { Look = new Look { Body = "stonecutter", Hair = "stonecutter", Stance = 8.5f, Broad = 1.04f, Tall = 0.98f, Habit = Habit.Akimbo }, Prop = "stele_work", PropAt = new Vec2(-0.95f, 0.1f), Facing = Facing.Left, HandsBusy = true };
                 case "youngsword": return new Workplace { Look = new Look { Body = "youngsword", Hair = "youngsword", Weapon = "sword", Scabbard = true, Stance = 7.5f, Broad = 0.88f, Tall = 0.96f, Habit = Habit.Scabbard }, Facing = Facing.Front };
                 case "umbrellagirl": return new Workplace { Look = new Look { Body = "umbrellagirl", Hair = "umbrellagirl", Stance = 6, Broad = 0.84f, Tall = 0.96f, Habit = Habit.Folded }, Prop = "fellow_umbrella", PropAt = new Vec2(0.95f, 0.1f), Facing = Facing.Front };
                 case "mapseller": return new Workplace { Look = new Look { Body = "mapseller", Hair = "mapseller", Pack = "pack_basket", Stance = 7.5f, Broad = 0.98f, Tall = 0.94f, Habit = Habit.Strap }, Prop = "fellow_map", PropAt = new Vec2(0.1f, -0.7f), Facing = Facing.Front };

@@ -8,9 +8,9 @@ using VanDao.Core;
 static partial class CoreTests
 {
     /// <summary>Somebody who has been taught, standing in one of the six lands.</summary>
-    static GameFlow OnLand(Place land, Realm realm = Realm.Foundation, string seed = "road1")
+    static GameFlow OnLand(Place land, Realm realm = Realm.Foundation, string seed = "road1", string save = "no-such-folder/slot.json")
     {
-        GameFlow f = Field(seed); World w = f.World; Grow(w, realm); w.RehearseBorrowing();
+        GameFlow f = Field(seed, save); World w = f.World; Grow(w, realm); w.RehearseBorrowing();
         if (land == Place.Sky) w.RehearseRise(); else if (land == Place.Mount) w.RehearseMount(); else if (land == Place.Nether) w.RehearseNether(); else if (land != Place.Plain) { w.RehearseStand(w.LandMap.Ground.Gates[land]); w.WalkTo(land); }
         Equal(land, w.Place, "there"); f.Autopilot = null; Settle(f); return f;
     }

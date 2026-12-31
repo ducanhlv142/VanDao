@@ -47,6 +47,7 @@ namespace VanDao.Core
         public string NameOver(string id)
         {
             if (!Settings.ShowNames || Session.Names == null) return null;
+            if (id.StartsWith("hand.", StringComparison.Ordinal)) return ArenaName(id);
             string label = LabelOf(id), sense = SenseLine(id);
             if (label == RoleOf(id)) return sense;
             return sense == null ? label : label + " · " + sense;
@@ -144,7 +145,7 @@ namespace VanDao.Core
 
         // ---- answers ----
 
-        static readonly string[] WaysOut = { "ui.wild.leave", "ui.vein.leave", "ui.fly.stay", "ui.beast.name_later", "ui.great.do_later", "ui.past.do_wait", "ui.seclude.leave", "ui.out.stand", "ui.chron.close", "ui.road.ledger.back", "ui.land.leave" };
+        static readonly string[] WaysOut = { "ui.wild.leave", "ui.vein.leave", "ui.fly.stay", "ui.beast.name_later", "ui.great.do_later", "ui.past.do_wait", "ui.seclude.leave", "ui.out.stand", "ui.chron.close", "ui.road.ledger.back", "ui.land.leave", "ui.stele.leave", "ui.home.leave", "ui.fish.leave" };
         /// <summary>Some boards end with a way out of their own.</summary>
         bool HasOwnWayOut => TalkOptions.Count > 0 && Array.Exists(WaysOut, k => T(k) == TalkOptions[TalkOptions.Count - 1].Text);
         /// <summary>The answers, and going away as the last of them. None when there is nothing to answer.</summary>

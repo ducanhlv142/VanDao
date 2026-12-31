@@ -424,6 +424,7 @@ namespace VanDao
                 Flow.Press(GameAction.Interact);
                 for (int i = 0; i < 10; i++) yield return null;
                 Check(World.Place == to, "on foot to " + to);
+                if (to == Place.Cave) yield return LivedIn();
                 foreach (string thing in new System.Collections.Generic.List<string>(World.Map(to).Points.Keys))
                 {
                     World.RehearseStand(World.Map(to).Points[thing]);
@@ -505,6 +506,7 @@ namespace VanDao
                     // No beasts there. One look at the night with the watch out, from under the eaves where nobody asks.
                     yield return WhereTheGroundListens();
                     yield return UnderTheCellar();
+                    yield return AtTheWater();
                     World.RehearseStand(World.LandMap.Ground.Points[TownDef.Inn]);
                     World.WaitHour(TownHour.Night);
                     for (int i = 0; i < 60; i++) yield return null;
@@ -543,6 +545,9 @@ namespace VanDao
                 if (to == Place.Plain) yield return MetOnTheRoad();
                 if (to == Place.Plain) yield return OthersOnTheWay();
                 yield return WhereTheGroundListens();
+                yield return NamesOnTheStone();
+                yield return OnTheStage();
+                yield return AtTheWater();
                 yield return OutOfTheBody();
                 yield return WhereSomebodySat();
                 yield return WithTheYoung();
@@ -1363,6 +1368,7 @@ namespace VanDao
             Check(World.AtMount, "on the mountain, not " + World.Place);
             if (!World.AtMount) yield break;
             World.RehearsePupils(3);
+            yield return AtTheWater();
             foreach (LandmarkDef l in World.Mount.Landmarks)
             {
                 yield return Safe();
@@ -1407,6 +1413,7 @@ namespace VanDao
             }
             yield return KinHere();
             yield return WhereTheGroundListens();
+            if (World.AtMount) yield return NamesOnTheStone();
             for (int i = 0; i < World.StoneSpots; i++) World.RehearseStone(i, i < 3 ? WardStone.None : (WardStone)(i - 2));
             World.RehearseNightDue();
             yield return Safe();
@@ -1423,7 +1430,7 @@ namespace VanDao
                 Climber slam = w.Climbing.Find(x => x.SlamAtMs >= 0 && x.SlamAtMs - w.TimeMs < 260 && Core.Vec2.Distance(x.Position, w.PlayerPos) < w.Mount.SlamReach + 0.2f);
                 if (slam != null) return new PlayerInput { AimPoint = goal, Move = (w.PlayerPos - slam.Position).NormalizedOr(new Core.Vec2(1, 0)), Press = Command.Dash };
                 Core.Vec2 step = to;
-                if (to.Length > 1.2f) { var way = w.LandMap.Ways(0.35f, w.Floor).Find(w.PlayerPos, goal); if (way.Count > 0) step = way[0] - w.PlayerPos; }
+                if (to.Length > 1.2f) { var way = w.Streets.Find(w.PlayerPos, goal); if (way.Count > 0) step = way[0] - w.PlayerPos; }
                 return new PlayerInput { AimPoint = goal, Move = to.Length > 1.2f ? step.NormalizedOr(Core.Vec2.Zero) : Core.Vec2.Zero, Press = c != null && to.Length < 1.7f ? Command.Slash : Command.None };
             };
             for (int i = 0; i < 12000 && World.NightOn; i++) { World.RehearseHealth(); seen = Mathf.Max(seen, World.Climbing.Count); yield return null; }
@@ -1660,6 +1667,173 @@ namespace VanDao
             Flow.Autopilot = Still;
         }
 
+        /// <summary>Up the steps, two others looked at, three bouts of the player's own, and out again with everything as it was.</summary>
+        IEnumerator OnTheStage()
+        {
+            if (World.Arena == null || !World.AtPlain) yield break;
+            yield return Safe();
+            Flow.Autopilot = Still;
+            World.RehearseHealth();
+            var kept = new List<string>(World.Heard);
+            int coins = World.Coins;
+            World.RehearseStand(World.ArenaAt + new Core.Vec2(0, -1));
+            yield return Frames(30);
+            foreach (ArenaRule rule in System.Enum.GetValues(typeof(ArenaRule)))
+            {
+                World.RehearseArena(rule);
+                Check(World.AtArena, "the stage is entered, rule " + rule);
+                yield return Frames(20);
+                if (!World.AtArena) yield break;
+                for (int i = 0; i < 9 && !World.CanStepUp; i++) { World.WatchBout(); yield return Frames(i == 0 ? 240 : 30); World.LookAway(); }
+                World.StepUp();
+                Check(World.Contest.Phase == ArenaPhase.Fight && World.ArenaFoe != null, "somebody stands across: " + World.Contest.Phase);
+                Flow.Autopilot = Dodge;
+                for (int i = 0; i < 300 && World.ArenaFoe != null; i++) { World.RehearseHealth(); yield return null; }
+                World.RehearseArenaEnd();
+                Flow.Autopilot = Still;
+                Check(World.ArenaFoe == null, "the bout is over");
+                yield return Frames(30);
+                World.LeaveArena();
+                Check(!World.AtArena && World.AtPlain, "back on the plain");
+                if (!World.AtPlain) yield break;
+                yield return Safe();
+                Flow.Autopilot = Still;
+            }
+            World.Heard.RemoveWhere(s => s.StartsWith("arena", System.StringComparison.Ordinal));
+            foreach (string s in kept) if (s.StartsWith("arena", System.StringComparison.Ordinal)) World.Heard.Add(s);
+            World.RehearseCoins(coins);
+            yield return Safe();
+        }
+
+        /// <summary>One water: the rod up, a cast, a fish on the line, one in the hand. What was in the book stays as it was.</summary>
+        IEnumerator AtTheWater()
+        {
+            if (World.Angler?.In(World.Place) == null) yield break;
+            yield return Safe();
+            Flow.Autopilot = Still;
+            World.RehearseHealth();
+            var kept = new List<string>(World.Heard);
+            World.RehearseStand(World.PoolIn(World.Place).stand);
+            yield return Frames(20);
+            if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
+            Check(World.WildThing == Core.World.PoolSpot, "a water in reach: " + World.WildThing + " in " + World.Place);
+            Check(World.BeginAngling(AnglingDef.Rice), "the rod is up in " + World.Place);
+            bool draw = false;
+            Flow.Autopilot = w =>
+            {
+                Angling r = w.Rod;
+                if (r == null) return Still(w);
+                draw = r.Step == AnglingStep.Ready ? !draw : r.Step == AnglingStep.Wind ? r.Power < 0.5f : r.Step == AnglingStep.Bite ? !draw : r.Step == AnglingStep.Fight && r.Run == 0;
+                return new PlayerInput { AimPoint = r.Stand, Draw = draw, Move = new Core.Vec2(0, r.Step == AnglingStep.Fight ? r.Run * (r.Water.Trick == "yield" ? 1 : -1) : 0) };
+            };
+            for (int i = 0; i < 2400 && World.Rod != null; i++) yield return null;
+            if (World.Rod != null) World.PutDownRod();
+            Flow.Autopilot = Still;
+            yield return Frames(30);
+            if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
+            World.RehearseLanding(World.Angler.In(World.Place).Fish[1], 30);
+            yield return Frames(40);
+            Check(Flow.Screen == GameScreen.Talk && World.Landed != null, "what came up in " + World.Place + ": " + Flow.Screen);
+            World.FreeCatch(); // before the board shuts, or it would go into the bag
+            yield return CloseBoards();
+            World.Heard.RemoveWhere(s => s.StartsWith("fish.", System.StringComparison.Ordinal));
+            foreach (string s in kept) if (s.StartsWith("fish.", System.StringComparison.Ordinal)) World.Heard.Add(s);
+            yield return Safe();
+        }
+
+        /// <summary>The cave with everything in it: laid out, looked at, carried about, and one night in the corner. Put back as it was.</summary>
+        IEnumerator LivedIn()
+        {
+            if (World.Home == null) yield break;
+            yield return Safe();
+            Flow.Autopilot = Still;
+            var kept = new List<string>(World.Heard);
+            World.Heard.Add("cave_open");
+            Core.Vec2 floor = World.Floor;
+            foreach (PieceDef p in World.Home.Pieces)
+                for (float y = 1; y < floor.Y - 0.8f && World.PieceAt(p.Id) == null; y += 0.4f)
+                    for (float x = 1; x < floor.X - 1 && World.PieceAt(p.Id) == null; x += 0.4f)
+                        World.RehearsePiece(p.Id, new Core.Vec2(x, y));
+            Check(World.HomePieces.Count == World.Home.Pieces.Count, "everything finds a place: " + World.HomePieces.Count);
+            yield return Frames(40);
+            World.RehearseStand(World.CornerAt);
+            yield return Frames(6);
+            Check(World.WildThing == Core.World.HomeCorner, "the corner is in reach: " + World.WildThing);
+            Flow.Press(GameAction.Interact);
+            yield return Frames(6);
+            Check(Flow.Screen == GameScreen.Talk, "the board of the corner");
+            yield return CloseBoards();
+            World.LiftPiece(HomeDef.Lantern);
+            Check(World.HomeHeld != null, "something is in the hands");
+            yield return Frames(40);
+            World.DropHeld();
+            World.RehearseTraces(2);
+            World.SeeOffGuest(); // nobody hides while there is a guest
+            World.WatchHome();
+            Check(World.HomeWatch != null, "hidden in the corner");
+            for (int i = 0; i < 6000 && World.HomeWatch != null; i++) yield return null;
+            Check(World.HomeWatch == null, "the night is over");
+            World.RehearsePuppet("stay");
+            yield return Frames(30);
+            World.Heard.RemoveWhere(s => s.StartsWith("home.", System.StringComparison.Ordinal));
+            foreach (string s in kept) if (s.StartsWith("home.", System.StringComparison.Ordinal)) World.Heard.Add(s);
+            if (!kept.Contains("cave_open")) World.Heard.Remove("cave_open");
+            World.ForgetHomeLayout();
+            yield return Safe();
+        }
+
+        /// <summary>The man who cuts names: a word with him in the field, and on the mountain one night of names, cut through to the end.</summary>
+        IEnumerator NamesOnTheStone()
+        {
+            Place land = World.Place;
+            if (World.Stele == null || land != Place.Plain && land != Place.Mount) yield break;
+            yield return Safe();
+            Flow.Autopilot = Still;
+            World.RehearseHealth();
+            var (man, stone) = World.SteleSpots(land);
+            if (land == Place.Plain)
+            {
+                World.RehearseStele(0);
+                World.RehearseStand(man + new Core.Vec2(0, -1));
+                yield return Frames(20);
+                Flow.Press(GameAction.Interact);
+                yield return null;
+                Check(World.TalkPartner == World.Stele.Person.Id && Flow.Screen == GameScreen.Talk, "the stonecutter: " + World.TalkPartner + ", " + Flow.Screen);
+                yield return Frames(20);
+                if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
+                yield break;
+            }
+            var kept = new List<string>(World.Heard);
+            World.PassDays(20); // nothing here may happen before the first day
+            World.RehearseStele(3);
+            World.RehearseStand(stone + new Core.Vec2(0, -0.7f));
+            yield return Frames(30);
+            Check(World.WildThing == Core.World.SteleSpotId, "the stone is in reach: " + World.WildThing);
+            World.ShowStele();
+            World.PassDays(World.SteleDue - World.Day);
+            yield return Frames(30);
+            Flow.Press(GameAction.Interact);
+            yield return Frames(20);
+            Check(Flow.Screen == GameScreen.Talk && Flow.TalkOptions.Count > 1, "the stone can be cut: " + Flow.Screen);
+            if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
+            World.BeginReading();
+            NameReading r = World.Reading;
+            Check(r != null, "names are read");
+            for (int i = 0; i < 9000 && World.Reading != null; i++)
+            {
+                World.RehearseHealth();
+                if (!r.Own || World.PartOf(r) == ReadingPart.Gap) Flow.Press(GameAction.Interact);
+                yield return null;
+            }
+            Check(World.SteleFreed, "the letters are gone after " + r.Calls + " names, " + r.Slips + " answered");
+            yield return Frames(30);
+            Check(Flow.Screen == GameScreen.Talk && Flow.TalkOptions.Count > 1, "somebody waits for a name: " + Flow.Screen);
+            if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
+            World.Heard.RemoveWhere(s => s.StartsWith("stele", System.StringComparison.Ordinal));
+            foreach (string s in kept) if (s.StartsWith("stele", System.StringComparison.Ordinal)) World.Heard.Add(s);
+            yield return Safe();
+        }
+
         /// <summary>The ground of this land is asked for its force, it is let go at something, given back, and whoever collects is sent away.</summary>
         IEnumerator WhereTheGroundListens()
         {
@@ -1803,6 +1977,8 @@ namespace VanDao
             report.AppendLine($"      going over, the longest frame took {longest * 1000:0} ms");
             Check(World.AtNether, "on the far bank, not " + World.Place);
             if (!World.AtNether) yield break;
+            World.RehearseWarmth();
+            yield return AtTheWater();
             foreach (LandmarkDef l in World.Nether.Landmarks)
             {
                 yield return Safe();
@@ -1879,6 +2055,7 @@ namespace VanDao
             Check(World.AtSky, "up among the islands, not " + World.Place);
             if (!World.AtSky) yield break;
             SkyDef sky = World.Sky;
+            yield return AtTheWater();
             foreach (LandmarkDef l in sky.Landmarks)
             {
                 World.RehearseStand(World.LandMap.Ground.Points[l.Id]);
@@ -1933,6 +2110,7 @@ namespace VanDao
             for (int i = 0; i < 600 && !World.IsSafePoint; i++) yield return null;
             yield return KinHere();
             yield return WhereTheGroundListens();
+            if (World.AtMount) yield return NamesOnTheStone();
             yield return LookAtMap();
             World.RehearseGate(Place.Plain);
             yield return null;
