@@ -1804,13 +1804,13 @@ namespace VanDao
                 yield break;
             }
             var kept = new List<string>(World.Heard);
-            World.PassDays(20); // nothing here may happen before the first day
+            World.RehearseDays(20); // nothing here may happen before the first day
             World.RehearseStele(3);
             World.RehearseStand(stone + new Core.Vec2(0, -0.7f));
             yield return Frames(30);
             Check(World.WildThing == Core.World.SteleSpotId, "the stone is in reach: " + World.WildThing);
             World.ShowStele();
-            World.PassDays(World.SteleDue - World.Day);
+            World.RehearseDays(World.SteleDue - World.Day);
             yield return Frames(30);
             Flow.Press(GameAction.Interact);
             yield return Frames(20);

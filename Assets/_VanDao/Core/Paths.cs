@@ -166,6 +166,9 @@ namespace VanDao.Core
 
         StableRandom Chance(string matter) => new StableRandom(Seed, matter, Day.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
+        /// <summary>For automatic runs.</summary>
+        public void RehearseDays(int days) => PassDays(days);
+
         internal void PassDays(int days)
         {
             Years = Math.Max(1, Years - ((Day + days) / 360 - Day / 360));
