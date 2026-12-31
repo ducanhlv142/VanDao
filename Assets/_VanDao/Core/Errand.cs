@@ -80,6 +80,7 @@ namespace VanDao.Core
             if (topic == DebateTopic) { DebateOptions(id, list); return list; }
             if (topic == TellerTopic) { TellerOptions(list); return list; }
             if (topic == NamesakeTopic) { NamesakeEnds(list); return list; }
+            if (topic == DresserTopic) { DresserEnds(list); return list; }
             if (topic == AnglerTopic) { AnglerEnds(list); return list; }
             if (InSteleTopic) { SteleAnswers(list); return list; }
             if (InBrewTopic) { AlchemyOptions(id, list); return list; }
@@ -109,6 +110,7 @@ namespace VanDao.Core
             HomeOptions(id, list);
             AnglerOptions(id, list);
             FameOptions(id, list);
+            HurtOptions(id, list);
             AlchemyOptions(id, list);
             VeinOptions(id, list);
             PierOptions(id, list);

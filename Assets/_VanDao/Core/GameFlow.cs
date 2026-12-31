@@ -426,7 +426,7 @@ namespace VanDao.Core
                 bool keepsName = v.Memories.Exists(m => v.Def.KeepsNameAfter.Contains(m.Kind));
                 if (!Session.Names.Knows(VanDao.Core.World.PlayerId, id) && !(World.IsNamesake(id) && World.NamesakeEnd != "own")) line = T("talk." + v.Def.Trade + (keepsName ? ".no_name" : ".name")) + " " + line;
             }
-            SetLine((World.IsHeir(id) ? null : SteleSlip(id) ?? ItemLine(id)) ?? FameGreeting(id) + line);
+            SetLine((World.IsHeir(id) ? null : SteleSlip(id) ?? ItemLine(id)) ?? FameGreeting(id) + HurtGreeting(id) + line);
             Open(GameScreen.Talk);
         }
 

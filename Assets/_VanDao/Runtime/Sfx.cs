@@ -432,6 +432,10 @@ namespace VanDao
                     case EventKind.LightningFell: Play("thunder"); break;
                     case EventKind.IceBroken: Play("block"); Play("spark"); break;
                     case EventKind.BraceHeld: Play("block"); break;
+                    case EventKind.PlayerInjured: Play("cut"); Play("block"); break;
+                    case EventKind.HurtOpened: Play("cut"); break;
+                    case EventKind.HurtDressed: Play("catch"); break;
+                    case EventKind.FoeMaimed: Play("burst"); break;
                     case EventKind.PlaceFound: case EventKind.FameHeard: Play("spark"); break;
                     case EventKind.VeinFelt: Play("catch"); break;
                     case EventKind.EyeFound: Play("spark"); break;

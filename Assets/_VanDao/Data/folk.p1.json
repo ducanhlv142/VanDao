@@ -981,6 +981,26 @@
       "road": {"roadMs": 90000, "murmurMs": 26000, "calmMs": 7000, "roadDays": 3, "giftCoins": 5},
       "ends": {"own": "charm.blanksheet", "lend": "ring.halfname", "taken": "belt.ownname"}
     },
+    "hurts": {
+      "dresser": {"id": "npc.ngoai_de.dresser", "trade": "dresser", "regionId": "region.ben_tro", "gender": "m", "work": {"x": 9, "y": 4}, "shelter": {"x": 9, "y": 4}, "sightRange": 8, "hearingRange": 8, "speed": 2, "keepsNameAfter": []},
+      "body": {"strainPercent": 40, "blowPercent": 45, "reopenPercent": 18, "calmMs": 20000, "bleedFloor": 25, "dressMs": 1600, "severeDressMs": 2600, "openingMs": 1200, "scarPercent": 6, "scarsCount": 3, "legPercent": 35, "armPercent": 25, "festerDays": 3},
+      "cut": {"mild": 7, "severe": 14, "mildDays": 4, "severeDays": 10},
+      "bone": {"mild": 30, "severe": 50, "mildDays": 7, "severeDays": 16},
+      "channel": {"mild": 40, "severe": 65, "mildDays": 5, "severeDays": 12},
+      "burn": {"mild": 10, "severe": 20, "mildDays": 5, "severeDays": 12},
+      "tent": {"notches": 40, "crossed": 34, "givenDays": 3, "quietDays": 3, "caseDays": 2, "caseLearn": 30, "caseCoins": 2, "handsAt": 3, "mendAt": 6, "learnAt": 4, "guestDays": 6, "guestCoins": 3, "healerCoins": 6, "carryYears": 2, "liveYears": 30},
+      "cases": [
+        {"id": "sickle", "look": "road.fruitman", "cure": "press"},
+        {"id": "nest", "look": "road.kid", "cure": "splint"},
+        {"id": "load", "look": "road.porter", "cure": "rub"},
+        {"id": "soup", "look": "road.granny", "cure": "water"},
+        {"id": "breath", "look": "road.disciple", "cure": "rub"},
+        {"id": "oil", "look": "road.girl", "cure": "water"},
+        {"id": "letter", "look": "road.courier", "cure": "splint"},
+        {"id": "tile", "look": "road.monk", "cure": "press"}
+      ],
+      "ends": {"spent": "charm.lastroll", "carry": "belt.fortyknots", "learn": "ring.splint"}
+    },
     "home": {
       "numbers": {"linkReach": 2.4, "apart": 0.95, "puppetSpeed": 1.5, "breathDays": 3, "growDays": 6, "wetDays": 4, "dryDays": 9, "guestPercent": 45, "tendedPercent": 60, "tracesFrom": 3, "springDays": 360, "roadEvery": 12, "roadStays": 2, "thinkDays": 3, "workMs": 2200, "lastWorkMs": 2600, "hushMs": 450, "listenMs": 1300, "graceMs": 150, "graceMoreMs": 260, "roadItem": "charm.windkey", "stayItem": "ring.cogring"},
       "breaths": {

@@ -475,6 +475,7 @@ namespace VanDao.Core
             Turn("ui.realm.ways", WaysText);
             Turn("ui.realm.gifts", GiftsText);
             if (w.Gate != null && w.LinesHeard(w.Realm).Count > 0) Turn("ui.realm.lines", () => string.Join("\n\n", w.LinesHeard(w.Realm).ConvertAll(x => T("line." + (int)w.Realm + "." + (text.ContainsKey("line." + (int)w.Realm + "." + x) ? x : "letter")))));
+            if (w.Hurts.Count + w.Scars.Count > 0) Turn("ui.hurt.page", BodyText);
             list.Add(new TalkOption { Text = T("ui.wild.leave"), Pick = () => Open(GameScreen.Play) });
             string body = RealmAndStage + ". " + (w.CanGrow ? Fill(T("ui.path.progress"), w.Progress / 1000) + " " + T("ui.root." + w.RootLevel) : T("ui.path.summit"));
             if (w.Scarred) body += "\n\n" + Fill(T("ui.realm.scar"), w.ScarDaysLeft, w.Way.Gates.ScarPercent);

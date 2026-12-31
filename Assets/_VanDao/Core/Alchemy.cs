@@ -386,6 +386,7 @@ namespace VanDao.Core
             if (p.Ward) HasPill = true;
             if (p.Practice > 0) Take("pill", PillPractice(p, i.Turns));
             if (Scarred && i.Def.Id == "pill.mend") ScarUntil = Math.Max(Day, ScarUntil - 10 * i.Turns);
+            if (i.Def.Id == "pill.mend") MendChannel(6 * i.Turns);
             Lose(i);
             if (p.LastMs > 0)
             {

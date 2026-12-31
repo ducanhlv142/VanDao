@@ -107,7 +107,7 @@ namespace VanDao.Core
         public int Master = 10, Effects = 10, Ambient = 10;
         /// <summary>Null until somebody chose: the window stays as it was found.</summary>
         public bool? FullScreen;
-        public bool VSync = true, Heavy = true, ShowKeys = true, ShowNames = true, AutoSave = true;
+        public bool VSync = true, Heavy = true, ShowKeys = true, ShowNames = true, AutoSave = true, Hurts = true;
         public int Shake = 10, FpsCap, TextSpeed = 1, TextSize = 1, Panel = 6;
         public static readonly int[] Caps = { 0, 60, 90, 120, 144, 240 };
         /// <summary>Letters a second for each speed. 0: the whole page at once.</summary>
@@ -115,7 +115,7 @@ namespace VanDao.Core
 
         public string Write() => Json.Write(new Dictionary<string, object>
         {
-            ["showKeys"] = ShowKeys, ["showNames"] = ShowNames, ["autoSave"] = AutoSave, ["master"] = Master, ["effects"] = Effects, ["ambient"] = Ambient,
+            ["showKeys"] = ShowKeys, ["showNames"] = ShowNames, ["autoSave"] = AutoSave, ["hurts"] = Hurts, ["master"] = Master, ["effects"] = Effects, ["ambient"] = Ambient,
             ["fullScreen"] = FullScreen.HasValue ? (object)FullScreen.Value : null, ["vSync"] = VSync, ["heavy"] = Heavy, ["shake"] = Shake, ["fpsCap"] = FpsCap,
             ["textSpeed"] = TextSpeed, ["textSize"] = TextSize, ["panel"] = Panel, ["keys"] = Keys.Write()
         });
@@ -126,7 +126,7 @@ namespace VanDao.Core
             if (!(Json.Parse(json) is Dictionary<string, object> o)) return;
             void Flag(string key, Action<bool> set) { if (o.TryGetValue(key, out object v) && v is bool b) set(b); }
             void Number(string key, int max, Action<int> set) { if (o.TryGetValue(key, out object v) && v is double d && d >= 0 && d <= max) set((int)d); }
-            Flag("showKeys", b => ShowKeys = b); Flag("showNames", b => ShowNames = b); Flag("autoSave", b => AutoSave = b); Flag("fullScreen", b => FullScreen = b); Flag("vSync", b => VSync = b); Flag("heavy", b => Heavy = b);
+            Flag("showKeys", b => ShowKeys = b); Flag("showNames", b => ShowNames = b); Flag("autoSave", b => AutoSave = b); Flag("hurts", b => Hurts = b); Flag("fullScreen", b => FullScreen = b); Flag("vSync", b => VSync = b); Flag("heavy", b => Heavy = b);
             Number("master", Full, n => Master = n); Number("effects", Full, n => Effects = n); Number("ambient", Full, n => Ambient = n); Number("shake", Full, n => Shake = n); Number("panel", Full, n => Panel = n);
             Number("fpsCap", Caps.Length - 1, n => FpsCap = n); Number("textSpeed", Speeds.Length - 1, n => TextSpeed = n); Number("textSize", 2, n => TextSize = n);
             if (o.TryGetValue("keys", out object k) && k is Dictionary<string, object> keys) Keys.Read(keys);
@@ -134,7 +134,7 @@ namespace VanDao.Core
 
         public void ResetSound() { Master = Effects = Ambient = Full; }
         public void ResetPicture() { VSync = Heavy = true; Shake = Full; FpsCap = 0; }
-        public void ResetPlay() { ShowKeys = ShowNames = AutoSave = true; TextSpeed = TextSize = 1; Panel = 6; }
+        public void ResetPlay() { ShowKeys = ShowNames = AutoSave = Hurts = true; TextSpeed = TextSize = 1; Panel = 6; }
     }
 
     public enum SettingsTab { Keys, Sound, Picture, Play }
@@ -313,6 +313,7 @@ namespace VanDao.Core
                     Flag("names", s.ShowNames, () => s.ShowNames = !s.ShowNames);
                     Flag("labels", s.ShowKeys, () => s.ShowKeys = !s.ShowKeys);
                     Flag("autosave", s.AutoSave, () => s.AutoSave = !s.AutoSave);
+                    Flag("hurts", s.Hurts, () => s.Hurts = !s.Hurts);
                     Reset(s.ResetPlay);
                     break;
             }

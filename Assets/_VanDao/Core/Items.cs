@@ -221,6 +221,7 @@ namespace VanDao.Core
             foreach (string id in folk.Wilds.Arena.Items) Once(id, "folk.wilds.arena");
             foreach (string id in folk.Wilds.Angling.Items) Once(id, "folk.wilds.angling");
             foreach (string id in folk.Wilds.Fame.Items) Once(id, "folk.wilds.fame.ends");
+            foreach (string id in folk.Wilds.Hurts.Items) Once(id, "folk.wilds.hurts.ends");
             foreach (WaterDef water in folk.Wilds.Angling.Waters) foreach (FishDef f in water.Fish) if (!(cat.Find(f.Item) is ItemDef fish) || fish.Heal <= 0 || fish.Price == 0) throw new DataException("folk.wilds.angling.waters: no such fish among the items, or nobody would eat or buy it: " + f.Item);
             foreach (string id in new[] { folk.Wilds.Home.RoadItem, folk.Wilds.Home.StayItem }) Once(id, "folk.wilds.home.numbers");
             MarketDef market = folk.Wilds.Market;
@@ -386,7 +387,7 @@ namespace VanDao.Core
         public int SlashDamage => Math.Max(0, Tuning.SlashDamage + Fx(Effect.SlashDamage));
         public float SlashArc => Math.Min(360, Tuning.SlashArc + Fx(Effect.SlashArc));
         public float SlashRange => Math.Max(0.5f, Tuning.SlashRange + Fx(Effect.SlashRangeCm) / 100f);
-        public float DashDistance => Math.Max(0, Tuning.DashDistance + Fx(Effect.DashCm) / 100f);
+        public float DashDistance => Math.Max(0, Tuning.DashDistance + Fx(Effect.DashCm) / 100f) * (100 - DashLoss) / 100f;
         public int DashCooldownMs => DreamDash(Math.Max(Tuning.DashMs, Tuning.DashCooldownMs + Fx(Effect.DashCooldownMs)));
         public int SkillQi => Math.Max(0, Skill.QiCost + Fx(Effect.SkillQi));
         public float SkillRange => Math.Max(0.5f, Skill.Range + Fx(Effect.SkillRangeCm) / 100f);
@@ -407,6 +408,7 @@ namespace VanDao.Core
         {
             Emit(EventKind.PlayerEvaded, PlayerPos);
             if (Dreaming) DreamEvaded();
+            OpensUp();
             GainCharge(2);
             QiMilli = Math.Min(MaxQi * 1000, QiMilli + Fx(Effect.EvadeQi) * 1000);
             if (Fx(Effect.EvadeFreesDash) > 0) DashReadyMs = TimeMs;

@@ -355,6 +355,9 @@ namespace VanDao
                         for (float y = 4; y <= l; y += 5) { Bent(S, x, y, x + 4, y - 2.4f, x + 3, y + 1.6f).Fill(g.Cord.Base); Bent(S, x, y + 2.4f, x - 4, y, x - 3, y + 4).Fill(Leaf.Base); }
                     }
                     break;
+                case "belt.fortyknots":
+                    for (int i = 0; i < 7; i++) { Vec2 q = puppet.Bend(S, (i / 3f - 1) * w * 0.86f, 2.6f); Canvas.Oval(q.X, q.Y, 1.7f, 1.9f).Shade(g.Cord, 0.5f, close); }
+                    break;
                 case "belt.ownname":
                     for (int i = 0; i < 4; i++) { float t = i / 1.5f - 1; Vec2 q = puppet.Bend(S, t * w * 0.8f, 3.4f); Canvas.Stroke(1.2f, 1.2f, q.X - 1.8f, q.Y - 1.6f, q.X + 1.8f, q.Y - 1.8f).Fill(g.Cord.Base); Canvas.Stroke(1.2f, 1.2f, q.X, q.Y - 2.6f, q.X - i % 2, q.Y + 2.2f).Fill(g.Cord.Base); }
                     break;
@@ -439,6 +442,7 @@ namespace VanDao
             {
                 case "charm.drumstick": c.Stroke(2, 1.6f, 0, 2, 0.8f, 15).Fill(0xFFB08458); c.Oval(0, 2, 3, 3).Shade(Ramp.Of(0xC2443C), 0.7f, close); break;
                 case "charm.goosefloat": c.Blob(0, -1, 2.6f, 4, 1.4f, 11, -1.4f, 11, -2.6f, 4).Shade(Ramp.Of(0xF0E8CC), 0.4f, close); c.Oval(0, 11.6f, 2.4f, 2.4f).Shade(Ramp.Of(0xC8383A), 0.6f, close); c.Stroke(1, 1, 0, 14, 0, 17).Fill(0xFF6A4A34); break;
+                case "charm.lastroll": c.Oval(0, 6, 4.4f, 5).Shade(Ramp.Of(0xF2ECDC), 0.5f, close); c.Oval(0, 6, 1.6f, 2).Fill(0xFFB8AC94); c.Poly(2.6f, 8, 5, 8, 5.6f, 15, 3.4f, 15).Shade(Ramp.Of(0xF2ECDC), 0.2f); break;
                 case "charm.blanksheet": c.Poly(-3.4f, 1, 3.6f, 0.4f, 3, 13, -3, 12.4f).Shade(Ramp.Of(0xF0E8D4), 0.2f, close); c.Stroke(1, 1, -3, 5, 3.2f, 4.6f).Within().Fill(0xFFC8B890); break;
                 case "charm.straighthook": c.Oval(0, 1, 2, 2).Fill(0xFF8C94A4); c.Dot(0, 1, 0xFF3A3A48); c.Stroke(1.6f, 1, 0, 3, 0.6f, 17).Fill(0xFFC8D0DC); c.Stroke(1, 1, 0.6f, 15, 2.6f, 12).Fill(0xFFE8EEF4); break;
                 case "charm.windkey": c.Stroke(1.6f, 1.6f, 0, 4, 0, 12).Shade(Ramp.Of(0xD9A648), 0.4f, close); foreach (int m in new[] { -1, 1 }) c.Oval(m * 2.2f, 3, 2.2f, 2).Shade(Ramp.Of(0xD9A648), 0.5f, close); c.Stroke(1.2f, 1.2f, 0, 11, 2.4f, 11).Fill(0xFFB07A30); break;

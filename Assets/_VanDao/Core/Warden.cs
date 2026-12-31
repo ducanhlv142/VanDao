@@ -246,7 +246,7 @@ namespace VanDao.Core
                 goal = Pier.Lamp + (lastSeen - Pier.Lamp).NormalizedOr(new Vec2(0, -1)) * 0.9f;
             if (betterAngle == null && gap < 0.9f || Vec2.Distance(goal, ShadePos) < 0.1f) { ShadeFacing = (lastSeen - ShadePos).NormalizedOr(ShadeFacing); return; }
             Vec2 facing = ShadeFacing;
-            ShadePos = FoeStep(ShadePos, goal, (ChainLost ? Pier.FreeSpeed : Pier.Foe.Speed) * Dt, Tuning.DuelistRadius, ref facing);
+            ShadePos = FoeStep(ShadePos, goal, (ChainLost ? Pier.FreeSpeed : Pier.Foe.Speed) * FoeLimp * Dt, Tuning.DuelistRadius, ref facing);
             ShadeFacing = facing;
         }
 

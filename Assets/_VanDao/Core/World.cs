@@ -57,6 +57,7 @@ namespace VanDao.Core
         MarketEntered, MarketLeft, MarketBegan, MarketLot, MarketBid, MarketCall, MarketSold, MarketEnded, StoneChipped, StoneSawn,
         ArenaEntered, ArenaLeft, ArenaDrum, ArenaBlow, ArenaHit, ArenaOut, ArenaTouch, ArenaGust, ArenaOpened, ArenaStands, ArenaDecided, ArenaPaid, ArenaOver,
         FameHeard, FameMurmured, NoticePosted,
+        PlayerInjured, HurtOpened, HurtDressed, HurtHealed, BloodDripped, FoeMaimed,
         RodRaised, RodLowered, LineCast, LineDrawn, LineSplashed, FishNibbled, FishBit, FishFled, FishHooked, FishTurned, FishRan,
         HomePlaced, HomeCut, HomeStirred, HomeWatched, HomeKept, HomeHeard, HomeWound
     }
@@ -293,6 +294,7 @@ namespace VanDao.Core
             SeeStonecutter();
             SeePool();
             TickFame();
+            TickHurts();
             TickWatch();
             TickRiver();
             TickTrial();
@@ -397,7 +399,7 @@ namespace VanDao.Core
                 PlayerPos = Riding ? Above(next) : Resolve(next, Tuning.PlayerRadius);
             }
 
-            if (TimeMs >= QiRegenFromMs) QiMilli = Math.Min(MaxQi * 1000, QiMilli + Tuning.QiPerSecond * TickMs);
+            if (TimeMs >= QiRegenFromMs) QiMilli = Math.Min(MaxQi * 1000, QiMilli + LessQi(Tuning.QiPerSecond * TickMs));
         }
 
         void Begin(PlayerAction action) { Action = action; ActionStartMs = TimeMs; }
@@ -457,7 +459,7 @@ namespace VanDao.Core
             CutGuideLamp(range, arc);
             StrikeRunners(at => Geometry.InArc(PlayerPos, PlayerFacing, range, arc, at) && LineClear(PlayerPos, at));
             bool shade = ShadeHere && !GreatUnder && Geometry.InArc(PlayerPos, PlayerFacing, range + FoeGirth, arc, ShadePos) && LineClear(PlayerPos, ShadePos);
-            if (shade) { int cut = CutPower() + more; CutLanded(); DamageShade(cut); }
+            if (shade) { int cut = CutPower() + more; CutLanded(); DamageShade(cut); StrikeSoft(); }
             StrikeImages(at => Geometry.InArc(PlayerPos, PlayerFacing, range + FoeGirth, arc, at) && LineClear(PlayerPos, at));
             bool lamp = AtLanding && LampLit && Geometry.InArc(PlayerPos, PlayerFacing, range, arc, Tuning.Lamp);
             bool him = AtLanding && DuelistAlive && Geometry.InArc(PlayerPos, PlayerFacing, range, arc, DuelistPos);
@@ -491,7 +493,7 @@ namespace VanDao.Core
             bool braced = BracedAgainst(cause);
             amount = braced ? Braced(amount) : Softened(amount);
             if (amount < 0) return;
-            amount = Guarded(amount);
+            amount = Guarded(Toughened(amount, cause));
             PlayerHp = Math.Max(0, PlayerHp - amount);
             if (Dreaming) { } // nothing in there leaves a mark on the body
             else if (InTrial) TrialHits++; // a storm leaves no cuts to show
@@ -501,6 +503,7 @@ namespace VanDao.Core
             if (Riding && !OverVoid) { string from = Astride == null ? "hit" : "hit_carp"; Alight(); Emit(EventKind.RideEnded, PlayerPos, 0, from); }
             ThrownOff();
             Emit(EventKind.PlayerHit, PlayerPos, amount, cause);
+            HurtBy(amount, cause);
             if (Batch != null) EndBrew("chased");
             if (Rod != null) EndAngling("chased");
             bool steady = (braced || Fx(Effect.Poise) > 0) && PlayerHp > 0;
@@ -514,6 +517,7 @@ namespace VanDao.Core
         void FallDown()
         {
             if (Dreaming) { DreamDown(); return; }
+            DressAll();
             if (InTrial) { TrialDown(); return; }
             if (NightOn || mauled && InLand) { LandDown(); return; }
             Begin(PlayerAction.Dead);

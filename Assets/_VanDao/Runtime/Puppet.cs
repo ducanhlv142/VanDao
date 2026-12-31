@@ -31,7 +31,10 @@ namespace VanDao
         public float Girth, Limbs; // how much wider than drawn the trunk and the limbs are, 0 for as drawn
         public float Hips, Back;  // height of the belt and length of the back in figure pixels, 0 for the usual 56 and 33
         public Habit Habit;
+        public Bands Bands;      // where linen is wound round them
     }
+
+    [System.Flags] public enum Bands { None = 0, ArmL = 1, ArmR = 2, Leg = 4, Waist = 8 }
 
     /// <summary>What the body is doing this frame. Angles are world radians. Twist runs from -1, wound up, to 1, blow delivered.</summary>
     public struct Pose

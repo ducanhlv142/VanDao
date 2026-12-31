@@ -146,11 +146,21 @@ namespace VanDao
                     break;
             }
             Bracer(s, far);
+            if ((look.Bands & (s == Slot.ArmL ? Bands.ArmL : Bands.ArmR)) != 0) Wound(s, 9, 20, 5.9f * k, 5.9f * k, far);
             if (close && g.Sleeve != Sleeve.Bare) { Line(s, coat.Dark, 0.7f, -3.5f, 13, 1, 15); Line(s, coat.Dark, 0.7f, 3.5f, 16, 0, 18.5f); }
             Vec2 at = puppet.Bend(s, 0, 0);
             Canvas.Oval(at.X, at.Y + 0.6f, 4.8f * k, 4.6f).Shade(g.Sleeve == Sleeve.Bare ? flesh : coat, 0.5f);
             if (Has(Worn.Pelt)) Fur(at.X, at.Y - 2, 7.5f, 9);
             if (Has(Worn.Straw)) Thatch(at.X - 6, at.X + 6, at.Y - 3, 15);
+        }
+
+        static readonly Ramp Linen = Ramp.Of(0xF2ECDC);
+        /// <summary>A strip of linen, wound three times round a limb.</summary>
+        void Wound(Slot s, float y0, float y1, float w0, float w1, bool far)
+        {
+            Ramp r = far ? Linen.Darker(0.2f) : Linen;
+            Tube(s, y0, y1, w0, w1, r);
+            for (float y = y0 + 3; y < y1; y += 3.6f) Line(s, r.Dark, 0.9f, -w0, y, w0, y - 1.6f);
         }
 
         void Drape(Slot s)
@@ -183,6 +193,7 @@ namespace VanDao
             Ramp shin = g.Shoes == null ? g.Boots : g.Shoes.Bare ? skin : g.Shoes.Shin ?? g.Shoes.Shoe;
             Tube(s, 34, 52, 4.6f, 4.2f, far ? shin.Darker(0.25f) : shin);
             Tube(s, 33, 36, 5, 5, far ? g.Wrap.Darker(0.25f) : g.Wrap);
+            if ((look.Bands & Bands.Leg) != 0 && s == Slot.LegL) Wound(s, 37, 48, 5.4f, 5.2f, far);
         }
 
         void Boot(bool far)
@@ -296,6 +307,7 @@ namespace VanDao
             }
             RobeChest(b);
             Over(b);
+            if ((look.Bands & Bands.Waist) != 0) { float r = side ? 7 : (woman ? 9 : 10.4f) * b; c.Poly(-r, -20, r, -22, r - 0.6f, -11, -r + 0.6f, -10).Shade(Linen, 0.1f, close); for (int i = 0; i < 3; i++) Line(Linen.Dark, 0.9f, -r, -16.5f + i * 3, r, -18.5f + i * 3); }
             // sash
             float q = side ? 6.8f : w + 0.3f;
             c.Poly(-q + 0.6f, -9.5f, q - 0.6f, -9.5f, q, 1.5f, -q, 1.5f).Shade(g.Sash, 0.1f, close);

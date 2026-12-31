@@ -908,6 +908,7 @@ namespace VanDao.Core
             if (student != null && w.PersonOf(student) == null) throw new DataException(o.Where + ".studentId: nobody is called " + student);
             w.StudentId = student;
             foreach (object item in o.List("heard")) w.Heard.Add(item as string ?? throw new DataException(o.Where + ".heard: must hold text"));
+            w.ReadHurts(); // a burnt body holds less, and that is asked for further down
             int n = 0;
             foreach (object item in o.List("people"))
             {

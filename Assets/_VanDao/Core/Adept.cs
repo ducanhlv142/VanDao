@@ -293,7 +293,7 @@ namespace VanDao.Core
                 FoeShots.RemoveAt(i);
                 Emit(EventKind.FoeShotEnded, s.Position, (int)s.Element, hits ? "hit" : "gone");
                 if (!hits) continue;
-                if (PlayerInvulnerable) Evaded(); else DamagePlayer(s.Damage, "shade");
+                if (PlayerInvulnerable) Evaded(); else { struckBy = s.Element; DamagePlayer(s.Damage, "shade"); struckBy = null; }
                 if (!InTrial) return;
                 FoeShots.RemoveAll(x => x.Volley == s.Volley); // one throw hurts once, however close one stood
                 i = Math.Min(i, FoeShots.Count);
@@ -305,7 +305,7 @@ namespace VanDao.Core
                 FoeMarks.RemoveAt(i--);
                 Emit(EventKind.FoeMarkStruck, m.Position, (int)m.Element);
                 if (Vec2.Distance(m.Position, PlayerPos) > m.Radius) continue;
-                if (PlayerInvulnerable) Evaded(); else DamagePlayer(m.Damage, "shade");
+                if (PlayerInvulnerable) Evaded(); else { struckBy = m.Element; DamagePlayer(m.Damage, "shade"); struckBy = null; }
                 if (!InTrial) return;
             }
             if (FoeDoubled) FoeDouble = PlayerPos + (PlayerPos - ShadePos).NormalizedOr(new Vec2(1, 0)) * Math.Min(4, Math.Max(2.4f, Vec2.Distance(PlayerPos, ShadePos)));

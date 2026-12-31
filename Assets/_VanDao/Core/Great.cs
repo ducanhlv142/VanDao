@@ -637,7 +637,7 @@ namespace VanDao.Core
             if (d.Trick == GreatTrick.Dive && Pool(gap) is Vec2 pool) goal = pool;
             else if (gap < 1 && clear) { ShadeFacing = (PlayerPos - ShadePos).NormalizedOr(ShadeFacing); return; }
             if (Vec2.Distance(goal, ShadePos) < 0.15f) { ShadeFacing = (PlayerPos - ShadePos).NormalizedOr(ShadeFacing); return; }
-            ShadePos = FoeStep(ShadePos, goal, speed * Dt, Tuning.DuelistRadius, ref facing);
+            ShadePos = FoeStep(ShadePos, goal, speed * FoeLimp * Dt, Tuning.DuelistRadius, ref facing);
             ShadeFacing = facing;
         }
 

@@ -240,6 +240,11 @@ namespace VanDao
                         Hit(0.045f, 0.06f);
                         if (e.Tag != "slash" && !e.Tag.StartsWith("art.")) Impact(at + Vector2.up * Body);
                         break;
+                    case EventKind.PlayerInjured: Bleed(at, e.Tag == "Cut" ? 16 : 5, bits.Range(0, 1) > 0.5f ? Vector2.right : Vector2.left); Hit(0.07f, 0.10f); break;
+                    case EventKind.HurtOpened: Bleed(at, 8, Vector2.right); break;
+                    case EventKind.HurtDressed: bits.Burst(e.Tag == "water" ? Bit.Mist : Bit.Feather, 7, at + Vector2.up * Body, 0.8f, 0.5f, 0.16f); break;
+                    case EventKind.BloodDripped: AddStain(at + new Vector2(bits.Range(-0.15f, 0.15f), bits.Range(-0.1f, 0.1f)), bits.Range(0.2f, 0.34f)); break;
+                    case EventKind.FoeMaimed: bits.Burst(Bit.Spark, 16, at + Vector2.up * (e.Tag == "leg" ? 0.25f : Body), 2.6f, 0.35f, 0.11f); Hit(0.09f, 0.10f); break;
                     case EventKind.DuelistDied: AddStain(at, 1.3f); Hit(0.12f, 0.10f); break;
                     case EventKind.PlayerDied: AddStain(at, 1.3f); Hit(0.12f, 0.16f); break;
                     case EventKind.SlashReleased: slashAge = 0; slashAngle = AngleOf(w.PlayerFacing); break;
@@ -390,6 +395,7 @@ namespace VanDao
         void ShowPeople(World w, float dt)
         {
             Look self = Wardrobe.Player(flow.Catalog, flow.Session.Appearance, w);
+            self.Bands = BandsOf(w);
             if (w.AtMarket) self.Mask = w.Night.Mask.ToString().ToLowerInvariant();
             player.Dress(self);
             if (self.Weapon != bladeShown) { bladeShown = self.Weapon; sword.sprite = mount.sprite = blades.Of(bladeShown); }

@@ -31,7 +31,7 @@ namespace VanDao
         Row[] rows;
         RectTransform skillBoard;
         Image dragged;
-        int woundsShown = -1;
+        float hurtShownFor;
 
         /// <summary>Where the mouse is, in screen pixels. Set by the host.</summary>
         public Vector2 Pointer;
@@ -57,7 +57,7 @@ namespace VanDao
             float side = SlotX(9) + SlotSize / 2 + GlobeGap + GlobeSize / 2;
             hpGlobe = MakeGlobe("globe_hp", -side);
             qiGlobe = MakeGlobe("globe_qi", side);
-            wounds = Write("", bar.transform, BottomMid, BottomMid, new Vector2(-side, 164), new Vector2(200, 24), 15, new Color(0.95f, 0.55f, 0.50f), TextAnchor.LowerCenter);
+            wounds = Write("", bar.transform, BottomMid, BottomMid, new Vector2(-side, 164), new Vector2(300, 24), 15, new Color(0.95f, 0.55f, 0.50f), TextAnchor.LowerCenter);
             for (int i = 0; i < slotViews.Length; i++)
             {
                 RectTransform r = Box("Slot " + i, bar.transform, BottomMid, BottomMid, new Vector2(SlotX(i), SlotY), Vector2.one * SlotSize);
@@ -147,7 +147,12 @@ namespace VanDao
             World w = flow.World;
             Pour(hpGlobe, w.PlayerHp, w.MaxHp, dt);
             Pour(qiGlobe, w.QiMilli / 1000, w.MaxQi, dt);
-            if (woundsShown != w.Wounds.Count) { woundsShown = w.Wounds.Count; wounds.text = woundsShown == 0 ? "" : flow.T("ui.wounds") + ": " + woundsShown; }
+            if ((hurtShownFor -= dt) <= 0)
+            {
+                hurtShownFor = 0.1f;
+                string sore = flow.HurtLine ?? (w.Wounds.Count == 0 ? "" : flow.T("ui.wounds") + ": " + w.Wounds.Count);
+                if (wounds.text != sore) { wounds.text = sore; wounds.color = w.NeedsDressing ? new Color(1, 0.46f, 0.40f) : w.Hurts.Count > 0 ? new Color(0.93f, 0.88f, 0.76f) : new Color(0.95f, 0.55f, 0.50f); }
+            }
             for (int i = 0; i < slotViews.Length; i++) RenderSlot(i, slotViews[i]);
             if (screen == GameScreen.Skills) RenderSkills();
         }

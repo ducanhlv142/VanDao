@@ -42,6 +42,7 @@ namespace VanDao.Core
         public HomeDef Home;
         public AnglingDef Angling;
         public FameDef Fame;
+        public HurtDef Hurts;
         public FellowsDef Fellows;
         public VeinsDef Veins;
         public AlchemyDef Alchemy;
@@ -131,6 +132,8 @@ namespace VanDao.Core
             d.Fame = FameDef.Parse(o.Object("fame"), person);
             d.People.Add(d.Fame.TellerPerson);
             d.People.Add(d.Fame.NamesakePerson);
+            d.Hurts = HurtDef.Parse(o.Object("hurts"), person);
+            d.People.Add(d.Hurts.Person);
             d.Fellows = FellowsDef.Parse(o.Object("fellows"), person, p => { FoeDef x = FoeDef.Read(p); p.Done(); return x; });
             foreach (FellowDef f in d.Fellows.All)
             {
@@ -328,6 +331,7 @@ namespace VanDao.Core
             ResetHome();
             ResetAngling();
             ResetFame();
+            ResetHurts();
             ResetFellows();
             Dream = null; DreamSand = DreamRuns = DreamDeep = 0;
             if (Goods == null || Wilds == null) return;
@@ -465,7 +469,7 @@ namespace VanDao.Core
                     if (near == null) ReachForBeasts(Try);
                     if (near == null) ReachForInsight(Try); // whatever else lies there comes first
                 }
-                if (InLand && !Hunted && !Chased && near == null) { ReachForTerrain(Try); ReachForStele(Try); ReachForArena(Try); ReachForPool(Try); ReachForPoster(Try); ReachForCairns(Try); }
+                if (InLand && !Hunted && !Chased && near == null) { ReachForTerrain(Try); ReachForStele(Try); ReachForArena(Try); ReachForPool(Try); ReachForPoster(Try); ReachForTent(Try); ReachForCairns(Try); }
                 if (InLand && !Hunted && !Chased) ReachForCritters(Try);
                 if (InLand && Greats != null && Beasts != null && !Hunted) { ReachForFortune(Try); ReachForSphinx(Try); }
                 return near;
@@ -754,6 +758,7 @@ namespace VanDao.Core
             if (thing == VanDao.Core.World.ArenaSpot) return ArenaSpotPrompt;
             if (IsHomeThing(thing)) return HomePrompt(thing);
             if (thing == VanDao.Core.World.PoolSpot) return PoolPrompt;
+            if (IsTentThing(thing)) return TentPrompt(thing);
             if (thing == VanDao.Core.World.PosterSpot) return T(World.NoteWaits(World.Place) ? "ui.prompt.poster.note" : World.Wanted.Count > 0 ? "ui.prompt.poster.wanted" : "ui.prompt.poster");
             if (IsCairn(thing)) return T("ui.prompt.cairn");
             if (IsOldThing(thing)) return T("ui.prompt.beast." + thing.Substring(9));
@@ -785,6 +790,7 @@ namespace VanDao.Core
             if (IsHomeThing(thing)) { TouchHome(thing); return; }
             if (thing == VanDao.Core.World.PoolSpot) { OpenPool(); return; }
             if (thing == VanDao.Core.World.PosterSpot) { OpenPoster(); return; }
+            if (IsTentThing(thing)) { TouchTent(thing); return; }
             if (IsCairn(thing)) { TouchCairn(thing); return; }
             if (IsOldThing(thing)) { TouchOldThing(thing.Substring(9)); return; }
             if (thing == "furnace" || thing.StartsWith("herb.", StringComparison.Ordinal)) { TouchAlchemy(thing); return; }
@@ -916,6 +922,7 @@ namespace VanDao.Core
             if (SteleLine(id) is string cutter) return cutter;
             if (AnglerLine(id) is string rod) return rod;
             if (FameLine(id) is string told) return told;
+            if (DresserLine(id) is string cloth) return cloth;
             if (FellowLine(id) is string fellow) return fellow;
             if (id == w.Wilds.CollierId) return T(w.ColdCollier && !w.Heard.Contains("kiln_done") ? "talk.collier.cold" : w.Heard.Contains("kiln_done") ? "talk.collier.after" : "talk.collier.waiting");
             if (id == w.Wilds.SeekerId) return T(w.Heard.Contains("seeker_in") ? "talk.seeker.home" : w.CaveOpen ? "talk.seeker.open" : "talk.seeker.waiting");

@@ -49,7 +49,7 @@ namespace VanDao
             MakeDream(people, fx);
             MakeMarket(people);
             MakeArena(people, fx);
-            MakeRoad(people);
+            MakeRoad(people); MakeTent(people);
             MakeAdepts(people, fx);
             MakeTerrain(people, fx);
             MakeStele(people);

@@ -143,7 +143,7 @@ namespace VanDao.Core
         bool Shelled => HasCircuit && Circuit == Circuit.Shell;
 
         int GradeQi { get { int sum = 0; if (Way != null) foreach (Grade g in Grades) sum += g > Grade.Flawed ? (g - Grade.Flawed) * Way.GradeQi : 0; return sum; } }
-        public int MaxHp => WithScar(Tuning.PlayerMaxHp + Fx(Effect.MaxHp) + (Way == null ? 0 : Way.Realms[(int)Realm].HpBonus + SeedHp) + DreamHp);
+        public int MaxHp => WithBurn(WithScar(Tuning.PlayerMaxHp + Fx(Effect.MaxHp) + (Way == null ? 0 : Way.Realms[(int)Realm].HpBonus + SeedHp) + DreamHp));
         public int MaxQi => Tuning.MaxQi + Fx(Effect.MaxQi) + (Way == null ? 0 : Way.Realms[(int)Realm].QiBonus + GradeQi + SeedQi) + RetreatQi;
 
         // ---- first realm: qi comes from outside ----
@@ -168,7 +168,7 @@ namespace VanDao.Core
             if (Way == null) return;
             int rate = Drawing ? (InCurrent ? Way.DrawInCurrent : Way.DrawPerSecond) + Fx(Effect.DrawQi) : HasCircuit && InCurrent ? Way.FlowInCurrent : 0;
             if (Drawing && Heard.Contains(LampBreath)) rate = rate * Pier.BreathPercent / 100;
-            QiMilli = Math.Min(MaxQi * 1000, QiMilli + rate * TickMs);
+            QiMilli = Math.Min(MaxQi * 1000, QiMilli + LessQi(rate * TickMs));
         }
 
         // ---- second realm: a circuit that never stops ----
@@ -464,6 +464,7 @@ namespace VanDao.Core
             RivalId = null;
             Shade = ShadePhase.None;
             ForgetAdept();
+            FoeForgets();
             Bolts.Clear(); Sparks.Clear();
             BoltsLeft = 0;
             if (Action != PlayerAction.None) Begin(PlayerAction.None);
@@ -524,7 +525,7 @@ namespace VanDao.Core
         {
             Shade = p;
             ShadePhaseMs = TimeMs;
-            if (p == ShadePhase.None) ForgetAdept();
+            if (p == ShadePhase.None) { ForgetAdept(); FoeForgets(); }
             else if (p == ShadePhase.Chase && adept != null) NextFoeArt();
             else if (p == ShadePhase.Telegraph) adeptRaised = true;
             if (beast != null) Hunted = p != ShadePhase.None && p != ShadePhase.Idle;
@@ -618,7 +619,7 @@ namespace VanDao.Core
                     }
                     Vec2 facing = ShadeFacing;
                     Vec2 goal = foe.Move == "burst" && to.Length < 3 && LineClear(ShadePos, prey) ? ShadePos - to : prey; // it would rather not be touched, but behind a tree it has to come out
-                    ShadePos = FoeStep(ShadePos, goal, foe.Speed * Dt, Tuning.DuelistRadius, ref facing);
+                    ShadePos = FoeStep(ShadePos, goal, foe.Speed * FoeLimp * Dt, Tuning.DuelistRadius, ref facing);
                     ShadeFacing = facing;
                     break;
                 case ShadePhase.Telegraph:
@@ -771,6 +772,7 @@ namespace VanDao.Core
             SayFromStele(e);
             SayFromAngling(e);
             SayFromFame(e);
+            SayFromHurts(e);
             switch (e.Kind)
             {
                 case EventKind.StormCame: Say(World.InRift ? "ui.rift.storm" : World.Realm == Realm.Qi ? "ui.storm.came_first" : World.Realm == Realm.Foundation ? "ui.storm.came_second" : World.Realm == Realm.Core ? "ui.storm.came_third" : "ui.storm.came_fourth", 7); break;

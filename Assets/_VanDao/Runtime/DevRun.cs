@@ -508,6 +508,7 @@ namespace VanDao
                     yield return UnderTheCellar();
                     yield return AtTheWater();
                     yield return AtTheBoard();
+                    yield return InTheTent();
                     World.RehearseStand(World.LandMap.Ground.Points[TownDef.Inn]);
                     World.WaitHour(TownHour.Night);
                     for (int i = 0; i < 60; i++) yield return null;
@@ -550,6 +551,7 @@ namespace VanDao
                 yield return OnTheStage();
                 yield return AtTheWater();
                 yield return AtTheBoard();
+                yield return InTheTent();
                 yield return OutOfTheBody();
                 yield return WhereSomebodySat();
                 yield return WithTheYoung();
@@ -1375,6 +1377,7 @@ namespace VanDao
             World.RehearsePupils(3);
             yield return AtTheWater();
             yield return AtTheBoard();
+            yield return InTheTent();
             foreach (LandmarkDef l in World.Mount.Landmarks)
             {
                 yield return Safe();
@@ -1712,6 +1715,36 @@ namespace VanDao
             yield return Safe();
         }
 
+        /// <summary>A wound is got and dressed, and somebody on a mat is looked after. In the end the body is as whole as it was.</summary>
+        IEnumerator InTheTent()
+        {
+            if (!World.HasTent) yield break;
+            yield return Safe();
+            Flow.Autopilot = Still;
+            World.RehearseHealth();
+            var kept = new List<string>(World.Heard);
+            World.RehearseStand(World.TentAt + Core.World.MatFromTent(0) + new Core.Vec2(0, -0.7f));
+            yield return Frames(30);
+            if (Flow.Screen == GameScreen.Talk) yield return CloseBoards();
+            World.RehearseHurt(HurtKind.Cut, true);
+            yield return Frames(30);
+            Check(World.Bleeding && Flow.HurtLine != null, "bleeding, and told so");
+            Flow.Autopilot = w => new PlayerInput { AimPoint = w.PlayerPos + new Core.Vec2(1, 0), Draw = true };
+            yield return Frames(300);
+            Flow.Autopilot = Still;
+            Check(!World.NeedsDressing && World.Hurts.Count == 1, "dressed by holding still");
+            Check(World.WildThing == Core.World.MatSpot + "0", "a mat in reach: " + World.WildThing);
+            Flow.Press(GameAction.Interact);
+            yield return Frames(40);
+            Check(Flow.Screen == GameScreen.Talk && Flow.TalkLine.Length > 0, "somebody lies there");
+            yield return CloseBoards();
+            World.Heard.RemoveWhere(s => s.StartsWith("hurts.", System.StringComparison.Ordinal));
+            foreach (string s in kept) if (s.StartsWith("hurts.", System.StringComparison.Ordinal)) World.Heard.Add(s);
+            World.RehearseBody();
+            World.RehearseHealth();
+            yield return Safe();
+        }
+
         /// <summary>One board by the road with a notice on it, and in the end nothing is held against anybody.</summary>
         IEnumerator AtTheBoard()
         {
@@ -2008,6 +2041,7 @@ namespace VanDao
             World.RehearseWarmth();
             yield return AtTheWater();
             yield return AtTheBoard();
+            yield return InTheTent();
             foreach (LandmarkDef l in World.Nether.Landmarks)
             {
                 yield return Safe();
@@ -2086,6 +2120,7 @@ namespace VanDao
             SkyDef sky = World.Sky;
             yield return AtTheWater();
             yield return AtTheBoard();
+            yield return InTheTent();
             foreach (LandmarkDef l in sky.Landmarks)
             {
                 World.RehearseStand(World.LandMap.Ground.Points[l.Id]);

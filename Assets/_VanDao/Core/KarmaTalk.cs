@@ -57,6 +57,7 @@ namespace VanDao.Core
         void RunRoad()
         {
             World.Wayfarers = Guided || RoadsAlive;
+            if (!(World.HurtsOn = Settings.Hurts)) World.ForgetHurts();
             if (Screen != GameScreen.Play || !World.RoadWantsTelling) return;
             RoadMeeting m = World.Road;
             bool away = World.Place != m.Land;

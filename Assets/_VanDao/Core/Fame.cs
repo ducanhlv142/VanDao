@@ -109,6 +109,7 @@ namespace VanDao.Core
             new Deed("core", Place.Plain, 3, FameTone.Odd, w => w.Realm >= Realm.Core),
             new Deed("soul", Place.Plain, 5, FameTone.Odd, w => w.Realm >= Realm.Soul),
             new Deed("spirit", Place.Plain, 7, FameTone.Odd, w => w.Realm >= Realm.Spirit),
+            new Deed("shelter", Place.Plain, 3, FameTone.Warm, w => w.HurtsRight >= 6),
             new Deed("lent", Place.Coast, 6, FameTone.Warm, w => w.NamesakeEnd == "lend")
         };
         public static Deed DeedOf(string id) => Array.Find(Deeds, d => d.Id == id);

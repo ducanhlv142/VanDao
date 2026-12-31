@@ -363,6 +363,7 @@ namespace VanDao.Core
             if (AtPlain && Arena != null && Vec2.Distance(ArenaAt, at) < 5 || Stele != null && (AtPlain && StubStands || AtMount) && Vec2.Distance(SteleSpots(Place).stone, at) < 4) return false;
             if (Angler?.In(Place) != null) { var (stand, side) = PoolIn(Place); if (Geometry.DistancePointSegment(at, stand, stand + new Vec2(side * (PoolOff + PoolLong), 0)) < 4.5f) return false; }
             if (HasPoster && Vec2.Distance(PosterIn(Place).board, at) < 4) return false;
+            if (HasTent && Vec2.Distance(TentAt, at) < 6) return false;
             return true;
         }
 
@@ -578,6 +579,7 @@ namespace VanDao.Core
             RoadPerson p = Road.People[fighting];
             p.Hidden = false;
             p.Down = true;
+            LayDown(p.Def.Look);
             p.Position = Resolve(ShadePos, Tuning.PlayerRadius);
             lair = -1;
             if (Road.foes.Count > 0) { Road.nextMs = TimeMs + 900; return; }

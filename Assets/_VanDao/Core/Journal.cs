@@ -221,6 +221,8 @@ namespace VanDao.Core
             if (AnglerTodo is string fish) { Place at = AnglerTodoAt; Add("fish", fish, at, Spot(() => w.PrizeDue > 0 || w.Tags == 6 ? w.PersonOf(w.Angler.Person.Id).Position : w.PoolIn(at).stand)); }
             if (WantedTodo is string sheet) Add("wanted", sheet, World.Place == Place.Coast || World.Place == Place.Town ? World.Place : Place.Plain, Spot(() => w.PosterIn(w.Place == Place.Coast || w.Place == Place.Town ? w.Place : Place.Plain).board));
             if (NamesakeTodo is (string twin, Place by)) Add("namesake", twin, by, Spot(() => w.PosterIn(by).board));
+            if (HurtTodo is string sore) Add("hurt", sore, w.DresserHere && w.HasSeen(HurtDef.Dresser) && !w.NeedsDressing ? Place.Plain : (Place?)null, w.DresserHere && w.HasSeen(HurtDef.Dresser) && !w.NeedsDressing ? Spot(() => w.TentAt) : null);
+            if (DresserTodo is string cloth) Add("dresser", cloth, Place.Plain, Spot(() => w.TentAt));
             if (w.KnowsTemple || w.Day > 0) Add("way", PathHint);
             return list;
         }
@@ -250,7 +252,8 @@ namespace VanDao.Core
             new Rumour { Id = "stele", Where = Place.Plain, Mark = "stonecutter", Tellers = new[] { "noodle", "porter", "thatcher", "dikekeeper" }, Open = w => w.Stele != null && w.KnowsPlain && w.SteleStage == 0 && !w.HasSeen("stonecutter"), At = w => w.SteleSpots(Place.Plain).man },
             new Rumour { Id = "arena", Where = Place.Plain, Mark = VanDao.Core.World.ArenaSpot, Tellers = new[] { "dikekeeper", "noodle", "swordsman", "innkeeper" }, Open = w => w.Arena != null && w.KnowsPlain && !w.HasSeen(VanDao.Core.World.ArenaSpot), At = w => w.ArenaAt },
             new Rumour { Id = "fish", Where = Place.Coast, Mark = "angler", Tellers = new[] { "fisher", "noodle", "saltmaker", "innkeeper", "peddler" }, Open = w => w.Angler != null && w.KnowsPlain && !w.HasSeen("angler"), At = w => w.PoolIn(Place.Coast).stand },
-            new Rumour { Id = "teller", Where = Place.Plain, Mark = FameDef.Teller, Tellers = new[] { "noodle", "porter", "dikekeeper", "innkeeper", "saltmaker" }, Open = w => w.Fame != null && w.KnowsPlain && !w.HasSeen(FameDef.Teller) && !w.HasGone(w.Fame.TellerPerson.Id), At = w => w.PosterIn(Place.Plain).board }
+            new Rumour { Id = "teller", Where = Place.Plain, Mark = FameDef.Teller, Tellers = new[] { "noodle", "porter", "dikekeeper", "innkeeper", "saltmaker" }, Open = w => w.Fame != null && w.KnowsPlain && !w.HasSeen(FameDef.Teller) && !w.HasGone(w.Fame.TellerPerson.Id), At = w => w.PosterIn(Place.Plain).board },
+            new Rumour { Id = "dresser", Where = Place.Plain, Mark = HurtDef.Dresser, Tellers = new[] { "healer", "porter", "thatcher", "dikekeeper", "drummer" }, Open = w => w.HurtRules != null && w.KnowsPlain && !w.HasSeen(HurtDef.Dresser) && !w.HasGone(w.HurtRules.Person.Id), At = w => w.TentAt }
         };
 
         static bool AnyHeard(World w, string start) { foreach (string s in w.Heard) if (s.StartsWith(start, StringComparison.Ordinal)) return true; return false; }
@@ -416,6 +419,8 @@ namespace VanDao.Core
             ("home", w => w.HasHome),
             ("fame", w => AnyHeard(w, "fame.called.")),
             ("wanted", w => w.NoticesSoFar > 0),
+            ("hurts", w => w.Hurts.Count > 0 || w.Scars.Count > 0),
+            ("tent", w => w.HasSeen(HurtDef.Dresser)),
             ("fish", w => w.Heard.Contains("fish.tried")),
             ("ride", w => w.HasCircuit),
             ("sky", w => w.Sky != null && w.HasBeen(Place.Sky)),

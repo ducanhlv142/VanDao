@@ -236,7 +236,7 @@ static partial class ArtGen
                 float d = 9;
                 for (int i = 0; i + 3 < xy.Length; i += 2)
                 {
-                    float ax = Gx(xy[i]), ay = Gy(xy[i + 1]) * 1.7f, bx = Gx(xy[i + 2]) - ax, by = Gy(xy[i + 3]) * 1.7f - ay, t = Math.Clamp(((x - ax) * bx + (y * 1.7f - ay) * by) / (bx * bx + by * by), 0, 1), dx = x - ax - bx * t, dy = y * 1.7f - ay - by * t;
+                    float ax = Gx(xy[i]), ay = Gy(xy[i + 1]) * 1.7f, bx = Gx(xy[i + 2]) - ax, by = Gy(xy[i + 3]) * 1.7f - ay, t = Math.Max(0, Math.Min(1, ((x - ax) * bx + (y * 1.7f - ay) * by) / (bx * bx + by * by))), dx = x - ax - bx * t, dy = y * 1.7f - ay - by * t;
                     d = Math.Min(d, (float)Math.Sqrt(dx * dx + dy * dy) / 38);
                 }
                 float edge = 1 + (Hills(x / 22f, y / 11f, 73) - 0.5f) * 0.9f - d;
